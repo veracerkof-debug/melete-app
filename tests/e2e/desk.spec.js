@@ -70,6 +70,7 @@ test('телефон и компьютер — одно место в настр
   await expect(pg.locator('[data-psw="guestOn"]')).toHaveCount(1);
   await pg.locator('[data-psw="syncSrv"]').check({ force: true }); await page.waitForTimeout(400);
   await pg.locator('[data-dv="code"]').click(); await page.waitForTimeout(500); // «Показать код» — шаг мастера с адресом и кодом
+  await page.locator('#sheetLayer [data-dvw="grant"][data-v="own"]').click(); await page.waitForTimeout(400); // шаг «Что разрешить новому устройству?»: моё устройство
   await expect(page.locator('#sheetLayer .sypair')).toContainText('192.168.1.23');
   await page.screenshot({ path: 'test-results/link-page.png' });
   // «Данные и копии» — без связи
