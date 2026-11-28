@@ -287,7 +287,7 @@ export function stoneView(canvas, { seed = 1, hours = 0, detail = 3, spin = true
   let mesh = stoneMesh(seed, hours, detail), polish = wear(hours).edges, vx = 0, vy = 0, drag = null, raf = 0, lastT = 0;
   // положение, в котором камень оставили (для того же места: главная, шторка)
   let q = loadQ(key) || norm4(qmul(qaxis(1, 0, 0, 0.5), qaxis(0, 1, 0, 0.6)));
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lite');
   const ctx = canvas.getContext('2d');
 
   function draw() {

@@ -1105,3 +1105,7 @@ body[data-bgp="root"] .tabbar [data-act="panel"]{color:var(--tint-text)}
 body[data-bgp="root"] .tabbar .tab[aria-current="page"]{color:var(--l2)}
 body[data-bgp="root"] .tabbar .tab[aria-current="page"]::before{opacity:0;transform:scale(.6)}
 body[data-bgp="root"] .tabbar [data-act="panel"]::before{opacity:1;transform:none}
+
+/* Слабый телефон (html.lite, main.js): панели без размытия — сплошной фон; кадры не ждут видеочип */
+html.lite .tabbar,html.lite .sdock{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}
+html.lite .gem .gsp,html.lite .mascot .mbob,html.lite .mascot .mblink{animation:none}

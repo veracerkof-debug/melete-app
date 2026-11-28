@@ -139,7 +139,9 @@ export function startDiag() {
       new PerformanceObserver((list) => list.getEntries().forEach((e) => {
         if (document.visibilityState !== 'visible' || e.duration < 700) return;
         const sc = (e.scripts || []).slice().sort((x, y) => y.duration - x.duration)[0];
-        event('slowframe', { ms: Math.round(e.duration), block: Math.round(e.blockingDuration || 0), js: sc ? Math.round(sc.duration) : 0, by: sc ? String(sc.sourceFunctionName || sc.invoker || sc.invokerType || '').slice(0, 60) : '', src: sc ? String(sc.sourceURL || '').split('/').pop().split('?')[0].slice(0, 50) : '', style: Math.round(e.styleAndLayoutStart ? e.startTime + e.duration - e.styleAndLayoutStart : 0) });
+        event('slowframe', { ms: Math.round(e.duration), block: Math.round(e.blockingDuration || 0), js: sc ? Math.round(sc.duration) : 0, by: sc ? String(sc.sourceFunctionName || sc.invoker || sc.invokerType || '').slice(0, 60) : '', src: sc ? String(sc.sourceURL || '').split('/').pop().split('?')[0].slice(0, 50) : '', style: Math.round(e.styleAndLayoutStart ? e.startTime + e.duration - e.styleAndLayoutStart : 0),
+          // куда ушло время кадра: wait — до начала отрисовки (ожидание кадра/GPU/потока), rend — от начала отрисовки до стиля и вёрстки
+          wait: Math.round(e.renderStart ? e.renderStart - e.startTime : 0), rend: Math.round(e.renderStart && e.styleAndLayoutStart ? e.styleAndLayoutStart - e.renderStart : 0), lite: document.documentElement.classList.contains('lite') ? 1 : 0 });
       })).observe({ type: 'long-animation-frame', buffered: false });
     }
   } catch { /* нет наблюдателя */ }

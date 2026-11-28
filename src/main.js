@@ -15,6 +15,8 @@ import './styles/motion.css';
 // «Минимал» (эксперимент) — последним: перекрывает обычные стили только при data-style="mono"
 import './styles/mono.css';
 
+// Слабый телефон (≤ 4 ГБ памяти): без размытия под панелями и без вечного вращения камня — меньше работы видеочипу (подвисания кадров до 2–3 с в отчёте 28.11.2026)
+try { if (navigator.deviceMemory && navigator.deviceMemory <= 4) document.documentElement.classList.add('lite'); } catch { /* */ }
 installDesk(); // режим компьютера (html.desk) — до первой отрисовки
 // язык интерфейса — до первой отрисовки (без мелькания русского)
 loadLang(guessLang()).finally(() => boot(document.getElementById('app')));
