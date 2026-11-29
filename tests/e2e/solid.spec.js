@@ -140,9 +140,15 @@ test('жесты разделителя окон не затронуты: две
   expect(await melete.count('.session .ws .pane')).toBe(2);
   const before = await page.evaluate(() => document.querySelector('.session .ws .pane').getBoundingClientRect().height);
   const c = await melete.centre('.session .wsdiv.main');
-  await page.mouse.move(c[0], c[1]); await page.mouse.down(); await page.mouse.move(c[0], c[1] + 90, { steps: 6 }); await page.mouse.up();
-  await page.waitForTimeout(300);
+  // граница липнет к местам (29.11.2026): небольшой сдвиг возвращает «пополам», дальний — полоска (метроном и тюнер так умеют)
+  await page.mouse.move(c[0], c[1]); await page.mouse.down(); await page.mouse.move(c[0], c[1] + 60, { steps: 6 }); await page.mouse.up();
+  await page.waitForTimeout(500);
+  const near = await page.evaluate(() => document.querySelector('.session .ws .pane').getBoundingClientRect().height);
+  expect(Math.abs(near - before)).toBeLessThan(6);
+  const c2 = await melete.centre('.session .wsdiv.main');
+  await page.mouse.move(c2[0], c2[1]); await page.mouse.down(); await page.mouse.move(c2[0], c2[1] + 260, { steps: 8 }); await page.mouse.up();
+  await page.waitForTimeout(600);
   const after = await page.evaluate(() => document.querySelector('.session .ws .pane').getBoundingClientRect().height);
-  expect(after).toBeGreaterThan(before + 40);
+  expect(after).toBeGreaterThan(before + 150);
   expect(errors).toEqual([]);
 });

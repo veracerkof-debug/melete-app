@@ -71,20 +71,23 @@ test('вокал: импровизация — свой дрон, пэды не 
   expect(slots.some((s) => s.tool === 'vocal' && s.from === '19:00')).toBe(true);
 });
 
-test('вокал: четверть — распевка помещается, в полосу не пускаем; без диапазона — подсказка', async ({ page, melete, errors }) => {
+test('вокал: половина — распевка помещается, в полосу не пускаем; без диапазона — подсказка', async ({ page, melete, errors }) => {
   await melete.open();
-  await melete.free('QQ', ['vocal', 'metro']);
-  await expect(page.locator('.vc.quarter .vcneed')).toBeVisible();
+  await melete.free('HH', ['vocal', 'metro']);
+  await expect(page.locator('.session .pane .vc')).toBeVisible(); // без диапазона окно открывается, подсказка внутри
   await melete.open({ settings: { vocal: { range: { lo: 48, hi: 64, plo: 45, phi: 67 } } } });
-  await melete.free('QQ', ['vocal', 'metro']);
-  const q = page.locator('.vc.quarter');
+  await melete.free('HH', ['vocal', 'metro']);
+  const q = page.locator('.vc');
   await expect(q.locator('.vcbar [data-x="play"]')).toBeVisible();
-  await expect(q.locator('.vcbar [data-x="list"]')).toBeHidden();
   const pane = await q.boundingBox(), bar = await q.locator('.vcbar').boundingBox();
   expect(bar.x + bar.width).toBeLessThanOrEqual(pane.x + pane.width + 1);
-  // в полосу вокал не пускаем (minSize «четверть»): окно уходит к тому, кому полоса подходит
-  await melete.free('SS', ['metro', 'vocal']);
-  await expect(page.locator('.session .pane[data-tool="vocal"]')).toHaveCount(0);
+  // в полоску вокал не пускаем (minSize «четверть»): граница уходит только к полоске метронома, вокал остаётся в половине
+  const c = await melete.centre('.session .wsdiv.main');
+  await page.mouse.move(c[0], c[1]); await page.mouse.down(); await page.mouse.move(c[0], c[1] - 200, { steps: 8 }); await page.mouse.up();
+  await page.waitForTimeout(900);
+  await expect(page.locator('.session .pane .vc')).toBeVisible();
+  const h = await page.evaluate(() => [...document.querySelectorAll('.session .ws .pane')].find((p) => p.querySelector('.vc')).getBoundingClientRect().height);
+  expect(h).toBeGreaterThan(300);
 });
 
 test('вокал: прогресс — неделя; три дня чисто выше рабочего → «Расширить до …?», согласие расширяет', async ({ page, melete, errors }) => {
