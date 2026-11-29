@@ -292,8 +292,12 @@ public final class MeshServer {
             waits.put(rid, q);
             Object[] res;
             try {
+                long t1 = System.currentTimeMillis();
                 h.onRequest(rid, method, url, key, body);
                 res = q.poll(180, TimeUnit.SECONDS);
+                long dt = System.currentTimeMillis() - t1;
+                if (res == null) h.log("страница не ответила на " + url.split("\\?")[0] + " за 180 с");
+                else if (dt > 1500) h.log("страница ответила на " + url.split("\\?")[0] + " только через " + dt + " мс");
             } finally { waits.remove(rid); }
             if (res == null) { send(out, 504, "application/json", "{}".getBytes(StandardCharsets.UTF_8)); return; }
             send(out, (Integer) res[0], (String) res[1], (byte[]) res[2]);

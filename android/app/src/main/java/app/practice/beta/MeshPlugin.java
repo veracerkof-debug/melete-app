@@ -21,6 +21,21 @@ import java.util.Collections;
 @CapacitorPlugin(name = "Mesh")
 public class MeshPlugin extends Plugin {
     private MeshServer srv;
+    private android.net.wifi.WifiManager.WifiLock wifi;
+    // Пока приём включён, Wi-Fi не засыпает: телефон со спящим Wi-Fi отвечает на входящие с задержкой в десятки секунд
+    // или совсем не отвечает (hello с задержкой, тайм-ауты /me и /back, «канал событий: retry»)
+    private void wifiOn() {
+        try {
+            if (wifi != null && wifi.isHeld()) return;
+            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getContext().getApplicationContext().getSystemService(android.content.Context.WIFI_SERVICE);
+            if (wm == null) return;
+            wifi = wm.createWifiLock(Build.VERSION.SDK_INT >= 29 ? android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY : android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "melete:mesh");
+            wifi.setReferenceCounted(false);
+            wifi.acquire();
+            android.util.Log.i("MeleteMesh", "WifiLock удержан");
+        } catch (Exception e) { android.util.Log.w("MeleteMesh", "WifiLock: " + e); }
+    }
+    private void wifiOff() { try { if (wifi != null && wifi.isHeld()) wifi.release(); } catch (Exception e) { /* уже */ } wifi = null; }
     private int lastPort = 53329;
 
     private MeshServer srv() {
@@ -65,7 +80,7 @@ public class MeshPlugin extends Plugin {
         r.put("on", srv != null && srv.isOn());
         r.put("ips", ips());
         r.put("name", name());
-        r.put("fp", srv != null ? srv.fp() : "");
+        r.put("fp", srv != null ? srv.fp() : ""); r.put("wifiLock", wifi != null && wifi.isHeld());
         return r;
     }
 
@@ -74,13 +89,13 @@ public class MeshPlugin extends Plugin {
         int port = call.getInt("port", 53329);
         lastPort = port;
         new Thread(() -> {
-            try { srv().start(port); NetDiscovery.announce(getContext(), name(), port, srv.fp()); call.resolve(status()); }
+            try { srv().start(port); wifiOn(); NetDiscovery.announce(getContext(), name(), port, srv.fp()); call.resolve(status()); }
             catch (Exception e) { call.reject(String.valueOf(e.getMessage()), "port"); }
         }, "mesh-start").start();
     }
 
     @PluginMethod
-    public void stop(PluginCall call) { NetDiscovery.unannounce(); if (srv != null) srv.stop(); call.resolve(status()); }
+    public void stop(PluginCall call) { wifiOff(); NetDiscovery.unannounce(); if (srv != null) srv.stop(); call.resolve(status()); }
 
     @PluginMethod
     public void info(PluginCall call) { call.resolve(status()); }
@@ -125,5 +140,5 @@ public class MeshPlugin extends Plugin {
     }
 
     @Override
-    protected void handleOnDestroy() { NetDiscovery.unannounce(); if (srv != null) srv.stop(); }
+    protected void handleOnDestroy() { wifiOff(); NetDiscovery.unannounce(); if (srv != null) srv.stop(); }
 }

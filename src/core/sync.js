@@ -426,7 +426,7 @@ export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
         if (!un) { un = await plugin().addListener('req', onMesh); unLog = await plugin().addListener('mlog', (e) => log('sync', 'приём (Java): ' + String(e && e.text || '').slice(0, 200))); unPaired = await plugin().addListener('paired', () => { adopt(); }); }
         let r;
         try { r = await plugin().start({ port: PORT }); } catch (e) { state = { ...state, on: false, code: '', err: 'port' }; emit(); throw e; }
-        state = { on: !!r.on, ips: r.ips || [], name: r.name || '', code: newCode(), port: PORT, err: '', fp: r.fp || '' };
+        state = { on: !!r.on, ips: r.ips || [], name: r.name || '', code: newCode(), port: PORT, err: '', fp: r.fp || '' }; log('sync', 'приём: Wi-Fi удерживается — ' + (r.wifiLock ? 'да' : 'нет'));
       } else {
         const { invoke } = await core();
         if (!un) { const { listen } = await import('@tauri-apps/api/event'); un = await listen('sync-req', onReq); }
