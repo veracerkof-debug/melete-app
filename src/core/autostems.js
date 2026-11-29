@@ -89,7 +89,7 @@ const hqOf = (r) => desk && (autoHq(settings()) || !!(r.want && r.want.hq && aut
       }
     } catch (e) {
       if (e && e.message === 'cancel') { ana = null; return; } // повторится позже
-      r.anaTried = true; log('auto', 'разбор записи не удался: ' + (e && e.message), 'w');
+      r.anaTried = true; log('auto', 'разбор записи не удался: ' + (e && e.message) + ' · ' + String(r.name || r.id).slice(0, 40) + ' · ' + ((r.blob && r.blob.type) || 'тип?') + ' · ' + Math.round(((r.blob && r.blob.size) || 0) / 1024) + ' КБ', 'w');
     }
     ana = null;
     if (r.ana && r.dur > 1) { dTime('ana', Date.now() - t0); dGauge('ana.x', (Date.now() - t0) / 1000 / r.dur); } // разбор: сколько и во сколько раз дольше записи
