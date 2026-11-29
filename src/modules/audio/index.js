@@ -90,7 +90,7 @@ const blobsOf = (list) => { const o = {}; list.forEach((r) => { o[r.stem.part] =
 const MIX_PREV = {};
 let mixTm = 0;
 const mixVal = (t, k) => { const g = mixOf(t); return g[k] == null ? 1 : g[k]; };
-function mixSet(t, k, v) { const all = st().pmix || (st().pmix = {}), mx = all[t.id] || (all[t.id] = {}); mx[k] = Math.max(0, Math.min(1.5, Math.round(v * 20) / 20)); if (mx[k] === 1) delete mx[k]; if (!Object.keys(mx).length) delete all[t.id]; }
+function mixSet(t, k, v) { const all = st().pmix || (st().pmix = {}), mx = all[t.id] || (all[t.id] = {}); mx[k] = Math.max(0, Math.min(1.5, Math.round(v * 100) / 100)); if (mx[k] === 1) delete mx[k]; if (!Object.keys(mx).length) delete all[t.id]; }
 function mixToggle(t, k) { const was = mixVal(t, k); if (was === 0) mixSet(t, k, (MIX_PREV[t.id] || {})[k] || 1); else { (MIX_PREV[t.id] ??= {})[k] = was; mixSet(t, k, 0); } }
 // в движок: на ходу — setMix (пересведение без разрыва); исходник ↔ дорожки — перезагрузка с того же места
 function mixApply(t) {

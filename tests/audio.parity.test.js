@@ -146,8 +146,8 @@ describe('звук: синтезатор, пэды, микшер, настрой
     L.MIX();
     for (const [bus, key] of [['metro', 'metro'], ['piano', 'piano'], ['drone', 'drone'], ['media', 'audio'], ['theory', 'theory']])
       expect(m.value(bus)).toBe(L.mixV(key));
-    m.set('drone', 1.234);
-    expect([m.value('drone'), mx.mute.drone]).toEqual([1.25, false]);
+    m.set('drone', 1.234); // шаг 1 % (раньше 5 %, как в прототипе): громкость крутится плавно
+    expect([m.value('drone'), mx.mute.drone]).toEqual([1.23, false]);
     m.set('piano', 9);
     expect(m.value('piano')).toBe(1.5);
     m.toggleMute('media');

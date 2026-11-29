@@ -149,7 +149,7 @@ export function createMixer(mx, { onChange = () => {} } = {}) {
 
     set(bus, v) {
       const k = mixKey(bus);
-      mx[k] = Math.round(Math.max(0, Math.min(MIX_MAX, v)) * 20) / 20;
+      mx[k] = Math.round(Math.max(0, Math.min(MIX_MAX, v)) * 100) / 100;
       if (mx.mute[k]) mx.mute[k] = false;
       apply();
       onChange(mx);
