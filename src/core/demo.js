@@ -149,7 +149,15 @@ function demoEvents(t, songs, now) {
   const ev = (d, h, len, patch) => newEvent(now + d * DAY, now, { id: id(), start: day(d, h), end: day(d, h) + len * 3600000, ...patch });
   const allDay = (d, patch) => newEvent(now + d * DAY, now, { id: id(), allDay: true, start: day(d, 0), end: day(d, 0) + DAY, ...patch });
   const S = (i) => songs[Math.min(i, songs.length - 1)].id;
+  // сет-листы с историей (слово автора 29.11.2026: «куча сет-листов»): воскресное служение — прошлые и ближайшее, у пунктов свои настройки
+  const set = (...ix) => [...new Set(ix.map(S))];
+  const service = (d, ix, stage = {}) => ev(d, 10, 2, { kind: 'concert', title: t('demo.ev.service'), songs: set(...ix), stage });
+  const sun = nextWd(0);
   return [
+    service(sun - 21, [2, 0, 1], { [S(1)]: { tr: 2 } }),
+    service(sun - 14, [1, 3, 0, 2], { [S(3)]: { note: t('demo.ev.setNote') } }),
+    service(sun - 7, [0, 2, 3], { [S(0)]: { tr: -2, bpm: 76 } }),
+    service(sun, [3, 1, 0, 2], { [S(1)]: { tr: 2, note: t('demo.ev.setNote') } }),
     ev(nextWd(2) - 7, 18, 1, { kind: 'lesson', title: t('demo.ev.lesson'), place: t('demo.ev.lessonPlace'), repeat: 'weekly', songs: [S(1)] }),
     ev(nextWd(6) - 7, 12, 2, { kind: 'rehearsal', title: t('demo.ev.rehearsal'), place: t('demo.ev.rehearsalPlace'), repeat: 'weekly', songs: [S(1), S(2), S(3)] }),
     ev(9, 15, 2, { kind: 'recording', title: t('demo.ev.recording'), songs: [S(0)], note: t('demo.ev.recordingNote') }),

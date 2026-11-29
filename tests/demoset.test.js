@@ -18,7 +18,10 @@ describe('демо-набор для всех', async () => {
     // приложение светское: без церковного режима духовной песни («Amazing Grace») в наборе нет
     expect(songs.length).toBe(4);
     expect(songs.map((x) => x.title)).not.toContain('Amazing Grace');
-    expect(app.store.state.events.length).toBe(6);
+    expect(app.store.state.events.length).toBe(10); // 6 прежних + 4 сет-листа воскресного служения (история: прошлые и ближайший)
+    const sets = app.store.state.events.filter((e) => e.kind === 'concert' && (e.songs || []).length > 1 && e.title === t('demo.ev.service'));
+    expect(sets.length).toBe(4);
+    expect(sets.filter((e) => e.start < Date.now()).length).toBeGreaterThanOrEqual(2);
     expect(app.store.state.sessions.length).toBe(0);
     expect(app._files.length).toBe(7); // 3 табулатуры, 4 PDF (записей без звукового движка нет)
     expect(hasDemo(app.store.state)).toBe(true);

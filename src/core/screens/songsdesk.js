@@ -83,6 +83,33 @@ export const statCardsHTML = (cards) => '<div class="dstats">' + cards.map(([n, 
 // Клавиши на компьютере: в списке песен ↑↓ — выбор, Enter — открыть; на странице песни Пробел — играть, E — правка, Esc — к списку
 export function initSongsDeskKeys({ app, view, go, render, edit }) {
   if (typeof document === 'undefined') return;
+  // Выбор нескольких песен с клавиатуры (слово автора 29.11.2026): Ctrl+A — все показанные, стрелки — по списку,
+  // Shift+стрелки — диапазон, Пробел — отметить, Enter — «В сет-лист», Escape — выйти из выбора
+  document.addEventListener('keydown', (e) => {
+    if (!isDesk() || e.defaultPrevented || e.isComposing || view.tab !== 'library' || view.song || document.querySelector('.sheet, .scrim, #panelLayer, .tview, .session, .kpal, .pdffull, .ned, .stage')) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '') || (e.target && e.target.isContentEditable)) return;
+    const rows = [...document.querySelectorAll('.dlib .stile3[data-song]')].map((r) => r.dataset.song);
+    if (!rows.length) return;
+    const on = view.sel instanceof Set, k = e.key;
+    if ((e.ctrlKey || e.metaKey) && (k === 'a' || k === 'A' || k === 'ф' || k === 'Ф')) {
+      e.preventDefault();
+      if (!on) view.sel = new Set();
+      rows.forEach((id) => view.sel.add(id)); view.selAnchor = view.selAnchor || rows[0]; view.selCur = rows[0]; render(); return;
+    }
+    if (!on || e.ctrlKey || e.metaKey || e.altKey) return;
+    const cur = rows.includes(view.selCur) ? view.selCur : view.selAnchor && rows.includes(view.selAnchor) ? view.selAnchor : rows[0];
+    const paint = () => { render(); const el = document.querySelector('.dlib .stile3[data-song="' + CSS.escape(view.selCur) + '"]'); if (el) { el.classList.add('curkey'); el.scrollIntoView && el.scrollIntoView({ block: 'nearest' }); } };
+    if (k === 'ArrowDown' || k === 'ArrowUp') {
+      e.preventDefault();
+      const j = Math.max(0, Math.min(rows.length - 1, rows.indexOf(cur) + (k === 'ArrowDown' ? 1 : -1)));
+      if (e.shiftKey) { const a = rows.includes(view.selAnchor) ? view.selAnchor : cur; view.selAnchor = a; const [x, y] = [rows.indexOf(a), j].sort((p, q) => p - q); view.sel.clear(); rows.slice(x, y + 1).forEach((id) => view.sel.add(id)); }
+      view.selCur = rows[j]; paint();
+    } else if (k === ' ' && !(e.target && e.target.closest && e.target.closest('button') && e.target.closest('button').dataset.act)) {
+      e.preventDefault(); if (view.sel.has(cur)) view.sel.delete(cur); else view.sel.add(cur); view.selAnchor = cur; view.selCur = cur; paint();
+    } else if (k === 'Enter' && view.sel.size && !(e.target && e.target.closest && e.target.closest('button'))) {
+      e.preventDefault(); import('./setlists.js').then((m) => m.addToSetlist(app, [...view.sel], () => { if (view.sel && view.sel.size) { view.sel = null; render(); } }));
+    } else if (k === 'Escape') { e.preventDefault(); view.sel = null; render(); }
+  });
   const busy = () => !!(document.querySelector('.sheet, .scrim, #panelLayer, .tview, .session, .kpal, .pdffull, .ned, .stage') || document.documentElement.classList.contains('arrange'));
   const typing = (x) => !!x && (/^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) || x.isContentEditable);
   document.addEventListener('keydown', (e) => {

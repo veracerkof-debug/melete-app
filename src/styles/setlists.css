@@ -1,0 +1,126 @@
+/* Сет-листы: редактор, история, выбор песен в библиотеке (src/core/screens/setlists.js). Слово автора 29.11.2026. */
+
+/* ---- редактор: на телефоне — две вкладки, на компьютере — две колонки ---- */
+.sled{display:block}
+.sltabs{display:flex;gap:6px;margin:0 0 10px;position:sticky;top:0;z-index:3;background:var(--bg);padding:2px 0 6px}
+.sltab{flex:1;min-height:44px;border-radius:12px;background:var(--cell);color:var(--l2);font-weight:600;font-size:15px}
+.sltab.on{background:var(--tint);color:var(--on-tint)}
+.sled[data-tab="set"] .sllib{display:none}
+.sled[data-tab="lib"] .slset{display:none}
+html.desk .sled{display:grid}
+html.desk .sled .slset,html.desk .sled .sllib{display:block;min-width:0}
+html.desk .sltabs{display:none}
+
+.slhead{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:52px;padding:8px 14px;margin-bottom:10px;border-radius:14px;background:var(--cell);text-align:left}
+.slhead b{font-size:17px}
+.slhead span{font-size:13px;color:var(--l2)}
+.slempty{text-align:center;padding:24px 8px}
+
+/* состав: строки с перетаскиванием */
+.slrows{background:var(--cell);border-radius:14px;padding:2px 0;overflow:hidden}
+.slrow{border-top:.5px solid var(--sep)}
+.slrow:first-child{border-top:0}
+.slrow.open{background:color-mix(in srgb,var(--tint) 8%,var(--cell))}
+.slmain{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 12px;text-align:left;color:inherit}
+.slmain .grow{min-width:0}
+.slmain b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slmain .bksub,.slsong .bksub{display:block;font-size:13px;color:var(--l2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slmain .sgn{width:22px;text-align:center;color:var(--l2)}
+.slgrip{flex:none;width:24px;height:24px;color:var(--l3,var(--l2));opacity:.7}
+.slgrip svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.slx{padding:2px 12px 12px}
+.slcell{display:flex;align-items:center;gap:10px;min-height:44px;padding:2px 0}
+.slcell .bksub{display:block;font-size:12px;color:var(--l2)}
+.slcell .inp{width:100%;min-height:44px}
+.slx .stepper button{min-width:44px;min-height:44px}
+.slacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.slacts .btn{min-height:44px;min-width:44px}
+.slacts .btn.grow{flex:1}
+.slacts .btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.slgo{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.slgo .btn{min-height:44px}
+.slgo .fill{flex:1}
+
+/* библиотека */
+.sllib{min-width:0}
+.slsearch{display:flex;margin-bottom:8px}
+.slchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.slchips::-webkit-scrollbar{display:none}
+.slchips .lchip{flex:none;min-height:36px}
+.slchips:empty{display:none}
+.slbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:44px}
+.slbar .link{min-height:44px;padding:0 2px}
+.slbar .link[disabled]{opacity:.4}
+.slbar .selt{margin-left:auto;font-size:14px}
+.sllist{background:var(--cell);border-radius:14px;overflow:hidden}
+.slsong{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 12px;text-align:left;color:inherit;border-top:.5px solid var(--sep)}
+.slsong:first-child{border-top:0}
+.slsong .grow{min-width:0}
+.slsong b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slbox{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--l3,var(--l2));display:grid;place-items:center}
+.slbox svg{width:14px;height:14px;fill:none;stroke:var(--on-tint);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.slsong.on{background:color-mix(in srgb,var(--tint) 12%,var(--cell))}
+.slsong.on .slbox,.slsong.in .slbox{background:var(--tint);border-color:var(--tint)}
+.slsong.on .slbox svg,.slsong.in .slbox svg{opacity:1}
+.slsong.in{opacity:.55;cursor:default}
+.slin,.slplayed{flex:none;font-size:12px;color:var(--l2)}
+
+/* итог и «добавить выбранные» — у нижнего края, всегда на виду */
+.slfoot{position:sticky;bottom:0;z-index:4;display:flex;align-items:center;gap:10px;margin:12px -4px 0;padding:10px 4px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:.5px solid var(--sep)}
+.slsum{flex:1;min-width:0;font-size:14px;font-weight:600}
+.slfoot .btn{min-height:46px;flex:none}
+
+/* история */
+.slhtop{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.slhtop .slsearch{flex:1;margin:0}
+.slnew{min-height:44px;flex:none;display:inline-flex;align-items:center;gap:6px}
+.slnew svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.slh{border-top:.5px solid var(--sep)}
+.slh:first-child{border-top:0}
+.slh.cur{background:color-mix(in srgb,var(--tint) 10%,var(--cell))}
+.slh.open{background:color-mix(in srgb,var(--tint) 8%,var(--cell))}
+.slh.past .slhmain b{font-weight:500}
+.slhr{display:flex;align-items:center}
+.slhmain{flex:1;min-width:0;display:flex;align-items:center;min-height:56px;padding:6px 14px;text-align:left;color:inherit}
+.slhmain .grow{min-width:0}
+.slhmain b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slhmain .bksub{display:block;font-size:13px;color:var(--l2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slhgo{margin-right:6px;min-width:44px;min-height:44px}
+.slhadd{width:44px;display:grid;place-items:center;color:var(--tint)}
+.slhadd svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.slhx{padding:0 14px 12px}
+.slhsongs{margin:0 0 10px;padding-left:22px;font-size:14px;color:var(--ink)}
+.slhsongs li{padding:2px 0}
+.slhsongs i{font-style:normal;color:var(--l2);margin-left:8px;font-size:12px}
+
+/* библиотека песен: строка «Выбрать · Сет-листы», выбор нескольких */
+.slbarlib{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 var(--sp-4,16px)}
+.slbarlib .link{min-height:44px;padding:0 2px}
+.selbar{flex-wrap:wrap}
+.selbar .link{min-height:40px}
+.selacts{flex-wrap:wrap}
+.selacts .slsel{flex:1 1 100%;background:var(--tint);color:var(--on-tint);font-weight:700;min-height:48px}
+.selacts .cell{min-height:44px}
+.songplayed{margin-top:12px}
+
+/* на карточке песни: «Играли: N раз» */
+.slplays .l2{font-size:14px}
+
+@media (prefers-reduced-motion:reduce){.sltab{transition:none}}
+.stile3.curkey{outline:2px solid var(--tint);outline-offset:-2px}
+
+/* доводка */
+.slmain .grow,.slsong .grow,.slhmain .grow{flex:1;min-width:0}
+.slx .stepper{display:inline-flex;align-items:center;margin-left:auto}
+.slx .stepper b{min-width:56px;text-align:center}
+.slacts .btn{white-space:nowrap}
+.slmore{display:block;min-height:44px;margin:4px auto 0}
+.slsepc{flex:none;width:1px;align-self:stretch;margin:4px 2px;background:var(--sep)}
+.slfoot{flex-direction:column;align-items:stretch;gap:6px}
+.slfoot .slsum{text-align:center}
+.selacts .cell:not(.slsel){flex:1 1 0;min-width:0;padding-left:6px;padding-right:6px;font-size:14px}
+html.desk .slfoot{flex-direction:row;align-items:center}html.desk .slfoot .slsum{text-align:left}
+.slmeta .pickrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.slmeta .pickrow .lchip{flex:none;min-height:40px}
+.slhtop{min-width:0}.slhtop .slsearch{flex:1 1 0;min-width:0;width:auto}.slhtop .slsearch input{min-width:0;width:100%}.slhtop .slnew{padding-left:12px;padding-right:14px}
+.slsearch{height:44px}.slsearch input{min-width:0;width:100%}
+.slhx .slacts{display:grid;grid-template-columns:1fr 1fr}.slhx .slacts [data-slhcopy]{grid-column:1/-1}.slhx .slacts .btn{white-space:normal}

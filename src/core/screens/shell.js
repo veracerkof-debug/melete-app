@@ -38,6 +38,7 @@ import { pageSwipe } from '../../ui/gestures.js';
 import { createDeskShell } from './deskshell.js';
 import { deskTodayHTML, deskAct } from './deskhome.js';
 import { isDesk } from '../../ui/desk.js';
+import { pickClick, invertSel } from '../setlists.js';
 import { initSongsDeskKeys } from './songsdesk.js';
 
 // Значки меню песни (удержание строки в списке)
@@ -184,6 +185,8 @@ export function createShell(app, root) {
   const panel = createPanel(app, () => render());
   app.openPanel = (page) => panel.open(page); // настройки из инструментов (нейросеть из студии)
 
+  // песни, показанные в списке «Песни» сейчас (с учётом поиска и фильтров), в порядке показа — для выбора диапазоном и «Выбрать все»
+  const shownIds = () => [...document.querySelectorAll('button.stile3[data-song]')].map((x) => x.dataset.song);
   // Действия, общие для экранов и панели. Возвращает true, если нажатие обработано
   function act(e) {
     const b = e.target.closest('button,[data-song]');
@@ -198,7 +201,8 @@ export function createShell(app, root) {
     else if (d.go) go(d.go);
     else if (d.act && d.act.startsWith('desk') && (d.act === 'deskclassic' ? ((view.classic = !view.classic), render(), true) : deskAct(app, d, render))) { /* центр управления и рабочая станция (deskhome.js) */ }
     else if (d.play) app.startSession('song', d.play);
-    else if (d.song && view.sel instanceof Set) { if (view.sel.has(d.song)) view.sel.delete(d.song); else view.sel.add(d.song); render(); } // выбор нескольких песен
+    else if (d.song && view.sel instanceof Set) { pickClick(view, shownIds(), d.song, e.shiftKey); render(); } // выбор нескольких песен (Shift — диапазон)
+    else if (d.song && isDesk() && (e.ctrlKey || e.metaKey) && view.tab === 'library' && !view.song) { view.sel = new Set([d.song]); view.selAnchor = d.song; render(); } // компьютер: Ctrl+клик начинает выбор
     else if (d.song) { if (isDesk() && view.tab === 'library' && !view.song && view.prev !== d.song) { view.prev = d.song; render(); } else go('library', d.song); } // компьютер: касание — предпросмотр, второе — открыть
     else if (d.dsk === 'open') go('library', d.sid);
     else if (d.act === 'selall') { const L = listSongs(app.store.songs(), app.store.sessions(), ensureLib(app.store.state, t), view, getLang()).list; const on = L.length && L.every(({ s }) => view.sel.has(s.id)); L.forEach(({ s }) => { if (on) view.sel.delete(s.id); else view.sel.add(s.id); }); render(); }
@@ -209,6 +213,11 @@ export function createShell(app, root) {
       g.forEach((arr) => { if (arr.length < 2) return; const keep = arr.slice().sort((a, b) => used(b.id) - used(a.id) || (a.createdAt || 0) - (b.createdAt || 0))[0]; arr.forEach((x) => { if (x !== keep) sel.add(x.id); }); });
       view.sel = sel; render();
     }
+    else if (d.act === 'selmode') { view.sel = new Set(); view.selAnchor = ''; render(); }
+    else if (d.act === 'selinv') { invertSel(view.sel, shownIds()); render(); }
+    else if (d.act === 'selset') { if (view.sel && view.sel.size) import('./setlists.js').then((m) => m.addToSetlist(app, [...view.sel], () => { if (!view.sel || !view.sel.size) return; view.sel = null; render(); })); }
+    else if (d.act === 'setlists') import('./setlists.js').then((m) => m.setlistsSheet(app, { onDone: render }));
+    else if (d.act === 'songsets') { const s0 = app.store.songById(d.sid); import('./setlists.js').then((m) => m.setlistsSheet(app, { q: s0 ? s0.title : '' })); }
     else if (d.act === 'seldone') { view.sel = null; render(); }
     else if (d.act === 'selsend') { if (view.sel && view.sel.size) shareSheet(app, { songIds: [...view.sel] }); }
     else if (d.act === 'selcat') { if (view.sel && view.sel.size) selCatSheet(app, [...view.sel], () => { view.sel = null; render(); }); }
