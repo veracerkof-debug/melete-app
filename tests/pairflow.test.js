@@ -174,7 +174,7 @@ describe('протокол: /pair → pending, /me, /roleans, /back', () => {
     const c = ctxOf();
     const key = (await req(c, 'POST', 'pair', '', pairBody())).json.key;
     c.mem.peers[key].offer = 'receive'; c.mem.peers[key].offerAt = Date.now(); // принимающая сторона выбрала (S.offerRole)
-    expect((await req(c, 'GET', 'me', key)).json).toEqual({ role: 'pending', offer: 'receive' });
+    expect((await req(c, 'GET', 'me', key)).json).toMatchObject({ role: 'pending', offer: 'receive', proposal: { role: 'receive' } });
     expect((await req(c, 'POST', 'roleans', key, { accept: true })).json).toMatchObject({ ok: true, role: 'receive' });
     expect(c.mem.peers[key].role).toBe('receive');
     expect((await req(c, 'GET', 'me', key)).json).toEqual({ role: 'receive' });

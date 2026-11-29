@@ -18,14 +18,15 @@
 import { bindTeacher, tsHandle } from './classroom.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { pickParts, applyParts } from './backupparts.js';
-import { stripDemo, isDemoFile } from './demo.js';
+import { stripDemo, isDemoFile, isDemo } from './demo.js';
 import { CORE_DICTS, loadAllLangs, t as i18nT } from '../i18n/index.js';
 import { log } from './log.js';
 import { netInfo, noWifiFor, netLabel } from './netinfo.js';
 import { isDesktop } from './desktop.js';
 import { modeOf, applyMode, allows, activeCount } from './linkmode.js'; // режимы связи: «Пульт» и «Синхронизация базы»
+import { modelFromUA, POLL_HOT, HOT_WINDOW } from './devstate.js';
 import { roleOf, roleAllows, normRole, canSend, ROLES, DEFAULT_ROLE, PENDING } from './roles.js'; // роли доступа: своё, приёмник, пульт, зритель; pending — ждёт решения
-import { tidyPeers, tidyOut, applyAnswer, validBack, inState, STALE_FAILS, slowDown } from './pairflow.js'; // подключение: дубли, рукопожатие ролей, обратный канал
+import { tidyPeers, tidyOut, applyAnswer, validBack, inState, STALE_FAILS, slowDown, OFFER_TTL } from './pairflow.js'; // подключение: дубли, рукопожатие ролей, обратный канал
 import { isOwn, stampSettings } from './settingssync.js'; // настройки между своими устройствами
 
 // Melete DEV — свой порт (src-tauri/src/sync.rs): обе версии на одном компьютере не мешают друг другу
@@ -142,6 +143,7 @@ const writeLS = (v) => { try { localStorage.setItem(LS_KEY, JSON.stringify(v)); 
 // Подбор кода: после PAIR_TRIES неверных попыток — пауза PAIR_LOCK мс (шесть цифр иначе перебираются за минуты)
 export const PAIR_TRIES = 5, PAIR_LOCK = 60000;
 const pairGuard = { fails: 0, until: 0 };
+const delivered = new Set(); // «ключ:роль:время» предложений, о выдаче которых уже записано в журнал
 const refused = new Map(); // ключ → когда последний раз записали отказ (не чаще раза в минуту)
 export const resetPairGuard = () => { pairGuard.fails = 0; pairGuard.until = 0; };
 export async function handleRequest(ctx, req, incoming = new Map()) {
@@ -168,7 +170,7 @@ export async function handleRequest(ctx, req, incoming = new Map()) {
     if (did) for (const [k, p] of Object.entries(peers)) if (p && p.did === did) { delete peers[k]; if (ctx.gone) ctx.gone(k); } // то же устройство — запись заменяется
     mem.peers = { ...peers, [key]: { name: String((req.json && req.json.name) || 'Телефон').slice(0, 60), at: Date.now(), role, ...(did ? { did } : {}), ...(flow >= 2 ? { flow } : {}), ...(ref ? { ref } : {}) } };
     if (ctx.rolePaired) ctx.rolePaired(role); // код одноразовый: после сопряжения меняется
-    log('sync', 'сопряжение: устройство ' + String(key).slice(0, 6) + ', роль ' + role);
+    log('sync', 'сопряжение: устройство ' + String(key).slice(0, 6) + ' «' + mem.peers[key].name + '», роль ' + role + (role === PENDING ? ' — ждёт выбора прав здесь' : ''));
     if (ctx.paired) ctx.paired(key, mem.peers[key].name); // ученик: первый сопряжённый — учитель
     return { status: 200, json: { key, name: ctx.name || 'PC', role, flow: 2 } };
   }
@@ -186,13 +188,23 @@ export async function handleRequest(ctx, req, incoming = new Map()) {
     if (!refused.has(k) || t - refused.get(k) > 60000) { refused.set(k, t); log('sync', 'отказ: роль «' + role + '» устройства ' + String(req.key).slice(0, 6) + ' не допускает ' + req.path, 'w'); }
     return { status: 403, json: { error: 'role' } };
   }
-  if (req.path === '/melete/v1/me') return { status: 200, json: { role, ...(peer.offer && ROLES.includes(peer.offer) ? { offer: peer.offer } : {}) } };
+  // /me — опрос подключившегося (по уже установленному защищённому каналу, ответный канал не нужен): роль и предложение, которое
+  // лежит здесь, пока его не приняли, не отклонили и оно не устарело (OFFER_TTL). Поле proposal — { role, at }; offer — то же для старых клиентов
+  if (req.path === '/melete/v1/me') {
+    const nowT = (ctx.now || Date.now)();
+    if (peer.offer && peer.offerAt && nowT - peer.offerAt > OFFER_TTL) { log('sync', 'предложение роли устарело и снято: устройство ' + String(req.key).slice(0, 6) + ', ' + peer.offer, 'w'); delete peer.offer; delete peer.offerAt; }
+    const has = peer.offer && ROLES.includes(peer.offer);
+    if (has) { const tag = req.key + ':' + peer.offer + ':' + (peer.offerAt || 0); if (!delivered.has(tag)) { delivered.add(tag); log('sync', 'предложение роли «' + peer.offer + '» выдано устройству ' + String(req.key).slice(0, 6) + ' (по его опросу)'); } }
+    return { status: 200, json: { role, ...(has ? { offer: peer.offer, proposal: { role: peer.offer, at: peer.offerAt || 0 } } : {}) } };
+  }
   // Ответ подключившегося на предложение роли. Роль берётся ТОЛЬКО из предложения, сделанного здесь (peer.offer): клиент
   // присылает лишь «принять / отказаться», выбрать себе роль не может
   if (req.path === '/melete/v1/roleans') {
     const r = applyAnswer(peer, !!(req.json && req.json.accept === true), (ctx.now || Date.now)());
     if (r.gone) { delete mem.peers[req.key]; if (ctx.gone) ctx.gone(req.key); }
-    log('sync', 'ответ на предложение роли от ' + String(req.key).slice(0, 6) + ': ' + (r.gone ? 'отказ, устройство забыто' : r.ok ? 'роль ' + r.role : 'нет предложения'));
+    const accepted = req.json && req.json.accept === true;
+    log('sync', 'ответ на предложение роли от ' + String(req.key).slice(0, 6) + ': ' + (r.gone ? 'отказ, устройство забыто' : r.ok ? (accepted ? 'принято, роль ' + r.role : 'отказ, роль прежняя ' + r.role) : 'нет предложения (устарело или заменено)'), r.ok ? undefined : 'w');
+    if (ctx.answered) ctx.answered(String(peer.name || ''), r.ok ? (accepted ? 'accepted' : 'declined') : 'none', r.role);
     return { status: 200, json: { ok: r.ok, role: r.role, gone: r.gone } };
   }
   // «Подключить в ответ»: подключившийся сообщает свой адрес, отпечаток и одноразовый код — один раз, пока права не выданы
@@ -318,7 +330,7 @@ export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
       const u = new URL(r.url, 'http://x'), raw = r.raw;
       let json = null;
       if (raw.length) { try { json = JSON.parse(new TextDecoder().decode(raw)); } catch { json = null; } }
-      res = await handleRequest({ app, mem, got: (meta, peer) => import('../ui/index.js').then((U) => U.toast(i18nT('net.got', { name: meta.name || '', from: peer.name || '' }))), ts: (path, j, peer) => tsHandle(app, path, j, peer), pairBlocked: () => !!(mesh && (app.store.state.settings.student || {}).teacher), paired: (key, name) => { if (mesh && bindTeacher(app.store.state.settings, key, name)) { app.store.settingsChanged(); state.code = ''; emit(); } }, pairRole: () => pairRole, rolePaired: () => { pairRole = DEFAULT_ROLE; if (state.on) { state = { ...state, code: newCode() }; emit(); } }, gone: (k) => { delete seen[k]; }, back: (key, b) => pairBack(b, key, state.name || i18nT(isDesktop() ? 'sy.pcName' : 'sy.phoneName'), mem), rc: async (path, j, peer) => (await import('./netctl.js')).rcHandle(app, path, j, peer, (k) => { if (mem.peers) { delete mem.peers[k]; save(); emit(); } }), ens: !mesh && app.ens && app.ens.active ? app.ens : null, code: state.on ? state.code : '', name: state.name, busy: () => !!(app.auto && app.auto.playing && app.auto.playing()), work: () => (!mesh && app.auto && app.auto.caps ? app.auto.caps() : null) }, { method: r.method, path: u.pathname, query: Object.fromEntries(u.searchParams), key: r.key, json }, incoming);
+      res = await handleRequest({ app, mem, got: (meta, peer) => import('../ui/index.js').then((U) => U.toast(i18nT('net.got', { name: meta.name || '', from: peer.name || '' }))), ts: (path, j, peer) => tsHandle(app, path, j, peer), pairBlocked: () => !!(mesh && (app.store.state.settings.student || {}).teacher), paired: (key, name) => { if (mesh && bindTeacher(app.store.state.settings, key, name)) { app.store.settingsChanged(); state.code = ''; emit(); } }, pairRole: () => pairRole, rolePaired: () => { pairRole = DEFAULT_ROLE; if (state.on) { state = { ...state, code: newCode() }; emit(); } }, gone: (k) => { delete seen[k]; }, answered: (name, how, role) => { if (how === 'none') return; import('../ui/index.js').then((U) => U.toast(i18nT(how === 'accepted' ? 'rp.answeredYes' : 'rp.answeredNo', { name, role: i18nT('role.' + role) }))).catch(() => {}); }, back: (key, b) => pairBack(b, key, state.name || i18nT(isDesktop() ? 'sy.pcName' : 'sy.phoneName'), mem), rc: async (path, j, peer) => (await import('./netctl.js')).rcHandle(app, path, j, peer, (k) => { if (mem.peers) { delete mem.peers[k]; save(); emit(); } }), ens: !mesh && app.ens && app.ens.active ? app.ens : null, code: state.on ? state.code : '', name: ownName(state.name), busy: () => !!(app.auto && app.auto.playing && app.auto.playing()), work: () => (!mesh && app.auto && app.auto.caps ? app.auto.caps() : null) }, { method: r.method, path: u.pathname, query: Object.fromEntries(u.searchParams), key: r.key, json }, incoming);
       if (!u.pathname.startsWith('/melete/v1/rc/')) save(); // пульт опрашивает раз в секунду — хранить нечего
       if (u.pathname === '/melete/v1/sync' || u.pathname === '/melete/v1/put' || u.pathname === '/melete/v1/setmeta' || u.pathname === '/melete/v1/pair' || u.pathname === '/melete/v1/roleans' || u.pathname === '/melete/v1/back') { if (app.render && u.pathname !== '/melete/v1/pair') app.render(); emit(); }
     } catch (err) { log('sync', 'ошибка: ' + (err && err.message), 'w'); res = { status: 500, json: { error: String(err && err.message) } }; }
@@ -340,13 +352,15 @@ export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
     avail,
     mesh,
     get state() { return state; },
-    get peers() { return Object.entries(mem.peers || {}).map(([key, p]) => ({ key, ...p, mode: modeOf(p) })); },
+    get peers() { return Object.entries(mem.peers || {}).map(([key, p]) => ({ key, ...p, mode: modeOf(p), lastSeen: seen[key] || 0 })); },
     // сколько устройств на связи сейчас (запрос не старше 20 с)
     active() { lastN = activeCount(seen); return lastN; },
     // режим устройства: { rc?, sync? } — «Пульт» и «Синхронизация базы» (linkmode.js)
     setMode(key, patch) { const p = mem.peers && mem.peers[key]; if (!p) return null; p.mode = applyMode(p, patch); save(); log('sync', 'режим устройства ' + String(key).slice(0, 6) + ': ' + (p.mode.rc ? 'пульт ' : '') + (p.mode.sync ? 'синхронизация' : '')); emit(); return p.mode; },
     // роль устройства: меняется с этой стороны и действует сразу (проверка — на каждом запросе)
     setRole(key, role) { const p = mem.peers && mem.peers[key]; if (!p || !ROLES.includes(role)) return null; p.role = role; save(); log('sync', 'роль устройства ' + String(key).slice(0, 6) + ': ' + role); emit(); return role; },
+    // своё название у подключившегося устройства (только здесь, ему не уходит)
+    rename(key, name) { const p = mem.peers && mem.peers[key]; if (!p) return false; const v = String(name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40); if (v) p.alias = v; else delete p.alias; save(); emit(); return true; },
     // Предложить роль (29.11.2026): устройство с новым подключением (pending) и любое со старым протоколом — решает эта
     // сторона, действует после «Принять» на том устройстве. Старый клиент (без flow) ответить не умеет — роль сразу.
     // → 'offered' | 'set' | 'same' | null
@@ -354,7 +368,10 @@ export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
       const p = mem.peers && mem.peers[key]; if (!p || !ROLES.includes(role)) return null;
       if (!p.flow) return this.setRole(key, role) ? 'set' : null;
       if (roleOf(p) === role) { delete p.offer; delete p.offerAt; save(); emit(); return 'same'; }
-      p.offer = role; p.offerAt = Date.now(); save(); log('sync', 'предложена роль устройству ' + String(key).slice(0, 6) + ': ' + role); emit(); return 'offered';
+      // повторное нажатие не плодит предложений: одно предложение на устройство, новое заменяет прежнее
+      const had = p.offer && ROLES.includes(p.offer) ? p.offer : '';
+      p.offer = role; p.offerAt = Date.now(); save();
+      log('sync', (had ? (had === role ? 'предложение роли обновлено' : 'предложение роли заменено «' + had + '» → «' + role + '»') : 'предложена роль') + ' устройству ' + String(key).slice(0, 6) + ': ' + role + ' (ждёт, пока устройство само спросит и ответит)'); emit(); return 'offered';
     },
     // Список адресов этого устройства и объявление в сети — заново (Wi-Fi поднялся позже, сменился адрес). → true, если изменилось
     async refreshIps() {
@@ -487,15 +504,35 @@ export function setLinkMode(patch, addr) {
 export async function refreshMyRole(dev, H = http) {
   const m = readLS(), e = dev ? (m.devs || {})[dev] : m.pc;
   if (!e) return null;
+  const who = String(e.name || (dev ? dev : 'компьютер')).slice(0, 30);
   try {
     const r = await H('GET', e.addr + '/melete/v1/me', { key: e.key, timeout: 5000 });
     const role = r && (ROLES.includes(r.role) || r.role === PENDING) ? r.role : null;
     if (!role) return null;
-    const offer = r && ROLES.includes(r.offer) ? r.offer : '';
+    // предложение: proposal.role (с 29.11.2026), у прежних версий — offer
+    const pr = r && r.proposal && typeof r.proposal === 'object' ? r.proposal : null;
+    const offer = pr && ROLES.includes(pr.role) ? pr.role : r && ROLES.includes(r.offer) ? r.offer : '';
     const mm = readLS(), ee = dev ? (mm.devs || {})[dev] : mm.pc;
-    if (ee && (ee.myRole !== role || (ee.myOffer || '') !== offer)) { ee.myRole = role; if (offer) ee.myOffer = offer; else delete ee.myOffer; writeLS(mm); }
+    if (ee) {
+      let dirty = false;
+      if (ee.myRole !== role) { log('sync', 'роль у «' + who + '» теперь «' + role + '»'); ee.myRole = role; dirty = true; }
+      if ((ee.myOffer || '') !== offer) {
+        if (offer) { log('sync', 'предложение роли получено от «' + who + '»: ' + offer + (roleOf(ee) === PENDING ? '' : ' (смена роли)')); ee.myOffer = offer; ee.myOfferAt = (pr && pr.at) || Date.now(); } else { log('sync', 'предложение от «' + who + '» снято или устарело'); delete ee.myOffer; delete ee.myOfferAt; }
+        dirty = true;
+      }
+      if (ee.pollErr) { delete ee.pollErr; dirty = true; log('sync', 'опрос «' + who + '» снова работает'); }
+      if (dirty) writeLS(mm);
+    }
     return role;
-  } catch (er) { if (er && er.status === 404) return DEFAULT_ROLE; if (er && er.status === 401) return 'gone'; return null; } // 404: старая версия без /me — роли нет, own; 401: там забыли это устройство
+  } catch (er) {
+    if (er && er.status === 404) return DEFAULT_ROLE; // старая версия без /me — роли нет, own
+    if (er && er.status === 401) return 'gone'; // там забыли это устройство
+    // причина — в журнал и в запись (раз на каждую новую причину): «предложение не доходит» должно быть видно
+    const why = String((er && (er.reason || er.status)) || (er && er.message) || 'нет ответа').slice(0, 40);
+    const mm = readLS(), ee = dev ? (mm.devs || {})[dev] : mm.pc;
+    if (ee && ee.pollErr !== why) { ee.pollErr = why; writeLS(mm); log('sync', 'опрос предложения у «' + who + '» не удался: ' + why, 'w'); }
+    return null;
+  }
 }
 // Другие устройства (Melete DEV): { addr, key, name, fp, last, ids, phone }
 export const devsOf = () => Object.values(readLS().devs || {});
@@ -549,13 +586,15 @@ export async function sendBack(d, st, ref, myName, H = http) {
 export async function answerOffer(dev, accept, H = http) {
   const m = readLS(), e = dev && dev !== 'pc' ? (m.devs || {})[dev] : m.pc;
   if (!e) return null;
+  const who = String(e.name || '').slice(0, 30);
   try {
     const r = await H('POST', e.addr + '/melete/v1/roleans', { key: e.key, json: { accept: !!accept }, timeout: 8000 });
     const mm = readLS(), ee = dev && dev !== 'pc' ? (mm.devs || {})[dev] : mm.pc;
-    if (r && r.gone) { if (dev && dev !== 'pc') delete mm.devs[dev]; else delete mm.pc; writeLS(mm); }
-    else if (ee && r && r.ok) { if (r.role && (ROLES.includes(r.role) || r.role === PENDING)) ee.myRole = r.role; delete ee.myOffer; writeLS(mm); }
+    if (r && r.gone) { if (dev && dev !== 'pc') delete mm.devs[dev]; else delete mm.pc; writeLS(mm); log('sync', 'предложение роли от «' + who + '» отклонено: устройства забыли друг друга'); }
+    else if (ee && r && r.ok) { if (r.role && (ROLES.includes(r.role) || r.role === PENDING)) ee.myRole = r.role; delete ee.myOffer; delete ee.myOfferAt; writeLS(mm); log('sync', 'предложение роли от «' + who + '» ' + (accept ? 'принято: ' + (r.role || '') : 'отклонено, роль прежняя') ); }
+    else if (ee && r && !r.ok) { delete ee.myOffer; delete ee.myOfferAt; writeLS(mm); log('sync', 'ответ на предложение от «' + who + '»: там его уже нет (устарело или заменено)', 'w'); }
     return r || null;
-  } catch { return null; }
+  } catch (er) { log('sync', 'ответ на предложение от «' + who + '» не дошёл: ' + String((er && (er.reason || er.status || er.message)) || 'нет ответа').slice(0, 60), 'w'); return null; }
 }
 
 // Сопряжение: адрес и код с экрана компьютера → ключ. → { name }
@@ -784,10 +823,41 @@ const DAY = 86400000, MIN = 60000;
 // (ничего не звучит, нет занятия и записи, человек не трогает экран — autostems.quiet), пора? Пора: новые записи на
 // телефоне — через минуту, ждём результатов от компьютера — раз в 5 минут, иначе — раз в 30; неудачи — реже (до 30 мин).
 // Зазвучало — синхронизация прерывается между кусками и продолжится позже. Ручная кнопка — через run (одна за раз).
+// Итог последней синхронизации в запись устройства: когда и сколько песен и занятий у обоих теперь (для карточки «Синхронизировано …»)
+function markSynced(id, app, at) {
+  try {
+    const m = readLS(), e = id ? (m.devs || {})[id] : m.pc;
+    if (!e) return;
+    const live = (a) => (a || []).filter((x) => x && !x.deleted && !isDemo(x.id)).length;
+    e.syn = { at, songs: live(app.store.state.songs), sessions: live(app.store.state.sessions) };
+    writeLS(m);
+  } catch { /* карточка обойдётся без цифр */ }
+}
+// Своё название у чужого устройства (переименовать «у себя»): запись исходящая — адрес или 'pc'
+export function renameDev(dev, name) {
+  const m = readLS(), e = dev && dev !== 'pc' ? (m.devs || {})[dev] : m.pc;
+  if (!e) return false;
+  const v = String(name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40);
+  if (v) e.alias = v; else delete e.alias;
+  writeLS(m);
+  return true;
+}
+// Название этого устройства: своё (melete.devname) → переданное платформой → модель из user agent → умолчание ('')
+export function ownName(platformName = '') {
+  try { const v = (localStorage.getItem('melete.devname') || '').trim(); if (v) return v.slice(0, 40); } catch { /* нет хранилища */ }
+  const n = String(platformName || '').trim();
+  if (n && !/^(pc|android|localhost)$/i.test(n)) return n.slice(0, 40);
+  try { return modelFromUA(typeof navigator !== 'undefined' ? navigator.userAgent : ''); } catch { return ''; }
+}
+export function setOwnName(name) {
+  const v = String(name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40);
+  try { if (v) localStorage.setItem('melete.devname', v); else localStorage.removeItem('melete.devname'); } catch { /* не сохранилось */ }
+  return v;
+}
 export function createSyncClient(app, { H = http, now = () => Date.now() } = {}) {
   const S = () => app.store.state.settings, subs = new Set();
   const emit = () => subs.forEach((fn) => { try { fn(); } catch (e) { (globalThis.reportError || console.error)(e); } });
-  let busy = false, last = null, timer = 0;
+  let busy = false, last = null, timer = 0, hotTimer = 0, visFn = null;
   const lastDev = new Map(); // адрес устройства → итог его последней синхронизации; last — только компьютера (экран «Устройства» читает его)
   // у каждого устройства свои попытки и неудачи: '' — компьютер, иначе адрес из «Моих устройств»
   const slots = new Map(), slot = (id) => { let x = slots.get(id); if (!x) { const e = id ? (readLS().devs || {})[id] : readLS().pc, f = (e && e.fails) || 0; slots.set(id, (x = { lastTry: f >= STALE_FAILS ? now() : 0, fails: f })); } return x; };
@@ -823,7 +893,7 @@ export function createSyncClient(app, { H = http, now = () => Date.now() } = {})
     busy = true; sl.lastTry = now(); emit();
     try {
       const r = await syncNow(app, onStep, H, { want: app.auto && app.auto.want ? app.auto.want() : null, now, ...opts });
-      sl.fails = 0; markFails(id, true); const L = { at: now(), ok: true, r }; if (id) lastDev.set(id, L); else last = L;
+      sl.fails = 0; markFails(id, true); markSynced(id, app, now()); const L = { at: now(), ok: true, r }; if (id) lastDev.set(id, L); else last = L;
       if (app.auto && app.auto.kick) app.auto.kick();
       return r;
     } catch (e) {
@@ -832,26 +902,36 @@ export function createSyncClient(app, { H = http, now = () => Date.now() } = {})
       throw e;
     } finally { busy = false; emit(); }
   }
-  // Роли: раз в минуту, пока права ещё не выданы или предложена другая (там могли выбрать), иначе раз в 10 минут —
-  // лёгкий запрос /me без данных. Изменилось — экран узнаёт через subscribe
+  // Роли: подключившийся сам спрашивает принимающего (GET /me по уже установленному защищённому каналу — ответный канал не нужен):
+  // раз в 5 с, пока права не выданы или лежит предложение (и сразу при открытии экрана, при возврате приложения, пока открыт экран);
+  // если подключение давнее и человек не на экране — раз в минуту; спокойное устройство — раз в 10 минут. Изменилось — экран узнаёт через subscribe
   const rolePolled = new Map();
+  let polling = false;
   async function pollRoles(force = false) {
     if (!Capacitor.isNativePlatform() && !isDesktop()) return; // в браузере устройств по сети нет
-    const list = [];
-    const pc = pcOf(); if (pc) list.push(['', pc]);
-    for (const d of devsOf()) if (d && d.addr) list.push([d.addr, d]);
-    for (const [id, e] of list) {
-      const hot = roleOf(e) === PENDING || !!e.myOffer, t = now();
-      if (!force && !hot && !rolePolled.has(id)) { rolePolled.set(id, t); continue; } // спокойное устройство — первый раз через 10 минут, не при запуске
-      if (!force && t - (rolePolled.get(id) || 0) < (hot ? 55 * 1000 : 10 * MIN)) continue;
-      rolePolled.set(id, t);
-      const before = roleOf(e) + '|' + (e.myOffer || '');
-      const r = await refreshMyRole(id || undefined, H).catch(() => null);
-      const cur = id ? (readLS().devs || {})[id] : readLS().pc;
-      if (r === 'gone') { if (id) forgetDev(id); else forgetPc(); log('sync', 'устройство забыло это: запись убрана', 'w'); }
-      if (r && (r === 'gone' || (cur && roleOf(cur) + '|' + (cur.myOffer || '') !== before))) emit();
-    }
+    if (polling) return;
+    polling = true;
+    try {
+      const list = [];
+      const pc = pcOf(); if (pc) list.push(['', pc]);
+      for (const d of devsOf()) if (d && d.addr) list.push([d.addr, d]);
+      await Promise.all(list.map(async ([id, e]) => {
+        const hot = roleOf(e) === PENDING || !!e.myOffer, t = now();
+        if (!force && !hot && !rolePolled.has(id)) { rolePolled.set(id, t); return; } // спокойное устройство — первый раз через 10 минут, не при запуске
+        const gap = hot ? (t - (e.since || 0) < HOT_WINDOW ? POLL_HOT - 500 : 55 * 1000) : 10 * MIN;
+        if (!force && t - (rolePolled.get(id) || 0) < gap) return; // экран и возврат в приложение спрашивают сразу
+        rolePolled.set(id, t);
+        const before = roleOf(e) + '|' + (e.myOffer || '');
+        const r = await refreshMyRole(id || undefined, H).catch(() => null);
+        const cur = id ? (readLS().devs || {})[id] : readLS().pc;
+        if (r === 'gone') { if (id) forgetDev(id); else forgetPc(); log('sync', 'устройство забыло это: запись убрана', 'w'); }
+        if (r && (r === 'gone' || (cur && roleOf(cur) + '|' + (cur.myOffer || '') !== before))) emit();
+      }));
+    } finally { polling = false; }
   }
+  // Частый опрос только пока что-то ждёт решения (подключение без прав или предложение): иначе ничего не делает
+  const hotNow = () => [pcOf(), ...devsOf()].some((e) => e && e.addr && (roleOf(e) === PENDING || e.myOffer));
+  function fast() { if (hotNow()) pollRoles().catch(() => {}); }
   async function tick() {
     pollRoles().catch(() => {});
     if (busy || !syncAuto() || !quiet()) return; // «только Пульт»: фоновой синхронизации нет
@@ -867,8 +947,12 @@ export function createSyncClient(app, { H = http, now = () => Date.now() } = {})
     get last() { return last; },
     lastOf: (id) => (id ? lastDev.get(id) || null : last),
     waiting,
-    start() { tidyLinks(); if (!timer) timer = setInterval(tick, MIN); setTimeout(tick, 20000); },
-    stop() { clearInterval(timer); timer = 0; },
+    start() {
+      tidyLinks(); if (!timer) timer = setInterval(tick, MIN); setTimeout(tick, 20000);
+      if (!hotTimer) hotTimer = setInterval(fast, POLL_HOT);
+      if (typeof document !== 'undefined' && !visFn) { visFn = () => { if (!document.hidden && hotNow()) pollRoles(true).catch(() => {}); }; document.addEventListener('visibilitychange', visFn); } // вернулись в приложение — сразу спросить
+    },
+    stop() { clearInterval(timer); timer = 0; clearInterval(hotTimer); hotTimer = 0; if (visFn && typeof document !== 'undefined') { document.removeEventListener('visibilitychange', visFn); visFn = null; } },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
   };
 }

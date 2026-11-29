@@ -17,9 +17,25 @@
 .dvst { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-4); color: var(--l2); }
 .dvsub { font-size: var(--fs-3); color: var(--l2); line-height: 1.3; }
 .dvdot { width: 9px; height: 9px; border-radius: 50%; background: var(--l3); flex: none; display: inline-block; }
-.dvcard[data-st="ok"] .dvdot, .dvst[data-st="ok"] .dvdot { background: var(--ok); }
-.dvcard[data-st="down"] .dvdot, .dvst[data-st="down"] .dvdot { background: var(--red); }
-.dvcard[data-st="down"] .dvst, .dvst[data-st="down"] { color: var(--red); }
+.dvcard[data-dot="green"] .dvdot, .dvst[data-dot="green"] .dvdot { background: var(--ok); }
+.dvcard[data-dot="yellow"] .dvdot, .dvst[data-dot="yellow"] .dvdot { background: var(--gold); }
+.dvcard[data-dot="red"] .dvdot, .dvst[data-dot="red"] .dvdot { background: var(--red); }
+.dvcard[data-dot="red"] .dvst, .dvst[data-dot="red"] { color: var(--red); }
+.dvcard[data-dot="green"] .dvst, .dvst[data-dot="green"] { color: var(--ink); }
+.dvic.lg { width: 48px; height: 48px; }
+.dvic.lg svg { width: 28px; height: 28px; }
+.dvpill { align-self: flex-start; padding: 2px var(--sp-3); border-radius: 999px; font-size: var(--fs-3); font-weight: 600; background: var(--fill); color: var(--ink); }
+.dvpill[data-tone="own"] { background: color-mix(in srgb, var(--ok) 18%, var(--cell)); color: var(--ink); }
+.dvpill[data-tone="warn"] { background: color-mix(in srgb, var(--gold) 28%, var(--cell)); color: var(--ink); }
+/* плашки вверху: ждёт решения у этого человека и у другого устройства */
+.dvbans { display: flex; flex-direction: column; gap: var(--sp-3); margin: var(--sp-3) 0; }
+.dvban { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-3); background: color-mix(in srgb, var(--gold) 16%, var(--cell)); color: var(--ink); }
+.dvban .dvic { flex: none; }
+.dvban .dvtx b { font-size: var(--fs-5); line-height: 1.3; white-space: normal; }
+.dvban .dvact { flex: 1 1 100%; padding: 0; }
+.dvban .dvwait { flex: 1 1 100%; justify-content: flex-start; margin: 0; }
+.dvself { margin-top: 0; }
+.dvself .val { margin-left: auto; padding-right: var(--sp-2); }
 .dvhint { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; margin: 0; padding: var(--sp-2) var(--sp-4); font-size: var(--fs-4); line-height: 1.35; color: var(--ink); background: color-mix(in srgb, var(--red) 10%, var(--cell)); border-top: 1px solid var(--sep); }
 .dvhint .link { min-height: 40px; padding: 0 4px; }
 .dvhint.solo { margin: 0 0 var(--sp-3); border: 0; border-radius: var(--r-2); }

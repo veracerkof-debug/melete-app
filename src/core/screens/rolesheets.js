@@ -108,6 +108,19 @@ export function offerSheet(app, d, ctx = {}) {
   return api;
 }
 
+// Ответ на предложение прямо с карточки (кнопки «Принять» / «Отказаться» вверху экрана «Устройства»): тот же путь, что в окне.
+// e — запись устройства (pc / devs[адрес]) с kind, isPc, name. → true, если ответ дошёл
+export async function respondOffer(app, e, accept, ctx = {}) {
+  const offer = e.myOffer, name = e.alias || e.name || e.addr || '';
+  const r = await answerOffer(e.kind === 'pc' || e.isPc ? 'pc' : e.addr, accept);
+  if (!r) { toast(t('rp.err')); return false; }
+  if (r.gone || (!accept && !r.role)) toast(t('dv.c.declined', { name }));
+  else if (accept && r.ok) { toast(t('rp.accepted', { role: t('role.' + (r.role || offer)) })); if (offer === 'own' || r.role === 'own') mirrorOwn(app, e); }
+  else toast(t('rp.stale'));
+  if (ctx.render) ctx.render();
+  return true;
+}
+
 // «Моё устройство» взаимно: устройство, которое подключилось в ответ (запись у нас с той же меткой ref), получает свою
 // роль у нас сразу, без второго вопроса. Только если у него ещё нет прав (pending) — ничего не отнимаем и не расширяем
 export function mirrorOwn(app, e) {
