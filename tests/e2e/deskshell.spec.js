@@ -58,7 +58,7 @@ test('«Начать» — занятие с планом на выбранно�
 test('рабочая станция: раскладка и микшер', async ({ page, melete, errors }) => {
   await open(melete, page);
   await page.click('[data-act="deskwork"]'); await page.waitForSelector('.session .dmix', { timeout: 10000 }); await page.waitForTimeout(1200);
-  expect(await page.locator('.session .pane').count()).toBe(3);
+  expect(await page.locator('.session .pane').count()).toBe(2); // два окна (раскладки 29.11.2026)
   expect(await page.locator('.dmix .dfd').count()).toBeGreaterThan(2);
   await expect(page.locator('.dmix [data-dpre="lesson"]')).toHaveAttribute('aria-pressed', 'true');
   if (SHOTS) await page.screenshot({ path: SHOTS + '/work.png' });

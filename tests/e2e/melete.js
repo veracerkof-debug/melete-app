@@ -61,9 +61,25 @@ export function helpers(page) {
     },
     // Свободная сессия с окнами: layout — F | HH | QQ | SS, panes — идентификаторы модулей
     async free(layout, panes) {
+      // тренажёры (слух, ритм, вокал) в свободной сессии не нужны (29.11.2026) — для них занятие с песней-заглушкой
+      if (panes.some((p) => ['ear', 'beat', 'vocal'].includes(p))) return h.withSong(layout, panes);
       await h.tools({ wsMap: { free: { layout, panes, focus: 0, sub: {}, ratio: 0.5 } } });
       await page.waitForSelector('[data-act="free"]', { timeout: 10_000 });
       await page.evaluate(() => document.querySelector('[data-act="free"]')?.click());
+      await page.waitForSelector('.session .pane', { timeout: 10_000 });
+      await page.waitForTimeout(1200);
+    },
+    // Занятие с песней-заглушкой и нужными окнами (там есть и тренажёры)
+    async withSong(layout, panes) {
+      await page.evaluate(() => {
+        const s = JSON.parse(localStorage.getItem('practice.v1') || '{"settings":{}}');
+        s.songs = s.songs || [];
+        if (!s.songs.some((x) => x.id === 'zz-train')) s.songs.push({ id: 'zz-train', title: 'Занятие', artist: '', created: Date.now(), createdAt: Date.now(), difficulty: 3 });
+        localStorage.setItem('practice.v1', JSON.stringify(s));
+        localStorage.removeItem('melete.active'); localStorage.removeItem('practice.v1.active');
+      });
+      await h.tools({ wsMap: { 'song:zz-train': { layout, panes, focus: 0, sub: {}, ratio: 0.5 } } });
+      await page.evaluate(() => window.__melete.startSession('song', 'zz-train'));
       await page.waitForSelector('.session .pane', { timeout: 10_000 });
       await page.waitForTimeout(1200);
     },

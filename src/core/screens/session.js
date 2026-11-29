@@ -340,8 +340,8 @@ export function createSessionScreen(app) {
   function dockHTML() {
     const pins = pinsOf(st(), dockGroups(st(), song(), curType())), n = song() ? songMaterials(app, song()).length : 0;
     return dockItems(pins, !!song()).map((g) => (g === '@mats'
-      ? '<button class="tb" data-dk="mats" role="button" aria-label="' + esc(t('mat.title')) + '">' + MATS_IC + '<span class="tl">' + esc(t('mat.title')) + '</span>' + (n ? '<i class="tbn">' + n + '</i>' : '') + '</button>'
-      : g === '@more' ? '<button class="tb" data-dk="more" role="button" aria-label="' + esc(t('more.title')) + '">' + MORE_IC + '<span class="tl">' + esc(t('more.short')) + '</span></button>' : tbHTML(g))).join('');
+      ? '<button class="tb" data-dk="mats" role="tab" aria-selected="false" aria-label="' + esc(t('mat.title')) + '">' + MATS_IC + '<span class="tl">' + esc(t('mat.title')) + '</span>' + (n ? '<i class="tbn">' + n + '</i>' : '') + '</button>'
+      : g === '@more' ? '<button class="tb" data-dk="more" role="tab" aria-selected="false" aria-label="' + esc(t('more.title')) + '">' + MORE_IC + '<span class="tl">' + esc(t('more.short')) + '</span></button>' : tbHTML(g))).join('');
   }
   function redock() {
     const bar = layer && layer.querySelector('#tpills');

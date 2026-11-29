@@ -10,12 +10,13 @@ import { MIX_MAX, mixKey } from '../../audio/mixer.js';
 import { moduleById } from '../../modules/index.js';
 import * as SC from '../scenes.js';
 
-// Раскладки. В окне сессии — не больше трёх окон при одном широком (клавиши и ноты уже «четверти» не пускают, meta.minSize),
+// Раскладки. С 29.11.2026 в сессии не больше двух окон (весь экран или два окна), у рабочей станции — тоже:
+// метроном и клавиши, ноты и метроном, метроном и лупер; дрон — в «Ещё» и на рельсе. Прежнее: не больше трёх окон при одном широком (клавиши и ноты уже «четверти» не пускают, meta.minSize),
 // поэтому лупер, клавиши и ноты делят место по раскладкам
 export const PRESETS = {
-  lesson: { layout: 'QH', panes: ['metro', 'drone', 'piano'] },
-  rehearse: { layout: 'HQ', panes: ['notes', 'metro', 'drone'] },
-  record: { layout: 'QH', panes: ['metro', 'drone', 'looper'] },
+  lesson: { layout: 'HH', panes: ['metro', 'piano'] },
+  rehearse: { layout: 'HH', panes: ['notes', 'metro'] },
+  record: { layout: 'HH', panes: ['metro', 'looper'] },
 };
 export const PRESET_IDS = Object.keys(PRESETS);
 const FADERS = [['metro', 'metro'], ['drone', 'drone'], ['looper', 'looper'], ['piano', 'piano']];
