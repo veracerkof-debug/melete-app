@@ -3609,5 +3609,6 @@
   "role.make.view": "Make viewer",
   "role.choose": "What to allow the new device?",
   "role.once": "The code for the “{role}” role fits one device and changes after it connects.",
-  "role.mineHint": "The role is set by the other device; it can be changed only there."
+  "role.mineHint": "The role is set by the other device; it can be changed only there.",
+  "ai.prop.event": "Suggestion: event and set list"
 }

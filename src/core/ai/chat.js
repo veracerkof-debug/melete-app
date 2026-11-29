@@ -64,7 +64,7 @@ export function createChat({ app, cfg, data, post, storage = globalThis.localSto
         const ex = extract(out.text, c), msg = { id: uid(), role: 'assistant', text: ex.text || (ex.proposals.length ? '' : out.text), at: now(), proposals: ex.proposals, ...(out.cut ? { cut: true } : {}) };
         messages.push(msg);
         // полностью автоматический режим — отдельная галочка с предупреждением: применяется сразу, остаётся «Отменить»; студия и запросы — никогда
-        if (c.auto) for (const p of msg.proposals) if (p.status === 'pending' && p.kind !== 'studio' && p.kind !== 'plan' && p.kind !== 'query' && canWrite(c, p.kind === 'rec' || p.kind === 'show' ? 'media' : 'songs')) await applyProposal(msg.id, p.id);
+        if (c.auto) for (const p of msg.proposals) if (p.status === 'pending' && p.kind !== 'studio' && p.kind !== 'plan' && p.kind !== 'event' && p.kind !== 'query' && canWrite(c, p.kind === 'rec' || p.kind === 'show' ? 'media' : 'songs')) await applyProposal(msg.id, p.id);
         const qp = msg.proposals.filter((p) => p.kind === 'query' && p.status === 'pending');
         if (!qp.length || round >= ROUNDS_MAX) return { ok: true };
         const result = qp.map((p) => { p.status = 'answered'; return answerQueries(p.queries, data(), c); }).join('\n\n');

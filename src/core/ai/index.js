@@ -1,5 +1,6 @@
 // Точка входа чата с нейросетью (app.ai): настройки, готовность, сессия чата. Только Android (нативный HTTP), в веб-версии
 // функции нет (правило 13: скрыта). Всё подгружается по требованию; в звуковой тракт не входит.
+import { setEventsSource } from './eventops.js';
 import { load, save, wipe, ready, checkUrl, KEY, newAgent, AGENTS_MAX } from './config.js';
 import { aiAvail, post as netPost, get as netGet } from './transport.js';
 import { fromFile, fromUrl, shrinkImage } from './attach.js';
@@ -24,6 +25,7 @@ const readStats = () => { try { const j = JSON.parse(localStorage.getItem(STATS_
 const hostOf = (u) => { try { return new URL(u).host; } catch { return ''; } };
 
 export function createAi(app, { avail = aiAvail, post = netPost } = {}) {
+  setEventsSource(() => (app.store.state.events || []).filter((e) => !e.deleted));
   const sessions = new Map(); let over = { avail: null, post: null, get: null }, stats = readStats(), lastDiag = null, chats = readChats();
   const saveChats = () => { try { localStorage.setItem(CHATS_KEY, JSON.stringify(chats)); } catch { /* */ } };
   // Каждый запрос к модели меряется: время, размер (токены), причина отказа → память чата, журнал [ai], счётчики самоанализа
@@ -98,7 +100,7 @@ export function createAi(app, { avail = aiAvail, post = netPost } = {}) {
       const id = chats.cur;
       if (!sessions.has(id)) { const s = createChat({ sk: chatKey(id),
         app, cfg: () => load(), post: (req) => timed(req), mascot: () => mascotName(), lang: () => getLang(),
-        data: () => ({ state: app.store.state.settings, focusRec: (app.aiFocus && app.aiFocus.rec && app.files && app.files.get(app.aiFocus.rec)) || null, focusParts: (app.aiFocus && app.aiFocus.rec && app.files ? app.files.list('audio').filter((r) => r.stem && r.stem.src === app.aiFocus.rec).map((r) => r.stem.part) : []), studio: (app.studioAI && app.studioAI.project()) || null, projects: (app.store.state.projects || []), songs: app.store.state.songs || [], recs: app.files ? app.files.list('audio').filter((r) => !r.stem && !r.dn && !r.show && !r.dict) : [], used: ((app.device && app.device.audio) || {}).used || {}, show: (app.device && app.device.show) || null, sessions: app.store.sessions(), goalMin: app.store.state.settings.goalMin || 0, logText: logText(entries().filter((e) => e[1] !== 'i')), now: Date.now(), diag: () => selfDiagText(app, stats, lastDiag) }),
+        data: () => ({ events: app.store.state.events || [], state: app.store.state.settings, focusRec: (app.aiFocus && app.aiFocus.rec && app.files && app.files.get(app.aiFocus.rec)) || null, focusParts: (app.aiFocus && app.aiFocus.rec && app.files ? app.files.list('audio').filter((r) => r.stem && r.stem.src === app.aiFocus.rec).map((r) => r.stem.part) : []), studio: (app.studioAI && app.studioAI.project()) || null, projects: (app.store.state.projects || []), songs: app.store.state.songs || [], recs: app.files ? app.files.list('audio').filter((r) => !r.stem && !r.dn && !r.show && !r.dict) : [], used: ((app.device && app.device.audio) || {}).used || {}, show: (app.device && app.device.show) || null, sessions: app.store.sessions(), goalMin: app.store.state.settings.goalMin || 0, logText: logText(entries().filter((e) => e[1] !== 'i')), now: Date.now(), diag: () => selfDiagText(app, stats, lastDiag) }),
       }); s.subscribe(() => { const m = chats.list.find((x) => x.id === id); if (!m) return; const msgs = s.messages, u = msgs.find((x) => x.role === 'user'); if (!m.title && u) m.title = String(u.text).replace(/\s+/g, ' ').slice(0, 40); if (msgs.length) m.at = msgs[msgs.length - 1].at || Date.now(); saveChats(); }); sessions.set(id, s); }
       return sessions.get(id);
     },

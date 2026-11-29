@@ -5,6 +5,7 @@ import { showContext } from './showops.js';
 import { labelText } from '../../music/chordedit.js';
 import { studioContext, STUDIO_PROMPT } from '../../music/studioai.js';
 import { planContext, PLAN_PROMPT } from './planops.js';
+import { eventsContext, EVENT_PROMPT } from './eventops.js';
 import { recDigest, ANA_PROMPT } from '../../music/anaai.js';
 
 export const LIMITS = { songs: 400, topSongs: 15, logLines: 80, logChars: 6000, notesPreview: 0, recs: 60, chords: 800, downs: 300 };
@@ -29,7 +30,7 @@ export function buildSystem(cfg, { mascot = 'Мелета', lang = 'ru', now = D
     ].join('\n') : '',
     wm ? ANA_PROMPT : '',
     wm ? '4) Программа выступления (Пульт): блок ```melete-show с массивом [{"op":"number","ref":"<id номера>","set":{"eq":"flat|warm|bright|vocal|bass|thin|cut|air","tempo":0.5–1.5,"shift":-12…12,"level":0–100,"fadeIn":с,"fadeOut":с,"mix":{"vocals":0–1.5,"drums":…,"bass":…,"inst":…} (только у разделённых записей; 0 — выключить дорожку, 1 — как есть)},"prog":[{"t":секунды записи,"key":полутоны,"tempo":0.5–1.5,"level":0–100,"mix":{"vocals":0},"ramp":секунд плавно}]},{"op":"pad","ref":"<id пада>","set":{"level","speed":0.5–2,"shift":-12…12,"eq","mode":"shot|loop|hold","from","to"}}]. prog заменяет программу номера целиком; поле, которого нет, не меняется. Ты не слышишь звук: для «фонового» номера понижай level, для плохого сведения предлагай пресет эквалайзера, для плавной смены тональности/темпа ставь ramp.' : '',
-    canWrite(cfg, 'plan') ? PLAN_PROMPT : canRead(cfg, 'plan') ? 'Расписание (данные ниже) открыто только для чтения: предлагай время словами, блоков не предлагай.' : '',
+    canWrite(cfg, 'plan') ? PLAN_PROMPT + '\n' + EVENT_PROMPT : canRead(cfg, 'plan') ? 'Расписание (данные ниже) открыто только для чтения: предлагай время словами, блоков не предлагай.' : '',
     ws ? STUDIO_PROMPT : canRead(cfg, 'studio') ? 'Студия (проект ниже) открыта только для чтения: советуй партии словами и числами, не предлагай блоков.' : '',
     (canRead(cfg, 'songs') || canRead(cfg, 'media') || canRead(cfg, 'studio') || canRead(cfg, 'log')) ? [
       '6) Запросы данных (только чтение): блок ```melete-query с массивом [{"q":"project"},{"q":"projects"},{"q":"recordings"},{"q":"recording","id":"<id записи>"},{"q":"songs"},{"q":"song","id":"<id песни>"},{"q":"instruments"},{"q":"diag"}]. Приложение ответит данными (темп, тональность, аккорды записи по времени, содержимое проекта, список звуков) — используй, когда в данных ниже не хватает подробностей. Не больше ' + 6 + ' запросов за раз; закрытая категория вернёт отказ — скажи об этом человеку. ' + (canRead(cfg, 'text') ? 'Тексты и аккорды песен: {"q":"songtext","ids":["<id>",…]} — не больше 5 песен за запрос; список песен постранично: {"q":"songs","from":401} и отбор {"q":"songs","like":"часть названия или исполнителя"}. Много песен — работай порциями и в каждой порции не более 100 правок notes в одном блоке melete-ops.' : 'Тексты песен не выдаются.'),
@@ -94,7 +95,7 @@ export function buildContext(cfg, d) {
   if (canRead(cfg, 'media') && d.focusRec) parts.push({ cat: 'media', text: recDigest(d.focusRec, d.focusParts || []) });
   else if (canRead(cfg, 'media')) parts.push({ cat: 'media', text: mediaContext(d.recs || [], d.used || {}, d.songs || []) + (d.show ? (showContext(d.show, d.recs || []) ? '\n\n' + showContext(d.show, d.recs || []) : '') : '') });
   if (canRead(cfg, 'studio') && d.studio) parts.push({ cat: 'studio', text: studioContext(d.studio) });
-  if (canRead(cfg, 'plan')) parts.push({ cat: 'plan', text: planContext(d.state || {}, d.now) });
+  if (canRead(cfg, 'plan')) parts.push({ cat: 'plan', text: planContext(d.state || {}, d.now) + '\n\n' + eventsContext({ songs: d.songs || [], events: d.events || [] }, d.now) });
   if (canRead(cfg, 'stats')) parts.push({ cat: 'stats', text: statsContext(d.sessions || [], d.songs || [], d.goalMin || 0, d.now) });
   if (canRead(cfg, 'log')) parts.push({ cat: 'log', text: logContext(d.logText) });
   return { text: parts.map((p) => p.text).join('\n\n'), parts: parts.map((p) => ({ cat: p.cat, chars: p.text.length })), chars: parts.reduce((n, p) => n + p.text.length, 0) };
