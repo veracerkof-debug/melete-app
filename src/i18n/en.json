@@ -3799,5 +3799,15 @@
   "usb.in": "input",
   "usb.out": "output",
   "usb.refresh": "Check again",
-  "usb.hint": "Connect the device and press “Check again”. If a USB device is listed but there is no audio input, the cause is power or the adapter, not the app."
+  "usb.hint": "Connect the device and press “Check again”. If a USB device is listed but there is no audio input, the cause is power or the adapter, not the app.",
+  "usb.mics": "Microphones in the app",
+  "usb.noLabel": "Microphone (name after permission)",
+  "usb.noMics": "No microphones visible. Connect the lavalier and allow access.",
+  "usb.allow": "Allow microphone and refresh the list",
+  "usb.listen": "Listen",
+  "usb.stop": "Stop",
+  "usb.silent": "no signal",
+  "usb.busy": "The microphone is busy with another recording",
+  "usb.denied": "No microphone permission",
+  "usb.openFail": "The microphone did not open"
 }

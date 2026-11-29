@@ -3753,5 +3753,15 @@
   "usb.in": "kirish",
   "usb.out": "chiqish",
   "usb.refresh": "Qayta tekshirish",
-  "usb.hint": "Qurilmani ulab, «Qayta tekshirish»ni bosing. USB qurilma bor, lekin audio kirish yoʻq boʻlsa, sabab quvvat yoki adapterda, ilovada emas."
+  "usb.hint": "Qurilmani ulab, «Qayta tekshirish»ni bosing. USB qurilma bor, lekin audio kirish yoʻq boʻlsa, sabab quvvat yoki adapterda, ilovada emas.",
+  "usb.mics": "Ilovadagi mikrofonlar",
+  "usb.noLabel": "Mikrofon (ruxsatdan keyin nomi)",
+  "usb.noMics": "Mikrofonlar koʻrinmaydi. Petlichkani ulab, ruxsat bering.",
+  "usb.allow": "Mikrofonga ruxsat berish va roʻyxatni yangilash",
+  "usb.listen": "Tinglash",
+  "usb.stop": "Toʻxtatish",
+  "usb.silent": "signal yoʻq",
+  "usb.busy": "Mikrofon boshqa yozuv bilan band",
+  "usb.denied": "Mikrofonga ruxsat yoʻq",
+  "usb.openFail": "Mikrofon ochilmadi"
 }

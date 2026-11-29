@@ -1109,3 +1109,9 @@ body[data-bgp="root"] .tabbar [data-act="panel"]::before{opacity:1;transform:non
 /* Слабый телефон (html.lite, main.js): панели без размытия — сплошной фон; кадры не ждут видеочип */
 html.lite .tabbar,html.lite .sdock{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}
 html.lite .gem .gsp,html.lite .mascot .mbob,html.lite .mascot .mblink{animation:none}
+
+/* Окно «Входы звука и USB»: живой уровень выбранного микрофона */
+.usbl{display:flex;align-items:center;gap:8px;margin-top:4px}
+.usbbar{flex:1;height:8px;border-radius:4px;background:var(--fill);overflow:hidden;display:block}
+.usbbar i{display:block;height:100%;width:0;background:var(--ok);border-radius:4px;transition:width .1s}
+.usbl b{font-size:12px;font-variant-numeric:tabular-nums;color:var(--l2);min-width:64px;text-align:right;font-weight:600}
