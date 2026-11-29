@@ -8,6 +8,8 @@ import {
 import { pickParts, applyParts } from '../src/core/backupparts.js';
 import { createStore } from '../src/core/store.js';
 import { handleRequest, syncNow, pair, createSyncClient, findMoved, SYNC_PARTS, partsFor } from '../src/core/sync.js';
+import { setPairFlow } from '../src/core/sync.js';
+beforeEach(() => setPairFlow(1)); // эти проверки — про обмен и режимы; подключение «как у старых клиентов» (роль сразу). Новый порядок — tests/pairflow.test.js
 
 const mkLS = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 const ROOT = join(__dirname, '..');

@@ -21,6 +21,7 @@ import java.util.Collections;
 @CapacitorPlugin(name = "Mesh")
 public class MeshPlugin extends Plugin {
     private MeshServer srv;
+    private int lastPort = 53329;
 
     private MeshServer srv() {
         if (srv == null) srv = new MeshServer(new File(getContext().getFilesDir(), "mesh"), new MeshServer.Handler() {
@@ -65,6 +66,7 @@ public class MeshPlugin extends Plugin {
     @PluginMethod
     public void start(PluginCall call) {
         int port = call.getInt("port", 53329);
+        lastPort = port;
         new Thread(() -> {
             try { srv().start(port); NetDiscovery.announce(getContext(), name(), port, srv.fp()); call.resolve(status()); }
             catch (Exception e) { call.reject(String.valueOf(e.getMessage()), "port"); }
@@ -76,6 +78,13 @@ public class MeshPlugin extends Plugin {
 
     @PluginMethod
     public void info(PluginCall call) { call.resolve(status()); }
+
+    // Адрес изменился или Wi-Fi поднялся после запуска — объявление в сети заново (порт и отпечаток те же)
+    @PluginMethod
+    public void reannounce(PluginCall call) {
+        if (srv != null && srv.isOn()) NetDiscovery.announce(getContext(), name(), lastPort, srv.fp());
+        call.resolve(status());
+    }
 
     @PluginMethod
     public void reply(PluginCall call) {

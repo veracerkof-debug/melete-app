@@ -6,6 +6,8 @@ import { modeOf, applyMode, kindOf, allows, modeName, activeCount } from '../src
 import { handleRequest, syncNow, pair, pcOf, setLinkMode, createSyncClient } from '../src/core/sync.js';
 import { createStore } from '../src/core/store.js';
 import { tipText } from '../src/core/deskbg.js';
+import { setPairFlow } from '../src/core/sync.js';
+beforeEach(() => setPairFlow(1)); // эти проверки — про обмен и режимы; подключение «как у старых клиентов» (роль сразу). Новый порядок — tests/pairflow.test.js
 
 const mkLS = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 const mkFiles = () => {

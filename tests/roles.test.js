@@ -4,6 +4,8 @@ import { ROLES, ACCESS, roleOf, normRole, roleAllows, roleToMode, canSend, canVi
 import { modeOf, modeName, applyMode } from '../src/core/linkmode.js';
 import { handleRequest, pair, pcOf, sendFile, refreshMyRole } from '../src/core/sync.js';
 import { createStore } from '../src/core/store.js';
+import { setPairFlow } from '../src/core/sync.js';
+beforeEach(() => setPairFlow(1)); // эти проверки — про обмен и режимы; подключение «как у старых клиентов» (роль сразу). Новый порядок — tests/pairflow.test.js
 
 const mkLS = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 const mkFiles = () => {

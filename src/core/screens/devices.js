@@ -10,9 +10,11 @@ import { sheet, snav, esc, toast, confirm, icons } from '../../ui/index.js';
 import { isDesktop } from '../desktop.js';
 import { DEV } from '../variants.js';
 import { WEB } from '../platform.js';
-import { pcOf, oldPc, pair, syncNow, forgetPc, forgetDev, devsOf, setLinkMode, fpCheck, meshClient, http, refreshMyRole, PORT } from '../sync.js';
+import { pcOf, oldPc, oldRec, forgetOld, pair, syncNow, forgetPc, forgetDev, devsOf, setLinkMode, fpCheck, meshClient, http, refreshMyRole, sendBack, tidyLinks, newKey, PORT } from '../sync.js';
 import { modeOf } from '../linkmode.js';
-import { ROLES, roleOf, roleToMode } from '../roles.js';
+import { ROLES, roleOf, roleToMode, PENDING } from '../roles.js';
+import { inState, outState, isStale } from '../pairflow.js';
+import { roleChooserSheet, offerSheet } from './rolesheets.js';
 import { scanQR, parsePair, pairPayload, qrHTML } from './qrscan.js';
 import { CHEV } from './common.js';
 import { nearHTML, nearAvail, nearSearch, nearReset, nearAt, pickHTML, pairAddr, fpHint } from './devfind.js'; // автопоиск: блок «Рядом»
@@ -26,7 +28,8 @@ export const DOWN = ['unreachable', 'key', 'pin', 'off', 'tls', 'addr', 'repair'
 
 // Статус устройства по последнему обмену и последней ошибке — без опроса сети.
 // → { id: 'ok' | 'old' | 'down' | 'new', reason }
-export function statusOf({ last = 0, errAt = 0, errReason = '', now = Date.now() } = {}) {
+export function statusOf({ last = 0, errAt = 0, errReason = '', now = Date.now(), stale = false } = {}) {
+  if (stale) return { id: 'stale', reason: '' }; // пять неудач подряд и больше суток тишины: адрес мог смениться
   if (errAt && errAt > last && now - errAt < ERR_KEEP && DOWN.includes(errReason)) return { id: 'down', reason: errReason };
   if (!last) return { id: 'new', reason: '' };
   return { id: now - last <= SOON ? 'ok' : 'old', reason: '' };
@@ -76,7 +79,9 @@ export function devicesOf(app, now = Date.now()) {
   const add = (c) => {
     const e = errs.get(c.id), cli = c.kind === 'pc' && app.syncCli && app.syncCli.last && !app.syncCli.last.ok ? app.syncCli.last : null;
     const best = e && (!cli || e.at >= cli.at) ? e : cli ? { at: cli.at, reason: cli.reason } : { at: 0, reason: '' }; // свежее из: своя ошибка, ошибка фоновой синхронизации
-    c.status = statusOf({ last: Math.max(c.last || 0, okAt.get(c.id) || 0), errAt: best.at, errReason: best.reason, now });
+    c.stale = c.out && isStale(c.entry, now);
+    c.status = statusOf({ last: Math.max(c.last || 0, okAt.get(c.id) || 0), errAt: best.at, errReason: best.reason, now, stale: c.stale });
+    if (c.out) c.ostate = outState(c.entry);
     c.mode = modeOf(c.entry);
     c.role = roleOf(c.entry); // у входящего — роль, выданная ему здесь; у исходящего — моя роль там
     list.push(c);
@@ -84,9 +89,17 @@ export function devicesOf(app, now = Date.now()) {
   const pc = pcOf();
   if (pc) add({ id: 'pc', kind: 'pc', out: true, phone: false, name: pc.name || 'PC', addr: pc.addr, fp: pc.fp || '', key: pc.key, last: pc.last || 0, entry: pc, canRcHere: !!(app.mesh && app.mesh.avail) });
   for (const d of devsOf()) add({ id: 'dev:' + d.addr, kind: 'dev', out: true, phone: d.phone !== false, name: d.name || d.addr, addr: d.addr, fp: d.fp || '', key: d.key, last: d.last || 0, entry: d, canRcHere: true });
+  // Прежний компьютер (старое сопряжение без защиты): карточка «адрес устарел» вместо пустого списка
+  const old = !pc ? oldRec() : null;
+  if (old) { const c = { id: 'old', kind: 'old', out: false, phone: false, name: old.name || 'PC', addr: old.addr || '', fp: '', key: '', last: 0, entry: {}, canRcHere: false }; add(c); c.status = { id: 'stale', reason: '' }; c.stale = true; }
   for (const S of [app.syncSrv, app.mesh]) {
     if (!S || !S.avail) continue;
-    for (const p of S.peers) add({ id: (S.mesh ? 'mesh:' : 'srv:') + p.key, kind: 'in', out: false, S, phone: phoneName(p.name), name: p.name || '—', addr: '', fp: '', key: p.key, last: p.at || 0, entry: p, canRcHere: false });
+    for (const p of S.peers) {
+      // одно физическое устройство — одна карточка: входящее, на которое мы подключились в ответ (или оно на нас), сливается с исходящим
+      const o = list.find((c) => c.out && !c.peerKey && ((p.out && (p.out === 'pc' ? c.kind === 'pc' : c.addr === p.out)) || (p.ref && c.entry && c.entry.ref === p.ref)));
+      if (o) { o.peerKey = p.key; o.peer = p; o.S = S; o.istate = inState(p); o.last = Math.max(o.last || 0, p.at || 0); continue; }
+      add({ id: (S.mesh ? 'mesh:' : 'srv:') + p.key, kind: 'in', out: false, S, phone: phoneName(p.name), name: p.name || '—', addr: '', fp: '', key: p.key, last: p.at || 0, entry: p, canRcHere: false, istate: inState(p), peerKey: p.key, peer: p });
+    }
   }
   for (const c of list) { c.canSync = c.out && c.mode.sync; c.canRc = c.out && c.mode.rc && c.canRcHere; }
   return list;
@@ -126,9 +139,23 @@ const IC = {
 const psw = (key, on, label) => '<label class="sw"><input type="checkbox" data-psw="' + key + '"' + (on ? ' checked' : '') + ' aria-label="' + esc(label) + '"><i></i></label>';
 const netBar = () => (net && net.wifi === false ? '<div class="dvnet" role="status">' + IC.wifi + '<span>' + esc(t('dv.nowifi')) + '</span></div>' : '');
 // Подпись под устройством: роль (если не «моё») или что включено
-const lineOf = (d) => (d.role !== 'own' ? t('role.' + d.role) : onLine(d.mode));
+const lineOf = (d) => (d.role !== 'own' ? t('role.' + d.role) : onLine(d.mode)) + (d.peer && d.peer.role && d.kind !== 'in' ? ' · ' + t('dv.theirs', { role: t('role.' + d.peer.role) }) : '');
 const onLine = (m) => [m.sync ? t('dv.on.sync') : '', m.rc ? t('dv.on.rc') : ''].filter(Boolean).join(' · ');
 const stLabel = (d) => t('dv.st.' + d.status.id);
+const btn = (act, label, id) => '<button class="link b" data-dv="' + act + '"' + (id ? ' data-id="' + esc(id) + '"' : '') + '>' + esc(label) + '</button>';
+// Подсказка карточки с кнопками: состояние рукопожатия ролей, «адрес устарел», «не отвечает». → { text, btns } | null
+function noteOf(d) {
+  const id = d.id;
+  if (d.stale) return { text: t('dv.h.stale'), btns: (d.kind === 'old' ? btn('oldadd', t('dv.refind')) : btn('sync', t('dv.refind'), id)) + btn('forgetq', t('sy.forget'), id) };
+  if (d.ostate === 'waiting') return { text: t('dv.out.waiting'), btns: '' };
+  if (d.ostate === 'answer' || d.ostate === 'change') return { text: t('dv.out.answer', { role: t('role.' + d.entry.myOffer) }), btns: btn('answer', t('dv.out.answerBtn'), id) };
+  if (d.istate === 'decide') return { text: t('dv.in.decide'), btns: btn('decide', t('dv.in.decideBtn'), id) };
+  if (d.istate === 'offered') return { text: t('dv.in.offered', { role: t('role.' + d.peer.offer) }), btns: '' };
+  if (d.istate === 'change') return { text: t('dv.in.change', { role: t('role.' + d.peer.offer) }), btns: '' };
+  if (d.kind === 'in' && d.peer && waysOf(env(lastApp || { })).some((w) => w.roles.includes('join'))) return { text: t('dv.in.noBack'), btns: btn('add', t('dv.in.backBtn')) };
+  return null;
+}
+let lastApp = null;
 const hintOf = (d) => {
   if (d.status.id !== 'down') return '';
   const r = d.status.reason;
@@ -137,7 +164,7 @@ const hintOf = (d) => {
 };
 
 function cardHTML(d) {
-  const isBusy = busy.has(d.id), id = esc(d.id), h = hintOf(d);
+  const isBusy = busy.has(d.id), id = esc(d.id), nt = noteOf(d), h = nt ? '' : hintOf(d);
   const when = d.last ? (d.out ? t('dv.syncd', { when: ago(d.last) }) : t('dv.seen', { when: ago(d.last) })) : '';
   const re = d.status.id === 'down' && d.out && ['key', 'pin', 'repair', 'tls'].includes(d.status.reason) ? '<button class="link b" data-dv="add">' + esc(t('dv.reconnect')) + '</button>'
     : d.status.id === 'down' && d.out && d.kind === 'pc' ? '<button class="link b" data-dv="sync" data-id="' + id + '">' + esc(t('dv.refind')) + '</button>'
@@ -145,7 +172,8 @@ function cardHTML(d) {
   return '<div class="dvcard" data-st="' + d.status.id + '" data-id="' + id + '">' +
     '<button class="dvhead" data-dv="open" data-id="' + id + '" aria-label="' + esc(d.name + ', ' + stLabel(d)) + '">' +
       '<span class="dvic">' + (d.phone ? IC.phone : IC.pc) + '</span>' +
-      '<span class="dvtx"><b class="dvname">' + esc(d.name) + '</b><span class="dvst"><i class="dvdot" aria-hidden="true"></i>' + esc(stLabel(d)) + '</span><span class="dvsub">' + esc(lineOf(d)) + '</span>' + (when ? '<span class="dvsub">' + esc(when) + '</span>' : '') + '</span>' + CHEV + '</button>' +
+      '<span class="dvtx"><b class="dvname">' + esc(d.stale ? t('dv.staleName', { name: d.name }) : d.name) + '</b><span class="dvst"><i class="dvdot" aria-hidden="true"></i>' + esc(stLabel(d)) + '</span><span class="dvsub">' + esc(lineOf(d)) + '</span>' + (when ? '<span class="dvsub">' + esc(when) + '</span>' : '') + '</span>' + CHEV + '</button>' +
+    (nt ? '<div class="dvhint" role="status"><span>' + esc(nt.text) + '</span>' + nt.btns + '</div>' : '') +
     (h ? '<div class="dvhint" role="status"><span>' + esc(h) + '</span>' + re + '</div>' : '') +
     (d.canSync || d.canRc ? '<div class="dvact">' +
       (d.canSync ? '<button class="dvbtn main" data-dv="sync" data-id="' + id + '"' + (isBusy ? ' disabled' : '') + '>' + esc(t(isBusy ? 'sy.busy' : 'sy.now')) + '</button>' : '') +
@@ -188,6 +216,7 @@ function acceptHTML(app) {
 
 // Вся страница. ctx.sections — старые блоки панели (гости, LocalSend, работа компьютера, фон), функции (строятся лениво)
 export function devicesHTML(app, ctx = {}) {
+  lastApp = app;
   const list = devicesOf(app), ways = waysOf(env(app));
   const cards = list.length ? '<div class="dvlist">' + list.map((d) => cardHTML(d)).join('') + '</div>'
     : '<div class="dvempty"><span class="dvic big">' + IC.phone + IC.pc + '</span><b>' + esc(t('dv.empty')) + '</b><span>' + esc(t(ways.length ? 'dv.emptySub' : 'dv.emptyNone')) + '</span></div>';
@@ -228,7 +257,8 @@ async function syncCard(app, ctx, id, onMsg) {
 async function forget(app, ctx, d) {
   const yes = await confirm(t('dv.forgetQ', { name: d.name }), t('dv.forgetText'), t('sy.forget'));
   if (!yes) return false;
-  if (d.kind === 'pc') forgetPc(); else if (d.kind === 'dev') forgetDev(d.addr); else d.S.forget(d.key);
+  if (d.kind === 'pc') forgetPc(); else if (d.kind === 'dev') forgetDev(d.addr); else if (d.kind === 'old') forgetOld(); else d.S.forget(d.key);
+  if (d.peerKey && d.kind !== 'in') d.S.forget(d.peerKey); // одно устройство — одна карточка: забывается и входящая часть
   errs.delete(d.id); okAt.delete(d.id);
   ctx.render();
   return true;
@@ -255,9 +285,15 @@ export function deviceSheet(app, ctx, id) {
     const h = hintOf(d);
     let s = snav(d.name) + '<div class="dvsh"><span class="dvic big">' + (d.phone ? IC.phone : IC.pc) + '</span><div class="dvtx"><span class="dvst" data-st="' + d.status.id + '"><i class="dvdot" aria-hidden="true"></i>' + esc(stLabel(d)) + '</span><span class="dvsub">' + esc(d.last ? (d.out ? t('dv.syncd', { when: ago(d.last) }) : t('dv.seen', { when: ago(d.last) })) : lineOf(d)) + '</span></div></div>';
     if (h) s += '<p class="dvhint solo" role="status">' + esc(h) + '</p>';
-    // роль: у входящего меняется здесь и действует сразу; у исходящего показывается (её выдаёт то устройство)
-    s += '<div class="group"><div class="cell"><span class="grow">' + esc(t(d.kind === 'in' ? 'role.title' : 'role.mine')) + '<span class="bksub">' + esc(t('role.' + d.role + '.sub')) + '</span></span><span class="val l2" data-dvrole-now="' + d.role + '">' + esc(t('role.' + d.role)) + '</span></div>' +
-      (d.kind === 'in' ? ROLES.filter((r) => r !== d.role).map((r) => '<button class="cell act" data-dvrole="' + r + '">' + esc(t('role.make.' + r)) + '</button>').join('') : '') + '</div>';
+    // роль: что разрешено ему здесь (меняется с этой стороны — предложением, действует после «Принять» там) и что разрешено
+    // этому устройству там (выдаёт то устройство). У слитой карточки — обе строки
+    const theirs = d.kind === 'in' ? d.role : d.peer ? roleOf(d.peer) : '';
+    if (theirs) {
+      s += '<div class="group"><div class="cell"><span class="grow">' + esc(t('role.title')) + '<span class="bksub">' + esc(t('role.' + theirs + '.sub')) + '</span></span><span class="val l2" data-dvrole-now="' + theirs + '">' + esc(t('role.' + theirs)) + '</span></div>' +
+        (d.peer && d.peer.offer ? '<p class="dvhint solo" role="status">' + esc(t('dv.in.offered', { role: t('role.' + d.peer.offer) })) + '</p>' : '') +
+        ROLES.filter((r) => r !== theirs).map((r) => '<button class="cell act" data-dvrole="' + r + '">' + esc(t('role.make.' + r)) + '</button>').join('') + '</div>';
+    }
+    if (d.out) s += '<div class="group"><div class="cell"><span class="grow">' + esc(t('role.mine')) + '<span class="bksub">' + esc(t('role.' + d.role + '.sub')) + '</span></span><span class="val l2" data-dvrole-now="' + d.role + '">' + esc(t('role.' + d.role)) + '</span></div></div>';
     if (d.kind !== 'in' && d.role !== 'own') s += '<p class="dvhint solo" role="status">' + esc(t('role.mineHint')) + '</p>';
     const rm = roleToMode(d.role), rows = (rm.sync ? modeRow('sync', d.mode.sync) : '') + (rm.rc ? modeRow('rc', d.mode.rc) : '');
     if (rows) s += '<div class="group">' + rows + '</div>';
@@ -284,7 +320,7 @@ export function deviceSheet(app, ctx, id) {
     });
     el.addEventListener('click', async (e) => {
       const rb = e.target.closest('[data-dvrole]');
-      if (rb) { const d = find(app, id); if (d && d.kind === 'in' && ROLES.includes(rb.dataset.dvrole)) { d.S.setRole(d.key, rb.dataset.dvrole); ctx.render(); api.update(); } return; }
+      if (rb) { const d = find(app, id); if (d && d.peerKey && ROLES.includes(rb.dataset.dvrole)) { const r = d.S.offerRole(d.peerKey, rb.dataset.dvrole); if (r === 'offered') toast(t('rp.sent', { role: t('role.' + rb.dataset.dvrole) })); ctx.render(); api.update(); } return; }
       const b = e.target.closest('[data-dvs]');
       if (!b) return;
       const d = find(app, id), a = b.dataset.dvs;
@@ -306,46 +342,66 @@ export function deviceSheet(app, ctx, id) {
   return api;
 }
 
-/* ---------- мастер «Подключить устройство» ---------- */
+/* ---------- «Подключить устройство»: один экран (слово автора 29.11.2026) ----------
+   Раньше: «показать код» или «подключиться» — выбирать до подключения. Теперь на одном экране сразу и то и другое:
+   список «Рядом» (выбрать найденное → ввести ЕГО код / навести камеру / адрес и код вручную) и «Код этого устройства»
+   с QR (приём включён, пока экран открыт; закрыли — выключился, если до этого был выключен). После подключения
+   устройство само просит подключиться в ответ (одно устройство — одна карточка), а права выбираются уже после:
+   принимающая сторона предлагает, подключившийся принимает (rolesheets.js). */
 
-export function wizard(app, ctx, { show = false, pick = null } = {}) {
+export function wizard(app, ctx, { show = false, pick = null, addr = '' } = {}) {
   const types = waysOf(env(app));
   if (!types.length) return null;
+  const canJoin = types.some((x) => x.roles.includes('join'));
   const S = app.syncSrv && app.syncSrv.avail ? app.syncSrv : app.mesh && app.mesh.avail ? app.mesh : null;
-  const trail = []; // пройденные шаги — для «Назад»
-  const s = { step: 'type', type: '', role: '', grant: 'own', addr: '', code: '', fp: '', busy: false, msg: '', res: null, known: [], syncing: '', syncMsg: '', pick: null };
-  let unsub = [];
-  const go = (step) => { trail.push(s.step); s.step = step; s.msg = ''; if (step === 'show') startShow(); if (step === 'join') { s.fp = ''; s.pick = null; if (nearAvail(true)) nearSearch(app, () => { try { api.update(); } catch { /* закрыта */ } }); } api.update(); };
-  const back = () => { if (!trail.length) { api.close(); return; } s.step = trail.pop(); s.msg = ''; api.update(); };
-  const pickType = (id) => {
-    s.type = id;
-    const ty = types.find((x) => x.id === id);
-    if (ty.roles.length === 1) { s.role = ty.roles[0]; go(s.role === 'show' ? 'grant' : s.role); } else go('role');
-  };
+  const wasOn = !!(S && S.state.on);
+  const s = { step: 'connect', addr: addr || '', code: '', fp: '', busy: false, msg: '', res: null, known: [], pick: null, open: !!addr, ref: '', backFail: false };
+  let unsub = [], poll = 0, done0 = false;
+  const myName = () => t(isDesktop() ? 'sy.pcName' : 'sy.phoneName');
+  const upd = () => { try { api.update(); } catch { /* закрыта */ } };
   async function startShow() {
     if (!S) return;
     s.known = S.peers.map((p) => p.key);
     if (!S.state.on) {
-      s.busy = true; api.update();
+      s.busy = true; upd();
       try { await S.start(); } catch { s.msg = t('dv.err.port'); }
       s.busy = false;
     }
-    api.update();
+    upd();
   }
-  const newPeer = () => (S ? S.peers.find((p) => !s.known.includes(p.key)) : null);
+  const newPeer = () => (S ? S.peers.find((p) => !s.known.includes(p.key) && !(s.ref && p.ref === s.ref)) : null);
+  const devOf = () => { if (!s.res) return null; return s.res.pc ? pcOf() : devsOf().find((x) => x.addr === s.res.addr) || null; };
+  const stopPoll = () => { clearInterval(poll); poll = 0; };
+  const declined = () => { stopPoll(); s.step = 'connect'; s.msg = t('dv.c.declined', { name: s.res ? s.res.name : '' }); s.res = null; ctx.render(); upd(); };
+  // Ждём, пока на том устройстве выберут права и мы примем предложение (окно предложения открывает сторож rolesheets.js)
+  function startPoll() {
+    stopPoll();
+    poll = setInterval(async () => {
+      if (!s.res || s.res.incoming) { stopPoll(); return; }
+      const r = await refreshMyRole(s.res.pc ? undefined : s.res.addr).catch(() => null);
+      if (r === 'gone') { declined(); return; }
+      const d = devOf();
+      if (!d) { declined(); return; }
+      if (roleOf(d) !== PENDING) { stopPoll(); s.step = 'done'; ctx.render(); upd(); return; }
+      if (app.roleWatch) app.roleWatch.check();
+    }, 2500);
+  }
   async function doJoin(q) {
     if (s.busy) return;
-    s.busy = true; s.msg = t('sy.pairing'); api.update();
+    s.busy = true; s.msg = t('sy.pairing'); upd();
+    s.ref = newKey().slice(0, 16);
     try {
-      const d = await pair(q.addr, q.code, t(isDesktop() ? 'sy.pcName' : 'sy.phoneName'));
-      // отпечаток из QR не совпал — это не то устройство: связь не сохраняется
-      if (q.fp && d.fp && !d.fp.startsWith(q.fp)) { if (d.phone) forgetDev(d.addr); else forgetPc(); throw Object.assign(new Error('fp'), { reason: 'tls' }); }
-      s.res = { id: d.phone ? 'dev:' + d.addr : 'pc', name: d.name, phone: !!d.phone };
+      // отпечаток из QR / автопоиска не совпал — это не то устройство: ключ не сохраняется (pair)
+      const d = await pair(q.addr, q.code, myName(), undefined, { ref: s.ref, fp: q.fp });
+      s.res = { id: d.phone ? 'dev:' + d.addr : 'pc', name: d.name, phone: !!d.phone, addr: d.addr, pc: !d.phone };
       okAt.set(s.res.id, Date.now());
-      s.step = 'done'; trail.length = 0;
       ctx.render();
+      // взаимность: просим подключиться в ответ (адрес, отпечаток и одноразовый код этого устройства — по закреплённому каналу)
+      if (S && S.state.on) { s.msg = t('dv.c.backTry'); upd(); const r = await sendBack(d, S.state, s.ref, myName()); s.backFail = r === 'fail'; }
+      s.msg = '';
+      if (roleOf(d) === PENDING) { s.step = 'wait'; startPoll(); if (app.roleWatch) app.roleWatch.check(); } else s.step = 'done';
     } catch (e) { s.msg = errText(e && e.reason); }
-    s.busy = false; api.update();
+    s.busy = false; upd();
   }
   async function scan() {
     const x = await scanQR((v) => !!parsePair(v));
@@ -354,57 +410,52 @@ export function wizard(app, ctx, { show = false, pick = null } = {}) {
     s.addr = q.addr; s.code = q.code; s.fp = q.fp;
     await doJoin(q);
   }
-  const dots = (n) => '<div class="dvdots" role="img" aria-label="' + esc(t('dv.w.step', { n, total: 3 })) + '">' + [1, 2, 3].map((i) => '<i' + (i <= n ? ' class="on"' : '') + '></i>').join('') + '</div>';
-  const tile = (act, val, ic, title, sub) => '<button class="dvtile" data-dvw="' + act + '" data-v="' + val + '"><span class="dvic">' + ic + '</span><span class="dvtx"><b>' + esc(title) + '</b><span class="dvsub">' + esc(sub) + '</span></span>' + CHEV + '</button>';
   const warnText = () => {
     const r = sameNet(net && net.ip, s.addr);
     return r === false ? t('dv.w.diffnet', { mine: net.ip, theirs: (/(\d+\.\d+\.\d+\.\d+)/.exec(s.addr) || [])[1] || '' }) : '';
   };
-  function showHTML() {
+  // «Код этого устройства»: адрес, код, QR — приём включён, пока экран открыт
+  function codeHTML() {
     const st = S ? S.state : null;
     if (!st) return '';
     if (!st.on) return '<p class="dvnote" role="status">' + esc(s.msg || t('dv.w.starting')) + '</p>';
     const ip = st.ips[0], port = !S.mesh ? '' : st.port && st.port !== PORT ? ':' + st.port : '';
     if (!ip) return '<p class="dvnote danger" role="status">' + esc(t('dv.w.noIp')) + '</p>';
     const payload = pairPayload(ip + port, st.code, st.fp || '');
-    return '<div class="cellcol sypair dvcode"><span class="l2">' + esc(t('sy.addr')) + '</span><b class="num sybig">' + esc(ip) + '</b>' +
-      (st.ips.length > 1 && !S.mesh ? '<span class="l2">' + esc(st.ips.slice(1).join(', ')) + '</span>' : '') +
-      '<span class="l2" style="margin-top:8px">' + esc(t('sy.code')) + '</span><b class="num sybig">' + esc(st.code.slice(0, 3) + ' ' + st.code.slice(3)) + '</b>' +
-      (st.fp ? '<span class="l2" style="margin-top:8px">' + esc(t('sy.check')) + ' <b class="num">' + esc(fpCheck(st.fp)) + '</b></span>' : '') +
+    return '<div class="hdr">' + esc(t('dv.c.mycode')) + '</div><div class="cellcol sypair dvcode"><b class="num sybig" data-mycode>' + esc(st.code.slice(0, 3) + ' ' + st.code.slice(3)) + '</b>' +
+      '<span class="l2">' + esc(t('sy.addr')) + ' <b class="num">' + esc(ip) + '</b>' + (st.ips.length > 1 && !S.mesh ? ' · ' + esc(st.ips.slice(1).join(', ')) : '') + '</span>' +
+      (st.fp ? '<span class="l2">' + esc(t('sy.check')) + ' <b class="num">' + esc(fpCheck(st.fp)) + '</b></span>' : '') +
       '<div class="syqr" data-qr="' + esc(payload) + '">' + qrHTML(payload) + '</div></div>' +
-      '<p class="dvnote">' + esc(t('dv.w.showHint')) + '</p><p class="dvwait" role="status"><i class="dvdot" aria-hidden="true"></i>' + esc(t('dv.w.wait')) + '</p>';
+      '<p class="dvnote">' + esc(t('dv.c.mycodeHint')) + '</p><p class="dvwait" role="status"><i class="dvdot" aria-hidden="true"></i>' + esc(t('dv.c.onNote')) + '</p>';
+  }
+  function otherHTML2() {
+    const wt = warnText();
+    return '<button class="cell act dvrow" data-dvw="other" aria-expanded="' + s.open + '"><span class="grow">' + esc(t('dv.c.other')) + '</span>' + CHEV + '</button>' + (s.open ?
+      (Capacitor.isNativePlatform() ? '<div class="group"><button class="cell act" data-dvw="scan"' + (s.busy ? ' disabled' : '') + '>' + esc(t('qr.scan')) + '</button></div><p class="dvnote">' + esc(t('dv.w.or')) + '</p>' : '<p class="dvnote">' + esc(t('dv.c.otherHint')) + '</p>') +
+      '<div class="group"><label class="cell"><span>' + esc(t('sy.addr')) + '</span><input class="inp" data-dvin="addr" inputmode="decimal" placeholder="192.168.1.23" value="' + esc(s.addr) + '" aria-label="' + esc(t('sy.addr')) + '"></label>' +
+      '<label class="cell"><span>' + esc(t('sy.code')) + '</span><input class="inp" data-dvin="code" inputmode="numeric" maxlength="7" placeholder="000 000" value="' + esc(s.code) + '" aria-label="' + esc(t('sy.code')) + '"></label>' +
+      '<button class="cell act" data-dvw="join"' + (s.busy ? ' disabled' : '') + '>' + esc(t('dv.w.connect')) + '</button></div>' +
+      '<p class="dvnote danger" data-dvwarn' + (wt ? '' : ' hidden') + '>' + esc(wt) + '</p>' : '');
   }
   const body = () => {
     const back0 = '<button class="ic sm plain" data-dvw="back" aria-label="' + esc(t('dv.w.back')) + '">' + icons.back + '</button>';
-    const head = (title) => snav(title, { left: s.step === 'type' && !trail.length ? '<span></span>' : back0 });
-    if (s.step === 'type') {
-      return head(t('dv.w.title')) + dots(1) + '<div class="dvq">' + esc(t('dv.w.what')) + '</div><div class="dvtiles">' +
-        types.map((x) => tile('type', x.id, x.id === 'pc' ? IC.pc : IC.phone, t('dv.w.' + x.id), t('dv.w.' + x.id + '.sub'))).join('') + '</div>';
+    if (s.step === 'connect' && s.pick) return snav(t('dv.w.title'), { left: back0 }) + netBar() + pickHTML(s.pick, { code: s.code, busy: s.busy, msg: s.msg });
+    if (s.step === 'connect') {
+      return snav(t('dv.w.title'), { left: '<span></span>' }) + netBar() + '<p class="dvnote">' + IC.ok + esc(t('dv.w.wifi')) + '</p>' +
+        codeHTML() + (canJoin && nearAvail(true) ? nearHTML('data-dvw') : '') + (canJoin ? otherHTML2() : '') +
+        (s.msg && !(S && !S.state.on) ? '<p class="dvnote' + (s.busy ? '' : ' danger') + '" role="status">' + esc(s.msg) + '</p>' : '');
     }
-    if (s.step === 'role') {
-      return head(t('dv.w.title')) + dots(1) + '<div class="dvq">' + esc(t('dv.w.how')) + '</div><div class="dvtiles">' +
-        types.find((x) => x.id === s.type).roles.map((r) => tile('role', r, r === 'show' ? IC.wifi : IC.plus, t('dv.w.' + r), t('dv.w.' + r + '.sub'))).join('') + '</div>';
+    if (s.step === 'wait') {
+      const r = s.res || {};
+      return snav(t('dv.w.title'), { left: '<span></span>' }) + '<div class="dvdone"><span class="dvic big">' + (r.phone ? IC.phone : IC.pc) + '</span><b>' + esc(t('dv.c.waitTitle', { name: r.name || '' })) + '</b>' +
+        '<span class="dvsub">' + esc(t('dv.c.waitSub')) + '</span></div><p class="dvwait" role="status"><i class="dvdot" aria-hidden="true"></i>' + esc(t('dv.w.wait')) + '</p>' +
+        (s.backFail ? '<p class="dvnote">' + esc(t('dv.c.backFail')) + '</p>' : '') +
+        '<div class="group"><button class="cell act" data-dvw="finish">' + esc(t('ui.done')) + '</button></div>';
     }
-    if (s.step === 'grant') {
-      return head(t('dv.w.show')) + dots(2) + '<div class="dvq">' + esc(t('role.choose')) + '</div><div class="dvtiles">' +
-        ROLES.map((r) => tile('grant', r, r === 'own' ? IC.ok : r === 'view' ? IC.wifi : IC.plus, t('role.' + r), t('role.' + r + '.sub'))).join('') + '</div>';
-    }
-    if (s.step === 'show') return head(t('dv.w.show')) + dots(2) + netBar() + '<p class="dvnote">' + IC.ok + esc(t('dv.w.wifi')) + '</p>' + (s.grant !== 'own' ? '<p class="dvnote">' + esc(t('role.once', { role: t('role.' + s.grant) })) + '</p>' : '') + showHTML();
-    if (s.step === 'join' && s.pick) return head(t('dv.w.join')) + dots(2) + netBar() + pickHTML(s.pick, { code: s.code, busy: s.busy, msg: s.msg });
-    if (s.step === 'join') {
-      const wt = warnText();
-      return head(t('dv.w.join')) + dots(2) + netBar() + (nearAvail(true) ? nearHTML('data-dvw') : '') + '<p class="dvnote">' + IC.ok + esc(t('dv.w.wifi')) + '</p>' +
-        (Capacitor.isNativePlatform() ? '<div class="group"><button class="cell act" data-dvw="scan"' + (s.busy ? ' disabled' : '') + '>' + esc(t('qr.scan')) + '</button></div><p class="dvnote">' + esc(t('dv.w.or')) + '</p>' : '<p class="dvnote">' + esc(t('dv.w.joinHint')) + '</p>') +
-        '<div class="group"><label class="cell"><span>' + esc(t('sy.addr')) + '</span><input class="inp" data-dvin="addr" inputmode="decimal" placeholder="192.168.1.23" value="' + esc(s.addr) + '" aria-label="' + esc(t('sy.addr')) + '"></label>' +
-        '<label class="cell"><span>' + esc(t('sy.code')) + '</span><input class="inp" data-dvin="code" inputmode="numeric" maxlength="7" placeholder="000 000" value="' + esc(s.code) + '" aria-label="' + esc(t('sy.code')) + '"></label>' +
-        '<button class="cell act" data-dvw="join"' + (s.busy ? ' disabled' : '') + '>' + esc(t('dv.w.connect')) + '</button></div>' +
-        '<p class="dvnote danger" data-dvwarn' + (wt ? '' : ' hidden') + '>' + esc(wt) + '</p>' +
-        (s.msg ? '<p class="dvnote' + (s.busy ? '' : ' danger') + '" role="status">' + esc(s.msg) + '</p>' : '');
-    }
-    // done
+    // done: подключено; первая синхронизация — сразу кнопкой (у «Моего устройства»), без отдельного поиска компьютера
     const r = s.res || {}, d = r.id ? find(app, r.id) : null, bz = r.id && busy.has(r.id);
-    return snav(t('dv.w.title'), { left: '<span></span>' }) + dots(3) + '<div class="dvdone"><span class="dvic big ok">' + IC.ok + '</span><b>' + esc(t('sy.paired', { name: r.name || '' })) + '</b>' +
-      (r.incoming ? '<span class="dvsub">' + esc(t('dv.w.doneIn')) + '</span>' : '') + '</div>' +
+    return snav(t('dv.w.title'), { left: '<span></span>' }) + '<div class="dvdone"><span class="dvic big ok">' + IC.ok + '</span><b>' + esc(t('sy.paired', { name: r.name || '' })) + '</b>' +
+      (r.incoming ? '<span class="dvsub">' + esc(t('dv.c.incoming', { name: r.name || '' })) + '</span>' : d ? '<span class="dvsub">' + esc(t('role.' + d.role)) + '</span>' : '') + '</div>' +
       '<div class="group">' + (d && d.canSync ? '<button class="cell act" data-dvw="sync"' + (bz ? ' disabled' : '') + '>' + esc(t(bz ? 'sy.busy' : 'sy.now')) + '</button>' : '') +
       '<button class="cell act" data-dvw="finish">' + esc(t('ui.done')) + '</button></div>' + (bz && msgs.get(r.id) ? '<p class="dvnote" role="status">' + esc(msgs.get(r.id)) + '</p>' : '');
   };
@@ -420,29 +471,26 @@ export function wizard(app, ctx, { show = false, pick = null } = {}) {
       const b = e.target.closest('[data-dvw]');
       if (!b) return;
       const a = b.dataset.dvw;
-      if (a === 'back') back();
-      else if (a === 'type') pickType(b.dataset.v);
-      else if (a === 'role') { s.role = b.dataset.v; go(s.role === 'show' ? 'grant' : s.role); }
-      else if (a === 'grant' && ROLES.includes(b.dataset.v)) { s.grant = b.dataset.v; if (S) S.setPairRole(s.grant); go('show'); } // роль новому устройству назначает эта сторона
+      if (a === 'back') { if (s.pick) { s.pick = null; s.addr = ''; s.fp = ''; s.code = ''; s.msg = ''; api.update(); } else api.close(); }
+      else if (a === 'other') { s.open = !s.open; api.update(); }
       else if (a === 'scan' && !s.busy) scan();
       else if (a === 'join' && !s.busy) doJoin({ addr: s.addr, code: s.code, fp: s.pick ? s.fp : '' });
-      else if (a === 'nfind') nearSearch(app, () => { try { api.update(); } catch { /* закрыта */ } });
+      else if (a === 'nfind') nearSearch(app, upd);
       else if (a === 'npick') { const f = nearAt(b.dataset.i); if (f) { s.pick = f; s.addr = pairAddr(f); s.fp = fpHint(f); s.code = ''; s.msg = ''; api.update(); } }
       else if (a === 'unpick') { s.pick = null; s.addr = ''; s.fp = ''; s.code = ''; s.msg = ''; api.update(); }
-      else if (a === 'sync' && s.res) syncCard(app, ctx, s.res.id, () => { try { api.update(); } catch { /* закрыта */ } });
+      else if (a === 'sync' && s.res) syncCard(app, ctx, s.res.id, upd);
       else if (a === 'finish') api.close();
     });
-    // пока показан код — ждать нового подключившегося
+    // пока экран открыт — ждать нового подключившегося (кроме ответного подключения на наше собственное)
     if (S) unsub.push(S.subscribe(() => {
-      if (s.step === 'show') { const p = newPeer(); if (p) { s.res = { id: '', name: p.name, phone: true, incoming: true }; s.step = 'done'; trail.length = 0; ctx.render(); } }
-      try { api.update(); } catch { /* закрыта */ }
+      if (s.step === 'connect' && !done0) { const p = newPeer(); if (p) { done0 = true; s.res = { id: '', name: p.name, phone: phoneName(p.name), incoming: true }; s.step = 'done'; ctx.render(); } }
+      upd();
     }));
-  }, { onClose: () => { unsub.forEach((f) => f()); unsub = []; if (S) S.setPairRole('own'); } });
-  // один вариант — без лишних вопросов
-  if (pick && types.some((x) => x.roles.includes('join'))) { s.pick = pick; s.addr = pairAddr(pick); s.fp = fpHint(pick); s.step = 'join'; }
-  else if (show && S && types.some((x) => x.id === 'phone' && x.roles.includes('show'))) { s.type = 'phone'; s.role = 'show'; go('grant'); trail.length = 0; }
-  else if (types.length === 1) { pickType(types[0].id); trail.length = 0; }
-  refreshNet().then(() => { try { api.update(); } catch { /* закрыта */ } });
+  }, { onClose: () => { unsub.forEach((f) => f()); unsub = []; stopPoll(); if (S) { S.setPairRole('own'); if (!wasOn && S.state.on) S.stop().catch(() => {}); } } });
+  if (pick && canJoin) { s.pick = pick; s.addr = pairAddr(pick); s.fp = fpHint(pick); }
+  if (canJoin && nearAvail(true) && !pick && !addr) nearSearch(app, upd);
+  startShow();
+  refreshNet().then(upd);
   return api;
 }
 
@@ -458,6 +506,10 @@ export function devicesClick(app, target, ctx) {
   else if (a === 'sync') syncCard(app, ctx, id);
   else if (a === 'rc') { const d = find(app, id); if (d) import('./remote.js').then((m) => m.remoteSheet(app, d.entry)); }
   else if (a === 'code') wizardShow(app, ctx);
+  else if (a === 'forgetq') { const d = find(app, id); if (d) forget(app, ctx, d); }
+  else if (a === 'decide') { const d = find(app, id); if (d && d.S && d.peerKey) roleChooserSheet(app, d.S, d.peerKey, ctx); }
+  else if (a === 'answer') { const d = find(app, id); if (d) offerSheet(app, { ...d.entry, kind: d.kind, isPc: d.kind === 'pc', name: d.name }, ctx); }
+  else if (a === 'oldadd') wizard(app, ctx, { addr: oldPc() })
   else if (a === 'nfind') nearSearch(app, ctx.render);
   else if (a === 'npick') { const f = nearAt(b.dataset.i); if (f) wizard(app, ctx, { pick: f }); }
   else if (a === 'grp') { const g = b.dataset.g; if (open.has(g)) open.delete(g); else open.add(g); ctx.render(); }
@@ -471,6 +523,8 @@ let tick = 0, lastCtx = null;
 // После отрисовки страницы: свежие сведения о сети (плашка «Нет Wi-Fi») и обновление раз в 15 с (время «N мин назад»)
 export function devicesMount(app, ctx) {
   lastCtx = ctx;
+  try { tidyLinks(); } catch { /* уборка не обязательна */ }
+  if (app.syncCli && app.syncCli.pollRoles) app.syncCli.pollRoles(true).catch(() => {}); // роли могли смениться на другом устройстве
   if (Date.now() - netAt > 8000) refreshNet().then((n) => { if (n !== null && lastCtx) lastCtx.render(); });
   if (!tick) {
     tick = setInterval(() => {

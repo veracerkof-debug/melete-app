@@ -6,6 +6,7 @@ import { test, expect } from './melete.js';
 const fakeTauri = (page) => page.addInitScript(() => {
   let cb = 0;
   const st = { on: false, port: 53319, ips: ['192.168.1.23'], name: 'PC' };
+  window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} }; // закрытие экрана подключения выключает приём и снимает слушателей
   window.__TAURI_INTERNALS__ = {
     transformCallback: () => ++cb, unregisterCallback: () => {}, convertFileSrc: (p) => p,
     metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
@@ -45,28 +46,27 @@ test('устройства: пустой список и вход в масте�
   // «Принимать подключения» — переключатель на странице; «Другие способы» — строки
   await expect(pg.locator('[data-psw="syncSrv"]')).toHaveCount(1);
   await expect(pg.locator('[data-act="ens"]')).toHaveCount(1);
-  // мастер: у компьютера один тип — телефон; роль: показать код или подключиться (DEV)
-  await pg.locator('.dvadd').click(); await page.waitForTimeout(500);
+  // мастер — один экран (29.11.2026): «Код этого устройства» с QR сразу, приём включён, пока экран открыт; выбирать «показать / подключиться» не нужно
+  await pg.locator('.dvadd').click(); await page.waitForTimeout(600);
   const sh = page.locator('#sheetLayer .sheet');
-  await expect(sh.locator('.dvtile')).toHaveCount(2);
-  await sh.locator('[data-dvw="role"][data-v="show"]').click(); await page.waitForTimeout(400);
-  // роль новому устройству выбирает тот, кто показывает код: четыре карточки, потом код
-  await expect(sh.locator('[data-dvw="grant"]')).toHaveCount(4);
-  await sh.locator('[data-dvw="grant"][data-v="receive"]').click(); await page.waitForTimeout(600);
+  await expect(sh.locator('.dvtile')).toHaveCount(0);
   await expect(sh.locator('.sypair')).toContainText('192.168.1.23');
+  await expect(sh.locator('[data-mycode]')).toHaveText(/^\d{3} \d{3}$/);
+  await expect(sh.locator('.syqr')).toBeVisible();
   await expect(sh.locator('.dvwait')).toBeVisible();
   await page.screenshot({ path: 'test-results/devices-wizard-show.png' });
-  // назад к роли и к шагу «подключиться»: поля адреса и кода
-  await sh.locator('[data-dvw="back"]').click(); await page.waitForTimeout(300);
-  await sh.locator('[data-dvw="back"]').click(); await page.waitForTimeout(300);
-  await sh.locator('[data-dvw="role"][data-v="join"]').click(); await page.waitForTimeout(300);
+  // «Другой способ»: адрес и код вручную; ввод не сбрасывается перерисовкой
+  await sh.locator('[data-dvw="other"]').click(); await page.waitForTimeout(300);
   await expect(sh.locator('[data-dvin="addr"]')).toBeVisible();
   await expect(sh.locator('[data-dvin="code"]')).toBeVisible();
   await sh.locator('[data-dvin="addr"]').fill('192.168.1.99');
   await sh.locator('[data-dvin="code"]').fill('123456');
-  // ввод не сбрасывается перерисовкой
   await page.waitForTimeout(400);
   await expect(sh.locator('[data-dvin="addr"]')).toHaveValue('192.168.1.99');
+  // закрыли экран — приём, включённый только на время подключения, выключается
+  await page.locator('#sheetLayer [data-close]').first().click({ position: { x: 5, y: 5 } }).catch(() => {});
+  await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('melete.sync') || '{}').syncOn)).not.toBe(true);
   void errors;
 });
 
@@ -135,5 +135,105 @@ test('устройства: компьютер на широком экране'
   await melete.click('.pdnav [data-pp="link"]'); await page.waitForTimeout(500);
   await expect(page.locator('.pdpage .dvcard')).toHaveCount(2);
   await page.screenshot({ path: 'test-results/devices-desk.png' });
+  void errors;
+});
+
+// Новое устройство: принимающая сторона выбирает права (окно), потом ждёт ответа; одно устройство — одна карточка (29.11.2026)
+test('устройства: новое устройство ждёт решения — окно «какие права дать», предложение, одна карточка', async ({ page, melete, errors }) => {
+  await fakeTauri(page);
+  await page.addInitScript(() => {
+    if (localStorage.getItem('melete.sync')) return;
+    localStorage.setItem('melete.sync', JSON.stringify({ peers: { kk: { name: 'SM-A145F', at: Date.now(), role: 'pending', flow: 2, did: 'd1' } } }));
+  });
+  await melete.open();
+  await page.waitForTimeout(2500); // сторож открывает окно
+  const sh = page.locator('#sheetLayer .sheet');
+  await expect(sh).toContainText('SM-A145F');
+  await expect(sh.locator('[data-rp="pick"]')).toHaveCount(4); // по умолчанию ничего не выбрано
+  await expect(sh.locator('[data-rp="decline"]')).toBeVisible();
+  await page.screenshot({ path: 'test-results/devices-chooser.png' });
+  await sh.locator('[data-rp="pick"][data-v="control"]').click(); await page.waitForTimeout(400);
+  await expect(sh).toContainText('Пульт');
+  // предложено, не выдано: роль на этой стороне остаётся «ждёт решения», пока там не примут
+  const peer = await page.evaluate(() => JSON.parse(localStorage.getItem('melete.sync')).peers.kk);
+  expect(peer).toMatchObject({ role: 'pending', offer: 'control' });
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  await openPage(page, melete);
+  const cards = page.locator('.panel .dvcard');
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toContainText('SM-A145F');
+  await expect(cards.first().locator('.dvhint')).toContainText('Пульт');
+  void errors;
+});
+
+test('устройства: «Отклонить» забывает новое устройство', async ({ page, melete, errors }) => {
+  await fakeTauri(page);
+  await page.addInitScript(() => {
+    if (localStorage.getItem('melete.sync')) return;
+    localStorage.setItem('melete.sync', JSON.stringify({ peers: { kk: { name: 'SM-A145F', at: Date.now(), role: 'pending', flow: 2 } } }));
+  });
+  await melete.open();
+  await page.waitForTimeout(2500);
+  await page.locator('#sheetLayer [data-rp="decline"]').click(); await page.waitForTimeout(500);
+  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('melete.sync')).peers || {}).length)).toBe(0);
+  void errors;
+});
+
+// Подключившийся: предложение роли — «Принять» / «Отказаться»; до принятия роль остаётся pending
+test('устройства: предложение роли на подключившемся — окно с «Принять»', async ({ page, melete, errors }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('melete.sync')) return;
+    localStorage.setItem('melete.sync', JSON.stringify({ devs: { 'https://192.168.1.101:53329': { addr: 'https://192.168.1.101:53329', key: 'k2', name: 'SM-A145F', phone: true, last: 0, ids: [], fp: 'cd'.repeat(32), v: 3, myRole: 'pending', myOffer: 'own', since: Date.now() } } }));
+  });
+  await melete.open();
+  await page.waitForTimeout(2500);
+  const sh = page.locator('#sheetLayer .sheet');
+  await expect(sh).toContainText('SM-A145F');
+  await expect(sh).toContainText('Моё устройство');
+  await expect(sh.locator('[data-rp="accept"]')).toBeVisible();
+  await expect(sh.locator('[data-rp="refuse"]')).toBeVisible();
+  await page.screenshot({ path: 'test-results/devices-offer.png' });
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  await openPage(page, melete);
+  const card = page.locator('.panel .dvcard').first();
+  await expect(card.locator('.dvhint')).toContainText('Моё устройство'); // предложена, не принята
+  await expect(card.locator('[data-dv="answer"]')).toHaveCount(1);
+  void errors;
+});
+
+// «Адрес устарел»: пять неудач подряд и больше суток; и запись прежнего компьютера, которая раньше пряталась
+test('устройства: «адрес устарел» и прежний компьютер — карточки с «Найти заново» / «Забыть»', async ({ page, melete, errors }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('melete.sync')) return;
+    localStorage.setItem('melete.sync', JSON.stringify({
+      pc: { addr: 'https://192.168.1.114:53329', key: 'k1', name: 'PC', v: 3, fp: 'ab'.repeat(32), last: Date.now() - 3 * 86400000, fails: 6 },
+    }));
+  });
+  await melete.open();
+  await openPage(page, melete);
+  const card = page.locator('.panel .dvcard').first();
+  await expect(card).toContainText('адрес устарел');
+  await expect(card.locator('[data-dv="sync"]')).toHaveCount(2); // «Найти заново» в подсказке и «Синхронизировать»
+  await expect(card.locator('[data-dv="forgetq"]')).toHaveCount(1);
+  await page.screenshot({ path: 'test-results/devices-stale.png' });
+  await card.locator('[data-dv="forgetq"]').click(); await page.waitForTimeout(400);
+  await page.locator('.ask [data-k="yes"]').click(); await page.waitForTimeout(500);
+  await expect(page.locator('.panel .dvcard')).toHaveCount(0);
+  void errors;
+});
+
+test('устройства: прежний компьютер без защиты — карточка вместо пустого списка', async ({ page, melete, errors }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('melete.sync')) return;
+    localStorage.setItem('melete.sync', JSON.stringify({ old: { addr: 'https://192.168.1.114:53329', name: 'PC' } }));
+  });
+  await melete.open();
+  await openPage(page, melete);
+  const card = page.locator('.panel .dvcard').first();
+  await expect(card).toContainText('адрес устарел');
+  await expect(card.locator('[data-dv="oldadd"]')).toHaveCount(1);
+  await card.locator('[data-dv="forgetq"]').click(); await page.waitForTimeout(400);
+  await page.locator('.ask [data-k="yes"]').click(); await page.waitForTimeout(500);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('melete.sync')).old)).toBeUndefined();
   void errors;
 });

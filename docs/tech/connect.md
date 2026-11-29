@@ -257,6 +257,20 @@ Windows (`src-tauri/src/localsend.rs`, `core/localsend.js`): компьютер 
 ## Обновление: файл релиза вместо API (26.11.2026)
 `src/core/update.js: fetchStatic` читает `https://<владелец>.github.io/melete-app/rel/<канал>.json` (пишет `.github/workflows/release-json.yml` после каждой сборки через `build/pages-deploy.sh … rel`); нет файла — API GitHub, не чаще `API_EVERY` (2 ч), между ними `melete.upd.rel`. То же в `UpdateBg.java: fetchStatic`. Корневая выкладка веба (`pages-deploy.sh root`) `rel/` не трогает.
 
+## Подключение: взаимность, роль pending, подтверждение (29.11.2026)
+
+Чистая логика — `core/pairflow.js` (дубли, `STALE_FAILS`, `validBack`, `inState/outState`, `applyAnswer`), протокол — `sync.js`, окна — `screens/rolesheets.js`, экран — `screens/devices.js` (`wizard`).
+
+- **`/pair`** принимает `{ code, name, id, flow: 2, ref }`. При `flow >= 2` новая запись `peers[ключ] = { name, at, role: 'pending', did, flow, ref }`; запись с тем же `did` заменяется (`ctx.gone(старый ключ)`). Без `flow` — старое поведение (`ctx.pairRole()`, по умолчанию `own`). Код после каждого сопряжения меняется. Ответ `{ key, name, role, flow: 2 }`.
+- **`pending`** (`roles.js`, не входит в `ROLES`): допустимы `/me`, `/roleans`, `/back`; `roleToMode` — пусто; `roleOf` отдаёт `pending`.
+- **Предложение:** `createSyncServer.offerRole(ключ, роль)` пишет `peers[ключ].offer` (старому клиенту без `flow` — сразу `setRole`). `GET /me` → `{ role, offer? }`. `POST /roleans { accept }` → `pairflow.applyAnswer`: роль берётся только из `offer`; отказ при `pending` — запись удаляется; отказ от смены — прежняя роль остаётся. Предложение живёт 7 суток.
+- **Клиент:** `pair(addr, code, name, H, { fp, ref, rev })` — отпечаток из QR/автопоиска/обратного канала проверяется до сохранения; запись `devs[адрес] = { …, since, myRole: 'pending', ref }`, дубль по `fp` (другой адрес, `pc`) заменяется. `refreshMyRole` кладёт `myOffer`, при 401 возвращает `'gone'` (там забыли — запись убирается). `answerOffer(dev, accept)`. Опрос `/me` — `createSyncClient.pollRoles` (раз в минуту, пока pending/есть предложение; иначе раз в 10 минут; при открытии экрана «Устройства» сразу).
+- **`/back`** (роль pending, один раз): `{ ips, port, fp, code, name, id, ref }` — данные недоверенные (`validBack`: частная сеть, порт ≥ 1024, `fp` 64 hex, код 6 цифр). `ctx.back` → `pairBack`: по очереди IP, `pair(..., { fp, ref, rev: true })`; успех — `peers[ключ].out`, у исходящей записи `rev: true`. Клиентская связь есть только у DEV (`meshClient()`); иначе ответа `back: 'ok'|'fail'|'off'` нет.
+- **Сторож** `rolesheets.watchRoles` (`app.roleWatch`): окно выбора прав для pending без решения, окно предложения роли для `myRole: pending` с `myOffer` или смены; устройство, подключившееся в ответ на наше (`ref` совпал, наша запись не `rev`), ждёт нашего решения, `own` — взаимно сразу.
+- **Адреса:** `createSyncServer.refreshIps` (на возврат в приложение, `online`, каждые 5 с без адресов и раз в 30 с) и Java `MeshPlugin.reannounce` — объявление в сети заново.
+- **Миграция:** `tidyLinks()` (при старте клиента и открытии экрана) — дубли исходящих по `fp`; `tidyPeers` при создании сервера — дубли принявшей стороны (по `did`, у старых — по имени, если оно не «Телефон»/«Компьютер»).
+- **Тест-ручка:** `setPairFlow(1)` эмулирует старого клиента (в `tests/sync|roles|linkmode|settingssync.test.js`).
+
 ## Автопоиск устройств в сети (28.11.2026)
 Слово автора: «чтобы не сканировать QR каждый раз». Только по воле человека (правило 3): объявление — пока включено «Принимать подключения», поиск — по кнопке «Искать устройства» и при входе на шаг «подключиться» мастера (~8 с, с запасом-страховкой). Сопряжение — по-прежнему кодом из 6 цифр с закреплением отпечатка; автопоиск ничего не сопрягает.
 - **Объявление** — служба `_melete._tcp`: `type` (`phone`/`desktop`), `v=1`, `name`, `fp8` (первые 8 знаков отпечатка — подсказка «то ли устройство»; после обмена `pair` сверяет её с настоящим отпечатком, несовпадение — отказ), порт. Ни ключей, ни кодов, ни данных.

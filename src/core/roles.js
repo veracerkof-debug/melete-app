@@ -6,7 +6,11 @@
 //   control — «Пульт»: только команды и события (`/rc/*`); база недоступна;
 //   view    — «Зритель»: только чтение списка песен и сет-листов (`/view`), без записи и управления.
 // Нет поля `role` (сопряжения до 28.11.2026) — `own`: поведение прежнее. Неизвестное значение — `view` (самое узкое чтение).
+//   pending — «Ждёт решения» (29.11.2026): только что подключилось, права ещё не выданы. Доступны лишь /me и ответ на
+//             предложение роли; ничего не читает и не пишет. Роль из pending в одну из четырёх переводит принимающая сторона
+//             (предложение) и подтверждает подключившийся (/roleans). Выбирать pending человеку не предлагается (не в ROLES).
 export const ROLES = ['own', 'receive', 'control', 'view'];
+export const PENDING = 'pending';
 export const DEFAULT_ROLE = 'own';
 const P = '/melete/v1/';
 
@@ -15,6 +19,7 @@ const P = '/melete/v1/';
 export function roleOf(entry) {
   const r = entry && (entry.role != null ? entry.role : entry.myRole);
   if (r == null || r === '') return DEFAULT_ROLE;
+  if (r === PENDING) return PENDING;
   return ROLES.includes(r) ? r : 'view';
 }
 export const normRole = (r) => (ROLES.includes(r) ? r : DEFAULT_ROLE); // выбор человека / пришедшее при сопряжении
@@ -27,7 +32,9 @@ export const ACCESS = Object.freeze({
   [P + 'rc/*']: ['own', 'control'],
   [P + 'ts/*']: ['own'],
   [P + 'view']: ['own', 'view'],
-  [P + 'me']: ['own', 'receive', 'control', 'view'],
+  [P + 'me']: ['own', 'receive', 'control', 'view', PENDING],
+  [P + 'roleans']: ['own', 'receive', 'control', 'view', PENDING], // ответ подключившегося на предложение роли (принять / отказаться)
+  [P + 'back']: [PENDING], // «подключиться в ответ» — один раз, сразу после сопряжения, пока роль не выдана
 });
 const rolesFor = (path) => {
   const p = String(path || '');
@@ -38,7 +45,7 @@ const rolesFor = (path) => {
 
 // Можно ли роли role этот запрос. Неизвестный путь — только own (остальным отказ: ничего лишнего не открываем)
 export function roleAllows(role, path, json) {
-  const r = ROLES.includes(role) ? role : 'view', list = rolesFor(path);
+  const r = ROLES.includes(role) || role === PENDING ? role : 'view', list = rolesFor(path);
   if (!list) return r === 'own';
   if (!list.includes(r)) return false;
   if (r === 'receive' && path === P + 'put') { const meta = json && json.meta; return !!(meta && meta.sent === true); } // только отправленное кнопкой
@@ -47,7 +54,7 @@ export function roleAllows(role, path, json) {
 
 // Режимы linkmode, которые роль допускает вообще: { rc, sync }. Приём отправленного файла и чтение /view от них не зависят
 export function roleToMode(role) {
-  switch (ROLES.includes(role) ? role : 'view') {
+  switch (ROLES.includes(role) ? role : role === PENDING ? PENDING : 'view') {
     case 'own': return { rc: true, sync: true };
     case 'control': return { rc: true, sync: false };
     default: return { rc: false, sync: false }; // receive, view
@@ -57,3 +64,7 @@ export function roleToMode(role) {
 // Что роль может со своей стороны (кнопки не показываются, запросы не идут): send — отправить файл на устройство
 export const canSend = (role) => role === 'own' || role === 'receive';
 export const canView = (role) => role === 'own' || role === 'view';
+
+// Роль, которую можно предложить (одна из четырёх)
+export const isOffer = (r) => ROLES.includes(r);
+export const isPending = (entry) => roleOf(entry) === PENDING;

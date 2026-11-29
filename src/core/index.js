@@ -432,6 +432,7 @@ export function boot(root) {
   if (app.mesh.avail && app.mesh.wasOn()) app.mesh.start().catch(() => {});
   // телефон: фоновая синхронизация и «Считать на компьютере» (sync.js); компьютер сам — сервер
   app.syncCli = createSyncClient(app);
+  import('./screens/rolesheets.js').then((m) => { app.roleWatch = m.watchRoles(app, { render: () => { try { app.render && app.render(); } catch { /* */ } } }); }).catch(() => {}); // окна ролей после подключения (выбор прав, предложение)
   app.syncCli.start(); // и на компьютере: у него могут быть «Мои устройства» (фон идёт по всем, кому разрешена синхронизация)
   // синхронизация своих устройств через Google Диск (gdrive.js): автоматически, без блокировки; без входа и без сети ничего не делает
   app.gdrive = createDriveClient(app);

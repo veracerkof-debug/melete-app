@@ -5,6 +5,7 @@ import { test, expect } from './melete.js';
 const fakeTauri = (page) => page.addInitScript(() => {
   let cb = 0;
   const st = { on: false, port: 53319, ips: ['192.168.1.23'], name: 'PC' };
+  window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} };
   window.__TAURI_INTERNALS__ = {
     transformCallback: () => ++cb, unregisterCallback: () => {}, convertFileSrc: (p) => p,
     metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
@@ -63,13 +64,15 @@ test('автопоиск: «Рядом» — найденные, сопряжё�
   await expect(sh.locator('[data-dvw="scan"]')).toHaveCount(0);
   await expect(sh.locator('[data-dvin="code"]')).toBeVisible();
   await page.screenshot({ path: 'test-results/devfind-pick.png' });
-  // «Другой способ» — обычные поля адреса и кода
+  // «Другой» — назад на единый экран подключения: список «Рядом», свой код и «Другой способ» с полями адреса и кода
   await sh.locator('[data-dvw="unpick"]').click(); await page.waitForTimeout(300);
-  await expect(sh.locator('[data-dvin="addr"]')).toBeVisible();
   await expect(sh.locator('.dvnear')).toHaveCount(1);
+  await expect(sh.locator('[data-mycode]')).toBeVisible();
+  await sh.locator('[data-dvw="other"]').click(); await page.waitForTimeout(300);
+  await expect(sh.locator('[data-dvin="addr"]')).toBeVisible();
 });
 
-test('автопоиск: ничего не найдено — подсказка; мастер ищет при входе на шаг «подключиться»', async ({ page, melete }) => {
+test('автопоиск: ничего не найдено — подсказка; экран подключения ищет при открытии', async ({ page, melete }) => {
   await fakeTauri(page);
   await found(page, []);
   await melete.open();
@@ -77,8 +80,8 @@ test('автопоиск: ничего не найдено — подсказк�
   const pg = page.locator('.panel .dvpage');
   await pg.locator('.dvadd').click(); await page.waitForTimeout(500);
   const sh = page.locator('#sheetLayer .sheet');
-  await sh.locator('[data-dvw="role"][data-v="join"]').click();
-  await expect(sh.locator('.dvnearst')).toContainText('Ничего не найдено');
+  await expect(sh.locator('.dvnearst')).toContainText('Ничего не найдено'); // поиск идёт сразу при открытии экрана подключения
   await expect(sh.locator('.dvnfind')).toContainText('Искать снова');
+  await sh.locator('[data-dvw="other"]').click();
   await expect(sh.locator('[data-dvin="addr"]')).toBeVisible(); // ручной ввод остаётся
 });
