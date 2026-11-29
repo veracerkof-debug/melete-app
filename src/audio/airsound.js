@@ -21,6 +21,11 @@ export const AIR = {
   warm: { parts: [1, 0.3, 0.12, 0.05, 0.02], uni: 3, det: 5, drift: 2, sub: 0.2, breath: 0.018, cut: 3.2, lvl: 0.92 },
   choir: { parts: [1, 0.55, 0.4, 0.28, 0.2, 0.14, 0.1, 0.07, 0.05, 0.035], uni: 3, det: 9, drift: 4, breath: 0.05, cut: 9, formant: true, vib: [4.6, 8, 0.9], lvl: 1.6 },
   flute: { parts: [1, 0.1, 0.03], uni: 1, det: 0, drift: 2, breath: 0.07, chiff: 0.22, cut: 8, vib: [5, 13, 0.55], lvl: 0.82 },
+  // Рецепты пэдов модуля «Дрон» (29.11.2026). formant — свои форманты [[Гц, Q, доля]]; sub — 16′, vib — медленный дрейф «Leslie»
+  pwarm: { parts: [1, 0.3, 0.12, 0.05, 0.02], uni: 3, det: 5, drift: 2, sub: 0.22, oct: 0.1, breath: 0.028, cut: 3, lvl: 0.9 },
+  pglass: { parts: [1, 0.04], uni: 2, det: 3, drift: 2, oct: 0.34, breath: 0.012, cut: 5.5, lvl: 0.85 },
+  pchoir: { parts: [1, 0.55, 0.4, 0.28, 0.2, 0.14, 0.1, 0.07, 0.05, 0.035], uni: 3, det: 8, drift: 3, breath: 0.045, cut: 8, formant: [[620, 5, 1], [1000, 6, 0.75], [2850, 8, 0.22]], vib: [4.9, 6, 1.1], lvl: 1.6 },
+  porgan: { parts: [1, 0.58, 0.1, 0.07, 0.02], uni: 2, det: 2.5, drift: 1.2, sub: 0.5, cut: 4.2, vib: [0.9, 2.2, 1], lvl: 0.8 },
   felt: { parts: [1, 0.22, 0.06, 0.02], uni: 2, det: 3, drift: 1.5, cut: 5, ping: [1, 0.5, 0.35, 0.22, 0.14, 0.09, 0.05], thump: 0.12 },
 };
 export const isAir = (k) => !!AIR[k];
@@ -55,7 +60,7 @@ function airVoiceWl(c, dest, R, f, t, { width, bright, fade, vibIn, body, uni })
     },
     disconnect() {}, addEventListener() {}, start() {},
   };
-  return { out: node, srcs: [src], set(fq, tau = 0.03) { freq.setTargetAtTime(fq, c.currentTime, tau); } };
+  return { out: node, srcs: [src], set(fq, tau = 0.03) { freq.setTargetAtTime(fq, c.currentTime, tau); }, live(p) { if (!stopped) node.port.postMessage({ k: 'live', width: p.width, bright: p.bright }); } };
 }
 
 // Сколько воздушных голосов звучит сейчас (по всему приложению): считаем по концу первого генератора голоса
@@ -96,13 +101,13 @@ function undrift(ds) {
 //       vibIn — узел вибрато «от руки» (центы, подключается к расстройке), body — { decay, floor }: основа гаснет сама,
 //       uni — не больше стольких голосов в унисоне (лёгкий вариант для созвучий из многих нот),
 //       mul — ручки звука (множители рецепта, 1 — как задумано): breath — дыхание, shim — мерцание, drift — плавание,
-//       vib — вибрато, hammer — удар молоточка
+//       vib — вибрато, hammer — удар молоточка, sub — опора вниз (16′)
 // → { set(f, tau), srcs (что остановить), out }
 export const airOf = (kind, mul) => {
   const B = AIR[kind] || AIR.air;
   if (!mul) return B;
   const k = (x) => (mul[x] == null ? 1 : +mul[x]);
-  return { ...B, breath: (B.breath || 0) * k('breath'), chiff: (B.chiff || 0) * k('breath'), oct: (B.oct || 0) * k('shim'), fifth: (B.fifth || 0) * k('shim'),
+  return { ...B, sub: (B.sub || 0) * k('sub'), breath: (B.breath || 0) * k('breath'), chiff: (B.chiff || 0) * k('breath'), oct: (B.oct || 0) * k('shim'), fifth: (B.fifth || 0) * k('shim'),
     drift: (B.drift || 0) * k('drift'), vib: B.vib && [B.vib[0], B.vib[1] * k('vib'), B.vib[2]], thump: (B.thump || 0) * k('hammer'), pingAmp: 0.55 * k('hammer') };
 };
 // Вход «разности каналов»: моно-сигнал уходит в левый канал как есть, в правый — с обратным знаком. В стерео это
@@ -136,7 +141,7 @@ export function airVoice(c, dest, kind, f, t, { width = 1, bright = 1, fade = 2.
     const dry = c.createGain();
     dry.gain.value = 0.35;
     core.connect(dry).connect(lp);
-    [[800, 5, 1], [1150, 6, 0.7], [2900, 8, 0.22]].forEach(([fq, q, g0]) => {
+    (Array.isArray(R.formant) ? R.formant : [[800, 5, 1], [1150, 6, 0.7], [2900, 8, 0.22]]).forEach(([fq, q, g0]) => {
       const bp = c.createBiquadFilter(), bg = c.createGain();
       bp.type = 'bandpass'; bp.frequency.value = fq; bp.Q.value = q; bg.gain.value = g0 * 1.5;
       core.connect(bp).connect(bg).connect(lp);
@@ -162,6 +167,7 @@ export function airVoice(c, dest, kind, f, t, { width = 1, bright = 1, fade = 2.
     node.connect(pn);
     return pn;
   };
+  const sideOscs = []; // боковые голоса унисона: ширина и расстройка правятся на ходу (live)
   const osc = (mult, wave, gain, detune, p, to = mix) => {
     const o = c.createOscillator(), g = c.createGain();
     if (wave) o.setPeriodicWave(wave); else o.type = 'sine';
@@ -186,7 +192,8 @@ export function airVoice(c, dest, kind, f, t, { width = 1, bright = 1, fade = 2.
     const side = sideInto(c, mix);
     for (let i = 1; i < n; i++) {
       const sg = i % 2 ? 1 : -1;
-      osc(1, wave, sg * (n === 2 ? 0.15 : 0.4) * Math.min(1, width), sg * (Math.ceil(i / 2) / pairs) * R.det * width, 0, side);
+      const so = osc(1, wave, sg * (n === 2 ? 0.15 : 0.4) * Math.min(1, width), sg * (Math.ceil(i / 2) / pairs) * R.det * width, 0, side);
+      sideOscs.push({ ...so, kg: sg * (n === 2 ? 0.15 : 0.4), kd: sg * (Math.ceil(i / 2) / pairs) * R.det });
     }
   }
   // учёт живых голосов: первый генератор основы кончается — голос кончился
@@ -250,10 +257,18 @@ export function airVoice(c, dest, kind, f, t, { width = 1, bright = 1, fade = 2.
   }
   const cutOf = (fq) => Math.max(700, Math.min(18000, fq * R.cut * bright));
   lp.frequency.value = cutOf(f);
+  let fNow = f;
   return {
     out, srcs,
+    // «Яркость» и «Ширина» на ходу, плавно параметрами (без пересоздания голоса)
+    live(p) {
+      const now = c.currentTime;
+      if (p.bright != null) { bright = p.bright; lp.frequency.setTargetAtTime(cutOf(fNow), now, 0.02); }
+      if (p.width != null) sideOscs.forEach((x) => { x.g.gain.setTargetAtTime(x.kg * Math.min(1, p.width), now, 0.02); x.o.detune.setTargetAtTime(x.kd * p.width, now, 0.02); });
+    },
     set(fq, tau = 0.03) {
       const now = c.currentTime;
+      fNow = fq;
       tr.forEach(([p, m, max = 24000]) => p.setTargetAtTime(Math.min(max, fq * m), now, tau));
       lp.frequency.setTargetAtTime(cutOf(fq), now, Math.max(tau, 0.05));
     },

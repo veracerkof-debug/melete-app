@@ -2,7 +2,6 @@
 // может скользить и отзываться на эффекты руки. Тот же порядок вызовов, что у голоса глайдера
 // (glider/voice.js: start, pitch, fx, release), — терменвокс играет им аккорды.
 import { wave } from './waves.js';
-import { SOUNDS } from './drone.js';
 import { sendToHall } from './context.js';
 import { airVoice } from './airsound.js';
 import { after } from './clock.js';
@@ -11,7 +10,9 @@ import { after } from './clock.js';
 // и мерцающий хвост из октавы и квинты сверху (как отражения большого зала), только у голоса пэда
 // Воздушные пэды для поклонения (airsound.js) — первыми: id → рецепт
 export const AIR_PADS = { wair: 'air', wlight: 'light', wwarm: 'warm', wchoir: 'choir' };
-export const PAD_SOUNDS = [...Object.keys(AIR_PADS), 'shimmer', ...Object.keys(SOUNDS).filter((k) => !AIR_PADS[k])];
+// яркость прежних тембров терменвокса (до 29.11.2026 брались из модуля «Дрон», у которого теперь четыре новых тембра)
+const BRIGHT = { soft: 0.7, pad: 0.7, bow: 0.85, choir: 0.5, glass: 0.9 };
+export const PAD_SOUNDS = [...Object.keys(AIR_PADS), 'shimmer', ...Object.keys(BRIGHT).filter((k) => !AIR_PADS[k] && k !== 'pad')];
 // Уровень генератора по тембру: подобран так, чтобы аккорд любым пэдом звучал так же громко,
 // как голосом соло (замер: среднеквадратичный уровень четырёх голосов ≈ 0,09)
 const LVL = { soft: 0.152, pad: 0.205, bow: 0.224, choir: 0.5, glass: 0.147, shimmer: 0.15 };
@@ -20,7 +21,7 @@ const LVL = { soft: 0.152, pad: 0.205, bow: 0.224, choir: 0.5, glass: 0.147, shi
 // via — пост-фейдерная точка посыла в длинный зал (mixer.wet(bus, 'cathedral')), чтобы микшер глушил и хвост
 export function createPadVoice(c, dest, sound = 'soft', { a4 = 440, width = 0.5, move = 0.5, hall = 0, uni = 0, via = null } = {}) {
   if (AIR_PADS[sound]) return airPadVoice(c, dest, AIR_PADS[sound], { a4, hall, uni, via });
-  const snd = PAD_SOUNDS.includes(sound) ? sound : 'soft', bright0 = snd === 'shimmer' ? 0.62 : SOUNDS[snd], t0 = c.currentTime + 0.003;
+  const snd = PAD_SOUNDS.includes(sound) ? sound : 'soft', bright0 = snd === 'shimmer' ? 0.62 : BRIGHT[snd], t0 = c.currentTime + 0.003;
   const freq = (m) => a4 * Math.pow(2, (m - 69) / 12);
   const lp = c.createBiquadFilter(), amp = c.createGain(), vol = c.createGain(), out = c.createGain();
   lp.type = 'lowpass';

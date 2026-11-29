@@ -67,7 +67,13 @@
 .ssl{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
 .ssl b{font-weight:600;color:var(--tint-text)}
 .sslider .range{width:100%}
-.dsnd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dsnd{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+/* «Тонкая настройка» — раскрывающийся список под простым: тембр, громкость, созвучие */
+.dfine{margin-top:14px}
+.dfine>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:15px;font-weight:600;color:var(--tint-text);list-style:none}
+.dfine>summary::-webkit-details-marker{display:none}
+.dfine>summary::before{content:'▸';font-size:13px;transition:transform .15s}
+.dfine[open]>summary::before{transform:rotate(90deg)}
 .dsb{background:var(--cell);border-radius:14px;padding:10px 8px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:62px}
 .dsb b{font-size:15px}
 .dsb span{font-size:11px;color:var(--l2);line-height:1.25}

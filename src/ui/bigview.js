@@ -11,7 +11,7 @@ export const tiersOf = {
     main: { next: 'l', timer: 'l', meta: 'xl' },
     seek: { marks: 'l', loop: 'l', skip: 'xl' },
     player: { skip: 'l', vol: 'l', loop: 'xl', rate: 'xl' },
-    padfx: { vol: 'l', sound: 'l', tone: 'l', chord: 'xl', color: 'xl', hall: 'xl' },
+    padfx: { vol: 'l', sound: 'l', tone: 'l', shimmer: 'l', chord: 'xl', color: 'xl', hall: 'xl', layers: 'xl' },
     tempo: { step5: 'l', name: 'l', songs: 'xl', presets: 'xl' },
     chips: { view: 'l', pad: 'l', pads: 'l', player: 'l', mix: 'xl' },
     keys: { labels: 'l', octave: 'l', chord: 'xl' },

@@ -121,5 +121,12 @@
   "tab.notes": "Notalar",
   "tab.fx": "Effektlar",
   "tab.look": "Koʻrinish",
-  "fxLead": "Tayyor toʻplam — bir bosishda. Quyida har bir effekt: kalit yoqadi, nomini bosish tafsilotlarni ochadi."
+  "fxLead": "Tayyor toʻplam — bir bosishda. Quyida har bir effekt: kalit yoqadi, nomini bosish tafsilotlarni ochadi.",
+  "rk.lo": "Quyi",
+  "rk.hi": "Yuqori",
+  "rk.less": "Yarim ton pastroq",
+  "rk.more": "Yarim ton yuqoriroq",
+  "rk.aria": "Diapazon: chetlarini yoki oʻrtasini torting",
+  "rk.oct": "{n} okt.",
+  "rk.ftr": "Chetlari alohida suriladi, oʻrtasi butun diapazonni siljitadi; − va + yarim tonga."
 }

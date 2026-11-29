@@ -4,7 +4,7 @@ import { runLegacy } from './legacy.js';
 import { defaultAccents, tempoName, step, newPosition } from '../src/audio/metronome.js';
 import { yin } from '../src/audio/pitch.js';
 import { harmAmp } from '../src/audio/waves.js';
-import { normalizeDrone, droneNotes } from '../src/audio/drone.js';
+import { normalizeDrone, droneNotes, FACTORY } from '../src/audio/drone.js';
 import { pianoPatch, PRESETS } from '../src/audio/synth.js';
 import { normalizeMix, createMixer } from '../src/audio/mixer.js';
 import { loadDevice, LS_T } from '../src/core/device.js';
@@ -106,7 +106,8 @@ describe('звук: синтезатор, пэды, микшер, настрой
     // режим звука: в прототипе «баланс», теперь по умолчанию большой буфер и режим ресурсов (2026-10) — сверяем остальное
     const { mode, perf, ...mix } = d.mix;
     expect([mode, perf]).toEqual(['smooth', 'full']);
-    expect({ ...d, mix }).toEqual({ ...clone(L.T), mix: (({ mode: _m, ...r }) => r)(clone(L.T).mix) });
+    // пэды: тембр по умолчанию с 29.11.2026 «Тёплый» (прежний «soft» переводится normalizeDrone)
+    expect({ ...d, mix }).toEqual({ ...clone(L.T), drone: { ...clone(L.T).drone, sound: 'warm' }, mix: (({ mode: _m, ...r }) => r)(clone(L.T).mix) });
   });
   it('спектры синтезатора', () => {
     for (const kind of ['piano', 'organ', 'saw', 'soft']) for (let tone = 0; tone <= 1; tone += 0.1)
@@ -126,7 +127,11 @@ describe('звук: синтезатор, пэды, микшер, настрой
   it('пэды: значения по умолчанию, ноты (тампура заменена арпеджиатором, 06.11.2026)', () => {
     const d = loadDevice(memStorage({ [LS_T]: JSON.stringify(stored) }));
     // поверх прототипа — новые настройки поклонения (длинный зал и «Air»), по умолчанию выключены
-    expect(normalizeDrone(d.drone)).toEqual({ ...clone(L.DC()), hall: 0, air: 0, view: 'grid', latch: false, ckey: 0, gest: true, sens: 'mid', wave: 0.7 });
+    // 29.11.2026: тембры «Тёплый», «Стекло», «Хор», «Орган» с заводскими наборами, слои с громкостью, шимер, срезы, «Место под голос»
+    const nd = normalizeDrone(d.drone), W = nd.sound;
+    expect(W).toBe('warm');
+    expect(nd).toEqual({ ...clone(L.DC()), sound: 'warm', bright: FACTORY.warm.bright, move: FACTORY.warm.move, width: FACTORY.warm.width, fade: FACTORY.warm.fade, rev: FACTORY.warm.rev, hall: FACTORY.warm.hall, air: 0, view: 'grid', latch: false, ckey: 0, gest: true, sens: 'mid', wave: 0.7,
+      shimmer: 0, layerVol: { 2: 1, 3: 0.8, 4: 0.6 }, edits: {}, rel: 3, lcOn: false, lc: 80, hcOn: false, hc: 9000, room: true });
     d.drone.layers = { 2: true, 3: true, 4: true };
     for (const chord of ['root', 'fifth', 'maj', 'min', 'sus4']) {
       d.drone.chord = chord;

@@ -3,7 +3,7 @@
 // Звук не создаётся заново: все правки — параметры существующих узлов (пэд, плеер, метроном, движок звуков), плавно и сразу.
 // Контекст c даёт экран сцены: { app, audio, S, t, esc, tier(id), render, safe, toast, setBpm, goTo, item, curBpm, … }
 import { has } from '../../ui/bigview.js';
-import { SOUNDS, CHORD_SET, LAYERS, normalizeDrone } from '../../audio/drone.js';
+import { SOUNDS, CHORD_SET, LAYERS, normalizeDrone, applyFactory, markEdit, layerVolOf } from '../../audio/drone.js';
 import { tempoName } from '../../audio/metronome.js';
 import { KITS as DRUM_KITS } from '../../audio/stagepads.js';
 
@@ -20,7 +20,9 @@ export function padfxBig(c) {
   const tr = c.tier('padfx'), d = drone(c), P = (id) => has('stage', 'padfx', id, tr);
   let h = '';
   if (P('sound')) h += '<div class="sgpfc" role="group" aria-label="' + c.esc(c.t('big.timbre')) + '">' + Object.keys(SOUNDS).map((k) => chip(c, 'snd:' + k, d.sound === k, c.t('big.snd.' + k))).join('') + '</div>';
-  if (P('tone')) h += rg(c, 'p:bright', c.t('big.k.bright'), d.bright, 0, 1, 0.01) + rg(c, 'p:rev', c.t('big.k.rev'), d.rev, 0, 1, 0.01) + rg(c, 'p:fade', c.t('big.k.fade'), d.fade, 0.2, 6, 0.1, (v) => c.t('big.sec', { n: (Math.round(v * 10) / 10).toString().replace('.', ',') }));
+  if (P('tone')) h += rg(c, 'p:bright', c.t('big.k.bright'), d.bright, 0, 1, 0.01) + rg(c, 'p:rev', c.t('big.k.rev'), d.rev, 0, 1, 0.01) + rg(c, 'p:fade', c.t('big.k.fade'), d.fade, 0.5, 10, 0.1, (v) => c.t('big.sec', { n: (Math.round(v * 10) / 10).toString().replace('.', ',') }));
+  if (P('shimmer')) h += rg(c, 'p:shimmer', c.t('big.k.shimmer'), d.shimmer, 0, 1, 0.01);
+  if (P('layers')) h += LAYERS.map((o) => rg(c, 'p:lv' + o, c.t('big.k.lv' + o), layerVolOf(d, o), 0, 1, 0.01)).join('');
   if (P('chord')) h += '<div class="sgpfc" role="group" aria-label="' + c.esc(c.t('big.chord')) + '">' + CHORD_SET.map((k) => chip(c, 'chd:' + k, d.chord === k, c.t('big.ch.' + k))).join('') + '</div>';
   if (P('color')) h += rg(c, 'p:move', c.t('big.k.move'), d.move, 0, 1, 0.01) + rg(c, 'p:width', c.t('big.k.width'), d.width, 0, 1, 0.01);
   if (P('hall')) {
@@ -153,9 +155,9 @@ export function bigClick(c, b) {
   const a = b.dataset.bg, S = c.S, app = c.app, audio = c.audio;
   if (!a) return false;
   const [k, v] = a.split(':'), d = drone(c);
-  const retune = () => { clearTimeout(S.retT); S.retT = setTimeout(() => { if (c.droneOn()) c.safe('pad', () => audio.drone.retune()); }, 120); };
+  const retune = () => { if (c.droneOn()) c.safe('pad', () => audio.drone.retune()); }; // смена тембра или слоёв — быстрый кроссфейд 0,4 с, без паузы
   const save = () => { if (app.saveDevice) app.saveDevice(); };
-  if (k === 'snd') { if (!(v in SOUNDS)) return true; d.preset = null; d.sound = v; d.bright = SOUNDS[v]; save(); retune(); c.render(); }
+  if (k === 'snd') { if (!(v in SOUNDS)) return true; d.preset = null; d.sound = v; applyFactory(d, v); save(); retune(); c.render(); }
   else if (k === 'chd') { if (!CHORD_SET.includes(v)) return true; d.chord = v; d.fifth = v !== 'root'; save(); if (c.droneOn()) c.safe('pad', () => audio.drone.swap()); c.render(); }
   else if (k === 'oct') {
     const o = +v, L = d.layers || (d.layers = { 2: false, 3: true, 4: false });
@@ -190,11 +192,12 @@ export function bigInput(c, e) {
   const [k, id] = r.dataset.bgr.split(':'), v = +r.value, S = c.S, audio = c.audio, d = drone(c), o = r.parentElement && r.parentElement.querySelector('b');
   let txt = String(Math.round(v));
   if (k === 'p') {
-    d[id] = v; d.preset = null;
+    if (/^lv\d$/.test(id)) { (d.layerVol ||= {})[id.slice(2)] = v; markEdit(d, 'layerVol'); } else { d[id] = v; if (['bright', 'move', 'width', 'fade', 'rev', 'hall', 'shimmer'].includes(id)) markEdit(d, id); }
+    d.preset = null;
     if (id === 'rev') c.safe('pad', () => audio.drone.setReverb(v));
     else if (id === 'hall') c.safe('pad', () => audio.drone.setHall(v));
     else if (id === 'wave') { c.safe('pad', () => audio.mixer.setFx('drone', { trem: v })); d.wave = v; }
-    else if (id !== 'fade') { clearTimeout(S.retT); S.retT = setTimeout(() => { if (c.droneOn()) c.safe('pad', () => audio.drone.retune()); }, 350); } // яркость, подвижность, ширина — после паузы в движении
+    else if (id !== 'fade') c.safe('pad', () => audio.drone.live()); // яркость, подвижность, ширина, шимер, слои — на ходу параметрами
     txt = id === 'fade' ? c.t('big.sec', { n: (Math.round(v * 10) / 10).toString().replace('.', ',') }) : String(pct(v));
   } else if (k === 'v') {
     if (id === 'vel') { S.vel = Math.max(0.05, v / 100); c.saveDrums(); if (S.eng) S.eng.setVel(S.vel); }

@@ -3809,5 +3809,11 @@
   "usb.silent": "no signal",
   "usb.busy": "The microphone is busy with another recording",
   "usb.denied": "No microphone permission",
-  "usb.openFail": "The microphone did not open"
+  "usb.openFail": "The microphone did not open",
+  "big.snd.warm": "Warm",
+  "big.snd.organ": "Organ",
+  "big.k.shimmer": "Shimmer",
+  "big.k.lv2": "Low layer",
+  "big.k.lv3": "Mid layer",
+  "big.k.lv4": "High layer"
 }

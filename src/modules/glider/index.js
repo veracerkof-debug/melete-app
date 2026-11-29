@@ -17,7 +17,8 @@ import { PRESETS as SYN, WORSHIP, presetOf } from '../../audio/synth.js';
 import { mName, SH } from '../../music/notes.js';
 import { scaleSelectHTML, folkInfoHTML, folkAct } from '../../ui/scalepick.js';
 import { microLabel } from '../../music/folk.js';
-import { SNAPS, WIDTHS, allowedPcs, posToMidi, midiToPos, snapPitch, nearest, clampLo, notesIn } from './scale.js';
+import { SNAPS, WIDTHS, LO_MIN, HI_MAX, allowedPcs, posToMidi, midiToPos, snapPitch, nearest, clampLo, notesIn } from './scale.js';
+import { rangeKeysHTML, bindRangeKeys } from '../../ui/rangekeys.js';
 import { createGlideVoice, createFxBus, FX, CURVES } from './voice.js';
 import { normalizeFx, voiceFx, busFx, applyPreset, axisFx, PRESETS, migrateDefaults } from './fx.js';
 import { melodyById, createFollower, fitRange } from '../../music/melodies.js';
@@ -45,7 +46,7 @@ const cfg = () => {
   s.sound ??= 'sine'; s.hold ??= true; s.snap ??= 'magnet'; s.port ??= 60; s.scale ??= 'chrom'; s.root ??= 0; s.labels ??= true; s.keys ??= true;
   s.mel = null; // мелодии по подсказке убраны (решение автора: демонстрации пока слабые)
   s.width ??= 12; s.lo ??= 60; // октава C4–C5: на телефоне по ширине в самый раз
-  if (!WIDTHS.includes(s.width)) s.width = 12;
+  s.width = Number.isFinite(+s.width) ? Math.max(7, Math.min(HI_MAX - LO_MIN, Math.round(+s.width))) : 12; // любая ширина от квинты: диапазон выбирают на мини-пианино
   s.lo = clampLo(Number.isFinite(+s.lo) ? Math.round(+s.lo) : 60, s.width);
   if (!(Number.isInteger(+s.root) && +s.root >= 0 && +s.root < 12)) s.root = 0; else s.root = +s.root;
   if (!(+s.port >= 0 && +s.port <= 2000)) s.port = 60;
@@ -385,8 +386,8 @@ function setSheet() {
         '<div class="hdr">' + t('notes') + '</div><div class="group"><div class="cellcol">' + scaleSelectHTML(t, s, 'data-gsc') + folkInfoHTML(t, s, ui) +
         (chrom ? '' : '<div class="glsub" style="margin-top:10px">' + t('root') + '</div><div class="glroots">' + SH.map((n, i) => chipHTML('data-gr="' + i + '"', s.root === i, n)).join('') + '</div>') +
         '</div></div>' +
-        '<div class="hdr">' + t('range') + '</div><div class="group"><div class="cell"><span class="grow">' + t('from') + '</span>' + ui.icb('data-glo2="-1"', I.left, t('lower'), 'sm') + '<b class="num glv">' + mName(s.lo) + '</b>' + ui.icb('data-glo2="1"', I.right, t('higher'), 'sm') + '</div>' +
-        '<div class="cellcol"><div class="glsub">' + t('width') + ' · ' + rangeTxt(s) + '</div>' + ui.seg('gw', WIDTHS.map((w) => [w, t('w.' + w)]), s.width, t('width')) + '</div></div><p class="ftr">' + t('widthHint') + '</p>';
+        '<div class="hdr">' + t('range') + '</div><div class="group"><div class="cellcol">' + rangeKeysHTML({ id: 'glider', lo: s.lo, hi: s.lo + s.width, lim: { min: LO_MIN, max: HI_MAX, span: 7 }, label: t('range'),
+          t: { lo: t('rk.lo'), hi: t('rk.hi'), oct: (n) => t('rk.oct', { n }), octs: t('range'), less: t('rk.less'), more: t('rk.more'), aria: t('rk.aria') } }) + '</div></div><p class="ftr">' + t('widthHint') + ' ' + t('rk.ftr') + '</p>';
     },
     fx: (s) => '<p class="gllead">' + t('fxLead') + '</p><div class="glpre" role="group" aria-label="' + t('presets') + '">' +
       Object.keys(PRESETS).map((k) => chipHTML('data-gpre="' + k + '"', false, t('preset.' + k))).join('') + '</div>' +
@@ -401,6 +402,14 @@ function setSheet() {
   };
   ui.sheet(body, (el, sh) => {
     const done = () => { save(); sh.update(); render(); updateBus(); };
+    // диапазон на мини-пианино: пока палец ведёт ручку — в настройки и на доску (раз за кадр), звук не прерывается
+    let rkRaf = 0;
+    bindRangeKeys(el, (id, lo, hi, final) => {
+      const s = cfg();
+      s.lo = lo; s.width = hi - lo; s.lo = clampLo(s.lo, s.width);
+      save();
+      if (final) { cancelAnimationFrame(rkRaf); rkRaf = 0; render(); updateBus(); } else if (!rkRaf) rkRaf = requestAnimationFrame(() => { rkRaf = 0; render(); });
+    });
     el.addEventListener('click', (e) => {
       const s = cfg(), g = (q) => e.target.closest(q);
       let b;

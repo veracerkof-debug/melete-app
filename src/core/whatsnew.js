@@ -171,6 +171,9 @@ export const NEWS = [
   { n: 57, d: '2026-11-28', ru: ['Сцены и сценарии («Звук → Сцены и сценарии»): сцена запоминает настройки всех инструментов (пианино, пэды, тюнер, теория, метроном), уровни громкости и эквалайзер и включается одним касанием; сценарий — порядок сцен, листается «‹ ›»', 'Звук меняется плавно, играющее не обрывается'],
     en: ['Scenes and scenarios (Sound → Scenes and scenarios): a scene stores all instruments’ settings (piano, pads, tuner, theory, metronome), volume levels and EQ and switches in with one tap; a scenario is an order of scenes, step with “‹ ›”', 'Sound changes smoothly; what is playing is not cut'],
     uz: ['Sahnalar va stsenariylar (Ovoz → Sahnalar va stsenariylar): sahna barcha asboblar sozlamalarini (pianino, pad, tyuner, nazariya, metronom), balandlik darajalari va ekvalayzerni eslab qoladi va bir bosishda yoqiladi; stsenariy — sahnalar tartibi, «‹ ›» bilan varaqlanadi', 'Ovoz silliq oʻzgaradi, chalinayotgani uzilmaydi'] },
+  { n: 58, d: '2026-11-29', ru: ['Пэды: четыре тембра (Тёплый, Стекло, Хор, Орган) и слой «Шимер», громкость слоёв, срезы «Низ» и «Верх», «Место под голос»; настройки меняют звук сразу, без паузы', 'Диапазон арпеджиатора и глайдера — на мини-пианино: края тянутся пальцем, середина двигает весь диапазон'],
+    en: ['Pads: four timbres (Warm, Glass, Choir, Organ) and a Shimmer layer, layer volumes, Low and High cuts, Room for the voice; settings change the sound at once, with no pause', 'Arpeggiator and glider range on a mini piano: drag the edges, drag the middle to move the whole range'],
+    uz: ['Padlar: toʻrt tembr (Iliq, Oyna, Xor, Organ) va «Shimmer» qatlami, qatlam balandligi, «Past» va «Yuqori» kesim, «Ovoz uchun joy»; sozlamalar ovozni darhol, pauzasiz oʻzgartiradi', 'Arpedjiator va glayder diapazoni mini-pianinoda: chetlarini torting, oʻrtasi butun diapazonni siljitadi'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);
