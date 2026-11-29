@@ -17,7 +17,7 @@ import {
   metroForSession, commitSession, saveActive, FREE_TAGS, trackMode,
 } from '../session.js';
 import {
-  getWS, fixWS, settle, tooSmall, fits, lsizes, lpos, halves, setLayout, closePane, swapHalves, assign, swapPanes, dropTool, addPane, sizeOf, clampFrac, visible,
+  getWS, fixWS, settle, tooSmall, fits, lsizes, lpos, halves, snapFracs, snapTo, stripH, setLayout, closePane, swapHalves, assign, swapPanes, dropTool, addPane, sizeOf, clampFrac, visible,
   fitOf,
 } from '../workspace.js';
 import { modules, moduleById } from '../../modules/index.js';
@@ -522,9 +522,9 @@ export function createSessionScreen(app) {
       .map(groupOf).filter((g, i, a) => a.indexOf(g) === i && dockGroups(st(), song()).includes(g));
     const cur = w.panes[w.focus], add = on.filter((g) => g !== cur);
     if (!add.length) { toast(t('ses.noSound')); return; }
-    const vis = [cur].concat(add).slice(0, lowScreen() ? 2 : 4);
+    const vis = [cur].concat(add).slice(0, 2); // два окна (раскладки 29.11.2026)
     if (vis.length === visible(w).length && vis.every((g) => visible(w).includes(g))) return;
-    relayout(setLayout, ['F', 'HH', 'HQ', 'QQ'][vis.length - 1], vis);
+    relayout(setLayout, ['F', 'HH'][vis.length - 1], vis);
   }
 
   /* ---------- нажатия ---------- */
@@ -615,8 +615,8 @@ export function createSessionScreen(app) {
     sheet(() => snav(groupName(st(), id)) + '<div class="group">' +
       (canPure ? it('pure', t('pm.pure')) : '') +
       (multi ? it('full', t('pm.full')) : '') +
-      // низкий экран (альбомный телефон): не больше двух окон — иначе по 49 px на окно
-      (lowScreen() ? (sz === 'full' ? it('addb', t('pm.addBottom')) : '') : sz === 'full' || sz === 'half' ? it('addb', t('pm.addBottom')) + (sz === 'half' ? it('addr', t('pm.addRight')) : '') : '') +
+      // не больше двух окон (29.11.2026): добавить можно только к одному окну на весь экран
+      (sz === 'full' ? it('addb', t('pm.addBottom')) : '') +
       (multi ? it('swap', t('pm.swap')) : '') + it('schemes', t('pm.schemes')) + (multi ? it('close', t('pm.close'), 'danger') : '') + '</div>' +
       '<p class="ftr">' + t('pm.hint') + '</p>',
     (el, sh) => el.addEventListener('click', (e) => {
@@ -626,9 +626,9 @@ export function createSessionScreen(app) {
       sh.close();
       if (k === 'pure') setPanePure(i);
       else if (k === 'full') relayout(setLayout, 'F', [id]);
-      else if (k === 'addb' || k === 'addr') {
+      else if (k === 'addb') {
         let all = false;
-        const r = guarded(() => { const q = addPane(w, i, k === 'addb' ? 'bottom' : 'right'); if (q === null) all = true; return q; });
+        const r = guarded(() => { const q = addPane(w, i, 'bottom'); if (q === null) all = true; return q; });
         if (all) toast(t('pm.allShown'));
         else if (r !== null) { saveWS(); renderWS(r); }
       } else if (k === 'close') relayout(closePane, i);
@@ -639,23 +639,30 @@ export function createSessionScreen(app) {
 
   function lowScreen() { return typeof innerHeight === 'number' && innerHeight < 420 && innerWidth > innerHeight; }
   function layoutSheet() {
-    const prev = (l) => '<div class="lprev2">' + lpos(l).map((g) => '<i style="grid-area:' + g + '"></i>').join('') + '</div>';
-    const OPT = [['H', t('lay.half')], ['Q', t('lay.quarters')], ['S', t('lay.strips')]];
+    // три схемы: весь экран, пополам, большое окно и полоска (29.11.2026); остальных нет
+    const cell = (chunks) => '<span class="lprev3">' + chunks.map((f) => '<i style="flex:' + f + ' 1 0"></i>').join('') + '</span>';
+    const total = () => (wsEl && wsEl.offsetHeight) || 730;
+    const mode = () => {
+      if (w.layout === 'F') return 'full';
+      const fr = snapFracs(w, total(), minOf), r = snapTo(fr, w.ratio || 0.5);
+      return r === 0.5 ? 'half' : 'strip';
+    };
     const body = () => {
-      const l = w.layout, top = l === 'F' ? null : l[0], bot = l === 'F' ? null : l[1];
-      return snav(t('lay.title')) + '<div class="lhead">' + prev(l) + '<button class="lopt' + (l === 'F' ? ' on' : '') + '" data-lf aria-pressed="' + (l === 'F') + '">' + t('lay.full') + '</button></div>' +
-        '<div class="hdr">' + t('lay.top') + '</div><div class="group"><div class="cellcol"><div class="seg" role="group" aria-label="' + t('lay.top') + '">' + OPT.map(([k, n]) => '<button data-lt="' + k + '" aria-pressed="' + (top === k) + '">' + n + '</button>').join('') + '</div></div></div>' +
-        '<div class="hdr">' + t('lay.bottom') + '</div><div class="group"><div class="cellcol"><div class="seg" role="group" aria-label="' + t('lay.bottom') + '">' + OPT.map(([k, n]) => '<button data-lb="' + k + '" aria-pressed="' + (bot === k) + '">' + n + '</button>').join('') + '</div></div></div>' +
-        '<p class="ftr">' + t('lay.hint') + '</p>';
+      const m = mode(), tile = (k, name, ch) => '<button class="lopt3' + (m === k ? ' on' : '') + '" data-lm="' + k + '" aria-pressed="' + (m === k) + '">' + cell(ch) + '<span>' + name + '</span></button>';
+      return snav(t('lay.title')) + '<div class="lrow3">' + tile('full', t('lay.full'), [1]) + tile('half', t('lay.halfAll'), [1, 1]) + tile('strip', t('lay.bigStrip'), [4, 1]) + '</div>' +
+        '<p class="ftr">' + t('lay.hint2') + '</p>';
     };
     sheet(body, (el, sh) => el.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-lt],[data-lb],[data-lf]');
+      const b = e.target.closest('[data-lm]');
       if (!b) return;
-      let l = w.layout === 'F' ? 'HH' : w.layout;
-      if (b.hasAttribute('data-lf')) l = 'F';
-      else if (b.dataset.lt) l = b.dataset.lt + l[1];
-      else l = l[0] + b.dataset.lb;
-      w.layout = l;
+      const k = b.dataset.lm;
+      if (k === 'full') { sh.close(); relayout(setLayout, 'F', [w.panes[w.focus] || w.panes[0]]); return; }
+      if (w.layout === 'F') relayout(addPane, 0, 'bottom');
+      if (w.layout !== 'HH') return;
+      const fr = snapFracs(w, total(), minOf);
+      if (k === 'strip' && fr.length < 2) { toast(t('lay.noStrip')); return; }
+      // полоска: у какого окна она есть — нижнее (нижняя точка) или верхнее; метроном, дрон и ему подобные
+      w.ratio = k === 'half' ? 0.5 : fr[fr.length - 1] > 0.5 ? fr[fr.length - 1] : fr[0];
       w.focus = 0;
       saveWS();
       sh.update();
@@ -886,18 +893,12 @@ export function createSessionScreen(app) {
     const hf = d.el.parentNode, r = hf.getBoundingClientRect();
     return hf.classList.contains('row') ? (x - r.left) / r.width : (y - r.top) / r.height;
   };
-  // Граница не уменьшает окно инструмента до бесполезного: от «четверти» нужно не меньше 180 px по высоте и 140 по ширине
-  // (ниже окно становится полосой, а инструмент туда не пускаем)
+  // Граница ходит между крайними местами (пополам, полоска), других нет (29.11.2026): отпущенная — липнет к ближайшему
+  const wsTotal = () => (wsEl && wsEl.offsetHeight) || 730;
   const limitFrac = (d, f) => {
-    const H = halves(w);
-    if (!H) return clampFrac(f);
-    const main = d.d === 'main', hf = main ? wsEl : d.el.parentNode, r = hf.getBoundingClientRect(), row = !main && hf.classList.contains('row');
-    const first = main ? H.top : d.d === 't' ? H.top : H.bot, ids = main ? [H.top, H.bot] : [first.slice(0, 1), first.slice(1)];
-    const need = (g) => g.some((id) => fits('quarter', minOf(id) || 'strip'));
-    const total = row ? r.width : r.height, px = row ? 140 : 180;
-    let lo = need(ids[0]) ? px / total : 0, hi = need(ids[1]) ? 1 - px / total : 1;
-    lo = Math.max(0.14, lo); hi = Math.min(0.86, hi);
-    return lo > hi ? 0.5 : Math.max(lo, Math.min(hi, f));
+    if (!halves(w)) return clampFrac(f);
+    const fr = snapFracs(w, wsTotal(), minOf);
+    return Math.max(fr[0], Math.min(fr[fr.length - 1], f));
   };
   const applyFrac = (d, f) => {
     const c = limitFrac(d, f), set = (els) => { if (els[0]) els[0].style.flex = c + ' 1 0px'; if (els[1]) els[1].style.flex = 1 - c + ' 1 0px'; };
@@ -970,7 +971,17 @@ export function createSessionScreen(app) {
       if (d.d === 'main') {
         if (f < 0.1) relayout(setLayout, H.bot.length === 1 ? 'F' : 'HH', H.bot);
         else if (f > 0.9) relayout(setLayout, H.top.length === 1 ? 'F' : 'HH', H.top);
-        else { w.ratio = limitFrac(d, f); saveWS(); classify(); }
+        else {
+          // липнет к ближайшему из мест; плавно (css .ws.snapping) — окна доезжают сами
+          const snap = snapTo(snapFracs(w, wsTotal(), minOf), f);
+          w.ratio = snap;
+          wsEl.classList.add('snapping');
+          const hs = wsEl.querySelectorAll(':scope>.half');
+          if (hs[0]) hs[0].style.flex = snap + ' 1 0px';
+          if (hs[1]) hs[1].style.flex = 1 - snap + ' 1 0px';
+          setTimeout(() => { if (wsEl) wsEl.classList.remove('snapping'); classify(); }, 320);
+          saveWS();
+        }
         return;
       }
       const isT = d.d === 't', arr = isT ? H.top : H.bot;

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { runLegacy } from './legacy.js';
 import {
-  lsizes, lpos, getWS, fixWS, halves, setLayout, closePane, dropTool, addPane, assign, sizeOf, wsKey, visible,
+  lsizes, lpos, getWS, fixWS, halves, setLayout, closePane, dropTool, addPane, assign, sizeOf, wsKey, visible, normLayout, snapFracs, snapTo, stripH, LAYOUTS as TWO,
 } from '../src/core/workspace.js';
 
 const L = runLegacy([/^const LMAP=/, /^function lsizes\(/, /^function lpos\(/, /^function sizeOf\(/], '{lsizes,lpos,sizeOf}',
@@ -37,9 +37,11 @@ describe('рабочее пространство — действия', () => {
   });
   it('выключенные инструменты убираются, старые окна переименовываются', () => {
     const w = fixWS(ws('QQ', ['metro', 'circle', 'audio', 'tuner'], 3), ['metro', 'tuner', 'theory', 'audio']);
-    expect(w.panes).toEqual(['metro', 'theory', 'audio', 'tuner']);
-    expect(w.focus).toBe(3);
-    expect(fixWS(ws('QQ', ['metro'], 3), ['metro']).panes).toEqual(['metro', 'metro', 'metro', 'metro']);
+    // четыре окна старой версии → два: первое сверху и первое снизу (normLayout), остальные — в запасе
+    expect(w.layout).toBe('HH');
+    expect(w.panes).toEqual(['metro', 'audio', 'theory', 'tuner']);
+    expect(w.focus).toBe(0);
+    expect(fixWS(ws('QQ', ['metro'], 3), ['metro']).panes).toEqual(['metro']);
   });
   it('бывшие общие окна (метроном+тюнер, пианино+пэды) — каждому инструменту своё', () => {
     const w = { layout: 'HH', panes: ['rhythm', 'keys', 'theory'], focus: 0, sub: { rhythm: 'tuner', keys: 'drone' } };
@@ -48,32 +50,62 @@ describe('рабочее пространство — действия', () => {
     expect(w.panes).toEqual(['tuner', 'drone', 'theory', 'metro', 'piano']);
     expect(fixWS({ layout: 'F', panes: ['rhythm'], focus: 0 }, ['metro', 'tuner']).panes).toEqual(['metro', 'tuner']);
   });
-  it('бросить инструмент: весь экран делится, половина — на четверти или полосы', () => {
+  it('бросить инструмент: весь экран делится надвое, поделённый — замена', () => {
     let w = ws('F');
     expect(dropTool(w, 'piano', 0, 'bottom')).toBe(1);
     expect([w.layout, visible(w)]).toEqual(['HH', ['metro', 'piano']]);
-    expect(dropTool(w, 'theory', 1, 'right')).toBe(2);
-    expect([w.layout, visible(w)]).toEqual(['HQ', ['metro', 'piano', 'theory']]);
+    // третьего окна нет: бросок на окно заменяет инструмент (боковые и верхние зоны — то же)
+    expect(dropTool(w, 'theory', 1, 'right')).toBe(1);
+    expect([w.layout, visible(w)]).toEqual(['HH', ['metro', 'theory']]);
     expect(dropTool(w, 'audio', 0, 'top')).toBe(0);
-    expect([w.layout, visible(w)]).toEqual(['SQ', ['audio', 'metro', 'piano', 'theory']]);
+    expect(visible(w)).toEqual(['audio', 'theory']);
     // уже на экране — окна меняются местами
     expect(dropTool(w, 'theory', 0, 'center')).toBe(0);
-    expect(visible(w)).toEqual(['theory', 'metro', 'piano', 'audio']);
-    // в четверть — замена
-    expect(dropTool(w, 'notes', 2, 'top')).toBe(2);
-    expect(visible(w)).toEqual(['theory', 'metro', 'notes', 'audio']);
+    expect(visible(w)).toEqual(['theory', 'audio']);
   });
   it('закрыть окно и добавить окно', () => {
-    const w = ws('HQ', ['metro', 'piano', 'theory', 'audio', 'notes']);
+    const w = ws('HH', ['metro', 'piano', 'theory', 'audio', 'notes']);
     closePane(w, 1);
-    expect([w.layout, visible(w)]).toEqual(['HH', ['metro', 'theory']]);
-    closePane(w, 0);
-    expect([w.layout, visible(w)]).toEqual(['F', ['theory']]);
+    expect([w.layout, visible(w)]).toEqual(['F', ['metro']]);
     expect(addPane(w, 0, 'bottom')).toBe(1);
-    expect(visible(w)).toEqual(['theory', 'metro']); // следующее окно — первый инструмент, которого нет на экране
-    const full = ws('QQ', ['a', 'b', 'c', 'd']);
+    expect(visible(w)).toEqual(['metro', 'piano']); // следующее окно — первый инструмент, которого нет на экране
+    const full = ws('HH', ['a', 'b']);
     expect(addPane(full, 0, 'bottom')).toBe(null);
     expect(halves(ws('QH')).bot).toEqual(['piano']);
+  });
+  it('раскладок две; прежние (четверти, полосы, три окна) приводятся к двум окнам', () => {
+    expect(TWO).toEqual(['F', 'HH']);
+    for (const l of ['HQ', 'QH', 'QQ', 'SS', 'HS', 'SQ']) {
+      const w = normLayout({ layout: l, panes: ['a', 'b', 'c', 'd', 'e'], focus: 3 });
+      expect([w.layout, w.focus]).toEqual(['HH', 0]);
+    }
+    // HQ: сверху половина (a), снизу две четверти (b, c) → a и b
+    expect(normLayout({ layout: 'HQ', panes: ['a', 'b', 'c'], focus: 0 }).panes).toEqual(['a', 'b', 'c']);
+    // QH: сверху две четверти (a, b), снизу половина (c) → a и c, остальные сзади
+    expect(normLayout({ layout: 'QH', panes: ['a', 'b', 'c'], focus: 1 }).panes).toEqual(['a', 'c', 'b']);
+    expect(normLayout({ layout: 'X', panes: ['a'], focus: 0 }).layout).toBe('F');
+    expect(normLayout({ layout: 'F', panes: ['a'], focus: 0 }).layout).toBe('F');
+    expect(getWS({ wsMap: { free: { layout: 'QQ', panes: ['metro', 'tuner', 'drone', 'voice'], focus: 2 } } }, { type: 'free' }).layout).toBe('HH');
+  });
+  it('границу окон ставят на три места: пополам и полоска (если инструмент умеет)', () => {
+    const min = (id) => ({ notes: 'half', piano: 'half', theory: 'quarter' }[id] || null);
+    const w = (a, b) => ({ layout: 'HH', panes: [a, b], focus: 0 });
+    // ноты сверху, метроном снизу: пополам и полоска снизу (84 из 730)
+    const f1 = snapFracs(w('notes', 'metro'), 730, min);
+    expect(f1.length).toBe(2);
+    expect(f1[0]).toBe(0.5);
+    expect(f1[1]).toBeCloseTo(1 - 84 / 730, 5);
+    // два тонких инструмента: полоска и сверху, и снизу
+    expect(snapFracs(w('metro', 'drone'), 730, min).length).toBe(3);
+    // ни одному полоска не положена (ноты и пианино; теория — не меньше четверти): только пополам
+    expect(snapFracs(w('notes', 'piano'), 730, min)).toEqual([0.5]);
+    expect(snapFracs(w('theory', 'piano'), 730, min)).toEqual([0.5]);
+    // липнет к ближайшему
+    expect(snapTo(f1, 0.62)).toBe(0.5);
+    expect(snapTo(f1, 0.8)).toBeCloseTo(f1[1], 5);
+    expect(snapFracs({ layout: 'F', panes: ['metro'], focus: 0 }, 730, min)).toEqual([0.5]);
+    // высота полоски: метроном, диктофон, плеер, таймер — тонкая; дрон выше; неизвестный — средняя
+    expect([stripH('metro'), stripH('voice'), stripH('audio'), stripH('timer'), stripH('drone'), stripH('x')]).toEqual([84, 84, 84, 84, 130, 100]);
   });
   it('инструмент в окно в фокусе; смена раскладки сбрасывает фокус', () => {
     const w = ws('HH', ALL.slice(), 1);
