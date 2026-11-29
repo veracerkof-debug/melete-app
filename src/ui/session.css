@@ -344,3 +344,29 @@ html:has(.session),html:has(.session) body{overscroll-behavior-x:none}
 .mxc.mxld span{flex-direction:row;gap:4px}
 .mxrow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 .mxnone{margin:0;padding:18px 8px;color:rgba(255,255,255,.55);font-size:13px;text-align:center}
+
+/* лента из пяти значков, «Ещё», «Материалы» (29.11.2026) */
+.sdock .tb{transition:background-color .36s var(--e-out,cubic-bezier(.2,.8,.2,1)),color .36s var(--e-out,cubic-bezier(.2,.8,.2,1))}
+.sdock .tb .tbn{position:absolute;top:1px;right:8px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--tint-text);color:var(--bg);font-size:10px;font-weight:700;font-style:normal;line-height:16px;text-align:center;box-sizing:border-box}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.mtile{position:relative;background:var(--cell);border-radius:12px;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px 6px;font-size:14px;font-weight:600;line-height:1.2;text-align:center}
+.mtile .mic{color:var(--c);display:block}
+.mtile .mic svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mtile .mpin{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--tint)}
+.matlist .ticon{width:26px;height:26px;display:flex;align-items:center;justify-content:center;flex:none}
+.matlist .ticon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.matlist .matrow{min-height:58px}
+.matlist .ttl,.matlist .st{display:block}
+@media (prefers-reduced-motion:reduce){.sdock .tb{transition:none}}
+
+/* мини-полоса идущего занятия (29.11.2026) */
+.minibar{position:fixed;left:12px;right:12px;bottom:calc(var(--tabh,56px) + 8px + env(safe-area-inset-bottom,0px));z-index:30;height:56px;border-radius:12px;background:var(--cell);box-shadow:0 4px 18px rgba(0,0,0,.14);display:flex;align-items:center;gap:12px;padding:0 12px;text-align:left;max-width:576px;margin:0 auto;animation:up .28s cubic-bezier(.2,.8,.2,1)}
+.minibar[hidden]{display:none}
+.minibar .mbic{width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--tint) 20%,var(--bg));color:var(--tint-text);display:flex;align-items:center;justify-content:center;flex:none}
+.minibar .mbic svg,.minibar .mbgo svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.minibar .mbt{flex:1;min-width:0;display:flex;flex-direction:column}
+.minibar .mbt b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.minibar .mbt span{font-size:13px;color:var(--l2)}
+.minibar .mbgo{color:var(--l2);flex:none}
+html.hasmini .fab{display:none}
+@media (prefers-reduced-motion:reduce){.minibar{animation:none}}

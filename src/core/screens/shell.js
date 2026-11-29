@@ -16,7 +16,10 @@ import { mountHomeBeginner } from './homebeg.js';
 import { begBarOn, begBarHTML } from './begtools.js';
 import { startBeg } from './begsess.js';
 import { homeHTML, mountStones, quickEdit, toolHoldMenu, homeEditAct, homeEditing, setHomeEdit, goalSheet, homeSetZoom, homeZoomOf, streakSheet, gemSheet, leagueCheck, nameSheet, homeLayout, setHomeLayout, QUICK_DEF } from './home.js';
+import { elapsed } from '../session.js';
+import { fmtClock } from '../format.js';
 import { libraryHTML, songHTML, songForm, libManager, selCatSheet, editTextInline, editInfoInline } from './songs.js';
+import { songMaterials } from '../materials.js';
 import { listSongs, ensureLib } from '../library.js';
 import { getLang } from '../../i18n/index.js';
 import { routinesClick } from './routine.js';
@@ -150,6 +153,25 @@ export function createShell(app, root) {
     requestAnimationFrame(step);
   }
 
+  // Мини-полоса идущего занятия (29.11.2026): занятие свёрнуто, человек на другой вкладке — над вкладками полоса «Занятие · время»,
+  // касание возвращает в занятие. Раз в секунду; на компьютере её заменяет рельса
+  const mini = document.createElement('button');
+  mini.className = 'minibar'; mini.hidden = true; mini.type = 'button';
+  mini.innerHTML = '<span class="mbic"><svg viewBox="0 0 24 24"><path d="M8 21h8l-3-17h-2zM12 14l5-7"/></svg></span><span class="mbt"><b></b><span></span></span><i class="mbgo"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg></i>';
+  mini.addEventListener('click', () => { if (app.session) app.session.open(); });
+  root.appendChild(mini);
+  const miniTick = () => {
+    const a = app.active, show = !!(a && a.type !== 'tool' && app.session && !app.session.isOpen && !document.documentElement.classList.contains('desk'));
+    if (mini.hidden === show) mini.hidden = !show;
+    document.documentElement.classList.toggle('hasmini', show);
+    if (!show) return;
+    const sg = a.songId ? app.store.songById(a.songId) : null;
+    mini.querySelector('b').textContent = sg ? sg.title : t('ses.free');
+    mini.querySelector('.mbt > span').textContent = t('mini.line', { time: fmtClock(elapsed(a)) });
+    mini.setAttribute('aria-label', t('mini.back'));
+  };
+  setInterval(miniTick, 1000);
+  miniTick();
   // открыть инструмент поверх (пульт с другого устройства — netctl.js)
   app.showTool = (id) => { if (panel.page) panel.close(); /* настройки поверх закрыть, иначе инструмент окажется под ними */ if (app.openTool) app.openTool(id); else openToolView(app, id, render); };
   tabSwipe = {
@@ -189,7 +211,7 @@ export function createShell(app, root) {
   const shownIds = () => [...document.querySelectorAll('button.stile3[data-song]')].map((x) => x.dataset.song);
   // Действия, общие для экранов и панели. Возвращает true, если нажатие обработано
   function act(e) {
-    const b = e.target.closest('button,[data-song]');
+    const b = e.target.closest('button,[data-song],[data-mat-i]');
     if (!b) return false;
     const d = b.dataset;
     // правка главной (блоки: меньше, больше, убрать, вернуть, готово)
@@ -224,6 +246,11 @@ export function createShell(app, root) {
     else if (d.act === 'seldel') {
       const ids = view.sel ? [...view.sel] : [];
       if (ids.length) confirm(t('songs.selDelTitle', { n: ids.length }), t('songs.selDelText'), t('song.delYes')).then((ok) => { if (ok) { ids.forEach((id) => deleteSong(app.store, id)); view.sel = null; render(); } });
+    }
+    else if (d.matI !== undefined) {
+      // строка материала: занятие с песней и сразу этот материал в его инструменте
+      const box = e.target.closest('[data-mats]'), sg = box ? app.store.songById(box.dataset.mats) : null;
+      if (sg) { const m = songMaterials(app, sg)[+d.matI]; app.startSession('song', sg.id); if (m && app.session) app.session.openMaterial(m); }
     }
     else if (d.edit) songForm(app, d.edit, (id) => go('library', id));
     else if (d.del) {

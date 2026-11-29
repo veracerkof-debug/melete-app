@@ -11,7 +11,7 @@ test('песня: удержание плитки текста и инфо — �
   await hold('[data-edtext]');
   await page.fill('[data-ed-ta]', 'Dm G C');
   await page.click('[data-ed-ok]'); await page.waitForTimeout(400);
-  await expect(page.locator('.notes')).toContainText('Dm G C');
+  await expect(page.locator('.matrow[data-mat-i="0"]')).toContainText('Dm G C');
   await hold('[data-edinfo]');
   await page.fill('[data-f="currentBpm"]', '90');
   await page.fill('[data-f="title"]', 'Омега');
@@ -21,6 +21,6 @@ test('песня: удержание плитки текста и инфо — �
   await hold('[data-edtext]');
   await page.fill('[data-ed-ta]', 'отмена');
   await page.click('[data-ed-no]'); await page.waitForTimeout(300);
-  await expect(page.locator('.notes')).toContainText('Dm G C');
+  await expect(page.locator('.matrow[data-mat-i="0"]')).toContainText('Dm G C');
   expect(errors).toEqual([]);
 });

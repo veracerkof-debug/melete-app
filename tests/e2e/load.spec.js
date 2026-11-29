@@ -18,14 +18,17 @@ test('два звучащих инструмента сразу: без ошиб
   expect(errors).toEqual([]);
 });
 
-test('нижняя панель: инструмент, которому мало места в окне в фокусе, притушен', async ({ page, melete, errors }) => {
+test('лента: закреплённые инструменты и «Ещё»; в свободной сессии нет тренажёров; студия в половине — только в «Ещё» притушена', async ({ page, melete, errors }) => {
   await melete.open();
   await melete.free('HH', ['metro', 'drone']);
-  // студии нужен весь экран — в половине её значок притушен; пианино и дрону половины хватает
-  await expect(page.locator('#tpills .tb[data-pill="studio"]')).toHaveClass(/small/);
-  await expect(page.locator('#tpills .tb[data-pill="drone"]')).not.toHaveClass(/small/);
-  await expect(page.locator('#tpills .tb[data-pill="piano"]')).not.toHaveClass(/small/);
-  await melete.free('F', ['metro']);
-  await expect(page.locator('#tpills .tb[data-pill="studio"]')).not.toHaveClass(/small/);
+  // без песни: три закреплённых (метроном, дрон, диктофон) и «Ещё»; «Материалов» нет
+  expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'drone', 'voice', 'more']);
+  await melete.click('#tpills [data-dk="more"]'); await page.waitForTimeout(500);
+  const tiles = await page.evaluate(() => [...document.querySelectorAll('.mtile')].map((b) => b.dataset.mg));
+  expect(tiles).toContain('piano'); expect(tiles).toContain('tuner'); expect(tiles).toContain('studio');
+  expect(tiles).not.toContain('ear'); // тренажёр в свободной сессии не нужен
+  // плитка открывает инструмент в окне в фокусе
+  await page.evaluate(() => document.querySelector('.mtile[data-mg="piano"]').click()); await page.waitForTimeout(900);
+  expect(await page.evaluate(() => !!document.querySelector('.session .pane [data-tool="piano"], .session .pane.toolhost[data-group="piano"], .session .pane[data-group="piano"]'))).toBe(true);
   expect(errors).toEqual([]);
 });

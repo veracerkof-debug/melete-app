@@ -2,7 +2,7 @@
 import { test, expect } from './melete.js';
 
 const group = (page) => page.evaluate(() => document.querySelector('.session .pane')?.dataset.group || null);
-const pills = (page) => page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill));
+const pills = (page) => page.evaluate(() => [...document.querySelectorAll('#tpills .tb[data-pill]')].map((b) => b.dataset.pill));
 const NONE = ['glider', 'theremin', 'drone', 'looper', 'studio', 'ear'], EDGE = ['piano', 'notes', 'beat', 'show'];
 
 test('монолит: окна без рамок, карточек и подложек; граница — тонкая линия', async ({ page, melete, errors }) => {
@@ -46,7 +46,7 @@ test('монолит выключается настройкой: окна сн�
 
 test('листание в «весь экран»: смахивание влево-вправо — соседний инструмент в порядке панели', async ({ page, melete, errors }) => {
   await melete.open();
-  await melete.free('F', ['tuner', 'metro', 'theory']);
+  await melete.free('F', ['metro', 'voice', 'drone']); // в ленте закреплены метроном, дрон и диктофон (29.11.2026)
   const order = await pills(page);
   const swipeable = order.filter((g) => !NONE.includes(g));
   const g0 = await group(page);
@@ -103,7 +103,7 @@ test('листание: в глайдере (nav none) жест не работ�
 });
 
 test('листание: в пианино (nav edge) — только широкое смахивание от края до края', async ({ page, melete, errors }) => {
-  await melete.open({ settings: { dockOrder: ['metro', 'tuner', 'piano', 'notes', 'drone', 'voice', 'audio', 'theory'] } }); // после пианино — «Ноты» (nav edge): объединённые инструменты не листаются
+  await melete.open({ settings: { dockPins: ['piano', 'metro', 'tuner'] } }); // в ленте закреплены пианино, метроном, тюнер: после пианино — метроном
   await melete.free('F', ['piano', 'metro', 'tuner']);
   expect(await group(page)).toBe('piano');
   const order = await pills(page);

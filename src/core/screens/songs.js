@@ -22,6 +22,7 @@ import { SHARE_IC } from './share.js';
 import { isDesk } from '../../ui/desk.js';
 import { playedStats } from '../setlists.js';
 import { rowKeyHTML, rowColsHTML, previewHTML, textHTML, panelHTML } from './songsdesk.js';
+import { songMaterials } from '../materials.js';
 
 const chipHTML = (it, cls, attrs) => '<span class="lchip ' + (cls || '') + '" style="--c:' + it.color + ';--t:' + textColor(it) + '" ' + (attrs || '') + '>' + esc(it.name) + '</span>';
 const diffLabel = (d) => t('diff.' + d);
@@ -106,6 +107,23 @@ function tempoChart(pts, target) {
   return s + '<text x="' + p + '" y="' + (H - 4) + '">' + f(pts[0].t) + '</text><text x="' + W + '" y="' + (H - 4) + '" text-anchor="end">' + f(pts[pts.length - 1].t) + '</text></svg>';
 }
 
+const MAT_IC = {
+  text: '<svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>',
+  audio: '<svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>',
+  proj: '<svg viewBox="0 0 24 24"><path d="M5 14v-2a7 7 0 0 1 14 0v2"/><rect x="3" y="14" width="4" height="7" rx="2"/><rect x="17" y="14" width="4" height="7" rx="2"/></svg>',
+};
+function materialsHTML(app, s) {
+  const list = songMaterials(app, s);
+  if (!list.length) return '';
+  const ic = (k) => MAT_IC[k] || MAT_IC.text, col = (k) => (k === 'audio' || k === 'proj' ? 'var(--pk,#C46C97)' : 'var(--bn,#A2845E)');
+  return '<div class="hdr2"><span class="ttl2">' + t('mat.title') + '</span></div><div class="group matlist" data-mats="' + s.id + '">' + list.map((m, i) => {
+    const text = m.kind === 'text', title = text ? t('mat.text') : m.name || t('mat.' + m.kind);
+    const sub = text ? t('mat.parts', { n: m.parts }) + (m.first ? ' · ' + m.first : '') : [t('mat.' + m.kind), m.sub].filter(Boolean).join(' · ');
+    return '<div class="cell matrow" role="button" tabindex="0" data-mat-i="' + i + '"' + (text ? ' data-edtext="' + s.id + '"' : '') + '><span class="ticon" style="color:' + col(m.kind) + '">' + ic(m.kind) + '</span><span class="grow"><span class="ttl">' + esc(title) + '</span><span class="st">' + esc(sub) + '</span></span>' +
+      CHEV + '</div>';
+  }).join('') + '</div>';
+}
+
 export function songHTML(app, id) {
   if (app.guest) queueMicrotask(() => app.guest.hostAt(id)); // раздача: хозяин открыл песню — гости, что следуют, тоже (guest.js)
   const s = app.store.songById(id);
@@ -122,7 +140,9 @@ export function songHTML(app, id) {
     '<div class="srow" title="' + t('song.tempo') + '">' + IC.metro + '<b class="num">' + (s.currentBpm || '—') + '</b><span>' + (s.targetBpm ? '→ ' + s.targetBpm : '') + ' bpm' + (s.key ? ' · ' + esc(s.key) : '') + '</span></div>' +
     (short ? '' : '<div class="srow">' + IC.bolt + '<span class="dots" role="img" aria-label="' + esc(t('song.diffAria', { n: s.difficulty })) + '">' + [1, 2, 3, 4, 5].map((i) => '<i class="' + (i <= s.difficulty ? 'on' : '') + '"></i>').join('') + '</span></div>') + '</div></div>';
   if (!plain && !short && st.tempo.length >= 2) h += '<div class="card">' + tempoChart(st.tempo, s.targetBpm) + '</div>';
-  if (s.notes && !isDesk()) h += '<div class="group" style="margin-top:12px" data-edtext="' + s.id + '"><div class="notes">' + esc(s.notes) + '</div></div>';
+  // Материалы песни — один список (29.11.2026): текст, ноты и табы, MIDI, записи, проекты студии; пусто — блока нет.
+  // Строка открывает материал в занятии; удержание строки текста — правка текста на месте
+  if (!isDesk()) h += materialsHTML(app, s);
   // «Играли: N раз, последний — …» — по событиям календаря (сет-листы), не по занятиям
   const pl = short ? { count: 0 } : playedStats(app.store.state, s.id);
   if (pl.count) h += '<div class="group slplays" style="margin-top:12px"><button class="cell act" data-act="songsets" data-sid="' + s.id + '"><span class="grow">' + t('sl.played') + '</span><span class="l2">' + esc(tn('sl.times', pl.count) + ' · ' + t('sl.last', { d: relDay(pl.last) })) + '</span></button></div>';
@@ -156,6 +176,7 @@ export function editTextInline(app, el, id, done) {
   const s = app.store.songById(id);
   if (!s || el.dataset.editing) return;
   el.dataset.editing = '1';
+  el.style.display = 'block';
   el.removeAttribute('data-edtext'); // пока правим — повторное удержание (выделение текста) ничего не открывает
   el.innerHTML = editBar() + '<textarea class="ta" data-ed-ta aria-label="' + esc(t('form.notes')) + '" placeholder="Am   F   C   G" style="width:100%;min-height:50vh;box-sizing:border-box">' + esc(s.notes || '') + '</textarea>';
   const ta = el.querySelector('[data-ed-ta]');
