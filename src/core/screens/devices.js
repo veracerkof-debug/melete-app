@@ -7,6 +7,7 @@
 import { Capacitor } from '@capacitor/core';
 import { t } from '../../i18n/index.js';
 import { sheet, snav, esc, toast, confirm, icons } from '../../ui/index.js';
+import { log } from '../log.js';
 import { isDesktop } from '../desktop.js';
 import { DEV } from '../variants.js';
 import { WEB } from '../platform.js';
@@ -465,7 +466,7 @@ export function wizard(app, ctx, { show = false, pick = null, addr = '' } = {}) 
       if (S && S.state.on) { s.msg = t('dv.c.backTry'); upd(); const r = await sendBack(d, S.state, s.ref, myName()); s.backFail = r === 'fail'; }
       s.msg = '';
       if (roleOf(d) === PENDING) { s.step = 'wait'; startPoll(); if (app.roleWatch) app.roleWatch.check(); } else s.step = 'done';
-    } catch (e) { s.msg = errText(e && e.reason); }
+    } catch (e) { log('sync', 'подключение не вышло: ' + String((e && (e.reason || e.message)) || '?').slice(0, 60), 'w'); s.msg = errText(e && e.reason); }
     s.busy = false; upd();
   }
   async function scan() {

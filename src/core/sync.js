@@ -607,15 +607,19 @@ export async function pair(addr, code, myName = 'Телефон', H = http, opts
   const base = baseOf(addr);
   if (!base) throw Object.assign(new Error('addr'), { reason: 'addr' });
   let hello;
-  try { hello = await H('GET', base + '/melete/v1/hello', { timeout: 6000, pin: '' }); } catch (e) { const why = e && e.reason === 'tls' ? 'tls' : await unreachReason(base); throw Object.assign(new Error(why), { reason: why }); }
+  log('sync', 'подключение: ' + base.replace(/^https:\/\//, '') + ', ' + (opts.fp ? 'отпечаток из QR/поиска' : 'без отпечатка'));
+  try { hello = await H('GET', base + '/melete/v1/hello', { timeout: 6000, pin: '' }); } catch (e) { log('sync', 'подключение: hello не прошёл — ' + String((e && (e.reason || e.status || e.message)) || '?').slice(0, 80), 'w'); const why = e && e.reason === 'tls' ? 'tls' : await unreachReason(base); throw Object.assign(new Error(why), { reason: why }); }
+  if (!hello || hello.app !== 'melete') log('sync', 'подключение: ответ hello не Melete — ' + String(JSON.stringify(hello)).slice(0, 80), 'w');
   if (!hello || hello.app !== 'melete') throw Object.assign(new Error('not melete'), { reason: 'unreachable' });
   // отпечаток — того сертификата, через который выдан ключ: дальше телефон верит только ему
   let r, fp = '';
-  try { const x = await H('POST', base + '/melete/v1/pair', { json: { code: String(code).replace(/\D/g, ''), name: myName, id: deviceId(), ...(FLOW >= 2 ? { flow: FLOW } : {}), ...(opts.ref ? { ref: opts.ref } : {}) }, pin: '', withFp: true }); r = x && x.data && 'fp' in x ? x.data : x; fp = (x && x.fp) || ''; } catch (e) { throw Object.assign(new Error('pair'), { reason: e.status === 403 ? 'code' : e.status === 429 ? 'wait' : 'off' }); }
+  try { const x = await H('POST', base + '/melete/v1/pair', { json: { code: String(code).replace(/\D/g, ''), name: myName, id: deviceId(), ...(FLOW >= 2 ? { flow: FLOW } : {}), ...(opts.ref ? { ref: opts.ref } : {}) }, pin: '', withFp: true }); r = x && x.data && 'fp' in x ? x.data : x; fp = (x && x.fp) || ''; } catch (e) { log('sync', 'подключение: /pair отказал — ' + String((e && (e.status || e.reason || e.message)) || '?').slice(0, 80), 'w'); throw Object.assign(new Error('pair'), { reason: e.status === 403 ? 'code' : e.status === 429 ? 'wait' : 'off' }); }
+  if (Capacitor.isNativePlatform() && !/^[0-9a-f]{64}$/.test(fp)) log('sync', 'подключение: устройство не предъявило отпечаток сертификата («' + String(fp).slice(0, 12) + '»)', 'w');
   if (Capacitor.isNativePlatform() && !/^[0-9a-f]{64}$/.test(fp)) throw Object.assign(new Error('no fp'), { reason: 'unreachable' });
   // нет ключа — сопряжение не удалось, хоть ответ и «200»: не сохранять пустое (иначе следом 401 и «компьютер забыл»)
   if (!r || typeof r.key !== 'string' || !r.key) { log('sync', 'сопряжение: в ответе нет ключа — пришло ' + String(JSON.stringify(r)).slice(0, 80), 'w'); throw Object.assign(new Error('no key'), { reason: 'off' }); }
   // отпечаток не тот, что ждали (QR, автопоиск, обратный канал), — это другое устройство: ключ не сохраняется
+  if (opts.fp && fp && !fp.startsWith(String(opts.fp).toLowerCase())) log('sync', 'подключение: отпечаток не совпал (ждали ' + String(opts.fp).slice(0, 8) + ', пришёл ' + fp.slice(0, 8) + ')', 'w');
   if (opts.fp && fp && !fp.startsWith(String(opts.fp).toLowerCase())) throw Object.assign(new Error('fp'), { reason: 'tls' });
   const m = readLS();
   delete m.old;
