@@ -170,7 +170,7 @@ export async function handleRequest(ctx, req, incoming = new Map()) {
     if (did) for (const [k, p] of Object.entries(peers)) if (p && p.did === did) { delete peers[k]; if (ctx.gone) ctx.gone(k); } // то же устройство — запись заменяется
     mem.peers = { ...peers, [key]: { name: String((req.json && req.json.name) || 'Телефон').slice(0, 60), at: Date.now(), role, ...(did ? { did } : {}), ...(flow >= 2 ? { flow } : {}), ...(ref ? { ref } : {}) } };
     if (ctx.rolePaired) ctx.rolePaired(role); // код одноразовый: после сопряжения меняется
-    log('sync', 'сопряжение: устройство ' + String(key).slice(0, 6) + ' «' + mem.peers[key].name + '», роль ' + role + (role === PENDING ? ' — ждёт выбора прав здесь' : ''));
+    log('sync', 'сопряжение (я принимаю): устройство ' + String(key).slice(0, 6) + ' «' + mem.peers[key].name + '», способ «' + String((req.json && req.json.via) || '?').slice(0, 20) + '», протокол ' + flow + ', id ' + (did ? did.slice(0, 6) : 'нет') + (ref ? ', ref ' + ref.slice(0, 6) : '') + ', роль ' + role + (role === PENDING ? ' — ждёт выбора прав здесь' : ''));
     if (ctx.paired) ctx.paired(key, mem.peers[key].name); // ученик: первый сопряжённый — учитель
     return { status: 200, json: { key, name: ctx.name || 'PC', role, flow: 2 } };
   }
@@ -561,7 +561,7 @@ export async function pairBack(b, peerKey, myName, mem, H = http) {
   let last = 'unreachable';
   for (const ip of b.ips) {
     try {
-      const d = await pair(ip + ':' + b.port, b.code, myName, H, { fp: b.fp, ref: b.ref, rev: true });
+      const d = await pair(ip + ':' + b.port, b.code, myName, H, { fp: b.fp, ref: b.ref, rev: true, via: 'ответное по просьбе устройства', mine: (b.ips || []).join(',') ? 'пробую адреса ' + b.ips.join(', ') : '' });
       const p = mem && mem.peers && mem.peers[peerKey];
       if (p) { p.out = d.phone === false ? 'pc' : d.addr; p.back = 'ok'; }
       log('sync', 'ответное подключение: устройство ' + String(b.fp).slice(0, 8));
@@ -576,11 +576,13 @@ export async function pairBack(b, peerKey, myName, mem, H = http) {
 // A просит B подключиться в ответ: адрес, отпечаток и одноразовый код этого устройства — через уже закреплённый канал (ключ B).
 // st — состояние своего сервера ({ on, ips, port, code, fp, name }). → 'ok' | 'fail' | 'off' (нечего сообщить / старая версия)
 export async function sendBack(d, st, ref, myName, H = http) {
-  if (!st || !st.on || !st.ips || !st.ips.length || !st.code || !st.fp) return 'off';
+  if (!st || !st.on || !st.ips || !st.ips.length || !st.code || !st.fp) { log('sync', 'просьба подключиться в ответ не отправлена: у меня ' + (!st || !st.on ? 'приём выключен' : !st.ips || !st.ips.length ? 'нет адреса в сети' : !st.code ? 'нет кода' : 'нет отпечатка'), 'w'); return 'off'; }
+  log('sync', 'просьба подключиться в ответ → ' + String(d && d.addr || '').replace(/^https:\/\//, '') + ', мои адреса ' + st.ips.join(', ') + ':' + st.port);
   try {
     const r = await H('POST', d.addr + '/melete/v1/back', { key: d.key, timeout: 40000, json: { ips: st.ips, port: st.port, fp: st.fp, code: st.code, name: myName, id: deviceId(), ref } });
+    log('sync', 'просьба подключиться в ответ: они ответили «' + (r && r.back) + '»', r && r.back === 'ok' ? undefined : 'w');
     return r && (r.back === 'ok' || r.back === 'fail') ? r.back : 'off';
-  } catch (e) { return 'off'; } // старая версия: 403/404 — ответного канала нет
+  } catch (e) { log('sync', 'просьба подключиться в ответ не дошла: ' + String((e && (e.reason || e.status || e.message)) || '?').slice(0, 80), 'w'); return 'off'; } // старая версия: 403/404 — ответного канала нет
 }
 // Ответ на предложение роли: принять или отказаться. d — запись устройства ('pc' или адрес). → { ok, role, gone } | null
 export async function answerOffer(dev, accept, H = http) {
@@ -607,13 +609,17 @@ export async function pair(addr, code, myName = 'Телефон', H = http, opts
   const base = baseOf(addr);
   if (!base) throw Object.assign(new Error('addr'), { reason: 'addr' });
   let hello;
-  log('sync', 'подключение: ' + base.replace(/^https:\/\//, '') + ', ' + (opts.fp ? 'отпечаток из QR/поиска' : 'без отпечатка'));
-  try { hello = await H('GET', base + '/melete/v1/hello', { timeout: 6000, pin: '' }); } catch (e) { log('sync', 'подключение: hello не прошёл — ' + String((e && (e.reason || e.status || e.message)) || '?').slice(0, 80), 'w'); const why = e && e.reason === 'tls' ? 'tls' : await unreachReason(base); throw Object.assign(new Error(why), { reason: why }); }
-  if (!hello || hello.app !== 'melete') log('sync', 'подключение: ответ hello не Melete — ' + String(JSON.stringify(hello)).slice(0, 80), 'w');
+  const T0 = Date.now(), ms = () => (Date.now() - T0) + ' мс', via = opts.via || '?';
+  const errS = (e) => String((e && (e.reason || e.status || e.message)) || '?').slice(0, 80) + (e && e.status ? ' (http ' + e.status + ')' : '') + (e && e.message && e.message !== e.reason ? ', ' + String(e.message).slice(0, 60) : '');
+  log('sync', 'подключение: способ «' + via + '», адрес ' + base.replace(/^https:\/\//, '') + ', мой ' + (opts.mine || 'адрес неизвестен') + ', код ' + String(code || '').replace(/\D/g, '').length + ' цифр, ожидаемый отпечаток ' + (opts.fp ? String(opts.fp).slice(0, 8) : 'нет') + ', платформа ' + (Capacitor.isNativePlatform() ? 'Android' : isDesktop() ? 'компьютер' : 'веб') + ', протокол ' + FLOW);
+  try { hello = await H('GET', base + '/melete/v1/hello', { timeout: 6000, pin: '' }); } catch (e) { log('sync', 'подключение, шаг 1 hello: нет ответа за ' + ms() + ' — ' + errS(e), 'w'); const why = e && e.reason === 'tls' ? 'tls' : await unreachReason(base); throw Object.assign(new Error(why), { reason: why }); }
+  if (hello && hello.app === 'melete') log('sync', 'подключение, шаг 1 hello: ' + ms() + ', «' + String(hello.name || '').slice(0, 30) + '», вид ' + (hello.kind || '?') + (hello.v ? ', версия ' + hello.v : ''));
+  if (!hello || hello.app !== 'melete') log('sync', 'подключение, шаг 1 hello: ответ не от Melete — ' + String(JSON.stringify(hello)).slice(0, 80), 'w');
   if (!hello || hello.app !== 'melete') throw Object.assign(new Error('not melete'), { reason: 'unreachable' });
   // отпечаток — того сертификата, через который выдан ключ: дальше телефон верит только ему
   let r, fp = '';
-  try { const x = await H('POST', base + '/melete/v1/pair', { json: { code: String(code).replace(/\D/g, ''), name: myName, id: deviceId(), ...(FLOW >= 2 ? { flow: FLOW } : {}), ...(opts.ref ? { ref: opts.ref } : {}) }, pin: '', withFp: true }); r = x && x.data && 'fp' in x ? x.data : x; fp = (x && x.fp) || ''; } catch (e) { log('sync', 'подключение: /pair отказал — ' + String((e && (e.status || e.reason || e.message)) || '?').slice(0, 80), 'w'); throw Object.assign(new Error('pair'), { reason: e.status === 403 ? 'code' : e.status === 429 ? 'wait' : 'off' }); }
+  try { const x = await H('POST', base + '/melete/v1/pair', { json: { code: String(code).replace(/\D/g, ''), name: myName, id: deviceId(), ...(FLOW >= 2 ? { flow: FLOW } : {}), ...(opts.ref ? { ref: opts.ref } : {}), via }, pin: '', withFp: true }); r = x && x.data && 'fp' in x ? x.data : x; fp = (x && x.fp) || ''; } catch (e) { log('sync', 'подключение, шаг 2 /pair: отказ за ' + ms() + ' — ' + errS(e) + (e && e.status === 403 ? ' (неверный или использованный код)' : e && e.status === 429 ? ' (пауза после неверных кодов)' : ''), 'w'); throw Object.assign(new Error('pair'), { reason: e.status === 403 ? 'code' : e.status === 429 ? 'wait' : 'off' }); }
+  log('sync', 'подключение, шаг 2 /pair: ответ принят за ' + ms() + ', ключ ' + (r && r.key ? 'есть' : 'НЕТ') + ', роль у них для меня «' + (r && r.role) + '», имя «' + String(r && r.name || '').slice(0, 30) + '», отпечаток ' + (fp ? fp.slice(0, 8) : 'не получен'));
   if (Capacitor.isNativePlatform() && !/^[0-9a-f]{64}$/.test(fp)) log('sync', 'подключение: устройство не предъявило отпечаток сертификата («' + String(fp).slice(0, 12) + '»)', 'w');
   if (Capacitor.isNativePlatform() && !/^[0-9a-f]{64}$/.test(fp)) throw Object.assign(new Error('no fp'), { reason: 'unreachable' });
   // нет ключа — сопряжение не удалось, хоть ответ и «200»: не сохранять пустое (иначе следом 401 и «компьютер забыл»)
@@ -629,7 +635,7 @@ export async function pair(addr, code, myName = 'Телефон', H = http, opts
   if (fp) { for (const [a, d] of Object.entries(m.devs || {})) if (d && d.fp === fp && a !== base) delete m.devs[a]; if (m.pc && m.pc.fp === fp) delete m.pc; }
   // другой телефон (Melete DEV: связь всех со всеми) — в список устройств; компьютер — как раньше, один
   // компьютер подключается только к другим устройствам — всё в список
-  if (hello.kind === 'phone' || isDesktop()) { m.devs = { ...(m.devs || {}), [base]: { ...rec, phone: true } }; writeLS(m); log('sync', 'сопряжено с устройством'); return m.devs[base]; }
+  if (hello.kind === 'phone' || isDesktop()) { m.devs = { ...(m.devs || {}), [base]: { ...rec, phone: true } }; writeLS(m); log('sync', 'подключение, шаг 3: сохранено как устройство ' + base.replace(/^https:\/\//, '') + ', роль для меня «' + rec.myRole + '», всего ' + ms()); return m.devs[base]; }
   if (fp) for (const [a, d] of Object.entries(m.devs || {})) if (d && d.fp === fp) delete m.devs[a];
   m.pc = rec;
   writeLS(m);

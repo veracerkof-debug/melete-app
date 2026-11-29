@@ -452,13 +452,13 @@ export function wizard(app, ctx, { show = false, pick = null, addr = '' } = {}) 
       if (app.roleWatch) app.roleWatch.check();
     }, 2500);
   }
-  async function doJoin(q) {
+  async function doJoin(q, via) {
     if (s.busy) return;
     s.busy = true; s.msg = t('sy.pairing'); upd();
     s.ref = newKey().slice(0, 16);
     try {
       // отпечаток из QR / автопоиска не совпал — это не то устройство: ключ не сохраняется (pair)
-      const d = await pair(q.addr, q.code, myName(), undefined, { ref: s.ref, fp: q.fp });
+      const d = await pair(q.addr, q.code, myName(), undefined, { ref: s.ref, fp: q.fp, via: via || (q.fp ? 'поиск рядом' : 'вручную'), mine: net ? (net.ip || 'без адреса') + (net.wifi ? ', Wi-Fi' : '') + (net.cellular ? ', мобильная сеть' : '') + (!net.wifi && !net.cellular ? ', тип сети неизвестен' : '') : 'сеть неизвестна' });
       s.res = { id: d.phone ? 'dev:' + d.addr : 'pc', name: d.name, phone: !!d.phone, addr: d.addr, pc: !d.phone };
       okAt.set(s.res.id, Date.now());
       ctx.render();
@@ -466,7 +466,7 @@ export function wizard(app, ctx, { show = false, pick = null, addr = '' } = {}) 
       if (S && S.state.on) { s.msg = t('dv.c.backTry'); upd(); const r = await sendBack(d, S.state, s.ref, myName()); s.backFail = r === 'fail'; }
       s.msg = '';
       if (roleOf(d) === PENDING) { s.step = 'wait'; startPoll(); if (app.roleWatch) app.roleWatch.check(); } else s.step = 'done';
-    } catch (e) { log('sync', 'подключение не вышло: ' + String((e && (e.reason || e.message)) || '?').slice(0, 60), 'w'); s.msg = errText(e && e.reason); }
+    } catch (e) { log('sync', 'подключение не вышло, на экране: «' + errText(e && e.reason) + '» (код ' + String((e && (e.reason || e.message)) || '?').slice(0, 60) + ')', 'w'); s.msg = errText(e && e.reason); }
     s.busy = false; upd();
   }
   async function scan() {
@@ -474,7 +474,7 @@ export function wizard(app, ctx, { show = false, pick = null, addr = '' } = {}) 
     const q = x && parsePair(x);
     if (!q) return;
     s.addr = q.addr; s.code = q.code; s.fp = q.fp;
-    await doJoin(q);
+    await doJoin(q, 'QR');
   }
   const warnText = () => {
     const r = sameNet(net && net.ip, s.addr);
