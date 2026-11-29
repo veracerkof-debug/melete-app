@@ -32,14 +32,18 @@ public class MeshPlugin extends Plugin {
                 notifyListeners("req", e);
             }
             @Override public void onPaired() { notifyListeners("paired", new JSObject(), true); }
-            @Override public void log(String text) { android.util.Log.i("MeleteMesh", text); }
+            @Override public void log(String text) { android.util.Log.i("MeleteMesh", text); try { JSObject o = new JSObject(); o.put("text", text); notifyListeners("mlog", o, true); } catch (Exception e) { /* журнал не обязателен */ } }
             @Override public String hello() {
                 JSObject o = new JSObject();
-                o.put("app", "melete"); o.put("v", 1); o.put("name", name()); o.put("kind", "phone");
+                o.put("app", "melete"); o.put("v", 1); o.put("build", build()); o.put("npair", 1); o.put("name", name()); o.put("kind", "phone");
                 return o.toString();
             }
         });
         return srv;
+    }
+    private int build() {
+        try { android.content.pm.PackageInfo pi = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0); return (int) (Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode); }
+        catch (Exception e) { return 0; }
     }
     private static String name() { String m = Build.MODEL; return m == null || m.isEmpty() ? "Android" : m; }
 

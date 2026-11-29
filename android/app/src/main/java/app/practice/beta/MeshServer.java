@@ -101,7 +101,7 @@ public final class MeshServer {
     // POST /melete/v1/pair. null — страница решает сама (кода нет). Иначе готовый ответ { status, json }.
     private Object[] pairNative(byte[] body) {
         String code = pairCode;
-        if (code.isEmpty()) return null;
+        if (code.isEmpty()) { h.log("пришёл /pair, а кода у Java нет (приём выключен или код не передан) — передаю странице"); return null; }
         long t0 = System.currentTimeMillis();
         JSONObject q;
         try { q = new JSONObject(new String(body, StandardCharsets.UTF_8)); } catch (Exception e) { q = new JSONObject(); }

@@ -303,7 +303,7 @@ export const meshAvail = () => Capacitor.getPlatform() === 'android' && typeof _
 export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
   const mesh = transport === 'mesh', avail = mesh ? meshAvail() : isDesktop(), onKey = mesh ? 'meshOn' : 'on';
   const subs = new Set(), emit = () => { try { pushPair(); } catch { /* код уйдёт при следующем изменении */ } subs.forEach((fn) => { try { fn(); } catch (e) { (globalThis.reportError || console.error)(e); } }); };
-  let state = { on: false, ips: [], name: '', code: '', port: PORT, err: '' }, un = null, unPaired = null, unErr = null, M = null;
+  let state = { on: false, ips: [], name: '', code: '', port: PORT, err: '' }, un = null, unLog = null, unPaired = null, unErr = null, M = null;
   let pairRole = DEFAULT_ROLE; // роль для устройства, которое сопрягается по текущему коду (выбор в мастере); не из запросов
   const mem = readLS(), incoming = new Map(), seen = {};
   { const t = tidyPeers(mem.peers); if (t.removed.length) { mem.peers = t.peers; log('sync', 'уборка: слиты дубли устройств (' + t.removed.length + ')'); } } // сохранится при первом save() // seen: ключ → время последнего запроса (для «N устройств» в значке)
@@ -423,7 +423,7 @@ export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
     async start() {
       if (!avail) return state;
       if (mesh) {
-        if (!un) { un = await plugin().addListener('req', onMesh); unPaired = await plugin().addListener('paired', () => { adopt(); }); }
+        if (!un) { un = await plugin().addListener('req', onMesh); unLog = await plugin().addListener('mlog', (e) => log('sync', 'приём (Java): ' + String(e && e.text || '').slice(0, 200))); unPaired = await plugin().addListener('paired', () => { adopt(); }); }
         let r;
         try { r = await plugin().start({ port: PORT }); } catch (e) { state = { ...state, on: false, code: '', err: 'port' }; emit(); throw e; }
         state = { on: !!r.on, ips: r.ips || [], name: r.name || '', code: newCode(), port: PORT, err: '', fp: r.fp || '' };
@@ -645,7 +645,7 @@ export async function pair(addr, code, myName = 'Телефон', H = http, opts
   const errS = (e) => String((e && (e.reason || e.status || e.message)) || '?').slice(0, 80) + (e && e.status ? ' (http ' + e.status + ')' : '') + (e && e.message && e.message !== e.reason ? ', ' + String(e.message).slice(0, 60) : '');
   log('sync', 'подключение: способ «' + via + '», адрес ' + base.replace(/^https:\/\//, '') + ', мой ' + (opts.mine || 'адрес неизвестен') + ', код ' + String(code || '').replace(/\D/g, '').length + ' цифр, ожидаемый отпечаток ' + (opts.fp ? String(opts.fp).slice(0, 8) : 'нет') + ', платформа ' + (Capacitor.isNativePlatform() ? 'Android' : isDesktop() ? 'компьютер' : 'веб') + ', протокол ' + FLOW);
   try { hello = await H('GET', base + '/melete/v1/hello', { timeout: 6000, pin: '' }); } catch (e) { log('sync', 'подключение, шаг 1 hello: нет ответа за ' + ms() + ' — ' + errS(e), 'w'); const why = e && e.reason === 'tls' ? 'tls' : await unreachReason(base); throw Object.assign(new Error(why), { reason: why }); }
-  if (hello && hello.app === 'melete') log('sync', 'подключение, шаг 1 hello: ' + ms() + ', «' + String(hello.name || '').slice(0, 30) + '», вид ' + (hello.kind || '?') + (hello.v ? ', версия ' + hello.v : ''));
+  if (hello && hello.app === 'melete') log('sync', 'подключение, шаг 1 hello: ' + ms() + ', «' + String(hello.name || '').slice(0, 30) + '», вид ' + (hello.kind || '?') + (hello.v ? ', версия ' + hello.v : '') + ', сборка у них ' + (hello.build || 'не сообщена (старая — /pair идёт через страницу)') + (hello.npair ? ', приём /pair в Java' : ', приём /pair через страницу'));
   if (!hello || hello.app !== 'melete') log('sync', 'подключение, шаг 1 hello: ответ не от Melete — ' + String(JSON.stringify(hello)).slice(0, 80), 'w');
   if (!hello || hello.app !== 'melete') throw Object.assign(new Error('not melete'), { reason: 'unreachable' });
   // отпечаток — того сертификата, через который выдан ключ: дальше телефон верит только ему
