@@ -77,9 +77,9 @@ test('устройства: карточки, шторка устройства,
   const cards = page.locator('.panel .dvcard');
   await expect(cards).toHaveCount(2);
   await expect(cards.nth(0)).toContainText('Студия');
-  await expect(cards.nth(0)).toContainText('на связи');
+  await expect(cards.nth(0)).toContainText(/Синхронизировано [56] мин назад/);
   await expect(cards.nth(1)).toContainText('Pixel брата');
-  await expect(cards.nth(1)).toContainText('ещё не обменивались');
+  await expect(cards.nth(1)).toContainText('Ещё не синхронизировалось');
   // у второго включён только «Пульт»: кнопка «Звук / пульт» есть, «Синхронизировать» нет
   await expect(cards.nth(1).locator('[data-dv="rc"]')).toHaveCount(1);
   await expect(cards.nth(1).locator('[data-dv="sync"]')).toHaveCount(0);
@@ -111,7 +111,7 @@ test('устройства: карточки, шторка устройства,
 });
 
 // без `errors`: попытка достучаться до адреса из браузера упирается в CSP — это и есть «не отвечает», шум консоли здесь ожидаем
-test('устройства: не отвечает — подсказка и «Найти заново»; «Проверить связь» не падает без сети', async ({ page, melete }) => {
+test('устройства: нет ответа — «Не в сети · был …»; «Проверить связь» не падает без сети', async ({ page, melete }) => {
   await seed(page);
   await melete.open();
   await openPage(page, melete);
@@ -121,9 +121,8 @@ test('устройства: не отвечает — подсказка и «Н
   await page.waitForSelector('#sheetLayer .dvhint', { timeout: 15000 });
   await page.locator('#sheetLayer [data-close]').first().click(); await page.waitForTimeout(500);
   const first = page.locator('.panel .dvcard').first();
-  await expect(first).toContainText('не отвечает');
-  await expect(first.locator('.dvhint')).toContainText('Wi-Fi');
-  await expect(first.locator('.dvhint [data-dv="sync"]')).toHaveCount(1); // «Найти заново» — синхронизация сама ищет компьютер в сети
+  await expect(first).toContainText('Не в сети · был');
+  await expect(first).toHaveAttribute('data-dot', 'gray'); // нет ответа — серая, не красная: устройство просто не в сети
 });
 
 test('устройства: компьютер на широком экране', async ({ page, melete, errors }) => {
@@ -162,7 +161,8 @@ test('устройства: новое устройство ждёт решен�
   const cards = page.locator('.panel .dvcard');
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText('SM-A145F');
-  await expect(cards.first().locator('.dvhint')).toContainText('Пульт');
+  await expect(page.locator('.panel .dvban[data-k="offered"]')).toContainText('Пульт'); // плашка вверху: предложено, ждём ответа
+  await expect(cards.first().locator('.dvpill')).toHaveText('Ждёт решения');
   void errors;
 });
 
@@ -196,8 +196,11 @@ test('устройства: предложение роли на подключ�
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   await openPage(page, melete);
   const card = page.locator('.panel .dvcard').first();
-  await expect(card.locator('.dvhint')).toContainText('Моё устройство'); // предложена, не принята
-  await expect(card.locator('[data-dv="answer"]')).toHaveCount(1);
+  const ban = page.locator('.panel .dvban[data-k="answer"]');
+  await expect(ban).toContainText('Моё устройство'); // предложена, не принята: плашка вверху с «Принять» / «Отказаться»
+  await expect(ban.locator('[data-dv="accept"]')).toHaveCount(1);
+  await expect(ban.locator('[data-dv="refuse"]')).toHaveCount(1);
+  await expect(card.locator('.dvpill')).toHaveText('Ждёт решения');
   void errors;
 });
 
@@ -212,7 +215,7 @@ test('устройства: «адрес устарел» и прежний ко
   await melete.open();
   await openPage(page, melete);
   const card = page.locator('.panel .dvcard').first();
-  await expect(card).toContainText('адрес устарел');
+  await expect(card).toContainText('Адрес устарел');
   await expect(card.locator('[data-dv="sync"]')).toHaveCount(2); // «Найти заново» в подсказке и «Синхронизировать»
   await expect(card.locator('[data-dv="forgetq"]')).toHaveCount(1);
   await page.screenshot({ path: 'test-results/devices-stale.png' });
@@ -230,10 +233,115 @@ test('устройства: прежний компьютер без защит�
   await melete.open();
   await openPage(page, melete);
   const card = page.locator('.panel .dvcard').first();
-  await expect(card).toContainText('адрес устарел');
+  await expect(card).toContainText('Адрес устарел');
   await expect(card.locator('[data-dv="oldadd"]')).toHaveCount(1);
   await card.locator('[data-dv="forgetq"]').click(); await page.waitForTimeout(400);
   await page.locator('.ask [data-k="yes"]').click(); await page.waitForTimeout(500);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('melete.sync')).old)).toBeUndefined();
+  void errors;
+});
+
+/* ---------- карточки: состояния и доставка предложения опросом (29.11.2026, сборка 385) ---------- */
+
+// Сеть между устройствами подменяется на уровне Tauri (net_http): по адресу — «в сети», «нет ответа», «ошибка отпечатка»;
+// /me отдаёт предложение, когда тест его «выложил» (window.__proposal), /roleans принимает ответ
+const fakeNet = (page) => page.addInitScript(() => {
+  window.__calls = [];
+  const wrap = () => {
+    const I = window.__TAURI_INTERNALS__;
+    if (!I || I.__wrapped) return;
+    const inv = I.invoke; I.__wrapped = true;
+    I.invoke = async (cmd, args) => {
+      if (cmd !== 'net_http') return inv(cmd, args);
+      const u = new URL(args.url), ip = u.hostname, p = u.pathname.replace('/melete/v1', '');
+      window.__calls.push(ip + p);
+      const ok = (o) => ({ status: 200, data: JSON.stringify(o) });
+      if (ip === '192.168.1.50') throw new Error('pin');
+      if (ip === '192.168.1.101') {
+        if (p === '/hello') return ok({ app: 'melete', name: 'SM-A145F', kind: 'phone' });
+        if (p === '/me') return ok(window.__proposal ? { role: window.__role || 'pending', offer: window.__proposal, proposal: { role: window.__proposal, at: Date.now() } } : { role: window.__role || 'pending' });
+        if (p === '/roleans') { window.__role = window.__proposal; window.__proposal = null; return ok({ ok: true, role: window.__role }); }
+      }
+      throw new Error('unreachable');
+    };
+  };
+  wrap(); const t = setInterval(wrap, 20); setTimeout(() => clearInterval(t), 4000);
+});
+
+const seedCards = (page) => page.addInitScript(() => {
+  if (localStorage.getItem('melete.sync')) return;
+  const n = Date.now(), A = (ip, o) => ({ addr: 'https://' + ip + ':53329', key: 'k' + ip, v: 3, phone: true, ids: [], fp: (ip.split('.')[3].padStart(2, '0') + 'cd').repeat(16).slice(0, 64), ...o });
+  localStorage.setItem('melete.sync', JSON.stringify({
+    pc: { addr: 'https://192.168.1.114:53329', key: 'kpc', name: 'Студия ПК', v: 3, fp: 'ab'.repeat(32), last: n - 3 * 86400000, fails: 6 },
+    devs: {
+      'https://192.168.1.101:53329': A('192.168.1.101', { name: 'SM-A145F', myRole: 'own', last: n - 3 * 60000, syn: { at: n - 3 * 60000, songs: 116, sessions: 197 } }),
+      'https://192.168.1.72:53329': A('192.168.1.72', { name: 'Honor MTN-NX1', myRole: 'view', last: n - 5 * 60000, syn: { at: n - 5 * 60000, songs: 116, sessions: 197 } }),
+      'https://192.168.1.60:53329': A('192.168.1.60', { name: 'Galaxy Tab S9', myRole: 'pending', since: n - 60000 }),
+      'https://192.168.1.50:53329': A('192.168.1.50', { name: 'Pixel 8', myRole: 'control', last: n - 86400000, mode: { rc: true, sync: false } }),
+    },
+    peers: { kk: { name: 'Redmi Note 12', at: n - 600000, role: 'own', flow: 2, did: 'd1' }, k2: { name: 'POCO F5', at: n - 30000, role: 'pending', flow: 2, did: 'd2' } },
+  }));
+});
+
+test('устройства: карточки — значок, имя, одна строка состояния, роль, синхронизация (телефон и компьютер, скриншоты)', async ({ page, melete, errors }) => {
+  await fakeTauri(page); await fakeNet(page); await seedCards(page);
+  await page.addInitScript(() => { window.__role = 'own'; }); // SM-A145F уже выдал роль
+  await melete.open();
+  await page.waitForTimeout(2500); await page.keyboard.press('Escape'); await page.waitForTimeout(400); // сторож открыл окно выбора прав — закрыть
+  await openPage(page, melete);
+  await page.waitForTimeout(3500); // быстрая проверка /hello (таймаут 2 с)
+  const card = (name) => page.locator('.panel .dvcard', { hasText: name });
+  await expect(card('SM-A145F')).toHaveAttribute('data-dot', 'green');
+  await expect(card('SM-A145F')).toContainText('В сети · Wi-Fi 192.168.1.101');
+  await expect(card('SM-A145F')).toContainText(/Синхронизировано [23] мин назад \(песен 116, занятий 197\)/);
+  await expect(card('SM-A145F').locator('.dvpill')).toHaveText('Моё устройство');
+  await expect(card('Honor MTN-NX1')).toHaveAttribute('data-dot', 'gray');
+  await expect(card('Honor MTN-NX1')).toContainText('Не в сети · был 5 мин назад');
+  await expect(card('Galaxy Tab S9')).toHaveAttribute('data-dot', 'yellow');
+  await expect(card('Galaxy Tab S9')).toContainText('Ждёт решения');
+  await expect(card('Galaxy Tab S9').locator('[data-kind="tablet"]')).toHaveCount(1); // значок планшета
+  await expect(card('Pixel 8')).toHaveAttribute('data-dot', 'red');
+  await expect(card('Pixel 8')).toContainText('Ошибка связи');
+  await expect(card('Студия ПК')).toHaveAttribute('data-dot', 'red');
+  await expect(card('Студия ПК')).toContainText('Адрес устарел');
+  await expect(card('Студия ПК').locator('[data-kind="pc"]')).toHaveCount(1);
+  // плашки вверху: ждём выбора прав на другом устройстве; новое входящее ждёт решения здесь
+  await expect(page.locator('.panel .dvban[data-k="waiting"]')).toContainText('Ждём, пока «Galaxy Tab S9» выберет права');
+  await expect(page.locator('.panel .dvban[data-k="decide"]')).toContainText('Новое устройство «POCO F5» ждёт решения');
+  await expect(page.locator('.panel .dvban[data-k="decide"] [data-dv="decide"]')).toBeVisible();
+  // входящее без ответного канала: одна карточка, подсказка
+  await expect(card('Redmi Note 12')).toContainText('Входящее, ответного канала нет');
+  // блок «Это устройство»
+  await expect(page.locator('.panel .dvself')).toContainText('Принимать подключения');
+  for (const sel of ['.dvhead', '.dvbtn']) { const b = await card('SM-A145F').locator(sel).first().boundingBox(); expect(b.height).toBeGreaterThanOrEqual(40); }
+  await page.screenshot({ path: 'test-results/devcards-phone-1.png' });
+  await page.locator('.panel .dvself').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/devcards-phone-2.png' });
+  await page.setViewportSize({ width: 1536, height: 790 }); await page.waitForTimeout(600);
+  await page.evaluate(() => document.querySelectorAll('*').forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }));
+  await page.screenshot({ path: 'test-results/devcards-desk.png' });
+  void errors;
+});
+
+test('устройства: предложение роли доходит опросом без обратного канала; «Принять» на плашке', async ({ page, melete, errors }) => {
+  await fakeTauri(page); await fakeNet(page);
+  await page.addInitScript(() => {
+    if (localStorage.getItem('melete.sync')) return;
+    localStorage.setItem('melete.sync', JSON.stringify({ devs: { 'https://192.168.1.101:53329': { addr: 'https://192.168.1.101:53329', key: 'k1', name: 'SM-A145F', phone: true, ids: [], fp: 'cd'.repeat(32), v: 3, myRole: 'pending', since: Date.now() } } }));
+  });
+  await melete.open();
+  await openPage(page, melete);
+  await expect(page.locator('.panel .dvban[data-k="waiting"]')).toContainText('Ждём, пока «SM-A145F» выберет права');
+  // принимающий выбрал роль — предложение лежит у него; подключившийся сам опрашивает (раз в 5 с, пока открыт экран)
+  await page.evaluate(() => { window.__proposal = 'own'; });
+  await page.waitForSelector('.panel .dvban[data-k="answer"], #sheetLayer [data-rp="accept"]', { timeout: 15000 });
+  expect(await page.evaluate(() => window.__calls.filter((c) => c.endsWith('/me')).length)).toBeGreaterThan(1);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(500); // окно можно потерять — плашка остаётся
+  const ban = page.locator('.panel .dvban[data-k="answer"]');
+  await expect(ban).toContainText('Устройство «SM-A145F» предлагает: Моё устройство');
+  await page.screenshot({ path: 'test-results/devcards-offer-banner.png' });
+  await ban.locator('[data-dv="accept"]').click();
+  await expect(page.locator('.panel .dvban[data-k="answer"]')).toHaveCount(0, { timeout: 8000 });
+  await expect(page.locator('.panel .dvcard').first().locator('.dvpill')).toHaveText('Моё устройство');
   void errors;
 });

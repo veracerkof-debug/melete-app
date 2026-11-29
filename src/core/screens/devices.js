@@ -10,11 +10,13 @@ import { sheet, snav, esc, toast, confirm, icons } from '../../ui/index.js';
 import { isDesktop } from '../desktop.js';
 import { DEV } from '../variants.js';
 import { WEB } from '../platform.js';
-import { pcOf, oldPc, oldRec, forgetOld, pair, syncNow, forgetPc, forgetDev, devsOf, setLinkMode, fpCheck, meshClient, http, refreshMyRole, sendBack, tidyLinks, newKey, PORT } from '../sync.js';
+import { pcOf, oldPc, oldRec, forgetOld, pair, syncNow, forgetPc, forgetDev, devsOf, setLinkMode, fpCheck, meshClient, http, refreshMyRole, sendBack, tidyLinks, newKey, PORT, renameDev, ownName, setOwnName } from '../sync.js';
+import { kindOfDevice, liveState, rolePill, syncLine, direction, pendingCards, ipOf, PROBE_EVERY, PROBE_TIMEOUT, POLL_HOT } from '../devstate.js';
+import { promptName } from '../../ui/presets.js';
 import { modeOf } from '../linkmode.js';
 import { ROLES, roleOf, roleToMode, PENDING } from '../roles.js';
 import { inState, outState, isStale } from '../pairflow.js';
-import { roleChooserSheet, offerSheet } from './rolesheets.js';
+import { roleChooserSheet, offerSheet, respondOffer } from './rolesheets.js';
 import { scanQR, parsePair, pairPayload, qrHTML } from './qrscan.js';
 import { CHEV } from './common.js';
 import { nearHTML, nearAvail, nearSearch, nearReset, nearAt, pickHTML, pairAddr, fpHint } from './devfind.js'; // автопоиск: блок «Рядом»
@@ -69,6 +71,7 @@ const env = (app) => ({ native: Capacitor.isNativePlatform(), srv: !!(app.syncSr
 const errs = new Map(); // id → { at, reason }
 const okAt = new Map(); // id → время явной проверки связи или синхронизации
 const busy = new Set(), msgs = new Map(); // идёт синхронизация этого устройства, ход строкой
+const probes = new Map(); // id → { at, ok, reason, ms } итог быстрой проверки /hello (экран открыт, раз в 15 с)
 const noteErr = (id, reason) => { if (DOWN.includes(reason)) errs.set(id, { at: Date.now(), reason }); };
 const noteOk = (id) => { errs.delete(id); okAt.set(id, Date.now()); };
 const phoneName = (n) => !/(^|\s)(пк|pc|компьютер|windows|linux|desktop|computer)/i.test(String(n || ''));
@@ -84,6 +87,8 @@ export function devicesOf(app, now = Date.now()) {
     if (c.out) c.ostate = outState(c.entry);
     c.mode = modeOf(c.entry);
     c.role = roleOf(c.entry); // у входящего — роль, выданная ему здесь; у исходящего — моя роль там
+    if (c.entry && c.entry.alias) c.name = c.entry.alias; // своё название у себя
+    c.devKind = kindOfDevice(c.name); c.phone = c.devKind !== 'pc';
     list.push(c);
   };
   const pc = pcOf();
@@ -101,9 +106,18 @@ export function devicesOf(app, now = Date.now()) {
       add({ id: (S.mesh ? 'mesh:' : 'srv:') + p.key, kind: 'in', out: false, S, phone: phoneName(p.name), name: p.name || '—', addr: '', fp: '', key: p.key, last: p.at || 0, entry: p, canRcHere: false, istate: inState(p), peerKey: p.key, peer: p });
     }
   }
-  for (const c of list) { c.canSync = c.out && c.mode.sync; c.canRc = c.out && c.mode.rc && c.canRcHere; }
+  for (const c of list) {
+    c.canSync = c.out && c.mode.sync; c.canRc = c.out && c.mode.rc && c.canRcHere;
+    if (c.peer && c.peer.alias && !c.entry.alias) { c.name = c.peer.alias; c.devKind = kindOfDevice(c.name); c.phone = c.devKind !== 'pc'; }
+    const seenAt = c.peer ? c.peer.lastSeen || 0 : 0;
+    c.syn = c.out && c.entry ? c.entry.syn || null : null;
+    c.live = liveState({ status: c.status, probe: probes.get(c.id) || null, istate: c.istate || '', ostate: c.ostate || '', stale: c.stale, last: c.last, okAt: okAt.get(c.id) || 0, lastSeen: seenAt, addr: c.addr, direct: !!c.addr && canProbe(), now });
+    c.pill = rolePill({ entry: c.entry, istate: c.istate || '', ostate: c.ostate || '', incoming: !c.out });
+  }
   return list;
 }
+
+const canProbe = () => Capacitor.isNativePlatform() || isDesktop();
 
 // Тексты ошибок связи — одинаково для компьютера и телефона
 export const errText = (reason) => {
@@ -132,6 +146,7 @@ export const __setNet = (v) => { net = v; }; // для тестов
 const IC = {
   phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M10.5 18.5h3"/></svg>',
   pc: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="1.8"/><path d="M8 20h8M12 16.5V20"/></svg>',
+  tablet: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.2"/><path d="M10.5 18.5h3"/></svg>',
   wifi: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.6 16a5 5 0 0 1 6.8 0"/><circle cx="12" cy="19.4" r="1" fill="currentColor"/></svg>',
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -141,38 +156,74 @@ const netBar = () => (net && net.wifi === false ? '<div class="dvnet" role="stat
 // Подпись под устройством: роль (если не «моё») или что включено
 const lineOf = (d) => (d.role !== 'own' ? t('role.' + d.role) : onLine(d.mode)) + (d.peer && d.peer.role && d.kind !== 'in' ? ' · ' + t('dv.theirs', { role: t('role.' + d.peer.role) }) : '');
 const onLine = (m) => [m.sync ? t('dv.on.sync') : '', m.rc ? t('dv.on.rc') : ''].filter(Boolean).join(' · ');
-const stLabel = (d) => t('dv.st.' + d.status.id);
 const btn = (act, label, id) => '<button class="link b" data-dv="' + act + '"' + (id ? ' data-id="' + esc(id) + '"' : '') + '>' + esc(label) + '</button>';
-// Подсказка карточки с кнопками: состояние рукопожатия ролей, «адрес устарел», «не отвечает». → { text, btns } | null
+// Подсказка карточки с кнопками: «адрес устарел», «ответного канала нет». Права и предложения — не здесь, а в плашках вверху
+// экрана (pendingHTML). → { text, btns } | null
 function noteOf(d) {
   const id = d.id;
   if (d.stale) return { text: t('dv.h.stale'), btns: (d.kind === 'old' ? btn('oldadd', t('dv.refind')) : btn('sync', t('dv.refind'), id)) + btn('forgetq', t('sy.forget'), id) };
-  if (d.ostate === 'waiting') return { text: t('dv.out.waiting'), btns: '' };
-  if (d.ostate === 'answer' || d.ostate === 'change') return { text: t('dv.out.answer', { role: t('role.' + d.entry.myOffer) }), btns: btn('answer', t('dv.out.answerBtn'), id) };
-  if (d.istate === 'decide') return { text: t('dv.in.decide'), btns: btn('decide', t('dv.in.decideBtn'), id) };
-  if (d.istate === 'offered') return { text: t('dv.in.offered', { role: t('role.' + d.peer.offer) }), btns: '' };
-  if (d.istate === 'change') return { text: t('dv.in.change', { role: t('role.' + d.peer.offer) }), btns: '' };
-  if (d.kind === 'in' && d.peer && waysOf(env(lastApp || { })).some((w) => w.roles.includes('join'))) return { text: t('dv.in.noBack'), btns: btn('add', t('dv.in.backBtn')) };
+  if (d.kind === 'in' && d.peer && !['decide', 'offered', 'change'].includes(d.istate) && waysOf(env(lastApp || { })).some((w) => w.roles.includes('join'))) return { text: t('dv.in.noBack'), btns: btn('add', t('dv.in.backBtn')) };
   return null;
 }
 let lastApp = null;
 const hintOf = (d) => {
-  if (d.status.id !== 'down') return '';
-  const r = d.status.reason;
-  if (r === 'unreachable' && net && net.wifi === false) return t('dv.nowifi');
+  if (d.live.id !== 'error' || d.stale) return '';
+  const r = d.live.why;
   return t('dv.h.' + (['unreachable', 'key', 'pin', 'repair', 'off', 'tls', 'addr'].includes(r) ? r : 'unreachable'));
 };
 
+// «5 мин назад», «2 ч назад», «3 дн назад»; нет времени — ''
+const agoWords = (ts, now = Date.now()) => {
+  if (!ts) return '';
+  const m = Math.max(0, Math.round((now - ts) / 60000));
+  return m < 1 ? t('sy.just') : m < 60 ? t('sy.min', { n: m }) : m < 1440 ? t('dv.ago.h', { n: Math.round(m / 60) }) : t('dv.ago.d', { n: Math.round(m / 1440) });
+};
+const iconOf = (d) => (d.devKind === 'pc' ? IC.pc : d.devKind === 'tablet' ? IC.tablet : IC.phone);
+// Одна строка состояния: слова к цветной точке
+export function liveText(d, now = Date.now()) {
+  const L = d.live;
+  if (L.id === 'online') return L.ip ? t('dv.s.onNet', { net: ipOf(d.addr) && /^(10\.|192\.168\.|172\.)/.test(L.ip) ? t('dv.s.wifi') : t('dv.s.net'), ip: L.ip }) : t('dv.s.on');
+  if (L.id === 'waiting') return t('dv.s.wait');
+  if (L.id === 'error') return L.why === 'stale' ? t('dv.s.stale') : t('dv.s.err');
+  if (L.why === 'check') return t('dv.s.check');
+  return L.at ? t('dv.s.offAt', { when: agoWords(L.at, now) }) : t('dv.s.off');
+}
+// Строка про синхронизацию: «Синхронизировано 3 мин назад (песен 116, занятий 197)» / «Ещё не синхронизировалось»
+export function syncText(d, now = Date.now()) {
+  const x = syncLine({ syn: d.syn, last: d.last, out: d.out });
+  if (x.kind === 'none') return d.last ? t('dv.seen', { when: ago(d.last) }) : '';
+  if (x.kind === 'never') return t('dv.syn.never');
+  const when = agoWords(x.at, now);
+  return x.songs >= 0 ? t('dv.syn.doneN', { when, songs: x.songs, sessions: x.sessions }) : t('dv.syn.done', { when });
+}
+
+// Плашки вверху экрана: что ждёт решения у этого человека и у другого устройства. Видны всегда, пока решения нет
+function pendingHTML(list) {
+  const by = new Map(list.map((d) => [d.id, d]));
+  const rows = pendingCards(list).map((c) => {
+    const d = by.get(c.id);
+    if (!d) return '';
+    const id = esc(d.id), nm = d.name;
+    const head = (txt, sub) => '<span class="dvic">' + iconOf(d) + '</span><span class="dvtx"><b>' + esc(txt) + '</b>' + (sub ? '<span class="dvsub">' + esc(sub) + '</span>' : '') + '</span>';
+    const bt = (act, label, main) => '<button class="dvbtn' + (main ? ' main' : '') + '" data-dv="' + act + '" data-id="' + id + '">' + esc(label) + '</button>';
+    if (c.kind === 'decide') return '<div class="dvban" data-k="decide" role="status">' + head(t('dv.b.decide', { name: nm })) + '<div class="dvact">' + bt('decide', t('dv.in.decideBtn'), true) + '</div></div>';
+    if (c.kind === 'answer') return '<div class="dvban" data-k="answer" role="status">' + head(t('dv.b.offer', { name: nm, role: t('role.' + d.entry.myOffer) }), t('role.' + d.entry.myOffer + '.sub')) + '<div class="dvact">' + bt('accept', t('rp.accept'), true) + bt('refuse', t('rp.refuse')) + '</div></div>';
+    if (c.kind === 'waiting') return '<div class="dvban" data-k="waiting" role="status">' + head(t('dv.b.waiting', { name: nm })) + '<p class="dvwait"><i class="dvdot" aria-hidden="true"></i>' + esc(t('dv.b.waitingSub')) + '</p></div>';
+    return '<div class="dvban" data-k="offered" role="status">' + head(t('dv.b.offered', { name: nm, role: t('role.' + d.peer.offer) }), t('dv.b.offeredSub')) + '<div class="dvact">' + bt('decide', t('dv.b.change')) + '</div></div>';
+  }).join('');
+  return rows ? '<div class="dvbans">' + rows + '</div>' : '';
+}
+
 function cardHTML(d) {
-  const isBusy = busy.has(d.id), id = esc(d.id), nt = noteOf(d), h = nt ? '' : hintOf(d);
-  const when = d.last ? (d.out ? t('dv.syncd', { when: ago(d.last) }) : t('dv.seen', { when: ago(d.last) })) : '';
-  const re = d.status.id === 'down' && d.out && ['key', 'pin', 'repair', 'tls'].includes(d.status.reason) ? '<button class="link b" data-dv="add">' + esc(t('dv.reconnect')) + '</button>'
-    : d.status.id === 'down' && d.out && d.kind === 'pc' ? '<button class="link b" data-dv="sync" data-id="' + id + '">' + esc(t('dv.refind')) + '</button>'
-    : d.status.id === 'down' && d.out ? '<button class="link b" data-dv="add">' + esc(t('dv.reconnect')) + '</button>' : '';
-  return '<div class="dvcard" data-st="' + d.status.id + '" data-id="' + id + '">' +
-    '<button class="dvhead" data-dv="open" data-id="' + id + '" aria-label="' + esc(d.name + ', ' + stLabel(d)) + '">' +
-      '<span class="dvic">' + (d.phone ? IC.phone : IC.pc) + '</span>' +
-      '<span class="dvtx"><b class="dvname">' + esc(d.stale ? t('dv.staleName', { name: d.name }) : d.name) + '</b><span class="dvst"><i class="dvdot" aria-hidden="true"></i>' + esc(stLabel(d)) + '</span><span class="dvsub">' + esc(lineOf(d)) + '</span>' + (when ? '<span class="dvsub">' + esc(when) + '</span>' : '') + '</span>' + CHEV + '</button>' +
+  const isBusy = busy.has(d.id), id = esc(d.id), nt = noteOf(d), h = nt ? '' : hintOf(d), txt = liveText(d), syn = syncText(d);
+  const re = d.live.id === 'error' && d.out && ['key', 'pin', 'repair', 'tls'].includes(d.live.why) ? '<button class="link b" data-dv="add">' + esc(t('dv.reconnect')) + '</button>'
+    : d.live.id === 'error' && d.out && d.kind === 'pc' ? '<button class="link b" data-dv="sync" data-id="' + id + '">' + esc(t('dv.refind')) + '</button>'
+    : d.live.id === 'error' && d.out ? '<button class="link b" data-dv="add">' + esc(t('dv.reconnect')) + '</button>' : '';
+  return '<div class="dvcard" data-st="' + d.live.id + '" data-dot="' + d.live.dot + '" data-id="' + id + '">' +
+    '<button class="dvhead" data-dv="open" data-id="' + id + '" aria-label="' + esc(d.name + ', ' + txt + (d.live.id === 'waiting' ? '' : ', ' + t('role.' + d.pill.id))) + '">' +
+      '<span class="dvic lg" data-kind="' + d.devKind + '">' + iconOf(d) + '</span>' +
+      '<span class="dvtx"><b class="dvname">' + esc(d.name) + '</b><span class="dvst"><i class="dvdot" aria-hidden="true"></i>' + esc(txt) + '</span>' +
+      '<span class="dvpill" data-tone="' + d.pill.tone + '">' + esc(t('role.' + d.pill.id)) + '</span>' + (syn ? '<span class="dvsub">' + esc(syn) + '</span>' : '') + '</span>' + CHEV + '</button>' +
     (nt ? '<div class="dvhint" role="status"><span>' + esc(nt.text) + '</span>' + nt.btns + '</div>' : '') +
     (h ? '<div class="dvhint" role="status"><span>' + esc(h) + '</span>' + re + '</div>' : '') +
     (d.canSync || d.canRc ? '<div class="dvact">' +
@@ -204,14 +255,19 @@ function otherHTML(app, ctx, list) {
   return rows.length ? '<div class="hdr">' + esc(t('dv.other')) + '</div><div class="group dvother">' + rows.join('') + '</div>' : '';
 }
 
-// Принимать подключения: переключатель и, пока включено, «Показать код»
-function acceptHTML(app) {
+// Блок «Это устройство» (внизу): название (своё, по умолчанию — модель), адрес, «Принимать подключения»
+function selfHTML(app) {
   const S = app.syncSrv && app.syncSrv.avail ? app.syncSrv : app.mesh && app.mesh.avail ? app.mesh : null;
-  if (!S) return '';
-  const st = S.state, key = S.mesh ? 'meshOn' : 'syncSrv';
-  return '<div class="group dvaccept"><div class="cell"><span class="grow">' + esc(t('dv.accept')) + '</span>' +
-    (st.on ? '<button class="link b" data-dv="code">' + esc(t('dv.showCode')) + '</button>' : '') + psw(key, st.on, t('dv.accept')) + '</div></div>' +
-    (st.err === 'port' && !st.on ? '<p class="dvnote danger">' + esc(t('sy.err.port2')) + '</p>' : '');
+  const dflt = t(isDesktop() ? 'sy.pcName' : 'sy.phoneName'), name = ownName(S && S.state ? S.state.name : '') || dflt;
+  const ip = (S && S.state && S.state.ips && S.state.ips[0]) || (net && net.ip) || '';
+  let h = '<div class="hdr">' + esc(t('dv.self')) + '</div><div class="group dvself"><button class="cell act" data-dv="selfname"><span class="grow">' + esc(t('dv.selfName')) + '</span><span class="val l2" data-selfname>' + esc(name) + '</span>' + CHEV + '</button>' +
+    '<div class="cell"><span class="grow">' + esc(t('sy.addr')) + '</span><span class="val l2 num">' + esc(ip || t('dv.noIp')) + '</span></div>';
+  if (S) {
+    const st = S.state, key = S.mesh ? 'meshOn' : 'syncSrv';
+    h += '<div class="cell"><span class="grow">' + esc(t('dv.accept')) + '</span>' + (st.on ? '<button class="link b" data-dv="code">' + esc(t('dv.showCode')) + '</button>' : '') + psw(key, st.on, t('dv.accept')) + '</div>';
+  }
+  h += '</div>' + (S && S.state.err === 'port' && !S.state.on ? '<p class="dvnote danger">' + esc(t('sy.err.port2')) + '</p>' : '');
+  return h;
 }
 
 // Вся страница. ctx.sections — старые блоки панели (гости, LocalSend, работа компьютера, фон), функции (строятся лениво)
@@ -220,11 +276,11 @@ export function devicesHTML(app, ctx = {}) {
   const list = devicesOf(app), ways = waysOf(env(app));
   const cards = list.length ? '<div class="dvlist">' + list.map((d) => cardHTML(d)).join('') + '</div>'
     : '<div class="dvempty"><span class="dvic big">' + IC.phone + IC.pc + '</span><b>' + esc(t('dv.empty')) + '</b><span>' + esc(t(ways.length ? 'dv.emptySub' : 'dv.emptyNone')) + '</span></div>';
-  return '<div class="dvpage"><div class="large">' + esc(t('page.link')) + '</div>' + netBar() +
+  return '<div class="dvpage"><div class="large">' + esc(t('page.link')) + '</div>' + netBar() + pendingHTML(list) +
     '<div class="hdr">' + esc(t('dv.mine')) + '</div>' + (!pcOf() && oldPc() ? '<p class="dvhint solo" role="status">' + esc(t('sy.err.repair')) + '</p>' : '') + cards +
     (ways.length ? '<button class="dvadd" data-dv="add">' + IC.plus + '<span>' + esc(t('dv.add')) + '</span></button>' : '') +
     (nearAvail(ways.some((w) => w.roles.includes('join'))) ? nearHTML('data-dv') : '') +
-    acceptHTML(app) + otherHTML(app, ctx, list) + '</div>';
+    selfHTML(app) + otherHTML(app, ctx, list) + '</div>';
 }
 
 /* ---------- действия ---------- */
@@ -283,7 +339,10 @@ export function deviceSheet(app, ctx, id) {
     const d = find(app, id);
     if (!d) { setTimeout(() => api && api.close(), 0); return snav(''); }
     const h = hintOf(d);
-    let s = snav(d.name) + '<div class="dvsh"><span class="dvic big">' + (d.phone ? IC.phone : IC.pc) + '</span><div class="dvtx"><span class="dvst" data-st="' + d.status.id + '"><i class="dvdot" aria-hidden="true"></i>' + esc(stLabel(d)) + '</span><span class="dvsub">' + esc(d.last ? (d.out ? t('dv.syncd', { when: ago(d.last) }) : t('dv.seen', { when: ago(d.last) })) : lineOf(d)) + '</span></div></div>';
+    let s = snav(d.name) + '<div class="dvsh"><span class="dvic big" data-kind="' + d.devKind + '">' + iconOf(d) + '</span><div class="dvtx"><span class="dvst" data-dot="' + d.live.dot + '"><i class="dvdot" aria-hidden="true"></i>' + esc(liveText(d)) + '</span><span class="dvpill" data-tone="' + d.pill.tone + '">' + esc(t('role.' + d.pill.id)) + '</span><span class="dvsub">' + esc(syncText(d) || lineOf(d)) + '</span></div></div>';
+    const dir = direction({ out: d.out, hasPeer: !!(d.peer && d.kind !== 'in') });
+    s += '<div class="group"><button class="cell act" data-dvs="rename"><span class="grow">' + esc(t('dv.rename')) + '</span><span class="val l2">' + esc(d.name) + '</span></button>' +
+      '<div class="cell"><span class="grow">' + esc(t('dv.dir')) + '<span class="bksub">' + esc(t('dv.dir.' + dir + '.sub')) + '</span></span><span class="val l2">' + esc(t('dv.dir.' + dir)) + '</span></div></div>';
     if (h) s += '<p class="dvhint solo" role="status">' + esc(h) + '</p>';
     // роль: что разрешено ему здесь (меняется с этой стороны — предложением, действует после «Принять» там) и что разрешено
     // этому устройству там (выдаёт то устройство). У слитой карточки — обе строки
@@ -332,6 +391,12 @@ export function deviceSheet(app, ctx, id) {
         probing = false;
         if (res.ok) noteOk(d.id); else noteErr(d.id, res.reason);
         ctx.render(); api.update();
+      } else if (a === 'rename') {
+        promptName(t('dv.rename'), d.name, (v) => {
+          if (d.out) renameDev(d.kind === 'pc' ? 'pc' : d.addr, v);
+          if (d.peerKey && d.S && d.S.rename) d.S.rename(d.peerKey, v);
+          ctx.render(); try { api.update(); } catch { /* закрыта */ }
+        });
       } else if (a === 'detail') import('./linkcheck.js').then((m) => m.linkSheet(app, d.entry));
       else if (a === 'refind') { api.close(); syncCard(app, ctx, d.id); }
       else if (a === 'reconnect') { api.close(); wizard(app, ctx); }
@@ -509,6 +574,11 @@ export function devicesClick(app, target, ctx) {
   else if (a === 'forgetq') { const d = find(app, id); if (d) forget(app, ctx, d); }
   else if (a === 'decide') { const d = find(app, id); if (d && d.S && d.peerKey) roleChooserSheet(app, d.S, d.peerKey, ctx); }
   else if (a === 'answer') { const d = find(app, id); if (d) offerSheet(app, { ...d.entry, kind: d.kind, isPc: d.kind === 'pc', name: d.name }, ctx); }
+  else if (a === 'accept' || a === 'refuse') { const d = find(app, id); if (d && d.entry && d.entry.myOffer) respondOffer(app, { ...d.entry, kind: d.kind, isPc: d.kind === 'pc', name: d.name }, a === 'accept', ctx); }
+  else if (a === 'selfname') {
+    const S = app.syncSrv && app.syncSrv.avail ? app.syncSrv : app.mesh && app.mesh.avail ? app.mesh : null;
+    promptName(t('dv.selfName'), ownName(S && S.state ? S.state.name : '') || t(isDesktop() ? 'sy.pcName' : 'sy.phoneName'), (v) => { setOwnName(v); ctx.render(); });
+  }
   else if (a === 'oldadd') wizard(app, ctx, { addr: oldPc() })
   else if (a === 'nfind') nearSearch(app, ctx.render);
   else if (a === 'npick') { const f = nearAt(b.dataset.i); if (f) wizard(app, ctx, { pick: f }); }
@@ -519,17 +589,46 @@ export function devicesClick(app, target, ctx) {
 // «Показать код» при включённом приёме: сразу шаг с кодом
 function wizardShow(app, ctx) { wizard(app, ctx, { show: true }); }
 
-let tick = 0, lastCtx = null;
-// После отрисовки страницы: свежие сведения о сети (плашка «Нет Wi-Fi») и обновление раз в 15 с (время «N мин назад»)
+let tick = 0, lastCtx = null, probeAt = 0, visBound = false;
+// Быстрая проверка /hello: только известные сопряжённые адреса, таймаут 2 с, без перебора сети. Ключ не уходит
+async function quick(d) {
+  const t0 = performance.now();
+  try {
+    const h = await http('GET', d.addr + '/melete/v1/hello', { timeout: PROBE_TIMEOUT, connect: PROBE_TIMEOUT });
+    if (!h || h.app !== 'melete') throw Object.assign(new Error('not melete'), { reason: 'unreachable' });
+    return { at: Date.now(), ok: true, ms: Math.round(performance.now() - t0) };
+  } catch (e) { return { at: Date.now(), ok: false, reason: e && ['pin', 'tls', 'repair'].includes(e.reason) ? e.reason : 'unreachable' }; }
+}
+export async function probeAll(app) {
+  if (!canProbe()) return false; // в браузере устройств по сети нет (и CSP не пропустит)
+  const list = devicesOf(app).filter((d) => d.out && d.addr && d.kind !== 'old' && !d.stale);
+  const before = list.map((d) => (probes.get(d.id) || {}).ok).join();
+  await Promise.all(list.map(async (d) => { probes.set(d.id, await quick(d)); }));
+  probeAt = Date.now();
+  return before !== list.map((d) => (probes.get(d.id) || {}).ok).join();
+}
+export const __probes = probes; // для тестов
+const hotNow = (app) => devicesOf(app).some((d) => ['waiting', 'answer', 'change'].includes(d.ostate));
+// После отрисовки страницы: роли и «в сети» спрашиваются сразу при открытии экрана и при возврате в приложение; пока экран
+// открыт — предложение роли каждые 5 с (пока что-то ждёт решения) и проверка устройств раз в 15 с
 export function devicesMount(app, ctx) {
   lastCtx = ctx;
   try { tidyLinks(); } catch { /* уборка не обязательна */ }
   if (app.syncCli && app.syncCli.pollRoles) app.syncCli.pollRoles(true).catch(() => {}); // роли могли смениться на другом устройстве
+  if (Date.now() - probeAt > 3000) probeAll(app).then(() => { if (lastCtx && document.querySelector('.dvpage')) lastCtx.render(); }).catch(() => {});
   if (Date.now() - netAt > 8000) refreshNet().then((n) => { if (n !== null && lastCtx) lastCtx.render(); });
+  if (!visBound && typeof document !== 'undefined') {
+    visBound = true;
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && document.querySelector('.dvpage') && lastApp) { if (lastApp.syncCli && lastApp.syncCli.pollRoles) lastApp.syncCli.pollRoles(true).catch(() => {}); probeAll(lastApp).then(() => { if (lastCtx) lastCtx.render(); }).catch(() => {}); } });
+  }
   if (!tick) {
+    let n = 0;
     tick = setInterval(() => {
       if (!document.querySelector('.dvpage')) { clearInterval(tick); tick = 0; nearReset(); return; }
-      refreshNet().finally(() => { if (lastCtx) lastCtx.render(); });
-    }, 15000);
+      n++;
+      const hot = hotNow(app);
+      if (hot && app.syncCli && app.syncCli.pollRoles) app.syncCli.pollRoles(true).catch(() => {}); // эмитит сам, если появилось предложение
+      if (n % Math.round(PROBE_EVERY / POLL_HOT) === 0) { probeAll(app).catch(() => {}); refreshNet().finally(() => { if (lastCtx) lastCtx.render(); }); }
+    }, POLL_HOT);
   }
 }
