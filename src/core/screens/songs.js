@@ -115,14 +115,14 @@ export function songHTML(app, id) {
   let h = '<div class="navrow"><button class="link" data-go="library">' + BACK + t('songs.title') + '</button>' + '<span class="vrow tight">' + icb('data-act="share" data-sid="' + s.id + '"', SHARE_IC, t('share.title'), 'plain') + icb('data-edit="' + s.id + '"', IC.pen, t('song.edit'), 'plain') + '</span></div>' +
     '<div class="large" style="margin:6px 4px 2px">' + esc(s.title) + '</div><p class="sub" style="margin:0 4px 16px">' + esc([s.artist, s.genre].filter(Boolean).join(' · ') || t('songs.noArtist')) + '</p>' +
     (!short && (g || c || tg.length) ? '<div class="tagrow" style="margin:-8px 4px 14px">' + (c ? chipHTML(c) : '') + (g ? chipHTML(g) : '') + tg.map((x) => chipHTML(x)).join('') + '</div>' : '') +
-    '<div class="sdcols"><div class="sdmain">' + (isDesk() ? '<div class="dtextcard">' + textHTML(s) + '</div>' : '') + '<div class="card shero"><div class="mring">' + mRing(p, 72, scaleOf(app.store.state.settings)) + '</div><div class="grow">' +
+    '<div class="sdcols"><div class="sdmain">' + (isDesk() ? '<div class="dtextcard" data-edtext="' + s.id + '">' + textHTML(s) + '</div>' : '') + '<div class="card shero" data-edinfo="' + s.id + '"><div class="mring">' + mRing(p, 72, scaleOf(app.store.state.settings)) + '</div><div class="grow">' +
     // «Только инструменты»: без времени и числа занятий
     (plain ? '' : '<div class="srow" title="' + t('song.time') + '">' + IC.clock + '<b class="num">' + fmtDur(st.total) + '</b></div>' +
     '<div class="srow" title="' + t('song.sessions') + '">' + IC.stack + '<b class="num">' + st.count + '</b><span>' + (st.last ? relDay(st.last) : '—') + '</span></div>') +
     '<div class="srow" title="' + t('song.tempo') + '">' + IC.metro + '<b class="num">' + (s.currentBpm || '—') + '</b><span>' + (s.targetBpm ? '→ ' + s.targetBpm : '') + ' bpm' + (s.key ? ' · ' + esc(s.key) : '') + '</span></div>' +
     (short ? '' : '<div class="srow">' + IC.bolt + '<span class="dots" role="img" aria-label="' + esc(t('song.diffAria', { n: s.difficulty })) + '">' + [1, 2, 3, 4, 5].map((i) => '<i class="' + (i <= s.difficulty ? 'on' : '') + '"></i>').join('') + '</span></div>') + '</div></div>';
   if (!plain && !short && st.tempo.length >= 2) h += '<div class="card">' + tempoChart(st.tempo, s.targetBpm) + '</div>';
-  if (s.notes && !isDesk()) h += '<div class="group" style="margin-top:12px"><div class="notes">' + esc(s.notes) + '</div></div>';
+  if (s.notes && !isDesk()) h += '<div class="group" style="margin-top:12px" data-edtext="' + s.id + '"><div class="notes">' + esc(s.notes) + '</div></div>';
   // «Играли: N раз, последний — …» — по событиям календаря (сет-листы), не по занятиям
   const pl = short ? { count: 0 } : playedStats(app.store.state, s.id);
   if (pl.count) h += '<div class="group slplays" style="margin-top:12px"><button class="cell act" data-act="songsets" data-sid="' + s.id + '"><span class="grow">' + t('sl.played') + '</span><span class="l2">' + esc(tn('sl.times', pl.count) + ' · ' + t('sl.last', { d: relDay(pl.last) })) + '</span></button></div>';
@@ -132,6 +132,71 @@ export function songHTML(app, id) {
   h += '<div style="text-align:center;margin-top:28px"><button class="link" data-del="' + s.id + '" style="color:var(--red);font-size:15px">' + t('song.delete') + '</button></div></div></div>';
   h += '<div class="fab"><button class="btn fill" data-play="' + s.id + '" aria-label="' + t('song.playAria') + '">' + PLAY + '<span>' + t('song.play') + '</span></button></div>';
   return h;
+}
+
+
+/* ---------- правка на месте: удержать плитку → поля → галочка ---------- */
+
+const OK_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const X_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const editBar = () => '<div class="vrow tight" style="justify-content:flex-end;gap:8px;margin:0 0 8px">' + icb('data-ed-no', X_IC, t('ui.cancel'), 'plain') + icb('data-ed-ok', OK_IC, t('ui.done'), 'plain') + '</div>';
+
+// Меняет только переданные поля песни, остальные не трогает
+function patchSong(app, id, f) {
+  const s = app.store.songById(id);
+  if (!s) return null;
+  return saveSong(app.store, id, {
+    title: s.title, artist: s.artist, genre: s.genre, cat: s.cat, tags: s.tags, difficulty: s.difficulty,
+    masteryPct: getPct(s), targetBpm: s.targetBpm, currentBpm: s.currentBpm, notes: s.notes, key: s.key, ...f,
+  });
+}
+
+// Плитка текста: удержание — текст становится полем, ✓ сохраняет, ✕ и Escape — отмена. done() — перерисовать экран
+export function editTextInline(app, el, id, done) {
+  const s = app.store.songById(id);
+  if (!s || el.dataset.editing) return;
+  el.dataset.editing = '1';
+  el.removeAttribute('data-edtext'); // пока правим — повторное удержание (выделение текста) ничего не открывает
+  el.innerHTML = editBar() + '<textarea class="ta" data-ed-ta aria-label="' + esc(t('form.notes')) + '" placeholder="Am   F   C   G" style="width:100%;min-height:50vh;box-sizing:border-box">' + esc(s.notes || '') + '</textarea>';
+  const ta = el.querySelector('[data-ed-ta]');
+  ta.focus({ preventScroll: false });
+  const save = () => { patchSong(app, id, { notes: ta.value }); toast(t('ui.done')); done(); };
+  el.addEventListener('click', (e) => { if (e.target.closest('[data-ed-ok]')) save(); else if (e.target.closest('[data-ed-no]')) done(); });
+  ta.addEventListener('keydown', (e) => { if (e.key === 'Escape') done(); });
+}
+
+// Плитка инфо: удержание — название, исполнитель, темп, тональность, сложность, освоение прямо в плитке
+export function editInfoInline(app, el, id, done) {
+  const s = app.store.songById(id), settings = app.store.state.settings;
+  if (!s || el.dataset.editing) return;
+  el.dataset.editing = '1';
+  el.removeAttribute('data-edinfo');
+  let diff = s.difficulty;
+  el.style.display = 'block';
+  el.innerHTML = editBar() +
+    '<label class="cell"><input class="inp left" data-f="title" placeholder="' + t('form.title') + '" aria-label="' + t('form.title') + '" value="' + esc(s.title) + '"></label>' +
+    '<label class="cell"><input class="inp left" data-f="artist" placeholder="' + t('form.artist') + '" aria-label="' + t('form.artist') + '" value="' + esc(s.artist) + '"></label>' +
+    '<label class="cell"><span>' + t('form.current') + '</span><input class="inp num" data-f="currentBpm" type="number" inputmode="numeric" min="20" max="300" placeholder="—" value="' + esc(s.currentBpm ?? '') + '"></label>' +
+    '<label class="cell"><span>' + t('form.target') + '</span><input class="inp num" data-f="targetBpm" type="number" inputmode="numeric" min="20" max="300" placeholder="—" value="' + esc(s.targetBpm ?? '') + '"></label>' +
+    '<label class="cell"><span class="grow">' + t('form.key') + '</span><select class="inp sel" data-f="key" aria-label="' + t('form.key') + '"><option value="">—</option>' +
+    KEYS.map((k) => '<option value="' + esc(k) + '"' + (s.key === k ? ' selected' : '') + '>' + esc(k) + '</option>').join('') + '</select></label>' +
+    '<div class="cellcol">' + seg('difficulty', [1, 2, 3, 4, 5].map((i) => [i, i]), diff, t('form.difficulty')) + '</div>' +
+    '<div class="cellcol">' + mInput(getPct(s), settings) + '</div>';
+  const readM = bindM(el, settings), val = (k) => el.querySelector('[data-f="' + k + '"]').value;
+  const first = el.querySelector('[data-f="title"]');
+  first.focus();
+  el.addEventListener('click', (e) => {
+    const dv = e.target.closest('[data-seg="difficulty"] [data-v]');
+    if (dv) { diff = +dv.dataset.v; dv.parentNode.querySelectorAll('button').forEach((c) => c.setAttribute('aria-pressed', c === dv)); return; }
+    if (e.target.closest('[data-ed-no]')) { done(); return; }
+    if (!e.target.closest('[data-ed-ok]')) return;
+    if (!val('title').trim()) { toast(t('libm.needName')); first.focus(); return; }
+    const pct = readM();
+    patchSong(app, id, { title: val('title'), artist: val('artist'), currentBpm: val('currentBpm'), targetBpm: val('targetBpm'), key: val('key'), difficulty: diff, masteryPct: pct });
+    toast(t('ui.done'));
+    done();
+  });
+  el.addEventListener('keydown', (e) => { if (e.key === 'Escape') done(); });
 }
 
 /* ---------- форма песни ---------- */

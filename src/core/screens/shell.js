@@ -16,7 +16,7 @@ import { mountHomeBeginner } from './homebeg.js';
 import { begBarOn, begBarHTML } from './begtools.js';
 import { startBeg } from './begsess.js';
 import { homeHTML, mountStones, quickEdit, toolHoldMenu, homeEditAct, homeEditing, setHomeEdit, goalSheet, homeSetZoom, homeZoomOf, streakSheet, gemSheet, leagueCheck, nameSheet, homeLayout, setHomeLayout, QUICK_DEF } from './home.js';
-import { libraryHTML, songHTML, songForm, libManager, selCatSheet } from './songs.js';
+import { libraryHTML, songHTML, songForm, libManager, selCatSheet, editTextInline, editInfoInline } from './songs.js';
 import { listSongs, ensureLib } from '../library.js';
 import { getLang } from '../../i18n/index.js';
 import { routinesClick } from './routine.js';
@@ -318,6 +318,11 @@ export function createShell(app, root) {
       { icon: SM.share, label: t('share.title'), run: () => shareSheet(app, { songIds: [id] }) },
       { icon: SM.del, label: t('song.delete'), danger: true, run: () => confirm(t('song.delTitle', { title: s.title }), t('song.delText'), t('song.delYes')).then((ok) => { if (ok) { deleteSong(app.store, id); render(); } }) },
     ], s.title);
+  });
+  // Карточка песни: удержание плитки текста или инфо — правка на месте (✓ сохранить, ✕ отмена)
+  onHold(root, '[data-edtext], [data-edinfo]', (el) => {
+    if (el.dataset.edtext) editTextInline(app, el, el.dataset.edtext, render);
+    else editInfoInline(app, el, el.dataset.edinfo, render);
   });
   // Правка главной: ручка внизу блока — тянуть вниз/вверх, блок растёт и уменьшается под пальцем (zoom), соседи перестраиваются сразу;
   // значение пишется на отпускании. Событие забираем в capture-фазе: щипок и прочие жесты экрана его не видят
