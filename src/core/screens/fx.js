@@ -8,6 +8,8 @@ export { defaultFxMode, fmtFreq } from '../../ui/fxpanel.js';
 export function openFx(app, bus) {
   if (bus === 'metro') return; // слово автора 26.11.2026: метроном без эквалайзера и эффектов — клик должен звучать чисто
   const mixer = app.audio.mixer;
-  const panel = createFxPanel({ get: () => mixer.fx(bus), set: (fx) => mixer.setFx(bus, fx), profile: app.store.state.settings.profile });
-  return sheet(() => snav(t('fx.title', { src: t('mix.' + bus) })) + panel.html(), (el, api) => panel.bind(el, api));
+  // «Без эквалайзера» (держать) и живой спектр — у шины; отпускаются, когда шторка закрыта (stop)
+  const panel = createFxPanel({ get: () => mixer.fx(bus), set: (fx) => mixer.setFx(bus, fx), audition: (on) => mixer.audition(bus, on), spectrum: () => mixer.spectrum(bus) });
+  let bound = null;
+  return sheet(() => snav(t('fx.title', { src: t('mix.' + bus) })) + panel.html(), (el, api) => { bound = panel.bind(el, api); }, { onClose: () => bound && bound.stop() });
 }

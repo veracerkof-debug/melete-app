@@ -135,16 +135,34 @@ button.cell:active{background:var(--fill)}
 /* файл перетаскивают в окно (веб-версия на компьютере): рамка по краю */
 .dropping body::after{content:"";position:fixed;inset:8px;border:3px dashed var(--tint);border-radius:22px;background:color-mix(in srgb,var(--tint) 8%,transparent);pointer-events:none;z-index:9999}
 /* Панель эффектов (ui/fxpanel.js) — шина микшера, слой лупера, дорожка студии: полотно эквалайзера и ползунки */
-.fxhead{display:flex;padding:0 0 10px}
-.fxcv{display:block;width:100%;height:min(220px,34vh);border-radius:14px;background:var(--cell);touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
+.fxhead{display:flex;gap:8px;align-items:center;padding:0 0 10px}
+.fxhead .seg{flex:1;min-width:0}
+.fxab{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;background:var(--fill);font-size:13px;font-weight:600;touch-action:none;user-select:none;-webkit-user-select:none}
+.fxab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.fxcv.ro{pointer-events:none}
+.fxpre{padding-top:8px}
+.fxfads{display:flex;gap:8px;padding:0 0 10px}
+.fxf{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.fxfn{font-size:14px;font-weight:600}
+.fxfv{font-size:13px;color:var(--l2)}
+.fxft{position:relative;width:100%;height:132px;border-radius:14px;background:var(--cell);touch-action:none;cursor:ns-resize;outline:none;--p:50;--lo:50;--hi:50}
+.fxft:focus-visible{box-shadow:0 0 0 2px var(--tint)}
+.fxft::before{content:"";position:absolute;left:12px;right:12px;top:50%;height:1px;background:var(--l2);opacity:.5}
+.fxft b{position:absolute;left:50%;width:10px;margin-left:-5px;border-radius:5px;background:var(--c);bottom:calc(var(--lo) * 1%);height:calc((var(--hi) - var(--lo)) * 1%)}
+.fxft i{position:absolute;left:50%;width:30px;height:30px;margin:0 0 -15px -15px;border-radius:999px;background:var(--c);border:3px solid var(--cell);box-sizing:border-box;bottom:calc(var(--p) * 1%)}
+.fxfine .stepper button{width:52px;height:40px}
+.fxv2{width:100px;line-height:1.2}
+.fxv small{white-space:nowrap}
+.fxv small{display:block;font-size:11px}
+.fxcv{display:block;width:100%;height:min(230px,36vh);border-radius:14px;background:var(--cell);touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
 .fxcv:focus-visible{box-shadow:0 0 0 2px var(--tint)}
 .fxbands{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 10px}
-.fxb{flex:none;min-height:36px;min-width:40px;padding:0 10px;border-radius:10px;background:var(--fill);font-size:13px;font-weight:600;white-space:nowrap;border-bottom:3px solid var(--c,transparent)}
+.fxb{flex:none;min-height:40px;min-width:40px;padding:0 10px;border-radius:10px;background:var(--fill);font-size:13px;font-weight:600;white-space:nowrap;border-bottom:3px solid var(--c,transparent)}
 .fxb.off{opacity:.45;text-decoration:line-through}
-.fxb.on{background:var(--c,var(--tint));color:#fff}
+.fxb.on,.fxab.on{background:var(--c,var(--tint));color:#fff}
 .fxb.add{color:var(--l2);font-size:18px;border-bottom-color:transparent}
 .fxtypes .seg{width:100%}
-.fxtypes .seg button{font-size:12px;padding:0 2px}
+.fxtypes .seg button{font-size:12px;padding:0 2px;line-height:1.1;min-height:44px;white-space:normal}
 .fxwave{justify-content:center;min-height:40px}
 /* живая полоска тремоло: громкость накатывает и уходит с той же частотой и силой */
 .fxwave i{display:block;width:100%;height:10px;border-radius:5px;background:linear-gradient(90deg,color-mix(in srgb,var(--tint) 30%,transparent),var(--tint),color-mix(in srgb,var(--tint) 30%,transparent));animation:fxwave var(--per,0.5s) ease-in-out infinite alternate}

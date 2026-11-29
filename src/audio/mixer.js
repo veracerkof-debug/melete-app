@@ -115,7 +115,7 @@ export function createMixer(mx, { onChange = () => {} } = {}) {
     // Уровень посыла шины в реверберацию (пианино — из пресета)
     setReverb(name, level) {
       mixer.bus(name);
-      if (sends[name]) sends[name].gain.value = level;
+      if (sends[name]) sends[name].gain.setTargetAtTime(level, sends[name].context.currentTime, 0.02); // плавно: ручка зала слышна сразу, без щелчка
     },
 
     // Эффекты шины: настройки (полный вид) и правка — patch сливается, применяется к цепочке, сохраняется
@@ -129,6 +129,19 @@ export function createMixer(mx, { onChange = () => {} } = {}) {
       return next;
     },
     fxActive: (bus) => !fxIsFlat(mixer.fx(bus)),
+    // Сравнение «с эквалайзером / без» (держат кнопку в панели эффектов): те же узлы, параметры плавно уходят в ноль
+    audition(bus, on) { mixer.bus(bus); if (chains[bus]) chains[bus].audition(on); },
+    // Живой спектр шины для рисунка за кривой эквалайзера: AnalyserNode на выходе цепочки (только слушает, звук не меняет).
+    // release() — отключить, когда панель закрыта. null — звука ещё нет
+    spectrum(bus) {
+      mixer.bus(bus);
+      const ch = chains[bus];
+      if (!ch) return null;
+      const an = ch.output.context.createAnalyser();
+      an.fftSize = 2048; an.smoothingTimeConstant = 0.82; an.minDecibels = -100; an.maxDecibels = -10;
+      ch.output.connect(an);
+      return { node: an, sampleRate: an.context.sampleRate, release() { try { ch.output.disconnect(an); } catch { /* */ } try { an.disconnect(); } catch { /* */ } } };
+    },
 
     // Общая громкость 0…1: множитель на все шины; плавно, без щелчков (apply — setTargetAtTime); запоминается
     master: () => mx.master,

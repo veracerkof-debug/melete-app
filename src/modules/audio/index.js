@@ -95,10 +95,11 @@ function mixToggle(t, k) { const was = mixVal(t, k); if (was === 0) mixSet(t, k,
 // в движок: на ходу — setMix (пересведение без разрыва); исходник ↔ дорожки — перезагрузка с того же места
 function mixApply(t) {
   ctx.store.save();
+  // на ходу громкость дорожки меняется сразу, на каждое движение ползунка (пересведение без разрыва); пауза — только перед перезагрузкой
+  if (AU.cur === t && AU.engOn && AU.partsFor === t && mixActive(t)) { clearTimeout(mixTm); AU.eng.setMix(mixOf(t)); return; }
   clearTimeout(mixTm);
   mixTm = setTimeout(async () => {
     if (AU.cur !== t) return;
-    if (AU.engOn && AU.partsFor === t && mixActive(t)) { AU.eng.setMix(mixOf(t)); return; }
     const at = pl().currentTime, was = !pl().paused;
     if (await engineLoad(t)) { AU.eng.currentTime = at; if (was) AU.eng.play().catch(() => {}); }
     render();
