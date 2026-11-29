@@ -118,7 +118,7 @@
 #mixd.live .mxh i{background:var(--ok);animation:mxb .9s ease-in-out infinite}
 #mixd.live .mxh i:nth-child(2){animation-delay:-.3s}
 #mixd.live .mxh i:nth-child(3){animation-delay:-.6s}
-.mxp{display:flex;gap:6px;background:#1C1C1E;padding:12px 10px;border-radius:18px 0 0 18px;box-shadow:-6px 6px 24px rgba(0,0,0,.3);max-width:calc(100vw - 16px - env(safe-area-inset-left,0px));box-sizing:border-box;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.mxp{display:flex;flex-direction:column;gap:10px;background:#1C1C1E;padding:12px 10px;border-radius:18px 0 0 18px;box-shadow:-6px 6px 24px rgba(0,0,0,.3);max-width:calc(100vw - 16px - env(safe-area-inset-left,0px));box-sizing:border-box;overflow:hidden}
 .mxp::-webkit-scrollbar{display:none}
 .mxf{flex:none}
 .mxf{display:flex;flex-direction:column;align-items:center;gap:6px;width:40px}
@@ -322,3 +322,17 @@ html:has(.session),html:has(.session) body{overscroll-behavior-x:none}
 .mxq{width:40px;justify-content:flex-end;gap:8px;margin-left:2px;padding-left:6px;border-left:1px solid rgba(255,255,255,.12)}
 .mxq .mxi{width:34px;height:34px;padding:0;background:transparent;display:flex;align-items:center;justify-content:center}
 .mxq .mxi svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Микшер: сводка сверху (профиль, сцена, нагрузка ЦП) и только звучащие источники — без прокрутки */
+.mxsum{display:flex;gap:6px;flex-wrap:wrap}
+.mxc{display:inline-flex;align-items:center;gap:6px;min-height:34px;max-width:150px;padding:0 10px;border:0;border-radius:18px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.92);font:inherit;font-size:12px;font-weight:600;white-space:nowrap}
+.mxc svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mxc span{display:flex;flex-direction:column;align-items:flex-start;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+.mxc small{font-size:10px;font-weight:500;color:rgba(255,255,255,.55)}
+.mxc.mxld{width:auto;min-width:0;justify-content:flex-start}
+.mxc.mxld i{width:8px;height:8px;border-radius:4px;background:var(--ok);flex:none}
+.mxc.mxld[data-lvl="warn"] i{background:var(--gold)}
+.mxc.mxld[data-lvl="high"] i{background:var(--red)}
+.mxc.mxld span{flex-direction:row;gap:4px}
+.mxrow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.mxnone{margin:0;padding:18px 8px;color:rgba(255,255,255,.55);font-size:13px;text-align:center}

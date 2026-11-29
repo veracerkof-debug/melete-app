@@ -108,6 +108,7 @@ export function outputSheet(app, { cat = null } = {}) {
     };
     const st = linkStatus(O.state), err = errorKey({ target: tgt, state: O.state, usesRemote: usesRemote(app), ping });
     return snav(t('out.title')) +
+      '<div class="outq"><button class="lchip pick" data-oprof>' + esc(t('prof.title')) + '</button><button class="lchip pick" data-oscn>' + esc(t('scn.title')) + '</button></div>' +
       '<div class="hdr">' + esc(t('out.all')) + '</div><div class="group">' + MODES.map((m) => row(m, sum.mixed ? null : sum.mode, 'data-all')).join('') + '</div>' +
       (cands.length > 1 && O.setTarget ? '<div class="hdr">' + esc(t('out.device')) + '</div><div class="group">' + cands.map((c) =>
         '<button class="cell outrow" data-dev="' + esc(c.key) + '" aria-pressed="' + (tgt && tgt.key === c.key) + '"><span class="grow">' + esc(c.name || t('out.remote')) + '</span>' + (tgt && tgt.key === c.key ? icons.check : '') + '</button>').join('') + '</div>' : '') +
@@ -127,6 +128,8 @@ export function outputSheet(app, { cat = null } = {}) {
       let b;
       if ((b = e.target.closest('[data-all]'))) { if (!b.disabled) { ping = null; setAll(app, b.dataset.all); } }
       else if ((b = e.target.closest('[data-dev]'))) { if (O.setTarget) { ping = null; O.setTarget(b.dataset.dev); } }
+      else if (e.target.closest('[data-oprof]')) import('./profiles.js').then((m) => m.profilesSheet(app, () => {}))
+      else if (e.target.closest('[data-oscn]')) import('./scenes.js').then((m) => m.scenesSheet(app, () => {}))
       else if (e.target.closest('[data-more]')) { open = !open; api.update(); }
       else if ((b = e.target.closest('[data-seg] [data-v]'))) {
         const c = b.closest('[data-seg]').dataset.seg.replace(/^ocat:/, ''), m = b.dataset.v;

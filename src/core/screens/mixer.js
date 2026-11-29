@@ -9,6 +9,8 @@ import { MIX_MAX } from '../../audio/mixer.js';
 import { moduleById } from '../../modules/index.js';
 import { onHold } from '../../ui/hold.js';
 import { openFx } from './fx.js';
+import { normalize as normProfiles } from '../../audio/profiles.js';
+import { normalize as normScenes } from '../scenes.js';
 
 const FX_ICON = '<svg viewBox="0 0 24 24"><path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="14" r="2.5" fill="currentColor"/><circle cx="12" cy="8" r="2.5" fill="currentColor"/><circle cx="19" cy="16" r="2.5" fill="currentColor"/></svg>';
 
@@ -31,7 +33,6 @@ export function createMixerDrawer(app) {
   };
   // профили вывода и сцены — под рукой в боковом микшере (слово автора 28.11.2026)
   const QIC = { prof: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>', scn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/></svg>' };
-  const quickCol = () => '<div class="mxf mxq"><button class="mxi" data-mxprof aria-label="' + esc(t('prof.title')) + '" title="' + esc(t('prof.title')) + '">' + QIC.prof + '</button><button class="mxi" data-mxscn aria-label="' + esc(t('scn.title')) + '" title="' + esc(t('scn.title')) + '">' + QIC.scn + '</button></div>';
   const tamaCol = () => {
     const tm = app.tama;
     if (!tm || !tm.here()) return '';
@@ -39,8 +40,27 @@ export function createMixerDrawer(app) {
     return '<div class="mxf mxm' + (off ? ' mu' : '') + '" style="--c:#646493"><button class="mxi" data-tama aria-pressed="' + !off + '" aria-label="' + esc(t(off ? 'tama.show' : 'tama.hide')) + '">' + mascotSVG(off ? 'sleep' : 'glad', { size: 30 }) + '</button></div>';
   };
   let hadTama = false;
-  const loadCol = () => '<div class="mxf mxld" role="meter" aria-label="' + esc(t('snd.load')) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="' + esc(t('snd.load')) + '"><span class="mxv num" data-ldv>–</span><div class="mxt mxlt"><b style="height:0"></b></div><span class="mxll">' + esc(t('snd.loadShort')) + '</span></div>';
-  const render = () => { hadTama = !!(app.tama && app.tama.here()); el.querySelector('.mxp').innerHTML = SRC.map(fader).join('') + loadCol() + quickCol() + tamaCol(); tick(); showLoad(); };
+  // Звучащие сейчас источники и те, у кого звук выключен вручную (чтобы вернуть): остальные не показываются — лента не листается
+  const shown = () => SRC.filter(([k]) => mixer.isActive(k) || muted(k));
+  const shownKey = () => shown().map(([k]) => k).join() + '|' + (app.tama && app.tama.here() ? '1' : '0');
+  let lastKey = '';
+  // Сводка сверху: профиль вывода, сцена (и сценарий), нагрузка ЦП — всё сразу, одним касанием открывается нужное окно
+  const names = () => {
+    const P = normProfiles(app.device.profiles), S = normScenes(app.device.scenes);
+    const pr = P.list.find((x) => x.id === P.last), sc = S.scenes.find((x) => x.id === S.cur), cn = S.scenarios.find((x) => x.id === S.scn);
+    return { prof: pr ? pr.name : t('mix.noProf'), scene: sc ? sc.name : t('mix.noScene'), scn: cn ? cn.name + (S.pos != null ? ' · ' + (S.pos + 1) + '/' + cn.items.length : '') : '' };
+  };
+  const sumRow = () => { const n = names(); return '<div class="mxsum">' +
+    '<button class="mxc" data-mxprof aria-label="' + esc(t('prof.title')) + '" title="' + esc(t('prof.title')) + '">' + QIC.prof + '<span>' + esc(n.prof) + '</span></button>' +
+    '<button class="mxc" data-mxscn aria-label="' + esc(t('scn.title')) + '" title="' + esc(t('scn.title')) + '">' + QIC.scn + '<span>' + esc(n.scene) + (n.scn ? '<small>' + esc(n.scn) + '</small>' : '') + '</span></button>' +
+    '<span class="mxc mxld" role="meter" aria-label="' + esc(t('snd.load')) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-lvl="ok"><i></i><span>' + esc(t('mix.cpu')) + ' <b class="num" data-ldv>–</b></span></span>' + '</div>'; };
+  const render = () => {
+    hadTama = !!(app.tama && app.tama.here());
+    const list = shown(), cols = list.length + (hadTama ? 1 : 0);
+    el.style.setProperty('--mxn', Math.max(1, cols));
+    el.querySelector('.mxp').innerHTML = sumRow() + '<div class="mxrow">' + (list.length ? list.map(fader).join('') : '<p class="mxnone">' + esc(t('mix.none')) + '</p>') + tamaCol() + '</div>';
+    lastKey = shownKey(); tick(); showLoad();
+  };
   // нагрузка звука: колонка-измеритель справа; язычок краснеет при перегрузке
   const showLoad = () => {
     const m = app.audio.load, col = el.querySelector('.mxld');
@@ -49,8 +69,7 @@ export function createMixerDrawer(app) {
     el.classList.toggle('overload', lvl === 'high');
     if (!col) return;
     col.dataset.lvl = lvl; col.setAttribute('aria-valuenow', pct);
-    col.querySelector('[data-ldv]').textContent = m.ready ? pct : '–';
-    col.querySelector('.mxlt b').style.height = Math.min(100, pct) + '%';
+    col.querySelector('[data-ldv]').textContent = m.ready ? pct + ' %' : '–';
   };
   const setOpen = (o) => { open = o; el.classList.toggle('open', o); el.querySelector('.mxh').setAttribute('aria-expanded', o); if (o) render(); };
 
@@ -64,7 +83,7 @@ export function createMixerDrawer(app) {
       if (f) f.classList.toggle('act', a);
     });
     const tm = !!(app.tama && app.tama.here());
-    if (open && tm !== hadTama) render();
+    if (open && (tm !== hadTama || shownKey() !== lastKey)) { render(); return; }
     // маскот на экране занятия — язычок виден и в тишине: через него маскота возвращают
     el.classList.toggle('show', any || open || tm);
     el.classList.toggle('live', any);

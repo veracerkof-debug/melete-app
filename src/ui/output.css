@@ -42,3 +42,5 @@
 .stage .outbtn .outl{max-width:26vw}
 .shout{flex:none}
 @media (max-width:479px){.session:not(.toolmode) .shd:has(.sout) .stitle2{display:none}}
+
+.outq{display:flex;gap:8px;flex-wrap:wrap;padding:0 4px 4px}

@@ -3570,5 +3570,9 @@
   "role.choose": "Yangi qurilmaga nima ruxsat etiladi?",
   "role.once": "«{role}» roli uchun kod bitta qurilmaga mos, ulangandan soʻng almashadi.",
   "role.mineHint": "Rolni boshqa qurilma beradi; uni faqat oʻsha yerda oʻzgartirish mumkin.",
-  "ai.prop.event": "Taklif: tadbir va set-list"
+  "ai.prop.event": "Taklif: tadbir va set-list",
+  "mix.noProf": "Profil",
+  "mix.noScene": "Sahna",
+  "mix.cpu": "MP",
+  "mix.none": "Hech narsa chalinmayapti"
 }
