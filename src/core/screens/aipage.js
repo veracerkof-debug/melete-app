@@ -3,7 +3,7 @@
 // Вид: поля с рамкой и выравниванием влево (прежние поля настроек прижимали текст вправо — для адреса и ключа неудобно).
 import { t } from '../../i18n/index.js';
 import { esc, toast, confirm } from '../../ui/index.js';
-import { checkUrl, FORMATS, LEVELS } from '../ai/config.js';
+import { checkUrl, FORMATS, LEVELS, ACCESS_PRESETS } from '../ai/config.js';
 import { brandOf } from '../ai/brand.js';
 import { badge, agentLabel } from './aichat.js';
 import { PRESETS, presetOf } from '../ai/presets.js';
@@ -40,7 +40,7 @@ export function aiHTML(app) {
     '<div class="hdr">' + t('ai.access') + '</div><div class="group aicard">' +
     Object.entries(LEVELS).map(([cat, vals]) => '<div class="aifield"><span class="aicat"><b>' + t('ai.cat.' + cat) + '</b><i class="l2">' + t('ai.cat.' + cat + '.sub') + '</i></span><div class="seg aiseg2" role="group" aria-label="' + esc(t('ai.cat.' + cat)) + '">' +
       vals.map((v) => '<button type="button" data-ai-acc="' + cat + '" data-v="' + v + '" aria-pressed="' + (c.access[cat] === v) + '"' + (c.access[cat] === v ? ' class="on"' : '') + '>' + t('ai.lvl.' + v) + '</button>').join('') + '</div></div>').join('') + '</div>' +
-    '<div class="group aicard"><button class="cell act" data-ai-act="fullaccess">' + t('ai.full') + '</button></div><p class="ftr keep">' + t('ai.accHint') + ' ' + t('ai.full.sub') + '</p>' +
+    '<div class="group aicard"><button class="cell act" data-ai-act="fullaccess">' + t('ai.full') + '</button><button class="cell act" data-ai-act="readaccess">' + t('ai.pre.read') + '</button><button class="cell act" data-ai-act="noneaccess">' + t('ai.pre.none') + '</button></div><p class="ftr keep">' + t('ai.accHint') + ' ' + t('ai.full.sub') + '</p>' +
     ((c.access.songs === 'write' || c.access.media === 'write') ? '<div class="group aicard"><div class="cell"><span class="grow">' + t('ai.auto') + '<span class="psub">' + t('ai.autoSub') + '</span></span>' + sw('auto', c.auto, t('ai.auto')) + '</div></div>' + (c.auto ? '<p class="aierrl">' + t('ai.autoWarn') + '</p>' : '') : '') +
     '<div class="hdr">' + t('ai.att') + '</div><div class="group aicard">' +
     '<div class="cell"><span class="grow">' + t('ai.att.files') + '<span class="psub">' + t('ai.att.filesSub') + '</span></span>' + sw('att:files', c.attach.files, t('ai.att.files')) + '</div>' +
@@ -71,7 +71,9 @@ export function aiClick(app, target, rerender, openChat) {
     if (a === 'diag') { import('./aidiag.js').then((m) => m.openDiag(app)); return true; }
     if (a === 'agentadd') { ai.addAgent(); rerender(); return true; }
     if (a === 'agentdel') { confirm(t('ai.agent.del'), t('ai.agent.delAsk'), t('ai.agent.delYes')).then((ok) => { if (ok) { ai.removeAgent(ai.cfg().agent); rerender(); } }); return true; }
-    if (a === 'fullaccess') { confirm(t('ai.full'), t('ai.full.ask'), t('ai.full.yes')).then((ok) => { if (ok) { ai.save({ access: { songs: 'write', media: 'write', studio: 'write', plan: 'write', text: 'read', stats: 'read', log: 'read' } }); rerender(); } }); return true; }
+    if (a === 'fullaccess') { confirm(t('ai.full'), t('ai.full.ask'), t('ai.full.yes')).then((ok) => { if (ok) { ai.save({ access: { ...ACCESS_PRESETS.full } }); rerender(); } }); return true; }
+    if (a === 'readaccess') { confirm(t('ai.pre.read'), t('ai.pre.read.ask'), t('ai.pre.read.yes')).then((ok) => { if (ok) { ai.save({ access: { ...ACCESS_PRESETS.read }, auto: false }); rerender(); } }); return true; }
+    if (a === 'noneaccess') { ai.save({ access: { ...ACCESS_PRESETS.none }, auto: false }); rerender(); return true; }
     if (a === 'open') { openChat(); return true; }
     if (a === 'wipe') { confirm(t('ai.wipe'), t('ai.wipeAsk'), t('ai.wipeYes')).then((ok) => { if (ok) { ai.wipe(); toast(t('ai.wiped')); rerender(); } }); return true; }
   }

@@ -58,6 +58,13 @@ test('нейросеть: страница настроек — выключен
   expect(c).toMatchObject({ on: true, auto: true, access: { songs: 'write', stats: 'none', log: 'none' } });
   await page.click('button[data-ai-acc="songs"][data-v="read"]'); await page.waitForTimeout(300);
   expect((await page.evaluate(() => JSON.parse(localStorage.getItem('melete.ai')))).auto).toBe(false); // без права на правку авто выключается
+  // новые области полномочий (29.11.2026): сет-листы, Пульт, сцены, настройки — свои переключатели; пресет «Закрыть всё» гасит их все
+  for (const k of ['sets', 'show', 'scenes', 'settings']) await expect(page.locator('button[data-ai-acc="' + k + '"][data-v="write"]')).toHaveCount(1);
+  await page.click('button[data-ai-acc="sets"][data-v="write"]'); await page.click('button[data-ai-acc="settings"][data-v="read"]'); await page.waitForTimeout(300);
+  expect((await page.evaluate(() => JSON.parse(localStorage.getItem('melete.ai')))).access).toMatchObject({ sets: 'write', settings: 'read', scenes: 'none' });
+  if (process.env.UPD_SHOTS) { await page.evaluate(() => document.querySelector('[data-ai-acc="sets"]').scrollIntoView({ block: 'start' })); await page.waitForTimeout(200); await page.screenshot({ path: process.env.UPD_SHOTS + '/ai-powers.png' }); }
+  await page.click('[data-ai-act="noneaccess"]'); await page.waitForTimeout(300);
+  expect(Object.values((await page.evaluate(() => JSON.parse(localStorage.getItem('melete.ai')))).access).every((v) => v === 'none')).toBe(true);
   void errors;
 });
 

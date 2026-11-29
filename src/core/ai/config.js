@@ -3,9 +3,15 @@
 // Выключено по умолчанию. Только https. Без DOM (хранилище передаётся для тестов).
 export const KEY = 'melete.ai';
 export const FORMATS = ['openai', 'anthropic'];
-export const LEVELS = { songs: ['none', 'read', 'write'], text: ['none', 'read'], media: ['none', 'read', 'write'], studio: ['none', 'read', 'write'], plan: ['none', 'read', 'write'], stats: ['none', 'read'], log: ['none', 'read'] };
+// Области доступа (слово автора 29.11.2026: «все полномочия, которые можно кастомизировать»): у каждой — своё «нет / чтение / запись».
+// sets — сет-листы и события календаря (прежде шли под plan), show — программа выступления (прежде под media), scenes — сцены, сценарии и профили вывода,
+// settings — безопасные настройки приложения (по умолчанию выключено; «Полный доступ» его не включает).
+const RW = ['none', 'read', 'write'];
+export const LEVELS = { songs: RW, text: ['none', 'read'], media: RW, studio: RW, plan: RW, sets: RW, show: RW, scenes: RW, settings: RW, stats: ['none', 'read'], log: ['none', 'read'] };
+// Старые настройки (до 29.11.2026) не знают новых областей: пока своё значение не записано, sets берёт plan, show — media
+export const ACCESS_FALLBACK = { sets: 'plan', show: 'media' };
 // attach — вложения в чат: files (файл с телефона уходит провайдеру целиком) и links (приложение само открывает ссылку по нажатию; по умолчанию выключено)
-export const DEFAULTS = { on: false, format: 'openai', url: '', model: '', key: '', access: { songs: 'none', text: 'none', media: 'none', studio: 'none', plan: 'none', stats: 'none', log: 'none' }, attach: { files: true, links: false }, auto: false, instruction: '' };
+export const DEFAULTS = { on: false, format: 'openai', url: '', model: '', key: '', access: { songs: 'none', text: 'none', media: 'none', studio: 'none', plan: 'none', sets: 'none', show: 'none', scenes: 'none', settings: 'none', stats: 'none', log: 'none' }, attach: { files: true, links: false }, auto: false, instruction: '' };
 
 // Агенты — несколько подключений (слово автора 27.11.2026: «ChatGPT, Gemini, Claude — выбирать, кто лучше, дешевле, быстрее»).
 // Это не аккаунты, а разные нейросети и их ключи. Верхние поля format/url/model/key — всегда у выбранного агента (весь прочий код читает их как раньше).
@@ -27,7 +33,7 @@ export function clean(x) {
   c.format = act.format; c.url = act.url; c.model = act.model; c.key = act.key;
   c.instruction = String(c.instruction || '').slice(0, 2000);
   const a = (x && x.access) || {};
-  c.access = Object.fromEntries(Object.entries(LEVELS).map(([k, v]) => [k, v.includes(a[k]) ? a[k] : 'none']));
+  c.access = Object.fromEntries(Object.entries(LEVELS).map(([k, v]) => [k, v.includes(a[k]) ? a[k] : (a[k] === undefined && ACCESS_FALLBACK[k] && v.includes(a[ACCESS_FALLBACK[k]]) ? a[ACCESS_FALLBACK[k]] : 'none')]));
   const at = (x && x.attach) || {};
   c.attach = { files: at.files === undefined ? true : !!at.files, links: !!at.links };
   c.on = !!c.on; c.auto = !!c.auto;
@@ -56,5 +62,13 @@ export function endpoint(cfg) {
 }
 export const ready = (cfg) => !!(cfg.on && cfg.key && cfg.model && endpoint(cfg));
 // Доступ по категориям: need — 'read' (чтение или правка) | 'write'
-export const canRead = (cfg, cat) => (cfg.access[cat] || 'none') !== 'none';
-export const canWrite = (cfg, cat) => cfg.access[cat] === 'write';
+// Уровень области: нет записанного значения у sets/show — берётся плана/медиатеки (старые настройки и тесты без новых полей)
+export const levelOf = (cfg, cat) => { const a = (cfg && cfg.access) || {}; return a[cat] !== undefined ? a[cat] : (ACCESS_FALLBACK[cat] ? a[ACCESS_FALLBACK[cat]] : undefined) || 'none'; };
+export const canRead = (cfg, cat) => levelOf(cfg, cat) !== 'none';
+export const canWrite = (cfg, cat) => levelOf(cfg, cat) === 'write';
+// Готовые наборы доступа. «Полный доступ» — всё, КРОМЕ настроек приложения (их автор включает отдельно)
+export const ACCESS_PRESETS = {
+  full: { songs: 'write', text: 'read', media: 'write', studio: 'write', plan: 'write', sets: 'write', show: 'write', scenes: 'write', settings: 'none', stats: 'read', log: 'read' },
+  read: { songs: 'read', text: 'read', media: 'read', studio: 'read', plan: 'read', sets: 'read', show: 'read', scenes: 'read', settings: 'none', stats: 'read', log: 'read' },
+  none: Object.fromEntries(Object.keys(LEVELS).map((k) => [k, 'none'])),
+};

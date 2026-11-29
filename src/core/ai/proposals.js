@@ -10,11 +10,15 @@ import { applyItems, markEdited, norm } from '../../music/chordedit.js';
 import { barStarts, barSpan, barItems } from '../../music/anaai.js';
 import { cleanPlanOp, describePlan, applyPlanOps, undoPlanOps, PLAN_MAX } from './planops.js';
 import { cleanQueries, describeQueries } from './queries.js';
+import { cleanSceneOp, applySceneOps, undoSceneOps, describeScenes, SCENE_MAX } from './sceneops.js';
+import { cleanSettingsOp, applySettingsOps, undoSettingsOps, describeSettings, SETTINGS_MAX } from './settingsops.js';
 import { cleanStudioOps, applyStudioOps, undoStudioOps, describeStudioOps } from '../../music/studioai.js';
 
 export const REC_MAX = { ops: 20, chords: 2000, marks: 100 }, MARK_NAME = 40;
 export const OPS_MAX = 100, FIELDS = ['title', 'artist', 'genre', 'key', 'targetBpm', 'notes', 'capo'];
-const BLOCK = /```(melete-json|melete-ops|melete-rec|melete-show|melete-studio|melete-plan|melete-event|melete-query)[ \t]*\r?\n([\s\S]*?)```/g;
+// Вид предложения → область доступа (config.js LEVELS): без «записи» в ней карточка блокируется
+export const KIND_CAT = { songs: 'songs', ops: 'songs', rec: 'media', show: 'show', studio: 'studio', plan: 'plan', event: 'sets', scene: 'scenes', settings: 'settings' };
+const BLOCK = /```(melete-json|melete-ops|melete-rec|melete-show|melete-studio|melete-plan|melete-event|melete-scene|melete-settings|melete-query)[ \t]*\r?\n([\s\S]*?)```/g;
 
 // Значение поля → допустимое или undefined (не применять)
 export function cleanField(k, v) {
@@ -87,8 +91,8 @@ const pid = () => 'p' + Date.now().toString(36) + (seq++).toString(36);
 export function extract(reply, cfg) {
   const proposals = [];
   const text = String(reply || '').replace(BLOCK, (all, kind, body) => {
-    const k0 = kind === 'melete-json' ? 'songs' : kind === 'melete-rec' ? 'rec' : kind === 'melete-show' ? 'show' : kind === 'melete-studio' ? 'studio' : kind === 'melete-plan' ? 'plan' : kind === 'melete-event' ? 'event' : kind === 'melete-query' ? 'query' : 'ops';
-    const mk = (extra) => proposals.push({ id: pid(), kind: k0, status: k0 === 'query' ? 'pending' : canWrite(cfg, k0 === 'rec' || k0 === 'show' ? 'media' : k0 === 'studio' ? 'studio' : (k0 === 'plan' || k0 === 'event') ? 'plan' : 'songs') ? 'pending' : 'blocked', ...extra });
+    const k0 = kind === 'melete-json' ? 'songs' : kind === 'melete-rec' ? 'rec' : kind === 'melete-show' ? 'show' : kind === 'melete-studio' ? 'studio' : kind === 'melete-plan' ? 'plan' : kind === 'melete-event' ? 'event' : kind === 'melete-scene' ? 'scene' : kind === 'melete-settings' ? 'settings' : kind === 'melete-query' ? 'query' : 'ops';
+    const mk = (extra) => proposals.push({ id: pid(), kind: k0, status: k0 === 'query' ? 'pending' : canWrite(cfg, KIND_CAT[k0] || 'songs') ? 'pending' : 'blocked', ...extra });
     try {
       const j = JSON.parse(body);
       if (kind === 'melete-query') {
@@ -106,6 +110,14 @@ export function extract(reply, cfg) {
       if (kind === 'melete-event') {
         const ops = (Array.isArray(j) ? j : []).slice(0, EVENT_MAX.ops).map(cleanEventOp).filter(Boolean);
         if (ops.length) mk({ ops }); else proposals.push({ id: pid(), kind: 'event', status: 'invalid' });
+      } else
+      if (kind === 'melete-scene') {
+        const ops = (Array.isArray(j) ? j : []).slice(0, SCENE_MAX.ops).map(cleanSceneOp).filter(Boolean);
+        if (ops.length) mk({ ops }); else proposals.push({ id: pid(), kind: 'scene', status: 'invalid' });
+      } else
+      if (kind === 'melete-settings') {
+        const ops = (Array.isArray(j) ? j : []).slice(0, SETTINGS_MAX.ops).map(cleanSettingsOp).filter(Boolean);
+        if (ops.length) mk({ ops }); else proposals.push({ id: pid(), kind: 'settings', status: 'invalid' });
       } else
       if (kind === 'melete-show') {
         const ops = (Array.isArray(j) ? j : []).slice(0, SHOW_MAX.ops).map(cleanShowOp).filter(Boolean);
@@ -132,12 +144,14 @@ export function extract(reply, cfg) {
 
 const FIELD_NAME = { title: 'название', artist: 'исполнитель', genre: 'жанр', key: 'тональность', targetBpm: 'темп', notes: 'текст', capo: 'каподастр' };
 // Строки для карточки: что именно изменится
-export function describe(p, songs, recs = [], show = null, st = null) {
+export function describe(p, songs, recs = [], show = null, st = null, dev = null) {
   if (p.kind === 'query') return describeQueries(p.queries);
   if (p.kind === 'studio') return describeStudioOps(p.ops || []).concat((p.ops || []).flatMap((o) => (o.warns || []).map((x) => '⚠ ' + x)), p.errors || []);
   if (p.kind === 'plan') return describePlan(p.ops || [], st || {});
   if (p.kind === 'event') return describeEvents(p.ops || [], { songs });
   if (p.kind === 'show') return describeShow(p.ops || [], show);
+  if (p.kind === 'scene') return describeScenes(p.ops || [], dev || {});
+  if (p.kind === 'settings') return describeSettings(p.ops || []);
   if (p.kind === 'songs' && p.manifest) { const plan = planImport(songs, p.manifest); return plan.map((x) => (x.match ? '↻ ' : '+ ') + x.x.title + (x.x.artist ? ' — ' + x.x.artist : '') + (x.x.key ? ' (' + x.x.key + ')' : '')); }
   if (p.kind === 'ops') return (p.ops || []).map((o) => { const s = songs.find((q) => q.id === o.ref && !q.deleted); return (s ? s.title : '? ' + o.ref) + ': ' + Object.entries(o.fields).map(([k, v]) => (FIELD_NAME[k] || k) + ' → ' + (k === 'notes' ? '…' : v)).join(', '); });
   if (p.kind === 'rec') {
@@ -192,9 +206,21 @@ export async function apply(app, p) {
   }
   if (p.kind === 'show') {
     const show = app.device && app.device.show; if (!show) return { ok: false, why: 'none' };
-    const r = applyShowOps(show, p.ops || [], now); if (!r.n) return { ok: false, why: 'none' };
+    const r = applyShowOps(show, p.ops || [], now, (id) => !!(app.files && app.files.get && app.files.get(id))); if (!r.n) return { ok: false, why: 'none' };
     if (app.saveDevice) app.saveDevice();
     return { ok: true, undo: { kind: 'show', prev: r.prev }, n: r.n };
+  }
+  if (p.kind === 'scene') { // сцены, сценарии, профили вывода — в настройках устройства (device.*); «включить» — параметрами, узлы звука не трогаются
+    if (!app.device) return { ok: false, why: 'none' };
+    const r = applySceneOps(app, p.ops || []); if (!r.n) return { ok: false, why: 'none' };
+    if (app.saveDevice) app.saveDevice();
+    if (r.prev.snap && app.render) { try { app.render(); } catch { /* перерисовка — удобство */ } }
+    return { ok: true, undo: { kind: 'scene', prev: r.prev }, n: r.n };
+  }
+  if (p.kind === 'settings') {
+    const r = applySettingsOps(store, p.ops || []); if (!r.n) return { ok: false, why: 'none' };
+    store.settingsChanged();
+    return { ok: true, undo: { kind: 'settings', prev: r.prev }, n: r.n };
   }
   if (p.kind === 'rec') {
     const files = app.files; if (!files) return { ok: false, why: 'none' };
@@ -244,6 +270,8 @@ export function undo(app, u) {
   if (!u) return false;
   if (u.kind === 'event') return undoEventOps(store, u.prev);
   if (u.kind === 'plan') { const ok = undoPlanOps(st.settings, u.prev); if (ok) store.settingsChanged(); return ok; }
+  if (u.kind === 'scene') { const ok = undoSceneOps(app, u.prev); if (ok) { if (app.saveDevice) app.saveDevice(); if (u.prev && u.prev.snap && app.render) { try { app.render(); } catch { /* */ } } } return ok; }
+  if (u.kind === 'settings') { const ok = undoSettingsOps(store, u.prev); if (ok) store.settingsChanged(); return ok; }
   if (u.kind === 'studio') { const h = app.studioAI; return !!(h && h.undo(u.pid, u.undo)); }
   if (u.kind === 'songs') {
     (u.added || []).forEach((id) => { const s = st.songs.find((q) => q.id === id); if (s && !s.deleted) deleteSong(store, id); });

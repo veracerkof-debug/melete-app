@@ -6,10 +6,15 @@ import { canRead } from './config.js';
 import { mediaContext, recDetail, songsContext } from './context.js';
 import { studioContext } from '../../music/studioai.js';
 import { INSTRUMENTS, DRUMS } from '../../music/project.js';
+import { setlistsAnswer } from './eventops.js';
+import { showContext } from './showops.js';
+import { scenesContext } from './sceneops.js';
+import { settingsContext } from './settingsops.js';
+import { mmss } from '../../music/show.js';
 
 export const QUERY_MAX = 6, RESULT_MAX = 14000, TEXT_MAX = 30000, TEXT_IDS = 5, ROUNDS_MAX = 4;
 // запрос → категория доступа (null — всегда можно)
-export const QUERY_CAT = { projects: 'studio', project: 'studio', songs: 'songs', song: 'songs', songtext: 'text', recordings: 'media', recording: 'media', instruments: null, diag: 'log' };
+export const QUERY_CAT = { projects: 'studio', project: 'studio', songs: 'songs', song: 'songs', songtext: 'text', recordings: 'media', recording: 'media', instruments: null, diag: 'log', setlists: 'sets', show: 'show', shownumber: 'show', scenes: 'scenes', settings: 'settings' };
 const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const one = (v) => String(v == null ? '' : v).replace(/[\r\n|]+/g, ' ').trim();
 
@@ -20,6 +25,7 @@ export function cleanQueries(arr) {
     const out = { q: o.q };
     if (typeof o.id === 'string' && o.id.trim()) out.id = o.id.trim().slice(0, 60);
     if (o.q === 'songtext') { out.ids = (Array.isArray(o.ids) ? o.ids : [o.id]).map((v) => String(v == null ? '' : v).trim().slice(0, 60)).filter(Boolean).slice(0, TEXT_IDS); if (!out.ids.length) return null; }
+    if (o.q === 'setlists') { const d = /^\d{4}-\d{2}-\d{2}$/; if (d.test(o.from || '')) out.dfrom = o.from; if (d.test(o.to || '')) out.dto = o.to; }
     if (o.q === 'songs') { const f = Math.floor(+o.from); if (f > 0 && f < 1e6) out.from = f; if (typeof o.like === 'string' && o.like.trim()) out.like = o.like.trim().slice(0, 60); }
     return out;
   }).filter(Boolean);
@@ -40,6 +46,15 @@ export function answerQueries(qs, data, cfg) {
 function one1(x, d, cfg0) {
   const songs = d.songs || [], recs = d.recs || [];
   if (x.q === 'diag') return d.diag ? d.diag() : 'Данных самодиагностики нет.';
+  if (x.q === 'setlists') return setlistsAnswer({ songs, events: d.events || [] }, { from: x.dfrom, to: x.dto }, d.now || Date.now());
+  if (x.q === 'show') return (d.show && showContext(d.show, recs)) || 'Пульт выступления пуст: выступлений и номеров нет.';
+  if (x.q === 'shownumber') {
+    const n = ((d.show && d.show.events) || []).filter((e) => !e.deleted).flatMap((e) => e.numbers || []).find((q) => q.id === x.id); if (!n) return 'Номера с таким id нет.';
+    return [n.id, one(n.title), 'тональность сдвиг ' + (n.shift || 0), 'темп ×' + (n.tempo || 1), 'громкость ' + n.level, 'вход ' + (n.fadeIn || 0) + ' с, уход ' + (n.fadeOut || 0) + ' с'].join(' | ') +
+      '\nТайм-коды подсказок: ' + ((n.cues || []).map((c) => mmss(c.t) + ' ' + one(c.text)).join('; ') || 'нет') + '\nПрограмма по времени записи: ' + ((n.prog || []).map((p) => mmss(p.t) + ' ' + ['key' in p ? 'тон ' + p.key : '', 'tempo' in p ? 'темп ×' + p.tempo : '', 'level' in p ? 'гр. ' + p.level : '', p.ramp ? 'плавно ' + p.ramp + ' с' : ''].filter(Boolean).join(' ')).join('; ') || 'нет');
+  }
+  if (x.q === 'scenes') return scenesContext({ scenes: d.scenes, profiles: d.profiles });
+  if (x.q === 'settings') return settingsContext(d.state || {});
   if (x.q === 'instruments') return 'Звуки для дорожек и партий (inst): ' + INSTRUMENTS.join(', ') + '.\nДорожки ударных: ' + DRUMS.join(', ') + '.';
   if (x.q === 'songs') {
     // постранично (по 400) и по части названия/исполнителя: большая база не помещается в один ответ

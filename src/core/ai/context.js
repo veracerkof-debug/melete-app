@@ -1,7 +1,9 @@
 // Что модель знает: общая инструкция и данные только из открытых человеком категорий (песни, статистика, журнал).
 // Всё — текстом, сжато и с пределами; размер виден человеку до отправки (screens/aichat.js). Без DOM и сети.
 import { canRead, canWrite } from './config.js';
-import { showContext } from './showops.js';
+import { showContext, SHOW_PROMPT } from './showops.js';
+import { scenesContext, SCENE_PROMPT } from './sceneops.js';
+import { settingsContext, SETTINGS_PROMPT } from './settingsops.js';
 import { labelText } from '../../music/chordedit.js';
 import { studioContext, STUDIO_PROMPT } from '../../music/studioai.js';
 import { planContext, PLAN_PROMPT } from './planops.js';
@@ -11,7 +13,7 @@ import { recDigest, ANA_PROMPT } from '../../music/anaai.js';
 export const LIMITS = { songs: 400, topSongs: 15, logLines: 80, logChars: 6000, notesPreview: 0, recs: 60, chords: 800, downs: 300 };
 
 export function buildSystem(cfg, { mascot = 'Мелета', lang = 'ru', now = Date.now() } = {}) {
-  const w = canWrite(cfg, 'songs'), wm = canWrite(cfg, 'media'), ws = canWrite(cfg, 'studio');
+  const w = canWrite(cfg, 'songs'), wm = canWrite(cfg, 'media'), ws = canWrite(cfg, 'studio'), wsets = canWrite(cfg, 'sets'), wshow = canWrite(cfg, 'show'), wscn = canWrite(cfg, 'scenes'), wset = canWrite(cfg, 'settings');
   return [
     'Ты — ' + mascot + ', помощник музыканта в приложении Melete (учёт занятий, песни с аккордами, инструменты: метроном, тюнер, пианино, табы и др.).',
     'Отвечай коротко, по-доброму и по делу, на языке человека (интерфейс: ' + lang + '). Ты не видишь ничего, кроме того, что дано ниже; не выдумывай данные, о которых тебе не сказали.',
@@ -23,18 +25,25 @@ export function buildSystem(cfg, { mascot = 'Мелета', lang = 'ru', now = D
       '1) Новые или обновлённые песни: блок ```melete-json с файлом {"format":"melete","v":1,"songs":[{"title","artist","genre","key" (C, Am, F♯m…),"targetBpm" (20–400),"notes" (текст с аккордами над словами),"ref" (необязательно)}]}. Подробности формата — в файле docs/ai-format.',
       '2) Правки существующих песен: блок ```melete-ops с массивом [{"op":"set","ref":"<id песни из списка ниже>","fields":{"genre":"…","key":"…","targetBpm":90,"artist":"…","title":"…","notes":"…"}}]. Допустимые поля: title, artist, genre, key, targetBpm, notes, capo. Другие операции (удаление, слияние) не поддерживаются — предложи их словами.',
       'Одно предложение — один блок; перед блоком коротко объясни, что он меняет. Не обещай, что изменение уже сделано.',
-    ].join('\n') : (wm || ws || canWrite(cfg, 'plan')) ? '' : 'Изменять данные ты не можешь (доступ только на чтение): предлагай словами, что поправить.',
+    ].join('\n') : (wm || ws || wsets || wshow || wscn || wset || canWrite(cfg, 'plan')) ? '' : 'Изменять данные ты не можешь (доступ только на чтение): предлагай словами, что поправить.',
     wm ? [
       '3) Правки записи медиатеки (аккорды, части песни, тайм-коды): блок ```melete-rec с массивом [{"op":"chords","ref":"<id записи>","items":[{"t":секунды,"d":секунды (можно не указывать),"c":"Am7"}]},{"op":"marks","ref":"<id записи>","items":[{"t":секунды,"name":"Куплет 1"}]}]. "c":"N" — нет аккорда; без "d" аккорд держится до следующего элемента.',
       'Ты НЕ слышишь звук: опирайся только на аккорды, доли, тональность, название и исполнителя из данных. В аккордах правь лишь то, в чём уверен по гармонии (пропуски, явные промахи: аккорд вне тональности без причины); сомнительное объясни словами и попроси проверить на слух. Части ставь на сильные доли из данных; названия: Вступление, Куплет, Припев, Бридж, Проигрыш, Кода — с номером при повторах. Время — только внутри длины записи; текст песни не нужен и не выдавай.',
     ].join('\n') : '',
     wm ? ANA_PROMPT : '',
-    wm ? '4) Программа выступления (Пульт): блок ```melete-show с массивом [{"op":"number","ref":"<id номера>","set":{"eq":"flat|warm|bright|vocal|bass|thin|cut|air","tempo":0.5–1.5,"shift":-12…12,"level":0–100,"fadeIn":с,"fadeOut":с,"mix":{"vocals":0–1.5,"drums":…,"bass":…,"inst":…} (только у разделённых записей; 0 — выключить дорожку, 1 — как есть)},"prog":[{"t":секунды записи,"key":полутоны,"tempo":0.5–1.5,"level":0–100,"mix":{"vocals":0},"ramp":секунд плавно}]},{"op":"pad","ref":"<id пада>","set":{"level","speed":0.5–2,"shift":-12…12,"eq","mode":"shot|loop|hold","from","to"}}]. prog заменяет программу номера целиком; поле, которого нет, не меняется. Ты не слышишь звук: для «фонового» номера понижай level, для плохого сведения предлагай пресет эквалайзера, для плавной смены тональности/темпа ставь ramp.' : '',
-    canWrite(cfg, 'plan') ? PLAN_PROMPT + '\n' + EVENT_PROMPT : canRead(cfg, 'plan') ? 'Расписание (данные ниже) открыто только для чтения: предлагай время словами, блоков не предлагай.' : '',
+    wshow ? SHOW_PROMPT : canRead(cfg, 'show') ? 'Пульт выступления (данные ниже) открыт только для чтения: советуй словами, блоков не предлагай.' : '',
+    canWrite(cfg, 'plan') ? PLAN_PROMPT : canRead(cfg, 'plan') ? 'Расписание (данные ниже) открыто только для чтения: предлагай время словами, блоков не предлагай.' : '',
+    wsets ? EVENT_PROMPT : canRead(cfg, 'sets') ? 'События и сет-листы (данные ниже) открыты только для чтения: предлагай состав словами, блоков не предлагай.' : '',
+    wscn ? SCENE_PROMPT : canRead(cfg, 'scenes') ? 'Сцены и сценарии звука (данные ниже) открыты только для чтения: советуй словами, блоков не предлагай.' : '',
+    wset ? SETTINGS_PROMPT : canRead(cfg, 'settings') ? 'Настройки приложения (данные ниже) открыты только для чтения: советуй словами, блоков не предлагай.' : '',
     ws ? STUDIO_PROMPT : canRead(cfg, 'studio') ? 'Студия (проект ниже) открыта только для чтения: советуй партии словами и числами, не предлагай блоков.' : '',
-    (canRead(cfg, 'songs') || canRead(cfg, 'media') || canRead(cfg, 'studio') || canRead(cfg, 'log')) ? [
+    (canRead(cfg, 'songs') || canRead(cfg, 'media') || canRead(cfg, 'studio') || canRead(cfg, 'log') || canRead(cfg, 'sets') || canRead(cfg, 'show') || canRead(cfg, 'scenes') || canRead(cfg, 'settings')) ? [
       '6) Запросы данных (только чтение): блок ```melete-query с массивом [{"q":"project"},{"q":"projects"},{"q":"recordings"},{"q":"recording","id":"<id записи>"},{"q":"songs"},{"q":"song","id":"<id песни>"},{"q":"instruments"},{"q":"diag"}]. Приложение ответит данными (темп, тональность, аккорды записи по времени, содержимое проекта, список звуков) — используй, когда в данных ниже не хватает подробностей. Не больше ' + 6 + ' запросов за раз; закрытая категория вернёт отказ — скажи об этом человеку. ' + (canRead(cfg, 'text') ? 'Тексты и аккорды песен: {"q":"songtext","ids":["<id>",…]} — не больше 5 песен за запрос; список песен постранично: {"q":"songs","from":401} и отбор {"q":"songs","like":"часть названия или исполнителя"}. Много песен — работай порциями и в каждой порции не более 100 правок notes в одном блоке melete-ops.' : 'Тексты песен не выдаются.'),
       canRead(cfg, 'log') ? 'Самодиагностика: если человек спрашивает, почему приложение тормозит, виснет, не подключается или чат отвечает медленно, СНАЧАЛА запроси {"q":"diag"} — приложение вернёт находки по устройству за 7 дней (звук, подвисания, ошибки, память), замеры запросов к тебе (время, размер, причины отказов), итог проверки связи и журнал. Назови главную причину простыми словами и одно-два действия; не гадай без этих данных; ничего не меняй сама.' : '',
+    canRead(cfg, 'sets') ? 'Сет-листы за период (история до 180 дней, с заметками, каподастром и длительностью пунктов): {"q":"setlists","from":"ГГГГ-ММ-ДД","to":"ГГГГ-ММ-ДД"}.' : '',
+    canRead(cfg, 'show') ? 'Пульт: {"q":"show"} — выступления, номера, тайм-коды; {"q":"shownumber","id":"<id номера>"} — подробно один номер (подсказки и программа по времени).' : '',
+    canRead(cfg, 'scenes') ? 'Сцены, сценарии, профили вывода: {"q":"scenes"}.' : '',
+    canRead(cfg, 'settings') ? 'Безопасные настройки приложения: {"q":"settings"}.' : '',
     'Если у записи нет разбора (темп, тональность, аккорды), скажи об этом: разбор запускает человек в медиатеке. Не выдумывай темп и тональность записи.',
     ].join('\n') : '',
     cfg.instruction ? 'Дополнительно от человека: ' + cfg.instruction : '',
@@ -93,9 +102,13 @@ export function buildContext(cfg, d) {
   if (canRead(cfg, 'songs')) parts.push({ cat: 'songs', text: songsContext(d.songs || []) });
   // «Улучшить разбор»: одна запись — сжатая сводка по тактам вместо списка записей (токены дорогие)
   if (canRead(cfg, 'media') && d.focusRec) parts.push({ cat: 'media', text: recDigest(d.focusRec, d.focusParts || []) });
-  else if (canRead(cfg, 'media')) parts.push({ cat: 'media', text: mediaContext(d.recs || [], d.used || {}, d.songs || []) + (d.show ? (showContext(d.show, d.recs || []) ? '\n\n' + showContext(d.show, d.recs || []) : '') : '') });
+  else if (canRead(cfg, 'media')) parts.push({ cat: 'media', text: mediaContext(d.recs || [], d.used || {}, d.songs || []) });
+  if (canRead(cfg, 'show') && d.show && !d.focusRec) { const sc = showContext(d.show, d.recs || []); if (sc) parts.push({ cat: 'show', text: sc }); }
   if (canRead(cfg, 'studio') && d.studio) parts.push({ cat: 'studio', text: studioContext(d.studio) });
-  if (canRead(cfg, 'plan')) parts.push({ cat: 'plan', text: planContext(d.state || {}, d.now) + '\n\n' + eventsContext({ songs: d.songs || [], events: d.events || [] }, d.now) });
+  if (canRead(cfg, 'plan')) parts.push({ cat: 'plan', text: planContext(d.state || {}, d.now) });
+  if (canRead(cfg, 'sets')) parts.push({ cat: 'sets', text: eventsContext({ songs: d.songs || [], events: d.events || [] }, d.now) });
+  if (canRead(cfg, 'scenes')) parts.push({ cat: 'scenes', text: scenesContext({ scenes: d.scenes, profiles: d.profiles }) });
+  if (canRead(cfg, 'settings')) parts.push({ cat: 'settings', text: settingsContext(d.state || {}) });
   if (canRead(cfg, 'stats')) parts.push({ cat: 'stats', text: statsContext(d.sessions || [], d.songs || [], d.goalMin || 0, d.now) });
   if (canRead(cfg, 'log')) parts.push({ cat: 'log', text: logContext(d.logText) });
   return { text: parts.map((p) => p.text).join('\n\n'), parts: parts.map((p) => ({ cat: p.cat, chars: p.text.length })), chars: parts.reduce((n, p) => n + p.text.length, 0) };

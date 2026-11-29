@@ -3,11 +3,13 @@
 // Чат работает вне звукового тракта: ничего не трогает в воспроизведении и записи (третий принцип).
 import { buildRequest, parseResponse } from './provider.js';
 import { buildSystem, buildContext, tokensOf } from './context.js';
-import { extract, apply, undo } from './proposals.js';
+import { extract, apply, undo, KIND_CAT } from './proposals.js';
 import { canWrite, ready, KEY } from './config.js';
 import { textBlock, imagesOf, textChars } from './attach.js';
 import { answerQueries, describeQueries, ROUNDS_MAX } from './queries.js';
 
+// Автоматически (по отдельной галочке) применяются только песни и записи; сет-листы, Пульт, сцены, настройки, студия и расписание — никогда: только по нажатию человека
+export const AUTO_KINDS = ['songs', 'ops', 'rec'];
 export const HISTORY_MAX = 40, TURNS = 16, SAVE_MAX = 250_000;
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
@@ -63,8 +65,8 @@ export function createChat({ app, cfg, data, post, storage = globalThis.localSto
         if (!out.ok) { error = { kind: out.kind, message: out.message }; return { ok: false, why: out.kind }; }
         const ex = extract(out.text, c), msg = { id: uid(), role: 'assistant', text: ex.text || (ex.proposals.length ? '' : out.text), at: now(), proposals: ex.proposals, ...(out.cut ? { cut: true } : {}) };
         messages.push(msg);
-        // полностью автоматический режим — отдельная галочка с предупреждением: применяется сразу, остаётся «Отменить»; студия и запросы — никогда
-        if (c.auto) for (const p of msg.proposals) if (p.status === 'pending' && p.kind !== 'studio' && p.kind !== 'plan' && p.kind !== 'event' && p.kind !== 'query' && canWrite(c, p.kind === 'rec' || p.kind === 'show' ? 'media' : 'songs')) await applyProposal(msg.id, p.id);
+        // полностью автоматический режим — отдельная галочка с предупреждением: применяется сразу, остаётся «Отменить»; студия, расписание, сет-листы, Пульт, сцены, настройки и запросы — никогда
+        if (c.auto) for (const p of msg.proposals) if (p.status === 'pending' && AUTO_KINDS.includes(p.kind) && canWrite(c, KIND_CAT[p.kind])) await applyProposal(msg.id, p.id);
         const qp = msg.proposals.filter((p) => p.kind === 'query' && p.status === 'pending');
         if (!qp.length || round >= ROUNDS_MAX) return { ok: true };
         const result = qp.map((p) => { p.status = 'answered'; return answerQueries(p.queries, data(), c); }).join('\n\n');

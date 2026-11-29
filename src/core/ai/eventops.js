@@ -2,7 +2,7 @@
 // массив правок: создать событие с песнями, поменять состав и порядок сет-листа, сдвинуть тональность или темп песни в сет-листе,
 // перенести или убрать событие. Применяет человек (карточка предложения), всё обратимо (undo). Без DOM.
 import { liveEvents, newEvent, saveEvent } from '../calendar.js';
-import { setItem, TR_MAX } from '../stage.js';
+import { setItem, TR_MAX, CAPO_MAX } from '../stage.js';
 
 let evSrc = () => [];
 export const setEventsSource = (fn) => { evSrc = fn; }; // откуда карточка берёт названия событий (index.js)
@@ -17,12 +17,26 @@ const numMap = (v, lo, hi) => {
   for (const [k, x] of Object.entries(v)) { const n = Math.round(+x); if (Number.isFinite(n) && n >= lo && n <= hi) o[k] = n; }
   return Object.keys(o).length ? o : undefined;
 };
+const strMap = (v, n) => {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const o = {}; for (const [k, x] of Object.entries(v)) if (typeof x === 'string' || typeof x === 'number') o[k] = str(x, n);
+  return Object.keys(o).length ? o : undefined;
+};
+// флаги пункта: { "<id песни>": { click, count, pad, scroll, text } } — только булевы
+export const FLAGS = ['click', 'count', 'pad', 'scroll', 'text'];
+const flagMap = (v) => {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const o = {};
+  for (const [k, x] of Object.entries(v)) { if (!x || typeof x !== 'object') continue; const f = {}; for (const n of FLAGS) if (typeof x[n] === 'boolean') f[n] = x[n]; if (Object.keys(f).length) o[k] = f; }
+  return Object.keys(o).length ? o : undefined;
+};
 const startOf = (date, time) => { const [y, m, d] = date.split('-').map(Number), [h, mi] = (timeRe.test(time || '') ? time : '10:00').split(':').map(Number); return new Date(y, m - 1, d, h, mi).getTime(); };
 
 // Проверка одной правки модели → чистая правка или null
 export function cleanEventOp(o) {
   if (!o || typeof o !== 'object') return null;
-  const base = { songs: idList(o.songs), add: idList(o.add), remove: idList(o.remove), tr: numMap(o.tr, -TR_MAX, TR_MAX), bpm: numMap(o.bpm, 20, 400) };
+  const base = { songs: idList(o.songs), add: idList(o.add), remove: idList(o.remove), tr: numMap(o.tr, -TR_MAX, TR_MAX), bpm: numMap(o.bpm, 20, 400),
+    capo: numMap(o.capo, 0, CAPO_MAX), idur: numMap(o.itemDur, 0, 3600), inote: strMap(o.itemNote, 300), flags: flagMap(o.flags) };
   if (o.op === 'event') {
     if (!dateRe.test(o.date || '')) return null;
     return { op: 'event', title: str(o.title, 80), date: o.date, time: timeRe.test(o.time || '') ? o.time : '10:00', dur: Math.max(10, Math.min(600, Math.round(+o.dur) || 90)),
@@ -40,7 +54,15 @@ export function cleanEventOp(o) {
     if (timeRe.test(o.time || '')) r.time = o.time;
     if (o.place != null) r.place = str(o.place, 80);
     if (o.note != null) r.note = str(o.note, 300);
+    if (KINDS.includes(o.kind)) r.kind = o.kind;
+    if (o.dur != null && Number.isFinite(+o.dur)) r.dur = Math.max(10, Math.min(600, Math.round(+o.dur)));
     return Object.keys(r).length > 2 ? r : null;
+  }
+  if (o.op === 'copy') { // дубль сет-листа на другой день: песни и настройки пунктов переносятся
+    if (typeof o.ref !== 'string' || !dateRe.test(o.date || '')) return null;
+    const r = { op: 'copy', ref: o.ref, date: o.date, title: o.title != null ? str(o.title, 80) : undefined };
+    if (timeRe.test(o.time || '')) r.time = o.time;
+    return r;
   }
   if (o.op === 'eventdel') return typeof o.ref === 'string' ? { op: 'eventdel', ref: o.ref } : null;
   return null;
@@ -61,6 +83,10 @@ export function applyEventOps(store, ops, now = Date.now()) {
     Object.keys(ev.stage || {}).forEach((id) => { if (!ev.songs.includes(id)) delete ev.stage[id]; });
     if (o.tr) for (const [id, v] of Object.entries(o.tr)) if (ev.songs.includes(id)) setItem(ev, id, { tr: v });
     if (o.bpm) for (const [id, v] of Object.entries(o.bpm)) if (ev.songs.includes(id)) setItem(ev, id, { bpm: v });
+    if (o.capo) for (const [id, v] of Object.entries(o.capo)) if (ev.songs.includes(id)) setItem(ev, id, { capo: v });
+    if (o.idur) for (const [id, v] of Object.entries(o.idur)) if (ev.songs.includes(id)) setItem(ev, id, { dur: v });
+    if (o.inote) for (const [id, v] of Object.entries(o.inote)) if (ev.songs.includes(id)) setItem(ev, id, { note: v });
+    if (o.flags) for (const [id, v] of Object.entries(o.flags)) if (ev.songs.includes(id)) setItem(ev, id, v);
   };
   for (const o of ops) {
     if (o.op === 'event') {
@@ -75,12 +101,20 @@ export function applyEventOps(store, ops, now = Date.now()) {
       if (o.title != null) ev.title = o.title;
       if (o.place != null) ev.place = o.place;
       if (o.note != null) ev.note = o.note;
+      if (o.kind) ev.kind = o.kind;
+      if (o.dur) ev.end = ev.start + o.dur * 60000;
       if (o.date || o.time) {
         const d0 = new Date(ev.start), date = o.date || [d0.getFullYear(), String(d0.getMonth() + 1).padStart(2, '0'), String(d0.getDate()).padStart(2, '0')].join('-');
         const time = o.time || String(d0.getHours()).padStart(2, '0') + ':' + String(d0.getMinutes()).padStart(2, '0'), len = (ev.end || ev.start + 3600000) - ev.start;
         ev.start = startOf(date, time); ev.end = ev.start + len;
       }
       saveEvent(store, ev); n++;
+    } else if (o.op === 'copy') {
+      const src = evOf(o.ref); if (!src) continue;
+      const len = (src.end || src.start + 3600000) - src.start, d0 = new Date(src.start), time = o.time || String(d0.getHours()).padStart(2, '0') + ':' + String(d0.getMinutes()).padStart(2, '0'), start = startOf(o.date, time);
+      const ev = newEvent(start, now, { title: o.title != null && o.title !== '' ? o.title : src.title, kind: src.kind, start, end: start + len, place: src.place, note: src.note,
+        songs: (src.songs || []).slice(), stage: JSON.parse(JSON.stringify(src.stage || {})) });
+      remember(ev.id, null); saveEvent(store, ev); n++;
     } else if (o.op === 'eventdel') {
       const ev = evOf(o.ref); if (!ev) continue;
       remember(ev.id, ev); ev.deleted = true; saveEvent(store, ev); n++;
@@ -110,19 +144,40 @@ export function describeEvents(ops, state) {
   return ops.map((o) => {
     if (o.op === 'event') return '+ ' + (o.title || 'Событие') + ' · ' + o.date + ' ' + o.time + (o.songs ? ' · песен: ' + o.songs.length : '') + (o.songs ? ': ' + o.songs.slice(0, 4).map(title).join(', ') + (o.songs.length > 4 ? '…' : '') : '');
     if (o.op === 'setlist') return evName(o.ref) + ': ' + [o.songs ? 'сет-лист — ' + o.songs.length + ' песен' : '', o.add ? '+ ' + o.add.map(title).join(', ') : '', o.remove ? '− ' + o.remove.map(title).join(', ') : '',
-      o.tr ? 'тональность: ' + Object.entries(o.tr).map(([id, v]) => title(id) + ' ' + (v > 0 ? '+' : '') + v).join(', ') : '', o.bpm ? 'темп: ' + Object.entries(o.bpm).map(([id, v]) => title(id) + ' ' + v).join(', ') : ''].filter(Boolean).join('; ');
-    if (o.op === 'eventedit') return evName(o.ref) + ' → ' + [o.title != null ? 'название «' + o.title + '»' : '', o.date ? o.date : '', o.time ? o.time : '', o.place != null ? 'место ' + o.place : ''].filter(Boolean).join(', ');
+      o.tr ? 'тональность: ' + Object.entries(o.tr).map(([id, v]) => title(id) + ' ' + (v > 0 ? '+' : '') + v).join(', ') : '', o.bpm ? 'темп: ' + Object.entries(o.bpm).map(([id, v]) => title(id) + ' ' + v).join(', ') : '',
+      o.capo ? 'капо: ' + Object.entries(o.capo).map(([id, v]) => title(id) + ' ' + v).join(', ') : '', o.idur ? 'длительность: ' + Object.entries(o.idur).map(([id, v]) => title(id) + ' ' + v + ' с').join(', ') : '',
+      o.inote ? 'заметки: ' + Object.keys(o.inote).map(title).join(', ') : '', o.flags ? 'клик/отсчёт/пэд: ' + Object.keys(o.flags).map(title).join(', ') : ''].filter(Boolean).join('; ');
+    if (o.op === 'eventedit') return evName(o.ref) + ' → ' + [o.title != null ? 'название «' + o.title + '»' : '', o.date ? o.date : '', o.time ? o.time : '', o.place != null ? 'место ' + o.place : '', o.kind ? 'тип ' + o.kind : '', o.dur ? o.dur + ' мин' : ''].filter(Boolean).join(', ');
+    if (o.op === 'copy') return '⧉ ' + evName(o.ref) + ' → ' + (o.title || '') + ' ' + o.date + (o.time ? ' ' + o.time : '');
     return '− ' + evName(o.ref);
   });
 }
 
 // Данные для модели: ближайшие и недавние события с составом сет-листа
+const DAYMS = 86400000, ymd = (ms) => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const one = (v) => String(v == null ? '' : v).replace(/[\r\n|]+/g, ' ').trim();
+// Пункт сет-листа: название [id] (сдвиг, темп, капо, длительность, заметка — что задано)
+function itemText(e, id, songs) {
+  const s = songs.get(id), o = (e.stage || {})[id] || {};
+  const extra = [o.tr ? (o.tr > 0 ? '+' : '') + o.tr : '', o.bpm ? o.bpm + ' bpm' : '', o.capo ? 'капо ' + o.capo : '', o.dur ? o.dur + ' с' : '', o.note ? '«' + one(o.note).slice(0, 80) + '»' : ''].filter(Boolean).join(', ');
+  return (s ? one(s.title) : '?' + id) + ' [' + id + ']' + (extra ? ' (' + extra + ')' : '');
+}
 export function eventsContext(state, now = Date.now()) {
   const songs = new Map((state.songs || []).map((s) => [s.id, s]));
-  const list = liveEvents(state).filter((e) => (e.start || 0) >= now - 7 * 86400000 && (e.start || 0) <= now + 90 * 86400000).sort((a, b) => a.start - b.start).slice(0, 15);
+  const list = liveEvents(state).filter((e) => (e.start || 0) >= now - 7 * DAYMS && (e.start || 0) <= now + 90 * DAYMS).sort((a, b) => a.start - b.start).slice(0, 15);
   if (!list.length) return 'СОБЫТИЯ: нет ближайших событий календаря.';
-  return 'СОБЫТИЯ (календарь, id | когда | тип | название | сет-лист):\n' + list.map((e) => [e.id, fmt(e.start), e.kind || '', e.title || '',
-    (e.songs || []).map((id) => { const s = songs.get(id), tr = ((e.stage || {})[id] || {}).tr; return (s ? s.title : '?' + id) + ' [' + id + ']' + (tr ? ' (' + (tr > 0 ? '+' : '') + tr + ')' : ''); }).join('; ') || 'без песен'].join(' | ')).join('\n');
+  return 'СОБЫТИЯ (календарь, id | когда | тип | название | сет-лист):\n' + list.map((e) => [e.id, fmt(e.start), e.kind || '', e.title || '', (e.songs || []).map((id) => itemText(e, id, songs)).join('; ') || 'без песен'].join(' | ')).join('\n');
+}
+// Запрос {"q":"setlists","from":"ГГГГ-ММ-ДД","to":"ГГГГ-ММ-ДД"}: события с составом за период (история — до 180 дней назад, вперёд — 90)
+export const HISTORY_DAYS = 180;
+export function setlistsAnswer(state, { from, to } = {}, now = Date.now()) {
+  const songs = new Map((state.songs || []).map((s) => [s.id, s]));
+  const lo = now - HISTORY_DAYS * DAYMS, t0 = Math.max(lo, from ? new Date(from + 'T00:00:00').getTime() : lo), t1 = to ? new Date(to + 'T23:59:59').getTime() : now + 90 * DAYMS;
+  const list = liveEvents(state).filter((e) => (e.songs || []).length && (e.start || 0) >= t0 && (e.start || 0) <= t1).sort((a, b) => a.start - b.start);
+  if (!list.length) return 'Сет-листов за этот период нет (история — не глубже ' + HISTORY_DAYS + ' дней).';
+  const shown = list.slice(-40);
+  return 'СЕТ-ЛИСТЫ ' + ymd(t0) + ' … ' + ymd(t1) + (list.length > shown.length ? ' (показаны последние ' + shown.length + ' из ' + list.length + ')' : '') + '. Строка: id | дата | тип | название | пункты по порядку\n' +
+    shown.map((e) => [e.id, ymd(e.start), e.kind || '', one(e.title), (e.songs || []).map((id) => itemText(e, id, songs)).join('; ')].join(' | ')).join('\n');
 }
 
 export const EVENT_PROMPT = [
@@ -130,5 +185,7 @@ export const EVENT_PROMPT = [
   '{"op":"event","title":"Служение","date":"ГГГГ-ММ-ДД","time":"10:00","dur":90,"kind":"concert","songs":["<id>","<id>"],"tr":{"<id>":-2},"bpm":{"<id>":72},"place":"","note":""} — новое событие с сет-листом (kind: rehearsal репетиция, lesson урок, concert выступление/служение, recording запись); songs — порядок песен; tr — сдвиг тональности в полутонах; bpm — темп песни в сет-листе.',
   '{"op":"setlist","ref":"<id события>","songs":[…]} — задать состав и порядок; вместо songs можно "add":[…] и "remove":[…]; tr и bpm — как выше.',
   '{"op":"eventedit","ref":"<id события>","title":"…","date":"ГГГГ-ММ-ДД","time":"ЧЧ:ММ","place":"…","note":"…"} — перенести или переименовать; {"op":"eventdel","ref":"<id события>"} — убрать событие.',
+  'Подробнее о пунктах сет-листа (в любой правке с песнями; ключи — id песен): "capo":{"<id>":0–7} каподастр, "itemDur":{"<id>":секунд} длительность пункта, "itemNote":{"<id>":"заметка"}, "flags":{"<id>":{"click":true,"count":false,"pad":true,"scroll":true,"text":true}} — клик, отсчёт такта, пэд, автопрокрутка, показ текста. У eventedit: ещё "kind" и "dur" (минуты).',
+  '{"op":"copy","ref":"<id события>","date":"ГГГГ-ММ-ДД","time":"ЧЧ:ММ","title":"…"} — копия сет-листа на другой день (песни и настройки пунктов те же); историю сет-листов за полгода можно запросить: {"q":"setlists","from":"ГГГГ-ММ-ДД","to":"ГГГГ-ММ-ДД"}.',
   'Сет-лист — это событие с песнями: когда просят «составь сет-лист», создай событие (op event) с песнями, не списком в тексте. Дату бери из просьбы; нет даты — спроси одним вопросом. Не обещай, что уже сделано: применяет человек.',
 ].join('\n');
