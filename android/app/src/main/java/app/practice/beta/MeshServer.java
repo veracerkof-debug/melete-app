@@ -47,6 +47,7 @@ public final class MeshServer {
         void onRequest(long rid, String method, String url, String key, byte[] body);
         String hello(); // JSON ответа на /melete/v1/hello
         void onPaired(); // Java принял сопряжение сам — страницу известить (она заберёт takePairs)
+        void onSeen(String key, boolean offer); // устройство спросило /me (Java ответил сам)
         void log(String text); // строка в журнал страницы (по возможности) и logcat
     }
     static final int MAX_HEAD = 16 << 10, MAX_BODY = 32 << 20;
@@ -66,6 +67,9 @@ public final class MeshServer {
     private int pairFails = 0;
     private long pairUntil = 0;
     private final Object pairLock = new Object();
+    // Ответы на GET /me (роль и предложение) для каждого ключа — готовый JSON, страница обновляет при любом изменении
+    private volatile Map<String, String> me = new ConcurrentHashMap<>();
+    public void setMe(Map<String, String> m) { me = m; }
     private static final SecureRandom RND = new SecureRandom();
     public void setPair(String code, String role, String name) {
         pairCode = code == null ? "" : code.replaceAll("\\D", "");
@@ -279,6 +283,10 @@ public final class MeshServer {
             while (got < len) { int r = in.read(body, got, (int) len - got); if (r <= 0) return; got += r; }
             if (url.startsWith("/melete/v1/hello")) { send(out, 200, "application/json", h.hello().getBytes(StandardCharsets.UTF_8)); return; }
             if (!url.startsWith("/melete/v1/")) { send(out, 404, "text/plain", new byte[0]); return; }
+            if (method.equals("GET") && (url.equals("/melete/v1/me") || url.startsWith("/melete/v1/me?")) && !key.isEmpty()) {
+                String mj = me.get(key);
+                if (mj != null) { send(out, 200, "application/json", mj.getBytes(StandardCharsets.UTF_8)); h.onSeen(key, mj.contains("\"proposal\"")); return; }
+            }
             if (method.equals("POST") && url.startsWith("/melete/v1/pair")) {
                 Object[] pr = pairNative(body);
                 if (pr != null) {

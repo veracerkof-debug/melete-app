@@ -46,6 +46,7 @@ public class MeshPlugin extends Plugin {
                 e.put("b64", body.length > 0 ? Base64.encodeToString(body, Base64.NO_WRAP) : "");
                 notifyListeners("req", e);
             }
+            @Override public void onSeen(String key, boolean offer) { JSObject o = new JSObject(); o.put("key", key); o.put("offer", offer); notifyListeners("seen", o, false); }
             @Override public void onPaired() { notifyListeners("paired", new JSObject(), true); }
             @Override public void log(String text) { android.util.Log.i("MeleteMesh", text); try { JSObject o = new JSObject(); o.put("text", text); notifyListeners("mlog", o, true); } catch (Exception e) { /* журнал не обязателен */ } }
             @Override public String hello() {
@@ -111,6 +112,13 @@ public class MeshPlugin extends Plugin {
     @PluginMethod
     public void setPair(PluginCall call) {
         srv().setPair(call.getString("code", ""), call.getString("role", "own"), call.getString("name", ""));
+        JSObject me = call.getObject("me");
+        if (me != null) {
+            java.util.Map<String, String> m = new java.util.concurrent.ConcurrentHashMap<>();
+            java.util.Iterator<String> it = me.keys();
+            while (it.hasNext()) { String k = it.next(); String v = me.optString(k, ""); if (!v.isEmpty()) m.put(k, v); }
+            srv().setMe(m);
+        }
         call.resolve();
     }
 

@@ -303,7 +303,7 @@ export const meshAvail = () => Capacitor.getPlatform() === 'android' && typeof _
 export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
   const mesh = transport === 'mesh', avail = mesh ? meshAvail() : isDesktop(), onKey = mesh ? 'meshOn' : 'on';
   const subs = new Set(), emit = () => { try { pushPair(); } catch { /* код уйдёт при следующем изменении */ } subs.forEach((fn) => { try { fn(); } catch (e) { (globalThis.reportError || console.error)(e); } }); };
-  let state = { on: false, ips: [], name: '', code: '', port: PORT, err: '' }, un = null, unLog = null, unPaired = null, unErr = null, M = null;
+  let state = { on: false, ips: [], name: '', code: '', port: PORT, err: '' }, un = null, unSeen = null, unLog = null, unPaired = null, unErr = null, M = null;
   let pairRole = DEFAULT_ROLE; // роль для устройства, которое сопрягается по текущему коду (выбор в мастере); не из запросов
   const mem = readLS(), incoming = new Map(), seen = {};
   { const t = tidyPeers(mem.peers); if (t.removed.length) { mem.peers = t.peers; log('sync', 'уборка: слиты дубли устройств (' + t.removed.length + ')'); } } // сохранится при первом save() // seen: ключ → время последнего запроса (для «N устройств» в значке)
@@ -349,7 +349,13 @@ export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
   const pushPair = () => {
     if (!mesh || !M) return;
     const blocked = !!(app.store.state.settings.student || {}).teacher;
-    const v = { code: state.on && !blocked ? state.code : '', role: pairRole, name: ownName(state.name) };
+    const me = {}, nowT = Date.now();
+    for (const [k, p] of Object.entries(mem.peers || {})) {
+      if (!p) continue;
+      const has = p.offer && ROLES.includes(p.offer) && !(p.offerAt && nowT - p.offerAt > OFFER_TTL);
+      me[k] = JSON.stringify({ role: roleOf(p), ...(has ? { offer: p.offer, proposal: { role: p.offer, at: p.offerAt || 0 } } : {}) });
+    }
+    const v = { code: state.on && !blocked ? state.code : '', role: pairRole, name: ownName(state.name), me }; // me — ответы на /me, их отдаёт сам Java
     const sig = JSON.stringify(v); if (sig === pushed) return; pushed = sig;
     plugin().setPair(v).catch((e) => { pushed = ''; log('sync', 'код для приёма не передан в Java: ' + String(e && e.message || e).slice(0, 120), 'w'); });
   };
@@ -423,7 +429,7 @@ export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
     async start() {
       if (!avail) return state;
       if (mesh) {
-        if (!un) { un = await plugin().addListener('req', onMesh); unLog = await plugin().addListener('mlog', (e) => log('sync', 'приём (Java): ' + String(e && e.text || '').slice(0, 200))); unPaired = await plugin().addListener('paired', () => { adopt(); }); }
+        if (!un) { un = await plugin().addListener('req', onMesh); unLog = await plugin().addListener('mlog', (e) => log('sync', 'приём (Java): ' + String(e && e.text || '').slice(0, 200))); unPaired = await plugin().addListener('paired', () => { adopt(); }); unSeen = await plugin().addListener('seen', (e) => { if (e && e.key) { seen[e.key] = Date.now(); emitSeen(); if (e.offer && !delivered.has('j:' + e.key)) { delivered.add('j:' + e.key); log('sync', 'предложение роли выдано устройству ' + String(e.key).slice(0, 6) + ' (по его опросу, ответил Java)'); } } }); }
         let r;
         try { r = await plugin().start({ port: PORT }); } catch (e) { state = { ...state, on: false, code: '', err: 'port' }; emit(); throw e; }
         state = { on: !!r.on, ips: r.ips || [], name: r.name || '', code: newCode(), port: PORT, err: '', fp: r.fp || '' }; log('sync', 'приём: Wi-Fi удерживается — ' + (r.wifiLock ? 'да' : 'нет'));
