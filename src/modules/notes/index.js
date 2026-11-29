@@ -707,17 +707,26 @@ function lyricsEdit() {
     '<p class="ftr">' + t('textHint') + '</p>',
   (el, sh) => {
     const ta = el.querySelector('#lta'), hl = el.querySelector('#lhl'), bad = el.querySelector('#lbad');
+    // Подсветка и высота — не на каждую букву: клавиатура пишет сразу, разметка (разбор всего текста, перерасчёт высоты) — раз в кадр/паузу
+    let raf = 0, tm = 0;
+    const fit = () => { raf = 0; const h = ta.scrollHeight; if (ta.style.height !== h + 'px') { ta.style.height = 'auto'; const h2 = ta.scrollHeight; ta.style.height = h2 + 'px'; hl.parentElement.style.height = h2 + 'px'; } };
     const paint = () => {
+      clearTimeout(tm); tm = 0;
       hl.innerHTML = markupHTML(ta.value) + '\n';
       const n = badIn(ta.value);
       bad.hidden = !n; bad.textContent = n ? t('ed.badChords', { n }) : '';
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
       ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight, 0) + 'px'; hl.parentElement.style.height = ta.style.height; // поле растёт вместе с текстом, прокручивается шторка
     };
-    ta.addEventListener('input', paint);
+    ta.addEventListener('input', () => {
+      if (!raf) raf = requestAnimationFrame(fit);
+      clearTimeout(tm); tm = setTimeout(paint, ta.value.length > 3000 ? 250 : 120);
+    });
     // Замена записи: до «Сохранить» её можно отменить (кнопка «Отмена»)
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-cv]'); if (!b || !ck) return; ta.value = convertText(ta.value, ck, b.dataset.cv); paint(); });
     paint();
     el.querySelector('#lsave').addEventListener('click', () => {
+      clearTimeout(tm);
       updCur({ notes: ta.value });
       sh.close();
       render();

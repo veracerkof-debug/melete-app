@@ -121,6 +121,9 @@ export function idleAction(a, { sounding = false, mic = false, ask = true } = {}
   if (!a || a.pausedAt) return null;
   if (a.askedAt) return now - a.askedAt > ASK_WAIT_MS ? { end: true, endAt: a.askEnd || a.last } : null;
   const act = lastActivity(a);
+  // вопрос задать было некому (приложение в фоне, экран погашен, таймеры стояли) — срок на ответ уже вышел: завершаем сами, не спрашивая «задним числом»
+  if (!sounding && now - act > QUIET_MS + ASK_WAIT_MS) return { end: true, endAt: act };
+  if (now - (a.last || a.startedAt) > IDLE_MS + ASK_WAIT_MS) return { end: true, endAt: a.last || a.startedAt };
   // тишина и ни одного действия: с микрофоном — точно никто не играет; без него — спросить
   if (!sounding && now - act > QUIET_MS) return mic || !ask ? { end: true, endAt: act } : { ask: true, endAt: act };
   // долго без касаний, даже если звучит метроном или идёт секундомер
