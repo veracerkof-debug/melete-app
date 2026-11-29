@@ -3737,5 +3737,21 @@
   "big.ch.maj": "Major",
   "big.ch.min": "Minor",
   "big.ch.sus42": "Sus4+2",
-  "big.ch.hmin": "Garm. minor"
+  "big.ch.hmin": "Garm. minor",
+  "usb.open": "Audio kirishlar va USB",
+  "usb.title": "Audio kirishlar va USB",
+  "usb.loading": "Tekshirilmoqda…",
+  "usb.ok": "USB audio koʻrinadi: kirish va chiqishni tanlash mumkin.",
+  "usb.none": "USB qurilmalar koʻrinmaydi. Telefon portni quvvatlamayotgan boʻlishi mumkin: petlichka va adapterga telefondan quvvat kerak. Kabel va adapterni tekshiring, quvvatli xabni yoki boshqa telefonni sinab koʻring.",
+  "usb.noaudio": "USB audio qurilma ulangan, lekin Android uni audio sifatida ochmadi. Odatda quvvat yetmaydi: quvvatli USB xab yoki OTG adapter kerak.",
+  "usb.nopower": "USB qurilma ulangan, lekin audio emas: xab yoki ovozsiz adapter boʻlishi mumkin.",
+  "usb.na": "Faqat Android.",
+  "usb.devices": "USB qurilmalar",
+  "usb.audio": "audio",
+  "usb.notAudio": "audio emas",
+  "usb.audioDevs": "Android audio qurilmalari",
+  "usb.in": "kirish",
+  "usb.out": "chiqish",
+  "usb.refresh": "Qayta tekshirish",
+  "usb.hint": "Qurilmani ulab, «Qayta tekshirish»ni bosing. USB qurilma bor, lekin audio kirish yoʻq boʻlsa, sabab quvvat yoki adapterda, ilovada emas."
 }

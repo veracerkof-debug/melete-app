@@ -7,6 +7,8 @@ import { logText, entries, stamp, important } from './log.js';
 import { state as dState, flushDiag } from './diag.js';
 import { diagnose, weekly, machine } from './diagnose.js';
 import { t } from '../i18n/index.js';
+import { createRoute } from '../audio/route.js';
+import { reportLines } from './usbdiag.js';
 
 // Почта разработчика — подставляется получателем, если для отправки выбрана почта
 export const REPORT_EMAIL = '4hun4hunkim@gmail.com';
@@ -25,6 +27,7 @@ export async function deviceInfo(app) {
   out.push('Память: ' + (n.deviceMemory ? n.deviceMemory + ' ГБ' : '?') + ', ядер: ' + (n.hardwareConcurrency || '?'));
   try { const e = await n.storage.estimate(); out.push('Хранилище: занято ' + mb(e.usage || 0) + ' из ' + mb(e.quota || 0)); } catch { /* нет оценки */ }
   // настройки — только безобидные (скрытое оформление и его язык не упоминаются)
+  try { const d = await createRoute(null).diag(); reportLines(d).forEach((x) => out.push(x)); } catch { /* без USB-диагностики */ }
   out.push('Язык: ' + (['ru', 'uz', 'en'].includes(s.lang) ? s.lang : 'системный') + ', тема: ' + (s.theme || 'system'));
   const off = Object.keys(s.off || {}).filter((k) => s.off[k]);
   if (off.length) out.push('Выключено: ' + off.join(', '));

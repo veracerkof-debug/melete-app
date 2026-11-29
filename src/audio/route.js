@@ -46,6 +46,8 @@ export function createRoute(outputs, nav = typeof navigator !== 'undefined' ? na
     if (!nativeOk && nav && nav.mediaDevices && nav.mediaDevices.addEventListener) { const f = () => emit(); nav.mediaDevices.addEventListener('devicechange', f); off.push(() => nav.mediaDevices.removeEventListener('devicechange', f)); }
   }
   function stop() { off.forEach((f) => { try { f(); } catch { /* */ } }); off = []; }
+  // Диагностика USB-звука (Android): { audio: [{ name, type, input, output, channels }], usb: [{ name, maker, vid, pid, audio }] } или null
+  api.diag = async () => { if (!nativeOk) return null; try { return await Native.diag(); } catch { return null; } };
   api.refresh = emit; // после ручной смены выхода в приложении
   return api;
 }

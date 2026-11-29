@@ -3783,5 +3783,21 @@
   "big.ch.maj": "Major",
   "big.ch.min": "Minor",
   "big.ch.sus42": "Sus4+2",
-  "big.ch.hmin": "Harm. minor"
+  "big.ch.hmin": "Harm. minor",
+  "usb.open": "Audio inputs and USB",
+  "usb.title": "Audio inputs and USB",
+  "usb.loading": "Checking…",
+  "usb.ok": "USB audio is visible: an input and an output can be chosen.",
+  "usb.none": "No USB devices are visible. The phone may not power the port: a lavalier mic or adapter needs power from the phone. Check the cable and adapter, try a powered hub or another phone.",
+  "usb.noaudio": "A USB audio device is connected, but Android did not open it as audio. Usually there is not enough power: a powered USB hub or an OTG adapter with charging is needed.",
+  "usb.nopower": "A USB device is connected, but it is not audio: it may be a hub or an adapter without sound.",
+  "usb.na": "Android only.",
+  "usb.devices": "USB devices",
+  "usb.audio": "audio",
+  "usb.notAudio": "not audio",
+  "usb.audioDevs": "Android audio devices",
+  "usb.in": "input",
+  "usb.out": "output",
+  "usb.refresh": "Check again",
+  "usb.hint": "Connect the device and press “Check again”. If a USB device is listed but there is no audio input, the cause is power or the adapter, not the app."
 }

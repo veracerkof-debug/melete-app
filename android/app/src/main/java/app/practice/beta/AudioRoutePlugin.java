@@ -1,6 +1,10 @@
 package app.practice.beta;
 
 import android.content.Context;
+import android.hardware.usb.UsbConstants;
+import android.hardware.usb.UsbDevice;
+import android.hardware.usb.UsbInterface;
+import android.hardware.usb.UsbManager;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
@@ -15,6 +19,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.util.List;
+import java.util.Map;
 
 // Куда сейчас идёт звук (src/audio/route.js): список устройств вывода (динамик, наушники, Bluetooth, USB, HDMI), выбранное системой устройство
 // и событие «route» при подключении и отключении. Только чтение: звук не переключается, разрешений не нужно (Bluetooth-доступ не запрашивается:
@@ -134,4 +139,52 @@ public class AudioRoutePlugin extends Plugin {
             call.resolve(r);
         } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
     }
+
+    // Диагностика USB-звука (петличка, переходник USB-C → USB-A, звуковая карта): что видит Android как USB-устройство и что — как
+    // звуковой вход/выход. Если USB-устройство есть, а звукового входа нет — обычно телефон не даёт питание (OTG) или нужен питаемый переходник.
+    // Только чтение, разрешений не нужно.
+    @PluginMethod
+    public void diag(PluginCall call) {
+        try {
+            JSObject r = new JSObject();
+            JSArray aud = new JSArray();
+            if (am != null && Build.VERSION.SDK_INT >= 23) {
+                for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_ALL)) {
+                    JSObject o = new JSObject();
+                    CharSequence pn = d.getProductName();
+                    o.put("name", pn == null ? "" : pn.toString().trim());
+                    o.put("type", typeName(d.getType()));
+                    o.put("typeId", d.getType());
+                    o.put("input", d.isSource());
+                    o.put("output", d.isSink());
+                    int[] ch = d.getChannelCounts();
+                    o.put("channels", ch != null && ch.length > 0 ? ch[ch.length - 1] : 0);
+                    arrPut(aud, o);
+                }
+            }
+            r.put("audio", aud);
+            JSArray usb = new JSArray();
+            UsbManager um = (UsbManager) getContext().getSystemService(Context.USB_SERVICE);
+            if (um != null) {
+                Map<String, UsbDevice> m = um.getDeviceList();
+                for (UsbDevice u : m.values()) {
+                    JSObject o = new JSObject();
+                    String pn = Build.VERSION.SDK_INT >= 21 ? u.getProductName() : null;
+                    String mf = Build.VERSION.SDK_INT >= 21 ? u.getManufacturerName() : null;
+                    boolean au = u.getDeviceClass() == UsbConstants.USB_CLASS_AUDIO;
+                    for (int i = 0; i < u.getInterfaceCount(); i++) { UsbInterface f = u.getInterface(i); if (f.getInterfaceClass() == UsbConstants.USB_CLASS_AUDIO) au = true; }
+                    o.put("name", pn == null ? "" : pn);
+                    o.put("maker", mf == null ? "" : mf);
+                    o.put("vid", u.getVendorId());
+                    o.put("pid", u.getProductId());
+                    o.put("audio", au);
+                    arrPut(usb, o);
+                }
+            }
+            r.put("usb", usb);
+            call.resolve(r);
+        } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    private static void arrPut(JSArray a, JSObject o) { a.put(o); }
 }

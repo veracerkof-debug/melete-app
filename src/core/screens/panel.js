@@ -257,6 +257,7 @@ function soundHTML(app) {
     // нагрузка звука — живая полоса всегда сверху (слово автора 22.11.2026: показания не прячем, они нужны сразу); число и цвет обновляются раз в секунду
     '<div class="hdr">' + t('snd.load') + '</div><div class="group"><div class="cell sndld"><span class="sndbar" role="img" aria-label="' + esc(t('snd.load')) + '"><i data-sndbar data-lvl="' + (ld && ld.ready ? ld.level : '') + '" style="width:' + Math.round(lv * 100) + '%"></i></span><span class="val num" data-sndload style="color:var(--ink)">' + (ld && ld.ready ? Math.round(ld.value * 100) + ' %' : '–') + '</span></div></div>' +
     '<p class="ftr">' + t('snd.loadHint') + '</p>' +
+    (Capacitor.isNativePlatform() ? '<div class="group"><button class="cell act" data-act="usbdiag">' + t('usb.open') + '</button></div>' : '') +
     // звук: буфер (задержка против треска) и режим ресурсов (полный / экономный для слабых телефонов) — src/audio/perf.js
     '<div class="hdr">' + t('snd.title') + '</div><div class="group"><div class="cellcol">' + cardSeg('sndmode', [['fast', t('snd.fast'), 18, 35], ['bal', t('snd.bal'), 50, 65], ['smooth', t('snd.smooth'), 85, 95]], app.audio.mixer.state.mode, t('snd.mode'), [t('snd.g.lat'), t('snd.g.safe')]) + '</div>' +
     '<div class="cellcol">' + cardSeg('sndperf', [['full', t('snd.full'), 95, 90], ['eco', t('snd.eco'), 55, 40]], app.audio.mixer.state.perf, t('snd.perf'), [t('snd.g.qual'), t('snd.g.cpu')]) + '</div>' +
@@ -878,6 +879,7 @@ export function createPanel(app, onChange) {
       if ((b = g('[data-act="gkick"]'))) { app.guest.kick(b.dataset.k); return; }
       if ((b = g('[data-act="glead"]'))) { app.guest.lead(b.dataset.k); return; }
       if (g('[data-act="ens"]')) { app.ensemble(); return; }
+      if (g('[data-act="usbdiag"]')) { import('./usbdiagsheet.js').then((m) => m.usbDiagSheet(app)); return; }
       if (g('[data-act="sndout"]')) { outSheet(app, () => render()); return; }
       if (g('[data-act="sndscn"]')) { import('./scenes.js').then((m) => m.scenesSheet(app, () => render())); return; }
       if (g('[data-act="sndprof"]')) { import('./profiles.js').then((m) => m.profilesSheet(app, () => render())); return; }
