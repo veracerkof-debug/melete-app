@@ -171,6 +171,9 @@ export const NEWS = [
   { n: 57, d: '2026-11-28', ru: ['Сцены и сценарии («Звук → Сцены и сценарии»): сцена запоминает настройки всех инструментов (пианино, пэды, тюнер, теория, метроном), уровни громкости и эквалайзер и включается одним касанием; сценарий — порядок сцен, листается «‹ ›»', 'Звук меняется плавно, играющее не обрывается'],
     en: ['Scenes and scenarios (Sound → Scenes and scenarios): a scene stores all instruments’ settings (piano, pads, tuner, theory, metronome), volume levels and EQ and switches in with one tap; a scenario is an order of scenes, step with “‹ ›”', 'Sound changes smoothly; what is playing is not cut'],
     uz: ['Sahnalar va stsenariylar (Ovoz → Sahnalar va stsenariylar): sahna barcha asboblar sozlamalarini (pianino, pad, tyuner, nazariya, metronom), balandlik darajalari va ekvalayzerni eslab qoladi va bir bosishda yoqiladi; stsenariy — sahnalar tartibi, «‹ ›» bilan varaqlanadi', 'Ovoz silliq oʻzgaradi, chalinayotgani uzilmaydi'] },
+  { n: 58, d: '2026-11-29', ru: ['Эквалайзер: простой вид с тремя ручками «Низ / Середина / Верх», срезами «Убрать бас» и «Убрать верх» и готовыми настройками; звук меняется сразу'],
+    en: ['Equalizer: a simple view with three faders (Low / Mid / High), “Remove bass” and “Remove highs” cuts and ready-made settings; the sound changes at once'],
+    uz: ['Ekvalayzer: uchta dastali (Past / Oʻrta / Yuqori) oddiy koʻrinish, «Basni olib tashlash» va «Yuqorini olib tashlash» kesimlari va tayyor sozlamalar; tovush darhol oʻzgaradi'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

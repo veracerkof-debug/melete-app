@@ -213,7 +213,7 @@ export function makeCtx(app, mod) {
     },
     // Данные модуля в общем состоянии (попадают в резервную копию): state.settings[id]
     // Общая панель эффектов (src/ui/fxpanel.js) для слоя, дорожки и т. п.: { get, set } → { html(), bind(el, api) }
-    fxPanel: ({ get, set }) => createFxPanel({ get, set, profile: app.store.state.settings.profile }),
+    fxPanel: ({ get, set }) => createFxPanel({ get, set }),
     data: () => (app.store.state.settings[mod.id] ??= {}),
     saveData: () => app.store.settingsChanged(),
     pomodoro: app.pomodoro,
