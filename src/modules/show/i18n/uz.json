@@ -336,5 +336,13 @@
   "snd.whoosh": "Shuv",
   "snd.sting": "Sir",
   "snd.rain": "Yomg‘ir",
-  "lay.edit": "Ekranni tahrirlash"
+  "lay.edit": "Ekranni tahrirlash",
+  "big.chord": "Akkord",
+  "big.ch.fifth": "Kvinta",
+  "big.ch.maj": "Major",
+  "big.ch.min": "Minor",
+  "big.ch.sus": "Sus",
+  "big.ch.hmin": "♭6",
+  "big.bank": "Bank sozlamalari",
+  "big.next": "Keyingi"
 }

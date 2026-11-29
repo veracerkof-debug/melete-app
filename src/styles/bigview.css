@@ -1,0 +1,39 @@
+/* Большой вид блоков (слово автора 29.11.2026): блоку дали место — он показывает больше функций.
+   Что на какой ступени — src/ui/bigview.js (tiersOf); здесь только вид добавленных рядов `.bgx`. Размеры — из шкалы токенов. */
+.bgx{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) 6px;padding:4px 12px 2px;min-width:0}
+.bgx .sgpfc{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
+.bgx .sgpfc.bgsc{flex:1 1 100%}
+/* цели касания не меньше 40 px: чипы и ползунки больших блоков */
+.stage .sgpfc .sgchip,.bgx .sgchip{min-height:40px;flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:0 var(--sp-3);font-size:var(--fs-2)}
+.bgx .sgic{min-width:40px;min-height:40px;flex:0 1 auto}
+.bgx .sgpfs{flex:1 1 100%}
+.bgx .sgpfs .sgrng,.sgpfx-more .sgpfs .sgrng{height:40px}
+.bgx .sgbanks{display:flex;gap:4px;min-width:0;max-width:100%}
+.bgname{flex:0 1 8em;min-width:0;text-align:center;font-size:var(--fs-3);font-weight:600;font-style:italic;color:color-mix(in srgb,var(--ink) 65%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bgx:has(.bgname){justify-content:center}
+/* ряд песни: назад, таймер, номер, далее */
+.bgmain{gap:var(--sp-2);padding:2px 12px 4px}
+.bgtimer{font-size:var(--fs-4);font-weight:700;min-width:2.8em;text-align:center}
+.bgpos{font-size:var(--fs-2);color:color-mix(in srgb,var(--ink) 60%,transparent)}
+.bgnx{flex:1 1 0;min-width:0;min-height:40px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;padding:0 var(--sp-2);border-radius:var(--r-2);background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+.bgnx b{max-width:100%;font-size:var(--fs-3);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bgnx small{max-width:100%;font-size:var(--fs-1);color:color-mix(in srgb,var(--ink) 60%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bgnx.last{display:flex;align-items:center;background:none;color:color-mix(in srgb,var(--ink) 55%,transparent);font-size:var(--fs-2)}
+.bgmain .sgic[disabled]{opacity:.35}
+/* метки перемотки на полосе */
+.sgseek u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink);opacity:.5;pointer-events:none;text-decoration:none}
+.bgmix{flex-direction:column;align-items:stretch}
+@media (orientation:landscape) and (max-height:520px){.bgx{display:none}}
+/* места не хватило — экран листается, чтобы ▶ и громкости оставались достижимы */
+.stage:has(.bgx),.stage:has(.sgpfx-more){overflow-y:auto;touch-action:pan-y}
+.stage .bgx .sgbanks .sgchip{min-height:40px;font-size:var(--fs-2)}
+/* Пульт выступления: большой вид блоков (src/modules/show/big.js) */
+.shbx{flex:none;display:flex;flex-direction:column;gap:var(--sp-1);padding:4px 12px 2px;min-width:0}
+.shbx .shchips{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
+.shbx .shchip{min-height:40px;flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:0 var(--sp-3);font-size:var(--fs-2)}
+.shbx .bgv{display:flex;align-items:center;gap:var(--sp-2);min-width:0;font-size:var(--fs-2);color:color-mix(in srgb,var(--ink) 75%,transparent)}
+.shbx .bgv span{flex:0 0 8em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shbx .bgv .range{flex:1 1 0;min-width:0;height:40px}
+.shbx .bgv b{flex:0 0 3.2em;text-align:right;font-weight:600;color:var(--ink)}
+.shbx .bgl{font-size:var(--fs-1);color:color-mix(in srgb,var(--ink) 60%,transparent)}
+.shbx .shtcn{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:var(--fs-2)}

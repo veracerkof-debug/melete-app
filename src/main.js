@@ -11,6 +11,7 @@ import './styles/desk-songs.css';
 import './styles/desk-tools.css';
 import './styles/devices.css';
 import './styles/setlists.css';
+import './styles/bigview.css';
 // Движение (переходы, отклик) — после стилей экранов, чтобы перекрыть их старые анимации
 import './styles/motion.css';
 // «Минимал» (эксперимент) — последним: перекрывает обычные стили только при data-style="mono"
