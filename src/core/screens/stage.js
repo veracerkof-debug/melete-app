@@ -35,6 +35,7 @@ const fmtDur = (sec) => Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)
 
 const RESUME = 'melete.stage';
 const I = {
+  edit: '<svg viewBox="0 0 24 24"><path d="M5 19l1-4 9.5-9.5a2 2 0 0 1 3 3L9 18z"/></svg>',
   moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></svg>',
   stop: '<svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor" stroke="none"/></svg>',
@@ -745,6 +746,7 @@ export function openStage(app, evId, i = 0) {
     S.el.innerHTML = '<div class="sgtop"><button class="sgic" data-sg="exit" aria-label="' + esc(t('stage.exit')) + '">' + I.x + '</button>' +
       (free ? '<div class="sghead"><b>' + esc(t('stage.title')) + '</b><span>' + esc(t('stage.freeSub')) + '</span></div>' : '<span class="grow"></span>') +
       '<i class="sgbeat" aria-hidden="true"></i>' + outBtnHTML(app, 'sgout') +
+      '<button class="sgic' + (isEditing(layOf()) ? ' on' : '') + '" data-sg="edit" aria-label="' + esc(t('lay.edit')) + '" title="' + esc(t('lay.edit')) + '">' + I.edit + '</button>' +
       '<button class="sgic" data-sg="sets" aria-label="' + esc(t('sl.title')) + '">' + I.sets + '</button>' +
       '<button class="sgic" data-sg="lock" aria-label="' + esc(t('stage.lock')) + '">' + I.lock + '</button>' +
       '<button class="sgic txt" data-sgfs="-2" aria-label="' + esc(t('stage.smaller')) + '">A−</button><button class="sgic txt" data-sgfs="2" aria-label="' + esc(t('stage.bigger')) + '">A+</button></div>' +
@@ -819,6 +821,7 @@ export function openStage(app, evId, i = 0) {
       else if (a === 'prev') go(-1);
       else if (a === 'next') go(1);
       else if (a === 'list') listSheet();
+      else if (a === 'edit') { if (S.layCtl) S.layCtl.toggle(); }
       else if (a === 'sets') {
         import('./setlists.js').then((m) => m.stageSetlists(app, { cur: evId, playing: () => S.playing, onSwitch: (id) => openStage(app, id, 0),
           onChanged: () => { S.i = Math.max(0, Math.min(list().length - 1, S.i)); render(); } }));
@@ -963,8 +966,8 @@ export function openStage(app, evId, i = 0) {
   onHold(S.el, '.sgsongs, .sghead', (el) => stageMenu(el));
   onHold(S.el, '.sgpad[data-pad]', (el) => { if (quiet()) return; const p = SM.padById(sd(), el.dataset.pad); if (p) padOne(p); });
   // раскладка: удержать блок — выше / ниже, мельче / крупнее, скрыть (src/ui/layout.js); пэды, клавиши, крутилки, темп, перемотка — со своими жестами, меню у них не открывается
-  bindLayout(S.el, () => ({ lay: layOf(), ids: ['main', 'seek', 'player', 'padfx', 'tempo', 'chips', 'keys', 'pads', 'bar'], name: (id) => t('lay.s.' + id), save: () => app.store.save(), render, t, defaults: stageDefaults,
-    live: (id, z, blk) => { if (id !== 'pads') return; const g = blk.querySelector('.sgpgrid'); if (g) { const c = padCols(g.children.length, rowsFor(z)); g.style.setProperty('--c', c); g.dataset.cols = c; } }, busy: () => !!(S.playing || audio.metro.running || droneOn() || (app.sounding && app.sounding())) }), '.sgpad, .sgkey, .sgknob, .sgbpm, .sgsong, .sgsongs, .sghead, [data-sgseek], [data-sgplseek], .sgpfx-more, input, [role="slider"]');
+  S.layCtl = bindLayout(S.el, () => ({ lay: layOf(), ids: ['main', 'seek', 'player', 'padfx', 'tempo', 'chips', 'keys', 'pads', 'bar'], name: (id) => t('lay.s.' + id), save: () => app.store.save(), render, t, defaults: stageDefaults,
+    live: (id, z, blk) => { if (id !== 'pads') return; const g = blk.querySelector('.sgpgrid'); if (g) { const c = padCols(g.children.length, rowsFor(z)); g.style.setProperty('--c', c); g.dataset.cols = c; } }, busy: () => !!(S.playing || audio.metro.running || droneOn() || (app.sounding && app.sounding())) }), '.sgpad, .sgkey, .sgknob, .sgbpm, .sgsong, .sgsongs, .sghead, [data-sgseek], [data-sgplseek], .sgpfx-more, input, [role="slider"]', { gesture: false }); // правка раскладки сцены — только кнопкой сверху, не жестом (слово автора 29.11.2026)
   // вверх-вниз по экрану — программа вкл/выкл. Над текстом, который прокручивается, жест не берём: там вверх-вниз — это чтение
   const NOGEST = '.sgplayer, .sgpads, .sgkeys, .sgknobs, .sgmaster, .sgtempo, .sgpfx, .sgseek, .sgsongs, .sgtop, input, [role="slider"]';
   let vg = null;

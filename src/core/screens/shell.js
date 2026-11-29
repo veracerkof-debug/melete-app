@@ -244,6 +244,7 @@ export function createShell(app, root) {
       if (tabsNow().includes('bible')) { unmountBible(); go('bible'); } else openToolView(app, 'bible', render); // есть вкладка — в неё
     }
     else if (d.act === 'begmin') { app.store.state.settings.begMin = +d.v; app.store.settingsChanged(); render(); }
+    else if (d.act === 'homeedit') { setHomeEdit(!homeEditing()); render(); }
     else if (d.act === 'pomo') openToolView(app, 'timer', render);
     else if (d.act === 'study') import('./study.js').then((m) => m.openStudy(app, d.k, openToolView, render));
     else if (d.act === 'lvlup' || d.act === 'lvlno') { // предложение повысить уровень: спрашиваем один раз на уровень

@@ -208,18 +208,21 @@ function blockGesture(e, blk, api, lay) {
 
 // Правка экрана. root — корень экрана (на нём слушаются события); apiOrFn → { lay, ids, name(id), save(), render(), t, busy?(), live?(id, z, blk) — размер тянется, defaults?(lay) — вид «как было» }.
 // skip — элементы со своим удержанием или перетаскиванием (пэды, крутилки, строки списка): на них правка не включается.
-export function bindLayout(root, apiOrFn, skip = '') {
+export function bindLayout(root, apiOrFn, skip = '', opts = {}) {
   const A = () => (typeof apiOrFn === 'function' ? apiOrFn() : apiOrFn);
   const leave = (api, lay) => { setEditing(lay, false); root.classList.remove('lyedit'); api.save(); api.render(); };
-  // вход — удержание блока, только в тишине
-  onHold(root, '[data-lb]', (el, e) => {
+  // вход: только в тишине
+  const enter = (e) => {
     const api = A(), lay = normLay(api.lay);
-    if (EDIT.has(lay)) return;
-    if (skip && e && e.target && e.target.closest && e.target.closest(skip)) return;
-    if (api.busy && api.busy()) { toast(api.t('lay.busy')); return; }
-    if (typeof matchMedia === 'function' && matchMedia('(orientation: landscape) and (max-height: 520px)').matches) { toast(api.t('lay.rotate')); return; } // сетка сцены на боку другая — вид правят стоя
+    if (EDIT.has(lay)) return false;
+    if (skip && e && e.target && e.target.closest && e.target.closest(skip)) return false;
+    if (api.busy && api.busy()) { toast(api.t('lay.busy')); return false; }
+    if (typeof matchMedia === 'function' && matchMedia('(orientation: landscape) and (max-height: 520px)').matches) { toast(api.t('lay.rotate')); return false; } // сетка сцены на боку другая — вид правят стоя
     setEditing(lay, true); root.classList.add('lyedit'); api.render();
-  });
+    return true;
+  };
+  // удержание блока — вход в правку (слово автора 29.11.2026: на сцене и в пульте вход только кнопкой — opts.gesture === false)
+  if (opts.gesture !== false) onHold(root, '[data-lb]', (el, e) => { enter(e); });
   // в правке события управления забираем себе (capture), чтобы они не доходили до жестов и кнопок экрана
   root.addEventListener('click', (e) => {
     const api = A(), lay = normLay(api.lay);
@@ -272,4 +275,5 @@ export function bindLayout(root, apiOrFn, skip = '') {
     };
     g.addEventListener('pointermove', move); g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
   }, true);
+  return { toggle() { const api = A(), lay = normLay(api.lay); if (EDIT.has(lay)) { leave(api, lay); return false; } return enter(); }, editing: () => EDIT.has(normLay(A().lay)) };
 }

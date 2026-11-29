@@ -2,7 +2,8 @@
 // порядок, скрыть и вернуть; «Готово» — вид сохранён и заморожен: на ходу (звучит метроном) правка не включается
 import { test, expect } from './melete.js';
 
-const hold = async (page, loc) => { const b = await loc.boundingBox(); await page.mouse.move(b.x + 4, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up(); };
+const hold = async (page, loc) => { const ed = page.locator('[data-sg="edit"], [data-x="layedit"]').first(); if (await ed.count()) { await ed.click(); await page.waitForTimeout(300); return; } // вход в правку — кнопкой сверху (29.11.2026)
+   const b = await loc.boundingBox(); await page.mouse.move(b.x + 4, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up(); };
 // удержать блок и перетащить в точку (fx, fy) блока target; смахнуть блок вбок
 const dragTo = async (page, id, target, fx, fy) => {
   const a = await page.locator('.lyb.ed[data-lb="' + id + '"]').boundingBox(), b = await page.locator('.lyb.ed[data-lb="' + target + '"]').boundingBox();

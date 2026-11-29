@@ -327,7 +327,7 @@
   "lv.nextAuto": "Сам",
   "lv.nextWait": "Ждать ▶",
   "snd.bank": "Готовые",
-  "snd.applause": "Аплодис\u00adменты",
+  "snd.applause": "Аплодис­менты",
   "snd.laugh": "Смех",
   "snd.fanfare": "Фанфары",
   "snd.triumph": "Триумф",
@@ -335,5 +335,6 @@
   "snd.bell": "Колокольчик",
   "snd.whoosh": "Взмах",
   "snd.sting": "Загадка",
-  "snd.rain": "Дождь"
+  "snd.rain": "Дождь",
+  "lay.edit": "Правка экрана"
 }

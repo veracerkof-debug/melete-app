@@ -3688,5 +3688,6 @@
   "songs.selMode": "Select",
   "songs.toSet": "To setlist…",
   "demo.ev.service": "Sunday service",
-  "demo.ev.setNote": "A tone up, guitar intro"
+  "demo.ev.setNote": "A tone up, guitar intro",
+  "lay.edit": "Edit screen"
 }

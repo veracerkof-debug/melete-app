@@ -28,7 +28,10 @@ function aiBtn(app) {
   return '<button class="hai" data-act="aichat" aria-label="' + esc(t(app.ai.ready() ? 'ai.open' : 'ai.setup')) + '">' + face + '</button>';
 }
 // Кнопки рядом с профилем: таймер и чат с нейросетью
-const leftBtns = (app) => pomoBtn(app) + aiBtn(app);
+const EDIT_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4 9.5-9.5a2 2 0 0 1 3 3L9 18z"/></svg>';
+// Маленькая кнопка «Правка экрана» сверху (слово автора 29.11.2026): блоки главной — порядок, размер, убрать; жест удержания остаётся
+const editBtn = (app) => (app.store.state.settings.toolsOnly || app.store.state.settings.uiStyle === 'mono' ? '' : '<button class="hpomo hedit' + (EDIT ? ' on' : '') + '" data-act="homeedit" aria-label="' + esc(t('lay.edit')) + '" title="' + esc(t('lay.edit')) + '">' + EDIT_IC + '</button>');
+const leftBtns = (app) => editBtn(app) + pomoBtn(app) + aiBtn(app);
 // Помодоро и чат — справа в шапке (слово автора 25.11.2026: не рядом с профилем); профиль слева, логотип по центру
 const headRight = (app) => '<div class="tbr">' + leftBtns(app) + '</div>';
 
