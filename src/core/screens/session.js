@@ -7,6 +7,7 @@ import '../../ui/session.css';
 import { STUDY_IDS } from '../study.js';
 import { GROUP_MEMBERS } from '../mergemap.js';
 import { t } from '../../i18n/index.js';
+import { log } from '../log.js';
 import { esc, icb, sheet, snav, toast, leave, icons, sw } from '../../ui/index.js';
 import { songMaterials } from '../materials.js';
 import { isDesk } from '../../ui/desk.js';
@@ -129,9 +130,10 @@ export function createSessionScreen(app) {
   function start(type, songId = null, tool = null, opts = {}) {
     const a = app.active;
     if (a) {
-      if (!isSameActive(a, type, songId, tool)) toast(t('ses.finishFirst'));
-      open();
-      return;
+      if (isSameActive(a, type, songId, tool)) { open(); return; }
+      // человек сам начал другое занятие (слово автора 29.11.2026) — прежнее заканчивается само и сохраняется (кроме совсем короткого)
+      log('ses', 'начато другое занятие (' + type + '), прежнее (' + a.type + ') завершено само');
+      if (st().toolsOnly) { if (audio.metro.running) audio.metro.stop(); end(); } else autoEnd(Date.now());
     }
     // свободное занятие при планах — «Свободно» или план (план из расписания на это время — первым)
     if (type === 'free' && opts.routine === undefined && !opts.beg && !st().toolsOnly && routinesOf(st()).length) {

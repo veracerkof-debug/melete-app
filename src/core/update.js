@@ -237,8 +237,11 @@ export function createUpdater(app) {
   // Тихая установка (слово автора 26.11.2026: «как в Deixis»): Android 12+, прошлую версию поставило само Melete; только когда приложение
   // свёрнуто больше 45 с, ничего не звучит, нет занятия — установка заменяет процесс, посреди игры её не бывает
   let hiddenAt = 0;
-  async function quietTry() {
-    if (platform !== 'android' || CHANNEL !== 'dev' || mode() !== 'auto' || s.st !== 'ready' || typeof document === 'undefined' || !document.hidden || Date.now() - hiddenAt < 45000) return;
+  // fg — на переднем плане, сразу после запуска или после скачивания (слово автора 29.11.2026: «сама качала и ставила»): таймеры в фоне
+  // Android усыпляет, и установка «свёрнуто > 45 с» срабатывала не всегда; на экране ставим, только если нет занятия и ничего не звучит
+  async function quietTry(fg = false) {
+    if (platform !== 'android' || CHANNEL !== 'dev' || mode() !== 'auto' || s.st !== 'ready' || typeof document === 'undefined') return;
+    if (fg === true ? document.hidden : !document.hidden || Date.now() - hiddenAt < 45000) return;
     try {
       if (app.active || (app.sounding && app.sounding())) return;
       const q = await Native.quiet(); if (!q.silent) return;
@@ -270,6 +273,8 @@ export function createUpdater(app) {
       setInterval(go, 10 * 60000);
       if (typeof document !== 'undefined') { hiddenAt = document.hidden ? Date.now() : 0; document.addEventListener('visibilitychange', () => { hiddenAt = document.hidden ? Date.now() : 0; if (document.hidden) setTimeout(quietTry, 46000); }); }
       setInterval(quietTry, 60000);
+      let prevSt = ''; subs.add((st) => { const was = prevSt; prevSt = st && st.st; if (prevSt === 'ready' && was !== 'ready') setTimeout(() => quietTry(true), 4000); }); // скачалось на экране — поставить, если никто не играет
+      setTimeout(() => quietTry(true), 8000); // при запуске: скачанное фоном ставится сразу
       if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(go, 2000); });
     },
     // Проверка не удалась (нет сети, сеть переключилась) — повторить, когда сеть вернулась или приложение снова на экране;
