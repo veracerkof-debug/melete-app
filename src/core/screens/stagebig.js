@@ -50,9 +50,9 @@ export function tempoBig(c) {
   if (T('songs')) {
     const seen = new Set();
     const ch = c.songBpms().filter((x) => (seen.has(x.bpm) ? false : (seen.add(x.bpm), true))).slice(0, 5).map((x) => chip(c, 'bpm:' + x.bpm, bpm === x.bpm, x.bpm + ' · ' + x.title, c.t('big.songBpm', { title: x.title, n: x.bpm })));
-    if (ch.length) h += '<div class="sgpfc bgrow" role="group" aria-label="' + c.esc(c.t('big.songTempos')) + '">' + ch.join('') + '</div>';
+    if (ch.length) h += '<div class="sgpfc bgsc" role="group" aria-label="' + c.esc(c.t('big.songTempos')) + '">' + ch.join('') + '</div>';
   }
-  if (T('presets')) h += '<div class="sgpfc bgrow" role="group" aria-label="' + c.esc(c.t('big.presets')) + '">' + BPM_PRESETS.map((v) => chip(c, 'bpm:' + v, bpm === v, String(v))).join('') + '</div>';
+  if (T('presets')) h += '<div class="sgpfc bgsc" role="group" aria-label="' + c.esc(c.t('big.presets')) + '">' + BPM_PRESETS.map((v) => chip(c, 'bpm:' + v, bpm === v, String(v))).join('') + '</div>';
   return sec(c, h);
 }
 
@@ -79,7 +79,7 @@ export function seekBig(c) {
   if (Q('skip')) h += '<div class="sgpfc" role="group">' + chip(c, 'sk:-10', false, '−10 ' + c.t('big.s'), c.t('big.back10')) + chip(c, 'sk:10', false, '+10 ' + c.t('big.s'), c.t('big.fwd10')) + '</div>';
   if (Q('marks')) {
     const ms = marksOf(c);
-    if (ms.length) h += '<div class="sgpfc bgrow" role="group" aria-label="' + c.esc(c.t('big.marks')) + '">' + ms.map((m) => chip(c, 'mk:' + m.t, S.track && Math.abs(S.track.currentTime - m.t) < 1, m.name + ' ' + f(m.t))).join('') + '</div>';
+    if (ms.length) h += '<div class="sgpfc bgsc" role="group" aria-label="' + c.esc(c.t('big.marks')) + '">' + ms.map((m) => chip(c, 'mk:' + m.t, S.track && Math.abs(S.track.currentTime - m.t) < 1, m.name + ' ' + f(m.t))).join('') + '</div>';
   }
   return sec(c, h);
 }
@@ -125,7 +125,7 @@ export function mainBig(c, I) {
   let h = '<button class="sgic" data-bg="pv"' + (prev ? '' : ' disabled') + ' aria-label="' + c.esc(c.t('big.prev')) + '">' + I.prev + '</button>';
   if (Q('timer')) h += '<span class="bgtimer num" data-bgtimer role="timer" aria-label="' + c.esc(c.t('big.timer')) + '">' + c.fmtDur(c.elapsed()) + '</span>';
   h += '<span class="bgpos num">' + (c.S.i + 1) + '/' + L.length + '</span>';
-  h += next ? '<button class="bgnext" data-bg="nx" aria-label="' + c.esc(c.t('stage.next', { title: next.title })) + '"><b>' + c.esc(c.t('stage.next', { title: next.title })) + '</b>' + (Q('meta') && c.nextMeta() ? '<small>' + c.esc(c.nextMeta()) + '</small>' : '') + '</button>' : '<span class="bgnext last">' + c.esc(c.t('big.lastSong')) + '</span>';
+  h += next ? '<button class="bgnx" data-bg="nx" aria-label="' + c.esc(c.t('stage.next', { title: next.title })) + '"><b>' + c.esc(c.t('stage.next', { title: next.title })) + '</b>' + (Q('meta') && c.nextMeta() ? '<small>' + c.esc(c.nextMeta()) + '</small>' : '') + '</button>' : '<span class="bgnx last">' + c.esc(c.t('big.lastSong')) + '</span>';
   h += '<button class="sgic" data-bg="nx"' + (next ? '' : ' disabled') + ' aria-label="' + c.esc(c.t('big.nextSong')) + '">' + I.next + '</button>';
   return '<div class="bgx bgmain">' + h + '</div>';
 }

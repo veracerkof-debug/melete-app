@@ -10,7 +10,9 @@ import { createShowBed } from '../../audio/showbed.js';
 import { measureBlob, normGainDb } from '../../audio/loudness.js';
 import { swipe } from '../../ui/gestures.js';
 import { sortable, dragSort, buzz, onHold } from '../../ui/hold.js';
-import { arrange, bindLayout } from '../../ui/layout.js';
+import { arrange, bindLayout, scaleOf, tierOf } from '../../ui/layout.js';
+import { effTier, envNow } from '../../ui/bigview.js';
+import * as BIG from './big.js';
 import * as M from '../../music/show.js';
 import { stemsOf } from '../../core/jobs.js';
 import { holdScreen } from '../../core/screenon.js';
@@ -233,21 +235,24 @@ const padCell = (p, i, dock) => (p ? padHTML(p, dock) : '<button class="shpad em
 const filled = (p) => !!(p && (p.file || p.synth));
 // «+» следом — только если он ложится в неполный ряд; иначе сетка заполняет всё место, а «+» уходит в полосу банков (слово автора 27.11.2026)
 const shownCells = (pads, cols) => { if (edit) return { cells: pads.map((p, i) => [p, i]), addAt: -1 }; let L = -1; pads.forEach((p, i) => { if (filled(p)) L = i; }); const nx = L + 1, lone = nx < pads.length && nx % cols === 0 && L >= 0; return { cells: pads.slice(0, lone ? nx : Math.min(pads.length, L + 2)).map((p, i) => [p, i]), addAt: lone ? nx : -1 }; };
+// Большой вид (слово автора 29.11.2026): ступень блока (на компьютере в широком и высоком окне — на шаг выше) решает, что он показывает — src/ui/bigview.js
+const bigD = { t: (k, p) => t(k, p), esc, get S() { return S; }, M, tier: (page, id) => effTier(tierOf(scaleOf(layOf(page), id)), envNow()), volOf: (k) => volOf(k), lvTxt: (v) => lvTxt(v), secTxt: (v) => secTxt(v), spdTxt: (v) => spdTxt(v),
+  get KNOBS() { return KNOBS; }, partSet: (f) => partSet(f), nextNumber: () => M.nextNumber(S), tcOf: (n) => tcOf(n) };
 function padsBlocks() {
   const banks = S.banks.filter((x) => !x.pinned), drum = banks.find((x) => x.preset === 'drums'), sound = banks.filter((x) => x !== drum), d = S.ui.dock ? M.dockOf(S) : null;
   let b = M.bankOf(S); if (drum && b && b.id === drum.id) b = sound[0] || null;
   if (!b) b = sound[0] || drum || null;
-  const blocks = [{ id: 'bed', html: bedBarHTML() }];
-  if (drum && S.ui.drums) blocks.push({ id: 'drums', html: '<div class="shlbl">' + esc(t('pads.drums')) + '</div><div class="shpads drm" style="--c:' + drum.cols + ';--r:' + drum.rows + '">' + drum.pads.map((p, i) => padCell(p, i)).join('') + '</div>' });
+  const blocks = [{ id: 'bed', html: bedBarHTML() + BIG.bedBig(bigD) }];
+  if (drum && S.ui.drums) blocks.push({ id: 'drums', html: '<div class="shlbl">' + esc(t('pads.drums')) + '</div><div class="shpads drm" style="--c:' + drum.cols + ';--r:' + drum.rows + '">' + drum.pads.map((p, i) => padCell(p, i)).join('') + '</div>' + BIG.bankBig(bigD, 'drums', drum) });
   const addAt = b && b !== drum ? shownCells(b.pads, b.cols).addAt : -1;
   blocks.push({ id: 'sounds', html: '<div class="shbanks" role="tablist" aria-label="' + esc(t('bank.title')) + '">' + sound.map((x, i) => '<button role="tab" class="' + (b && x.id === b.id ? 'on' : '') + '" data-bank="' + x.id + '" aria-selected="' + (!!b && x.id === b.id) + '">' + esc(x.name || t('bank.untitled', { n: banks.indexOf(x) + 1 })) + ' <small>' + x.pads.filter(filled).length + '</small></button>').join('') +
     (addAt >= 0 ? '<button class="addsnd" data-x="soundadd" data-cell="' + addAt + '" aria-label="' + esc(t('emptyPad')) + '">' + esc(t('addSnd')) + '</button>' : '') + '<button class="add" data-x="bankadd" aria-label="' + esc(t('bank.new')) + '">' + I.plus + '</button></div>' +
-    (b && b !== drum ? (() => { const cs = shownCells(b.pads, b.cols).cells; return '<div class="shpads" style="--c:' + b.cols + ';--r:' + Math.max(1, Math.ceil(cs.length / b.cols)) + '">' + cs.map(([p, i]) => padCell(p, i)).join('') + '</div>'; })() : '') });
+    (b && b !== drum ? (() => { const cs = shownCells(b.pads, b.cols).cells; return '<div class="shpads" style="--c:' + b.cols + ';--r:' + Math.max(1, Math.ceil(cs.length / b.cols)) + '">' + cs.map(([p, i]) => padCell(p, i)).join('') + '</div>'; })() : '') + BIG.bankBig(bigD, 'sounds', b && b !== drum ? b : null) });
   const foot = (h) => '<div class="shfoot">' + h + barHTML() + '</div>'; // закреплённые пэды и громкости всегда внизу, даже когда страница прокручивается
   // закреплённые пэды — только занятые (в правке — все); под ними «Ведущий» (пока держат, всё тише на 10 дБ) и «Стоп звуки»
   const dockCells = d ? (edit ? d.pads.map((p, i) => [p, i]) : d.pads.map((p, i) => [p, i]).filter(([p]) => filled(p))) : [];
   const duckRow = '<div class="shduckrow">' + duckBtn() + '<button class="shstop" data-x="stopall">' + esc(t('stopAll')) + '</button></div>';
-  blocks.push({ id: 'dock', html: foot('<div class="shnowp" id="shnowp" hidden></div>' + (dockCells.length ? '<div class="shdock" style="--c:' + Math.max(1, Math.min(d.cols, dockCells.length)) + '">' + dockCells.map(([p, i]) => padCell(p, i, true)).join('') + '</div>' : '') + duckRow) });
+  blocks.push({ id: 'dock', html: foot(BIG.mixBig(bigD, 'pads', 'dock') + '<div class="shnowp" id="shnowp" hidden></div>' + (dockCells.length ? '<div class="shdock" style="--c:' + Math.max(1, Math.min(d.cols, dockCells.length)) + '">' + dockCells.map(([p, i]) => padCell(p, i, true)).join('') + '</div>' : '') + duckRow) });
   return blocks;
 }
 // «Ведущий»: пока держат — всё тише (S.leadDb); есть и на «Эфире», и на «Звуках»
@@ -410,9 +415,9 @@ function deskHTML() {
     { id: 'event', html: evl },
     { id: 'picks', html: '<div class="shsplit">' + pickHTML() + favsHTML() + '</div>' },
     { id: 'wave', html: n && n.kind === 'track' ? '<canvas class="shwave" id="shwave" role="slider" tabindex="0" aria-label="' + esc(t('desk.wave')) + '"></canvas><div class="shtime" id="shtime"></div>' : '<div class="shnote" id="shnote">' + esc(n ? (n.note || t('desk.noTrack')) : t('desk.none')) + '</div>' },
-    { id: 'cues', html: '<div class="shcueln" id="shcueln" aria-live="polite"></div>' + tcHTML(n) },
-    { id: 'ctl', html: n && n.kind === 'track' ? '<div class="shctl"><button class="shbtn" data-x="fadeout">' + esc(t('desk.fade', { n: ctx.num(S.goFade, 1) })) + '</button><button class="shbtn" data-x="mark">+ ' + esc(t('desk.mark')) + '</button></div>' : '' },
-    { id: 'knobs', html: '<div class="shduckrow">' + duckBtn() + '</div>' + barHTML() },
+    { id: 'cues', html: '<div class="shcueln" id="shcueln" aria-live="polite"></div>' + tcHTML(n) + BIG.cuesBig(bigD, n) },
+    { id: 'ctl', html: n && n.kind === 'track' ? BIG.numBig(bigD, n) + '<div class="shctl"><button class="shbtn" data-x="fadeout">' + esc(t('desk.fade', { n: ctx.num(S.goFade, 1) })) + '</button><button class="shbtn" data-x="mark">+ ' + esc(t('desk.mark')) + '</button></div>' : '' },
+    { id: 'knobs', html: BIG.mixBig(bigD, 'desk', 'knobs') + '<div class="shduckrow">' + duckBtn() + '</div>' + barHTML() },
   ];
   return '<div class="shdesk">' + arrange(blocks, layOf('desk'), { t, name: (id) => t('lay.b.' + id), grow: ['picks'] }) + '</div>';
 }
@@ -566,6 +571,11 @@ function onClick(e) {
   if ((b = g('.shpad[data-pad]'))) { const p = M.padById(S, b.dataset.pad); if (p && (edit || !(p.file || p.synth))) padSheet(p); return; }
   if (keyEat && g('.shdk[data-tonic]')) { keyEat = false; return; } // жест уже выбрал созвучие — касание не повторяем
   if ((b = g('[data-tonic]'))) { S.bed.pad.tonic = b.dataset.tonic === '' ? null : +b.dataset.tonic; if (b.dataset.tonic === '') S.bed.pad.chord = 'fifth'; save(); if (bed && bed.state.pad) bed.padTonic(bedTonic(M.currentNumber(S)), 0.7, S.bed.pad.chord); render(); return; }
+  if ((b = g('[data-bchord]'))) { const ch = b.dataset.bchord; if (M.PAD_CHORDS[ch]) { S.bed.pad.chord = ch; save(); if (bed && bed.state.pad) bed.padTonic(bedTonic(M.currentNumber(S)), 0.5, ch); render(); } return; }
+  if ((b = g('[data-bneq]'))) { const n = M.currentNumber(S), ev = cur(); if (n && M.EQ_IDS.includes(b.dataset.bneq)) { n.eq = b.dataset.bneq; if (ev) ev.updatedAt = Date.now(); save(); if (deck && deck.state.file === n.file) deck.setEq(n.eq); render(); } return; }
+  if ((b = g('[data-bsf]'))) { S.stopFade = +b.dataset.bsf; save(); render(); return; }
+  if ((b = g('[data-bld]'))) { S.leadDb = +b.dataset.bld; save(); render(); return; }
+  if ((b = g('[data-bbank]'))) { const bk = S.banks.find((x) => x.id === b.dataset.bbank); if (bk) bankSheet(bk); return; }
   if ((b = g('[data-bsnd]'))) { S.bed.pad.sound = b.dataset.bsnd; save(); if (bed) bed.padSound(S.bed.pad.sound); render(); return; }
   if ((b = g('[data-noise]'))) { const r = noiseRec(b.dataset.noise); if (!r) return; if (edit) noiseSheet(r); else noiseTo(S.bed.noise.cur === r.id ? null : r.id); return; }
   if ((b = g('.shpad[data-cell]'))) { newPadAt(+b.dataset.cell, !!b.dataset.dock); return; }
@@ -615,7 +625,24 @@ function onChange(e) {
     if (S.bed.pad.on) padStart(M.currentNumber(S)); else if (bed) bed.padOff(S.goFade);
   }
 }
+// ползунок номера на блоке «Эфира» (большой вид): те же поля и те же вызовы звука, что в шторке номера
+function bigNumInput(e) {
+  const k = e.target.dataset && e.target.dataset.bn; if (!k) return false;
+  const n = M.currentNumber(S), ev = cur(); if (!n) return true;
+  const v = +e.target.value; let txt;
+  if (k.startsWith('mix_')) { n.mix = M.normalizeMix({ ...n.mix, [k.slice(4)]: v / 100 }); if (S.cur === n.id && deck && deck.state.file === n.file && deck.setMix) deck.setMix(n.mix); txt = Math.round(v) + '%'; }
+  else if (['shift', 'tempo', 'fadeIn', 'fadeOut'].includes(k)) {
+    n[k] = v;
+    if (k === 'shift') { txt = (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v); if (S.cur === n.id) { if (deck) deck.setShift(v); if (bed && bed.state.pad && S.bed.pad.tonic == null) bed.padTonic(bedTonic(n)); } }
+    else if (k === 'tempo') { txt = spdTxt(v); if (S.cur === n.id && deck && !(n.prog && n.prog.length)) deck.setTempo(v); }
+    else txt = secTxt(v);
+  } else return true;
+  const o = e.target.parentElement && e.target.parentElement.querySelector('[data-bo]'); if (o) o.textContent = txt;
+  if (ev) ev.updatedAt = Date.now(); save();
+  return true;
+}
 function onInput(e) {
+  if (bigNumInput(e)) return;
   const vk = e.target.dataset && e.target.dataset.vol;
   if (vk) { fdSet(vk === 'deck' && songKnob() ? 'nlevel' : vk, +e.target.value); return; }
   const sk = e.target.dataset && e.target.dataset.s;
@@ -1146,7 +1173,7 @@ export default {
     host.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('[data-duck]')) e.preventDefault(); }); // «Ведущий» держат — системное меню не нужно
     if (ctx.output) offs.push(ctx.output.bind(host, { cat: 'media' })); // вывод на другое устройство — та же шторка, что в сессии
     // раскладка: удержать блок — выше / ниже, мельче / крупнее, скрыть (src/ui/layout.js)
-    bindLayout(host, () => ({ lay: layOf(S.page), ids: S.page === 'pads' ? ['bed', 'drums', 'sounds', 'dock'] : ['event', 'picks', 'wave', 'cues', 'ctl', 'knobs'], name: (id) => t('lay.b.' + id), save, render, t, busy: () => !!(ctx.sounding && ctx.sounding()) }), '.shpad, [data-duck], [data-knob], [data-fader], #shwave, [data-pick], [data-tc], input, textarea, [role="slider"]');
+    bindLayout(host, () => ({ lay: layOf(S.page), ids: S.page === 'pads' ? ['bed', 'drums', 'sounds', 'dock'] : ['event', 'picks', 'wave', 'cues', 'ctl', 'knobs'], name: (id) => t('lay.b.' + id), save, render, t, busy: () => !!(ctx.sounding && ctx.sounding()) }), '.shpad, [data-duck], [data-knob], [data-fader], #shwave, [data-pick], [data-tc], .shbx, input, textarea, [role="slider"]');
     // список выступления: влево — плавно перейти к номеру, вправо по проигранному — вернуть; удержать — настройки номера
     offs.push(swipe(host, { min: 50, ok: (e) => { const r = e.target.closest && e.target.closest('[data-pick]'); pickRow = r ? r.dataset.pick : null; return !!r; },
       left: () => { const n = pickRow && pickById(pickRow); if (n) glideTo(n).catch((er) => ctx.logErr(er)); },
@@ -1160,7 +1187,7 @@ export default {
     offs.push(dragSort(host, '[data-pick]', 'data-pick', { skip: (e) => !(e.target && e.target.closest && e.target.closest('.shpick > i')), onDrop: (ids) => { const e = cur(); if (!e) return; const by = new Map(e.numbers.map((n) => [n.id, n])); const ord = ids.map((i) => by.get(i)).filter(Boolean); if (ord.length !== e.numbers.length) { render(); return; } e.numbers = ord; e.updatedAt = Date.now(); save(); render(); } }) || (() => {}));
     const bankStep = (d) => { const bs = S.banks.filter((x) => !x.pinned && x.preset !== 'drums'); const i = bs.findIndex((x) => x.id === S.bank); const nb = bs[i + d]; if (nb) { S.bank = nb.id; save(); render(); preload(); } };
     offs.push(swipe(host, { min: 40, ok: (e) => !!(e.target.closest && e.target.closest('.shbanks')), left: () => bankStep(1), right: () => bankStep(-1) }));
-    offs.push(swipe(host, { ok: (e) => !(e.target.closest && e.target.closest('[data-pick], .shbanks')), left: () => { const i = PAGES.indexOf(S.page); if (i < PAGES.length - 1) go(PAGES[i + 1]); }, right: () => { const i = PAGES.indexOf(S.page); if (i > 0) go(PAGES[i - 1]); } }));
+    offs.push(swipe(host, { ok: (e) => !(e.target.closest && e.target.closest('[data-pick], .shbanks, .shbx')), left: () => { const i = PAGES.indexOf(S.page); if (i < PAGES.length - 1) go(PAGES[i + 1]); }, right: () => { const i = PAGES.indexOf(S.page); if (i > 0) go(PAGES[i - 1]); } }));
     const vis = () => { if (document.visibilityState === 'visible') awake(); };
     document.addEventListener('visibilitychange', vis);
     offs.push(() => document.removeEventListener('visibilitychange', vis));

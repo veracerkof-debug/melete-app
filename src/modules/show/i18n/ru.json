@@ -335,5 +335,13 @@
   "snd.bell": "Колокольчик",
   "snd.whoosh": "Взмах",
   "snd.sting": "Загадка",
-  "snd.rain": "Дождь"
+  "snd.rain": "Дождь",
+  "big.chord": "Созвучие",
+  "big.ch.fifth": "Квинта",
+  "big.ch.maj": "Мажор",
+  "big.ch.min": "Минор",
+  "big.ch.sus": "Sus",
+  "big.ch.hmin": "♭6",
+  "big.bank": "Настройки банка",
+  "big.next": "Далее"
 }

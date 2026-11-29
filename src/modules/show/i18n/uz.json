@@ -335,5 +335,13 @@
   "snd.bell": "Qo‘ng‘iroqcha",
   "snd.whoosh": "Shuv",
   "snd.sting": "Sir",
-  "snd.rain": "Yomg‘ir"
+  "snd.rain": "Yomg‘ir",
+  "big.chord": "Akkord",
+  "big.ch.fifth": "Kvinta",
+  "big.ch.maj": "Major",
+  "big.ch.min": "Minor",
+  "big.ch.sus": "Sus",
+  "big.ch.hmin": "♭6",
+  "big.bank": "Bank sozlamalari",
+  "big.next": "Keyingi"
 }

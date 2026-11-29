@@ -18,6 +18,16 @@ export const tiersOf = {
     pads: { banks: 'l', kit: 'l', fx: 'xl' },
     bar: { mixer: 'l' },
   },
+  // Пульт выступления (modules/show): страница «Звуки» — bed, drums, sounds, dock; страница «Эфир» — ctl, cues, knobs
+  show: {
+    bed: { snd: 'l', chord: 'l', level: 'l', noise: 'xl' },
+    drums: { bank: 'l' },
+    sounds: { bank: 'l', level: 'l' },
+    dock: { mixer: 'l', fades: 'xl' },
+    ctl: { eq: 'l', shift: 'l', tempo: 'l', fades: 'xl', stems: 'xl' },
+    cues: { mark: 'l', next: 'xl' },
+    knobs: { mixer: 'l', fades: 'xl' },
+  },
 };
 
 // Ступень с учётом окна компьютера: широкое окно (≥ 1100 px) поднимает m и l на шаг; xs и s остаются как есть
