@@ -13,7 +13,7 @@ import { t } from '../../i18n/index.js';
 import { esc, sheet, snav, sw, toast, confirm, icons } from '../../ui/index.js';
 import { lyricsHTML } from '../../music/lyrics.js';
 import { keyLabel, shiftKey, parseNote } from '../../music/transpose.js';
-import { itemOf, setItem, moveSong, setSongs, tracksOf, barSec, resumeOk, chordsAbove, TR_MAX, capoClamp, WORK, workEvent, toggleWorkSong, tapTempo } from '../stage.js';
+import { itemOf, setItem, setSongs, tracksOf, barSec, resumeOk, chordsAbove, TR_MAX, capoClamp, WORK, workEvent, toggleWorkSong, tapTempo } from '../stage.js';
 import { getContext } from '../../audio/context.js';
 import { normalizeArp, STYLES as ARP_STYLES, RATES as ARP_RATES } from '../../audio/arp.js';
 import { createShowPads } from '../../audio/showpads.js';
@@ -31,8 +31,6 @@ import { fileSongs } from '../files.js';
 import { swipe, pinch } from '../../ui/gestures.js';
 import { onHold, holdMenu } from '../../ui/hold.js';
 import { outBtnHTML, bindOutput, outRefresh } from './outputsheet.js';
-import { isDesk } from '../../ui/desk.js';
-import { songStatus, keyText, previewHTML, setSummary, bpmText } from './songsdesk.js';
 const fmtDur = (sec) => Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0');
 
 const RESUME = 'melete.stage';
@@ -46,6 +44,7 @@ const I = {
   down: '<svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg>',
   x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   list: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>',
+  sets: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5.5h2v3H4zM4 11h2v3H4zM4 16.5h2v3H4z"/></svg>',
   lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
   pads: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
 };
@@ -58,18 +57,13 @@ const safe = (what, fn) => { try { return fn(); } catch (e) { logErr('stage', e)
 
 /* ---------- настройка сет-листа ---------- */
 
-function itemSub(app, it) {
-  const tr = it.track ? (audioFiles(app).find((r) => r.id === it.track) || {}).name : '';
-  return [it.bpm ? it.bpm + ' bpm' + (it.click ? '' : ' · ' + t('stage.noClick')) : '', it.key ? keyLabel(it.key) : '', it.pad ? t('stage.pad') : '', tr ? '♪ ' + tr : ''].filter(Boolean).join(' · ');
-}
-
 // Сет-лист на компьютере (макет «Служение»): слева порядок песен с тональностью, темпом и готовностью, справа предпросмотр выбранной
 // песни; «Все в одной тональности» — сдвиг `tr` каждой песни к тональности первой (обратимо: вторым нажатием сдвиги снимаются)
-const SAME_TR = (ev, songs, files) => {
+export const SAME_TR = (ev, songs, files) => {
   const its = songs.map((s) => itemOf(ev, s, files)), tgt = its[0] && its[0].key;
   return { its, tgt, on: its.length > 1 && its.every((x) => !x.srcKey || x.tr === 0) === false };
 };
-function sameKey(ev, songs, files, undo) {
+export function sameKey(ev, songs, files, undo) {
   const { its, tgt } = SAME_TR(ev, songs, files);
   if (!tgt) return;
   its.forEach((x) => {
@@ -80,56 +74,13 @@ function sameKey(ev, songs, files, undo) {
     setItem(ev, x.songId, { tr: d });
   });
 }
-function deskSetHTML(app, ev, songs, files, pick) {
-  const cur = songs.find((s) => s.id === pick) || songs[0], sm = SAME_TR(ev, songs, files);
-  const rows = songs.map((s, i) => {
-    const it = itemOf(ev, s, files), st = songStatus(s);
-    return '<div class="dsrow' + (cur && cur.id === s.id ? ' cur' : '') + '"><span class="num sgn">' + (i + 1) + '</span><button class="dsmain" data-sgp="' + s.id + '"><span class="dx2 dskey num">' + (esc(it.key ? keyLabel(it.key) : keyText(s)) || '–') + '</span>' +
-      '<span class="grow"><b>' + esc(s.title) + '</b><span class="bksub">' + esc([it.bpm ? it.bpm + ' bpm' : bpmText(s), it.tr ? (it.tr > 0 ? '+' : '') + it.tr : '', it.note].filter((x) => x && x !== '—').join(' · ') || t('stage.nothing')) + '</span></span>' +
-      '<span class="dchip ' + st.k + '">' + esc(st.label) + '</span></button>' +
-      '<button class="ic sm plain" data-sgmv="' + i + '" data-d="-1"' + (i ? '' : ' disabled') + ' aria-label="' + esc(t('stage.up')) + '">' + I.up + '</button>' +
-      '<button class="ic sm plain" data-sgmv="' + i + '" data-d="1"' + (i < songs.length - 1 ? '' : ' disabled') + ' aria-label="' + esc(t('stage.down')) + '">' + I.down + '</button></div>';
-  }).join('');
-  const dur = songs.reduce((a, s) => a + (itemOf(ev, s, files).dur || 0), 0);
-  return '<div class="dset"><div class="dsetl">' + snav(ev.title || t('stage.setlist')) + '<p class="ftr" style="margin-top:0">' + esc(t('stage.setHint')) + '</p>' +
-    setSummary(songs, dur) + '<div class="dsrows">' + rows + '</div>' +
-    '<div class="dsact"><button class="btn" data-dsa="same"' + (sm.tgt ? '' : ' disabled') + '>' + esc(t(sm.on ? 'dsk.sameOff' : 'dsk.same')) + '</button>' +
-    '<button class="btn" data-dsa="share">' + esc(t('dsk.sendTeam')) + '</button><span class="grow"></span><button class="btn fill" data-sgopen>' + esc(t('stage.go')) + '</button></div></div>' +
-    '<div class="dsetr">' + (cur ? previewHTML(cur, false) + '<div class="dprevact"><button class="btn" data-sgi="' + cur.id + '">' + esc(t('dsk.itemSet')) + '</button></div>' : '') + '</div></div>';
-}
-
+// Настройка сет-листа — общий редактор (screens/setlists.js): состав, порядок, быстрый выбор из библиотеки, настройки пунктов
 export function setlistSheet(app, evId, onChange = () => {}) {
-  let pick = '';
-  const body = () => {
-    const ev = evOf(app, evId);
-    if (!ev) return snav(t('stage.setlist'));
-    const songs = setSongs(ev, app.store.songById), files = audioFiles(app);
-    if (isDesk() && songs.length) return deskSetHTML(app, ev, songs, files, pick);
-    return snav(t('stage.setlist')) + '<p class="ftr" style="margin-top:0">' + esc(t('stage.setHint')) + '</p>' +
-      (songs.length ? '<div class="group">' + songs.map((s, i) => '<div class="cell sgrow"><span class="num sgn">' + (i + 1) + '</span><button class="grow sgitem" data-sgi="' + s.id + '"><b>' + esc(s.title) + '</b><span class="bksub">' +
-        esc(itemSub(app, itemOf(ev, s, files)) || t('stage.nothing')) + '</span></button>' +
-        '<button class="ic sm plain" data-sgmv="' + i + '" data-d="-1"' + (i ? '' : ' disabled') + ' aria-label="' + esc(t('stage.up')) + '">' + I.up + '</button>' +
-        '<button class="ic sm plain" data-sgmv="' + i + '" data-d="1"' + (i < songs.length - 1 ? '' : ' disabled') + ' aria-label="' + esc(t('stage.down')) + '">' + I.down + '</button></div>').join('') + '</div>' +
-        '<div class="group" style="margin-top:16px"><button class="cell act center b" data-sgopen>' + esc(t('stage.go')) + '</button></div>'
-        : '<p class="ftr">' + esc(t('stage.empty')) + '</p>');
-  };
-  sheet(body, (el, sh) => { if (isDesk()) el.classList.add('wide'); el.addEventListener('click', (e) => {
-    const ev = evOf(app, evId);
-    if (!ev) return;
-    let b;
-    if ((b = e.target.closest('[data-sgp]'))) { pick = b.dataset.sgp; sh.update(); }
-    else if ((b = e.target.closest('[data-dsa]'))) {
-      if (b.dataset.dsa === 'same') { const songs = setSongs(ev, app.store.songById); sameKey(ev, songs, audioFiles(app), SAME_TR(ev, songs, audioFiles(app)).on); persist(app, ev); sh.update(); onChange(); }
-      else import('./share.js').then((m) => m.shareSheet(app, { ev: evOf(app, evId) }));
-    }
-    else if ((b = e.target.closest('[data-sgmv]'))) { moveSong(ev, +b.dataset.sgmv, +b.dataset.d); persist(app, ev); sh.update(); onChange(); }
-    else if ((b = e.target.closest('[data-sgi]'))) itemSheet(app, evId, b.dataset.sgi, () => { sh.update(); onChange(); });
-    else if (e.target.closest('[data-sgopen]')) { sh.close(); openStage(app, evId, 0); }
-  }); });
+  import('./setlists.js').then((m) => m.setlistEditor(app, evId, { onChange }));
 }
 
 // Настройки одной песни в сет-листе
-function itemSheet(app, evId, songId, back) {
+export function itemSheet(app, evId, songId, back) {
   const body = () => {
     const ev = evOf(app, evId), s = app.store.songById(songId);
     if (!ev || !s) return snav('');
@@ -794,6 +745,7 @@ export function openStage(app, evId, i = 0) {
     S.el.innerHTML = '<div class="sgtop"><button class="sgic" data-sg="exit" aria-label="' + esc(t('stage.exit')) + '">' + I.x + '</button>' +
       (free ? '<div class="sghead"><b>' + esc(t('stage.title')) + '</b><span>' + esc(t('stage.freeSub')) + '</span></div>' : '<span class="grow"></span>') +
       '<i class="sgbeat" aria-hidden="true"></i>' + outBtnHTML(app, 'sgout') +
+      '<button class="sgic" data-sg="sets" aria-label="' + esc(t('sl.title')) + '">' + I.sets + '</button>' +
       '<button class="sgic" data-sg="lock" aria-label="' + esc(t('stage.lock')) + '">' + I.lock + '</button>' +
       '<button class="sgic txt" data-sgfs="-2" aria-label="' + esc(t('stage.smaller')) + '">A−</button><button class="sgic txt" data-sgfs="2" aria-label="' + esc(t('stage.bigger')) + '">A+</button></div>' +
       arrange(stageBlocks, stageLay, { t, name: (id) => t('lay.s.' + id), grow: ['main'] }) +
@@ -867,6 +819,10 @@ export function openStage(app, evId, i = 0) {
       else if (a === 'prev') go(-1);
       else if (a === 'next') go(1);
       else if (a === 'list') listSheet();
+      else if (a === 'sets') {
+        import('./setlists.js').then((m) => m.stageSetlists(app, { cur: evId, playing: () => S.playing, onSwitch: (id) => openStage(app, id, 0),
+          onChanged: () => { S.i = Math.max(0, Math.min(list().length - 1, S.i)); render(); } }));
+      }
       else if (a === 'lock') { S.locked = true; render(); }
       else if (a === 'mix') mixSheet();
       else if (a === 'tap') tap();

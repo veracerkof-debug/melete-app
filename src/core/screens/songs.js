@@ -20,6 +20,7 @@ import { analyzeAudio } from '../songanalyze.js';
 import { fileSongs } from '../files.js';
 import { SHARE_IC } from './share.js';
 import { isDesk } from '../../ui/desk.js';
+import { playedStats } from '../setlists.js';
 import { rowKeyHTML, rowColsHTML, previewHTML, textHTML, panelHTML } from './songsdesk.js';
 
 const chipHTML = (it, cls, attrs) => '<span class="lchip ' + (cls || '') + '" style="--c:' + it.color + ';--t:' + textColor(it) + '" ' + (attrs || '') + '>' + esc(it.name) + '</span>';
@@ -65,6 +66,8 @@ export function libraryHTML(app, view) {
   h += '<div class="srow"><label class="search"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input type="search" placeholder="' + t('songs.search') + '" aria-label="' + t('songs.searchAria') + '" value="' + esc(view.q) + '" data-input="q"></label>' +
     fsel +
     '<select class="sortsel" data-input="sort" aria-label="' + t('songs.sort') + '">' + SORTS.map((v) => '<option value="' + v + '"' + (view.sort === v ? ' selected' : '') + '>' + t('sort.' + v) + '</option>').join('') + '</select></div>';
+  // строка «Выбрать» и «Сет-листы» (слово автора 29.11.2026): выбор — и кнопкой, не только удержанием; история сет-листов — отсюда же
+  if (!(view.sel instanceof Set)) h += '<div class="slbarlib"><button class="link" data-act="selmode">' + t('songs.selMode') + '</button><button class="link" data-act="setlists">' + t('sl.title') + '</button></div>';
   if (!list.length) return h + '<div class="empty">' + t('songs.notFound') + '</div>';
   const due = new Set(st.toolsOnly ? [] : dueSongs(songs, app.store.sessions()).map((x) => x.s.id)); // к повторению (review.js)
   // выбор нескольких песен (слово автора 22.11.2026): удержать песню → «Выбрать»; касание отмечает; внизу — действия
@@ -72,8 +75,8 @@ export function libraryHTML(app, view) {
   if (sel) [...sel].forEach((id) => { if (!app.store.songById(id)) sel.delete(id); });
   const allOn = !!sel && list.length > 0 && list.every(({ s }) => sel.has(s.id));
   const dupBar = view.dup && !sel && list.length ? '<div class="selbar"><span class="selt">' + t('songs.dupsHint') + '</span><button class="link b" data-act="dupsel">' + t('songs.dupsPick') + '</button></div>' : '';
-  const selBar = sel ? '<div class="selbar" role="group"><button class="link" data-act="selall">' + t(allOn ? 'songs.selNone' : 'songs.selAll') + '</button><b class="selt" aria-live="polite">' + t('songs.selN', { n: sel.size }) + '</b><button class="link b" data-act="seldone">' + t('songs.selDone') + '</button></div>' : '';
-  const selAct = sel ? '<div class="selacts"><button class="cell act" data-act="selsend"' + (sel.size ? '' : ' disabled') + '>' + t('share.title') + '</button><button class="cell act" data-act="selcat"' + (sel.size ? '' : ' disabled') + '>' + t('songs.selCat') + '</button><button class="cell act danger" data-act="seldel"' + (sel.size ? '' : ' disabled') + '>' + t('song.delete') + '</button></div>' : '';
+  const selBar = sel ? '<div class="selbar" role="group"><button class="link" data-act="selall">' + t(allOn ? 'songs.selNone' : 'songs.selAll') + '</button><button class="link" data-act="selinv">' + t('songs.selInv') + '</button><b class="selt" aria-live="polite">' + t('songs.selN', { n: sel.size }) + '</b><button class="link b" data-act="seldone">' + t('songs.selDone') + '</button></div>' : '';
+  const selAct = sel ? '<div class="selacts"><button class="cell act slsel" data-act="selset"' + (sel.size ? '' : ' disabled') + '>' + t('songs.toSet') + '</button><button class="cell act" data-act="selsend"' + (sel.size ? '' : ' disabled') + '>' + t('share.title') + '</button><button class="cell act" data-act="selcat"' + (sel.size ? '' : ' disabled') + '>' + t('songs.selCat') + '</button><button class="cell act danger" data-act="seldel"' + (sel.size ? '' : ' disabled') + '>' + t('song.delete') + '</button></div>' : '';
   // компьютер: таблица слева, предпросмотр выбранной песни справа (songsdesk.js, desk-songs.css)
   const dk = isDesk(), prevId = dk && !sel ? (list.some(({ s }) => s.id === view.prev) ? view.prev : list[0].s.id) : '';
   return h + dupBar + selBar + (dk ? '<div class="dlib"><div class="dlist">' : '') + '<div class="slist">' + list.map(({ s, st: ss }) => {
@@ -120,6 +123,9 @@ export function songHTML(app, id) {
     (short ? '' : '<div class="srow">' + IC.bolt + '<span class="dots" role="img" aria-label="' + esc(t('song.diffAria', { n: s.difficulty })) + '">' + [1, 2, 3, 4, 5].map((i) => '<i class="' + (i <= s.difficulty ? 'on' : '') + '"></i>').join('') + '</span></div>') + '</div></div>';
   if (!plain && !short && st.tempo.length >= 2) h += '<div class="card">' + tempoChart(st.tempo, s.targetBpm) + '</div>';
   if (s.notes && !isDesk()) h += '<div class="group" style="margin-top:12px"><div class="notes">' + esc(s.notes) + '</div></div>';
+  // «Играли: N раз, последний — …» — по событиям календаря (сет-листы), не по занятиям
+  const pl = short ? { count: 0 } : playedStats(app.store.state, s.id);
+  if (pl.count) h += '<div class="group slplays" style="margin-top:12px"><button class="cell act" data-act="songsets" data-sid="' + s.id + '"><span class="grow">' + t('sl.played') + '</span><span class="l2">' + esc(tn('sl.times', pl.count) + ' · ' + t('sl.last', { d: relDay(pl.last) })) + '</span></button></div>';
   const nTakes = takesOf(app, s.id).length; // записи песни: «неделю назад и сейчас» (screens/compare.js)
   if (nTakes >= 2 && !short) h += '<div class="group" style="margin-top:12px"><button class="cell act" data-act="compare" data-sid="' + s.id + '"><span class="grow">' + t('cmp.open') + '</span><span class="l2 num">' + nTakes + '</span></button></div>';
   h += '</div><div class="sdside">' + (isDesk() ? panelHTML(app, s, songAudio(app, s.id)) : '') + (short ? '' : songEventsHTML(app, s.id));

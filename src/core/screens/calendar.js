@@ -83,6 +83,8 @@ export function evRow(app, o, { date = false } = {}) {
 
 /* ---------- экран ---------- */
 
+// Значок «Сет-листы»: список с пунктами
+const SETS_IC = '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5.5h2v3H4zM4 11h2v3H4zM4 16.5h2v3H4z"/></svg>';
 export function calendarHTML(app, cv) {
   cv.view ??= app.device.calView || 'month';
   cv.sel ??= dayStart(Date.now());
@@ -90,7 +92,7 @@ export function calendarHTML(app, cv) {
     (cv.view === 'list' ? '' : icb('data-cnav="-1"', I.left, t(cv.view === 'week' ? 'cal.prevWeek' : 'cal.prevMonth'), 'sm') + icb('data-cnav="1"', I.right, t(cv.view === 'week' ? 'cal.nextWeek' : 'cal.nextMonth'), 'sm')) +
     '</div>';
   // в месяце «+» — круглой кнопкой у выбранного дня; сверху — только в неделе и списке
-  const right = '<span class="ctop">' + icb('data-cics', I.share, t('cal.export'), 'plain') + (cv.view === 'month' ? '' : icb('data-cnew', IC.plus, t('cal.new'), 'plain')) + '</span>';
+  const right = '<span class="ctop">' + icb('data-csets', SETS_IC, t('sl.title'), 'plain') + icb('data-cics', I.share, t('cal.export'), 'plain') + (cv.view === 'month' ? '' : icb('data-cnew', IC.plus, t('cal.new'), 'plain')) + '</span>';
   // стих эпиграфом — Пс 89:12 (src/core/verses.js)
   let h = topbar(right, '<span class="tbtitle">' + t('cal.title') + '</span>') + epigraphHTML() + '<div class="calw">' + head +
     seg('cview', bareNow() ? CVIEW_IC : [['month', t('cal.v.month')], ['week', t('cal.v.week')], ['list', t('cal.v.list')]], cv.view, withText(() => t('cal.view')));
@@ -215,6 +217,7 @@ export function calAct(app, b, cv, rerender) {
     rerender();
     return true;
   }
+  if (d.csets !== undefined) { import('./setlists.js').then((m) => m.setlistsSheet(app, { onDone: rerender })); return true; } // история сет-листов
   if (d.cics !== undefined) { exportICS(app); return true; }
   if (d.cmore !== undefined) { cv.listN = (cv.listN || 30) + 30; rerender(); return true; }
   const v = b.closest('[data-seg="cview"]') && d.v;
