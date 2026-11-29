@@ -7,6 +7,7 @@
 // Раскодированные дорожки держатся как Int16 (вдвое меньше float); в узлы уходят куски по 2 с с запасом 1,2 с.
 import { isHeld } from './context.js';
 import { every, cancel } from './clock.js'; // планировщик кусков — на тиках звукового потока, не засыпает при погашенном экране
+import { decodeLogged } from './decode.js';
 const CHUNK_SEC = 2, AHEAD = 1.2, TICK_MS = 250;
 const toI16 = (f) => { const o = new Int16Array(f.length); for (let i = 0; i < f.length; i++) { const v = f[i]; o[i] = v >= 1 ? 32767 : v <= -1 ? -32768 : (v * 32767) | 0; } return o; };
 
@@ -60,7 +61,7 @@ export async function createBufferPlayer(c, dest) {
     if (!timer) timer = every(TICK_MS, schedule);
   }
   async function decode(blob) {
-    const buf = await c.decodeAudioData(await blob.arrayBuffer());
+    const buf = await decodeLogged(c, await blob.arrayBuffer(), 'плеер', blob.type);
     const n = buf.numberOfChannels;
     const L = toI16(buf.getChannelData(0)), R = toI16(buf.getChannelData(Math.min(1, n - 1)));
     try { if (p.onPcm) p.onPcm(L, R, buf.sampleRate); } catch { /* волна — не главное */ }

@@ -3,6 +3,7 @@
 // Запись переводится в 48 кГц моно, уходит в Rust кусками, обратно приходит очищенный моно-сигнал; результат —
 // новый файл в медиатеке рядом с исходником (src/core/jobs.js), исходник не трогается.
 import { isDesktop } from '../core/desktop.js';
+import { decodeLogged } from './decode.js';
 
 const core = () => import('@tauri-apps/api/core');
 export const denoiseSupported = () => isDesktop() && !(typeof __WEB_BUILD__ !== 'undefined' && __WEB_BUILD__);
@@ -16,7 +17,7 @@ export async function decode48k(blob) {
   if (!C) throw Object.assign(new Error('decode'), { reason: 'unsupported' });
   const buf = await blob.arrayBuffer();
   let ab;
-  try { ab = await new C(1, 1, SR).decodeAudioData(buf); }
+  try { ab = await decodeLogged(new C(1, 1, SR), buf, 'шумоподавление'); }
   catch { throw Object.assign(new Error('decode'), { reason: 'format' }); }
   const n = ab.length, x = new Float32Array(n), ch = ab.numberOfChannels;
   for (let c = 0; c < ch; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / ch; }

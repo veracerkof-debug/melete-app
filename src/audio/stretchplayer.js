@@ -8,6 +8,7 @@
 // Дорожки записи (вокал, ударные, бас…) живут внутри узла как Int16, смесь с громкостями считает сам узел на каждом
 // кванте (правка 5 в копии библиотеки) — смена громкости дорожки мгновенна, без пересведения и без разрыва звука.
 import { isHeld } from './context.js';
+import { decodeLogged } from './decode.js';
 let loading = null;
 const lib = () => loading || (loading = import('./vendor/signalsmith-stretch.mjs').then((m) => m.default));
 
@@ -84,7 +85,7 @@ export async function createStretchPlayer(c, dest) {
   const toI16 = (f) => { const o = new Int16Array(f.length); for (let i = 0; i < f.length; i++) { const v = f[i]; o[i] = v >= 1 ? 32767 : v <= -1 ? -32768 : (v * 32767) | 0; } return o; };
   const yieldUI = () => new Promise((r) => setTimeout(r, 0));
   async function decodeI16(blob) {
-    const buf = await c.decodeAudioData(await blob.arrayBuffer());
+    const buf = await decodeLogged(c, await blob.arrayBuffer(), 'плеер с темпом', blob.type);
     const CH = Math.min(2, buf.numberOfChannels), L = toI16(buf.getChannelData(0));
     await yieldUI();
     const R = CH > 1 ? toI16(buf.getChannelData(1)) : L.slice();

@@ -2,10 +2,11 @@
 // (Blob) → моно 8 кГц (OfflineAudioContext сам передискретизирует) → линия высоты в рабочем потоке (melody.worker.js).
 // На телефоне — тоже: расчёт лёгкий (8 кГц, окно 40 мс). Результат ложится в запись медиатеки (rec.mel) — один раз.
 import { MEL_SR, HOP, trackPitch } from '../music/melody.js';
+import { decodeLogged } from './decode.js';
 
 async function decode8k(blob) {
   const C = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
-  const probe = new C(1, MEL_SR, MEL_SR), raw = await probe.decodeAudioData(await blob.arrayBuffer());
+  const probe = new C(1, MEL_SR, MEL_SR), raw = await decodeLogged(probe, await blob.arrayBuffer(), 'мелодия', blob.type);
   const oc = new C(1, Math.ceil(raw.duration * MEL_SR), MEL_SR), src = oc.createBufferSource();
   src.buffer = raw; src.connect(oc.destination); src.start();
   return (await oc.startRendering()).getChannelData(0);

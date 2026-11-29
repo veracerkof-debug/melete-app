@@ -3,6 +3,7 @@
 // записи (там весь сигнал копируется в Float64Array — на телефоне с четырёхминутным треком это сотни мегабайт).
 // Считается по частям с передышками для интерфейса. Поправка — просто усиление, не сжатие: форма звука не меняется.
 import { kFilters } from './vocal.js';
+import { decodeLogged } from './decode.js';
 
 const yieldUI = () => new Promise((r) => setTimeout(r, 0));
 
@@ -55,7 +56,7 @@ export const dbGain = (db) => Math.pow(10, db / 20);
 // Файл (Blob) → измерение. Раскодируется в 22,05 кГц: хватает для громкости (K-фильтр до ~10 кГц), памяти — вдвое меньше
 export async function measureBlob(blob, OfflineCtx = globalThis.OfflineAudioContext) {
   const c = new OfflineCtx(2, 1, 22050);
-  const buf = await c.decodeAudioData(await blob.arrayBuffer());
+  const buf = await decodeLogged(c, await blob.arrayBuffer(), 'громкость', blob.type);
   const ch = [buf.getChannelData(0)];
   if (buf.numberOfChannels > 1) ch.push(buf.getChannelData(1));
   return measureLoudness(ch, buf.sampleRate);

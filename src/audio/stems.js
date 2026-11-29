@@ -14,6 +14,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { peaks } from './voicefx.js';
 import { isDesktop } from '../core/desktop.js';
 import { hasPack, isPacked } from '../core/packs.js';
+import { decodeLogged } from './decode.js';
 
 let Native = Capacitor.isNativePlatform() ? registerPlugin('Stems') : null;
 if (!Native && isDesktop()) import('./stemsdesktop.js').then((m) => { Native = m.desktopStems; }).catch(() => {});
@@ -99,7 +100,7 @@ export const stemsReady = () => !!worker && !!ready;
 
 // Запись (Blob) → 44,1 кГц стерео
 export async function decodeStereo(blob) {
-  const ab = await blob.arrayBuffer(), oc = new OfflineAudioContext(2, SR, SR), buf = await oc.decodeAudioData(ab);
+  const ab = await blob.arrayBuffer(), oc = new OfflineAudioContext(2, SR, SR), buf = await decodeLogged(oc, ab, 'разделение', blob.type);
   const L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L;
   return { left: L, right: R, dur: buf.duration };
 }

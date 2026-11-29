@@ -1,6 +1,7 @@
 // Темп и тональность по аудиофайлу: декодирование сразу в 22 050 Гц, смешение в моно, анализ в отдельном потоке.
 // Всё на устройстве; файл никуда не отправляется и, если выбран только для анализа, не сохраняется.
 import { analyze, SR } from '../music/analyze.js';
+import { decodeLogged } from '../audio/decode.js';
 
 // Запись → моно 22 050 Гц (Float32Array); общее с разбором моделями (src/audio/mir.js)
 export async function decodeMono(blob) {
@@ -8,7 +9,7 @@ export async function decodeMono(blob) {
   if (!C) throw Object.assign(new Error('decode'), { reason: 'unsupported' });
   const buf = await blob.arrayBuffer();
   let ab;
-  try { ab = await new C(1, 1, SR).decodeAudioData(buf); }
+  try { ab = await decodeLogged(new C(1, 1, SR), buf, 'разбор записи'); }
   catch { throw Object.assign(new Error('decode'), { reason: 'format' }); }
   const n = ab.length, x = new Float32Array(n), ch = ab.numberOfChannels;
   for (let c = 0; c < ch; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / ch; }
