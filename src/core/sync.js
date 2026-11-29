@@ -146,6 +146,22 @@ const pairGuard = { fails: 0, until: 0 };
 const delivered = new Set(); // «ключ:роль:время» предложений, о выдаче которых уже записано в журнал
 const refused = new Map(); // ключ → когда последний раз записали отказ (не чаще раза в минуту)
 export const resetPairGuard = () => { pairGuard.fails = 0; pairGuard.until = 0; };
+// Запись нового сопряжения (общая для /pair через страницу и для сопряжения, принятого самим Java — MeshServer.pairNative).
+// Роль новому устройству назначает ЭТА сторона (выбор в мастере при показе кода), а не пришедший запрос: поле role в теле не читается.
+// С 29.11.2026 (flow 2) новое устройство — «pending»: прав нет, пока человек здесь не выберет роль, а подключившийся не примет.
+// Старый клиент (без flow) решения не покажет — ему роль как раньше (по умолчанию own). → роль
+export function acceptPair(ctx, j) {
+  const { mem } = ctx, key = String(j.key);
+  const flow = Math.min(+j.flow || 0, 2), did = cleanId(j.id || j.did), ref = cleanId(j.ref);
+  const role = flow >= 2 ? PENDING : normRole(j.nrole || (ctx.pairRole ? ctx.pairRole() : DEFAULT_ROLE));
+  const peers = { ...(mem.peers || {}) };
+  if (did) for (const [k, p] of Object.entries(peers)) if (p && p.did === did) { delete peers[k]; if (ctx.gone) ctx.gone(k); } // то же устройство — запись заменяется
+  mem.peers = { ...peers, [key]: { name: String(j.name || 'Телефон').slice(0, 60), at: Date.now(), role, ...(did ? { did } : {}), ...(flow >= 2 ? { flow } : {}), ...(ref ? { ref } : {}) } };
+  if (ctx.rolePaired) ctx.rolePaired(role); // код одноразовый: после сопряжения меняется
+  log('sync', 'сопряжение (я принимаю): устройство ' + key.slice(0, 6) + ' «' + mem.peers[key].name + '», способ «' + String(j.via || '?').slice(0, 20) + '», протокол ' + flow + ', id ' + (did ? did.slice(0, 6) : 'нет') + (ref ? ', ref ' + ref.slice(0, 6) : '') + ', роль ' + role + (role === PENDING ? ' — ждёт выбора прав здесь' : '') + (j.native ? ', принято самим приложением без страницы' + (j.lag != null ? ' (страница узнала через ' + j.lag + ' мс)' : '') : ''));
+  if (ctx.paired) ctx.paired(key, mem.peers[key].name); // ученик: первый сопряжённый — учитель
+  return role;
+}
 export async function handleRequest(ctx, req, incoming = new Map()) {
   if (req.path === '/melete/v1/sync') await loadAllLangs(); // демо-файлы на любом языке — мимо обмена; опрос ансамбля не ждёт
   const { app, mem } = ctx;
@@ -160,18 +176,7 @@ export async function handleRequest(ctx, req, incoming = new Map()) {
     }
     pairGuard.fails = 0;
     const key = newKey();
-    // Роль новому устройству назначает ЭТА сторона (выбор в мастере при показе кода), а не пришедший запрос: поле role
-    // в теле запроса не читается совсем. Нет выбора — own (как до ролей).
-    // С 29.11.2026 (flow 2) новое устройство — «pending»: прав нет, пока человек здесь не выберет роль, а подключившийся не примет.
-    // Старый клиент (без flow) решения не покажет — ему роль как раньше (по умолчанию own)
-    const flow = Math.min(+((req.json && req.json.flow)) || 0, 2), did = cleanId(req.json && req.json.id), ref = cleanId(req.json && req.json.ref);
-    const role = flow >= 2 ? PENDING : normRole(ctx.pairRole ? ctx.pairRole() : DEFAULT_ROLE);
-    const peers = { ...(mem.peers || {}) };
-    if (did) for (const [k, p] of Object.entries(peers)) if (p && p.did === did) { delete peers[k]; if (ctx.gone) ctx.gone(k); } // то же устройство — запись заменяется
-    mem.peers = { ...peers, [key]: { name: String((req.json && req.json.name) || 'Телефон').slice(0, 60), at: Date.now(), role, ...(did ? { did } : {}), ...(flow >= 2 ? { flow } : {}), ...(ref ? { ref } : {}) } };
-    if (ctx.rolePaired) ctx.rolePaired(role); // код одноразовый: после сопряжения меняется
-    log('sync', 'сопряжение (я принимаю): устройство ' + String(key).slice(0, 6) + ' «' + mem.peers[key].name + '», способ «' + String((req.json && req.json.via) || '?').slice(0, 20) + '», протокол ' + flow + ', id ' + (did ? did.slice(0, 6) : 'нет') + (ref ? ', ref ' + ref.slice(0, 6) : '') + ', роль ' + role + (role === PENDING ? ' — ждёт выбора прав здесь' : ''));
-    if (ctx.paired) ctx.paired(key, mem.peers[key].name); // ученик: первый сопряжённый — учитель
+    const q = req.json || {}, role = acceptPair(ctx, { key, name: q.name, id: q.id, flow: q.flow, ref: q.ref, via: q.via }); // role/nrole/native из тела не берутся
     return { status: 200, json: { key, name: ctx.name || 'PC', role, flow: 2 } };
   }
   const peer = mem.peers && mem.peers[req.key];
@@ -297,8 +302,8 @@ export const meshAvail = () => Capacitor.getPlatform() === 'android' && typeof _
 // → { start, stop, state, forget(key), subscribe }
 export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
   const mesh = transport === 'mesh', avail = mesh ? meshAvail() : isDesktop(), onKey = mesh ? 'meshOn' : 'on';
-  const subs = new Set(), emit = () => subs.forEach((fn) => { try { fn(); } catch (e) { (globalThis.reportError || console.error)(e); } });
-  let state = { on: false, ips: [], name: '', code: '', port: PORT, err: '' }, un = null, unErr = null, M = null;
+  const subs = new Set(), emit = () => { try { pushPair(); } catch { /* код уйдёт при следующем изменении */ } subs.forEach((fn) => { try { fn(); } catch (e) { (globalThis.reportError || console.error)(e); } }); };
+  let state = { on: false, ips: [], name: '', code: '', port: PORT, err: '' }, un = null, unPaired = null, unErr = null, M = null;
   let pairRole = DEFAULT_ROLE; // роль для устройства, которое сопрягается по текущему коду (выбор в мастере); не из запросов
   const mem = readLS(), incoming = new Map(), seen = {};
   { const t = tidyPeers(mem.peers); if (t.removed.length) { mem.peers = t.peers; log('sync', 'уборка: слиты дубли устройств (' + t.removed.length + ')'); } } // сохранится при первом save() // seen: ключ → время последнего запроса (для «N устройств» в значке)
@@ -312,7 +317,7 @@ export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
   let ipTimer = 0, ipOff = null;
   function watchIps(self) {
     unwatchIps();
-    const check = () => { self.refreshIps().catch(() => {}); };
+    const check = () => { self.refreshIps().catch(() => {}); if (mesh && state.on) adopt(); };
     let n = 0;
     ipTimer = setInterval(() => { if (!state.ips.length || ++n % 6 === 0) check(); }, 5000); // нет адресов — каждые 5 с, иначе раз в 30 с
     if (typeof window !== 'undefined' && window.addEventListener) {
@@ -323,14 +328,40 @@ export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
   }
   function unwatchIps() { clearInterval(ipTimer); ipTimer = 0; if (ipOff) { ipOff(); ipOff = null; } }
   // запрос → ответ; r: { rid, method, url, key, raw }
+  const mkCtx = () => ({ app, mem, got: (meta, peer) => import('../ui/index.js').then((U) => U.toast(i18nT('net.got', { name: meta.name || '', from: peer.name || '' }))), ts: (path, j, peer) => tsHandle(app, path, j, peer), pairBlocked: () => !!(mesh && (app.store.state.settings.student || {}).teacher), paired: (key, name) => { if (mesh && bindTeacher(app.store.state.settings, key, name)) { app.store.settingsChanged(); state.code = ''; emit(); } }, pairRole: () => pairRole, rolePaired: () => { pairRole = DEFAULT_ROLE; if (state.on) { state = { ...state, code: newCode() }; emit(); } }, gone: (k) => { delete seen[k]; }, answered: (name, how, role) => { if (how === 'none') return; import('../ui/index.js').then((U) => U.toast(i18nT(how === 'accepted' ? 'rp.answeredYes' : 'rp.answeredNo', { name, role: i18nT('role.' + role) }))).catch(() => {}); }, back: (key, b) => pairBack(b, key, state.name || i18nT(isDesktop() ? 'sy.pcName' : 'sy.phoneName'), mem), rc: async (path, j, peer) => (await import('./netctl.js')).rcHandle(app, path, j, peer, (k) => { if (mem.peers) { delete mem.peers[k]; save(); emit(); } }), ens: !mesh && app.ens && app.ens.active ? app.ens : null, code: state.on ? state.code : '', name: ownName(state.name), busy: () => !!(app.auto && app.auto.playing && app.auto.playing()), work: () => (!mesh && app.auto && app.auto.caps ? app.auto.caps() : null) });
+  // Сопряжения, принятые самим Java (MeshServer.pairNative): страница забирает их, когда может, — сначала событие «paired»,
+  // затем «takePairs» при включении, возврате в приложение и перед любым запросом с незнакомым ключом. Java хранит запись, пока страница не подтвердит.
+  let adopting = null;
+  const adopt = () => adopting || (adopting = (async () => {
+    try {
+      const r = await plugin().takePairs(), list = (r && r.list) || [], done = [];
+      for (const j of list) {
+        if (!j || !j.key) continue;
+        if (!(mem.peers && mem.peers[j.key])) acceptPair(mkCtx(), { ...j, nrole: j.role, native: true, lag: j.at ? Math.max(0, Date.now() - j.at) : null });
+        done.push(j.key);
+      }
+      if (done.length) { save(); await plugin().ackPairs({ keys: done }).catch(() => {}); emit(); }
+    } catch (e) { log('sync', 'забрать сопряжения у приёма не вышло: ' + String(e && e.message || e).slice(0, 120), 'w'); }
+    finally { adopting = null; }
+  })());
+  // Что Java должен знать, чтобы принять /pair самому: код, роль, имя. Пустой код — принимает страница (ученик с учителем, приём выключен).
+  let pushed = '';
+  const pushPair = () => {
+    if (!mesh || !M) return;
+    const blocked = !!(app.store.state.settings.student || {}).teacher;
+    const v = { code: state.on && !blocked ? state.code : '', role: pairRole, name: ownName(state.name) };
+    const sig = JSON.stringify(v); if (sig === pushed) return; pushed = sig;
+    plugin().setPair(v).catch((e) => { pushed = ''; log('sync', 'код для приёма не передан в Java: ' + String(e && e.message || e).slice(0, 120), 'w'); });
+  };
   async function handle(r) {
     let res;
+    if (mesh && r.key && !(mem.peers && mem.peers[r.key])) await adopt(); // ключ мог выдать Java, а страница ещё не забрала
     if (mem.peers && mem.peers[r.key]) { seen[r.key] = Date.now(); emitSeen(); }
     try {
       const u = new URL(r.url, 'http://x'), raw = r.raw;
       let json = null;
       if (raw.length) { try { json = JSON.parse(new TextDecoder().decode(raw)); } catch { json = null; } }
-      res = await handleRequest({ app, mem, got: (meta, peer) => import('../ui/index.js').then((U) => U.toast(i18nT('net.got', { name: meta.name || '', from: peer.name || '' }))), ts: (path, j, peer) => tsHandle(app, path, j, peer), pairBlocked: () => !!(mesh && (app.store.state.settings.student || {}).teacher), paired: (key, name) => { if (mesh && bindTeacher(app.store.state.settings, key, name)) { app.store.settingsChanged(); state.code = ''; emit(); } }, pairRole: () => pairRole, rolePaired: () => { pairRole = DEFAULT_ROLE; if (state.on) { state = { ...state, code: newCode() }; emit(); } }, gone: (k) => { delete seen[k]; }, answered: (name, how, role) => { if (how === 'none') return; import('../ui/index.js').then((U) => U.toast(i18nT(how === 'accepted' ? 'rp.answeredYes' : 'rp.answeredNo', { name, role: i18nT('role.' + role) }))).catch(() => {}); }, back: (key, b) => pairBack(b, key, state.name || i18nT(isDesktop() ? 'sy.pcName' : 'sy.phoneName'), mem), rc: async (path, j, peer) => (await import('./netctl.js')).rcHandle(app, path, j, peer, (k) => { if (mem.peers) { delete mem.peers[k]; save(); emit(); } }), ens: !mesh && app.ens && app.ens.active ? app.ens : null, code: state.on ? state.code : '', name: ownName(state.name), busy: () => !!(app.auto && app.auto.playing && app.auto.playing()), work: () => (!mesh && app.auto && app.auto.caps ? app.auto.caps() : null) }, { method: r.method, path: u.pathname, query: Object.fromEntries(u.searchParams), key: r.key, json }, incoming);
+      res = await handleRequest(mkCtx(), { method: r.method, path: u.pathname, query: Object.fromEntries(u.searchParams), key: r.key, json }, incoming);
       if (!u.pathname.startsWith('/melete/v1/rc/')) save(); // пульт опрашивает раз в секунду — хранить нечего
       if (u.pathname === '/melete/v1/sync' || u.pathname === '/melete/v1/put' || u.pathname === '/melete/v1/setmeta' || u.pathname === '/melete/v1/pair' || u.pathname === '/melete/v1/roleans' || u.pathname === '/melete/v1/back') { if (app.render && u.pathname !== '/melete/v1/pair') app.render(); emit(); }
     } catch (err) { log('sync', 'ошибка: ' + (err && err.message), 'w'); res = { status: 500, json: { error: String(err && err.message) } }; }
@@ -386,13 +417,13 @@ export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
       emit(); return true;
     },
     // роль для следующего сопряжения по показанному коду; код с ролью не «own» одноразовый (после сопряжения меняется)
-    setPairRole(role) { pairRole = normRole(role); },
+    setPairRole(role) { pairRole = normRole(role); pushPair(); },
     get pairRole() { return pairRole; },
     wasOn: () => !!mem[onKey],
     async start() {
       if (!avail) return state;
       if (mesh) {
-        if (!un) un = await plugin().addListener('req', onMesh);
+        if (!un) { un = await plugin().addListener('req', onMesh); unPaired = await plugin().addListener('paired', () => { adopt(); }); }
         let r;
         try { r = await plugin().start({ port: PORT }); } catch (e) { state = { ...state, on: false, code: '', err: 'port' }; emit(); throw e; }
         state = { on: !!r.on, ips: r.ips || [], name: r.name || '', code: newCode(), port: PORT, err: '', fp: r.fp || '' };
@@ -410,6 +441,7 @@ export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
         import('./linkhub.js').then((m) => m.acceptOn(mem, r.name || '')).catch(() => {}); // канал событий (только DEV, linkhub.js)
       }
       mem[onKey] = true; save();
+      if (mesh) { pushed = ''; pushPair(); adopt(); }
       log('sync', (mesh ? 'приём подключений включён: ' : 'связь с телефоном включена: ') + state.ips.join(', '));
       watchIps(this);
       emit();

@@ -24,6 +24,8 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import java.util.TimeZone;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -44,6 +46,8 @@ public final class MeshServer {
     public interface Handler {
         void onRequest(long rid, String method, String url, String key, byte[] body);
         String hello(); // JSON ответа на /melete/v1/hello
+        void onPaired(); // Java принял сопряжение сам — страницу известить (она заберёт takePairs)
+        void log(String text); // строка в журнал страницы (по возможности) и logcat
     }
     static final int MAX_HEAD = 16 << 10, MAX_BODY = 32 << 20;
     private final File dir;
@@ -54,6 +58,84 @@ public final class MeshServer {
     private volatile boolean on = false;
     private ExecutorService pool;
     private byte[] certDer;
+    // Сопряжение принимает САМ Java (слово автора 29.11.2026: «подключение опять не работает»): раньше /pair уходил в страницу
+    // (WebView), а hello отвечал Java — если страница не успевала (сон экрана, нагрузка, потерянный слушатель), подключающийся
+    // видел «hello прошёл, /pair завис». Теперь код, роль и имя страница передаёт заранее (setPair), ответ — мгновенный,
+    // запись лежит в pairs.json, пока страница не подтвердит (ackPairs).
+    private volatile String pairCode = "", pairRole = "own", pairName = "Android";
+    private int pairFails = 0;
+    private long pairUntil = 0;
+    private final Object pairLock = new Object();
+    private static final SecureRandom RND = new SecureRandom();
+    public void setPair(String code, String role, String name) {
+        pairCode = code == null ? "" : code.replaceAll("\\D", "");
+        pairRole = role == null || role.isEmpty() ? "own" : role;
+        if (name != null && !name.isEmpty()) pairName = name;
+    }
+    private File pairsFile() { return new File(dir, "pairs.json"); }
+    private JSONArray readPairs() {
+        try {
+            File f = pairsFile();
+            if (!f.exists()) return new JSONArray();
+            byte[] b = new byte[(int) f.length()];
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) { int n = 0; while (n < b.length) { int r = in.read(b, n, b.length - n); if (r <= 0) break; n += r; } }
+            return new JSONArray(new String(b, StandardCharsets.UTF_8));
+        } catch (Exception e) { return new JSONArray(); }
+    }
+    private void writePairs(JSONArray a) throws Exception {
+        dir.mkdirs();
+        File tmp = new File(dir, "pairs.json.tmp");
+        try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(a.toString().getBytes(StandardCharsets.UTF_8)); o.getFD().sync(); }
+        if (!tmp.renameTo(pairsFile())) { pairsFile().delete(); if (!tmp.renameTo(pairsFile())) throw new java.io.IOException("pairs.json"); }
+    }
+    public String takePairs() { synchronized (pairLock) { return readPairs().toString(); } }
+    public void ackPairs(java.util.Set<String> keys) {
+        synchronized (pairLock) {
+            try {
+                JSONArray src = readPairs(), out = new JSONArray();
+                for (int i = 0; i < src.length(); i++) { JSONObject o = src.getJSONObject(i); if (!keys.contains(o.optString("key"))) out.put(o); }
+                writePairs(out);
+            } catch (Exception e) { h.log("ackPairs: " + e); }
+        }
+    }
+    // POST /melete/v1/pair. null — страница решает сама (кода нет). Иначе готовый ответ { status, json }.
+    private Object[] pairNative(byte[] body) {
+        String code = pairCode;
+        if (code.isEmpty()) return null;
+        long t0 = System.currentTimeMillis();
+        JSONObject q;
+        try { q = new JSONObject(new String(body, StandardCharsets.UTF_8)); } catch (Exception e) { q = new JSONObject(); }
+        synchronized (pairLock) {
+            long now = System.currentTimeMillis();
+            if (now < pairUntil) return new Object[] { 429, "{\"error\":\"wait\"}" };
+            String got = q.optString("code", "").replaceAll("\\D", "");
+            if (!got.equals(code)) {
+                if (++pairFails >= 5) { pairFails = 0; pairUntil = now + 60000; h.log("неверный код 5 раз — пауза"); }
+                return new Object[] { 403, "{\"error\":\"code\"}" };
+            }
+            pairFails = 0;
+            try {
+                byte[] kb = new byte[16]; RND.nextBytes(kb);
+                StringBuilder sb = new StringBuilder(); for (byte b : kb) sb.append(String.format("%02x", b));
+                String key = sb.toString();
+                int flow = Math.min(q.optInt("flow", 0), 2);
+                String role = flow >= 2 ? "pending" : pairRole;
+                JSONObject rec = new JSONObject();
+                rec.put("key", key); rec.put("name", q.optString("name", "Телефон")); rec.put("id", q.optString("id", ""));
+                rec.put("ref", q.optString("ref", "")); rec.put("via", q.optString("via", "")); rec.put("flow", flow);
+                rec.put("role", role); rec.put("at", now);
+                JSONArray a = readPairs(); a.put(rec); writePairs(a); // сначала на диск, потом ответ: ключ без записи не выдаётся
+                pairCode = ""; // код одноразовый; страница выдаст новый
+                JSONObject r = new JSONObject();
+                r.put("key", key); r.put("name", pairName); r.put("role", role); r.put("flow", 2);
+                h.log("сопряжение принято в Java за " + (System.currentTimeMillis() - t0) + " мс: " + key.substring(0, 6) + " «" + rec.optString("name") + "», протокол " + flow + ", роль " + role);
+                return new Object[] { 200, r.toString() };
+            } catch (Exception e) {
+                h.log("сопряжение в Java не записано: " + e);
+                return new Object[] { 500, "{\"error\":\"store\"}" };
+            }
+        }
+    }
 
     public MeshServer(File dir, Handler h) { this.dir = dir; this.h = h; }
 
@@ -197,6 +279,14 @@ public final class MeshServer {
             while (got < len) { int r = in.read(body, got, (int) len - got); if (r <= 0) return; got += r; }
             if (url.startsWith("/melete/v1/hello")) { send(out, 200, "application/json", h.hello().getBytes(StandardCharsets.UTF_8)); return; }
             if (!url.startsWith("/melete/v1/")) { send(out, 404, "text/plain", new byte[0]); return; }
+            if (method.equals("POST") && url.startsWith("/melete/v1/pair")) {
+                Object[] pr = pairNative(body);
+                if (pr != null) {
+                    send(out, (Integer) pr[0], "application/json", ((String) pr[1]).getBytes(StandardCharsets.UTF_8));
+                    if ((Integer) pr[0] == 200) h.onPaired();
+                    return;
+                }
+            }
             long rid = next.getAndIncrement();
             SynchronousQueue<Object[]> q = new SynchronousQueue<>();
             waits.put(rid, q);

@@ -31,6 +31,8 @@ public class MeshPlugin extends Plugin {
                 e.put("b64", body.length > 0 ? Base64.encodeToString(body, Base64.NO_WRAP) : "");
                 notifyListeners("req", e);
             }
+            @Override public void onPaired() { notifyListeners("paired", new JSObject(), true); }
+            @Override public void log(String text) { android.util.Log.i("MeleteMesh", text); }
             @Override public String hello() {
                 JSObject o = new JSObject();
                 o.put("app", "melete"); o.put("v", 1); o.put("name", name()); o.put("kind", "phone");
@@ -84,6 +86,29 @@ public class MeshPlugin extends Plugin {
     public void reannounce(PluginCall call) {
         if (srv != null && srv.isOn()) NetDiscovery.announce(getContext(), name(), lastPort, srv.fp());
         call.resolve(status());
+    }
+
+    // Код, роль и имя для приёма /pair самим Java (страница шлёт при каждом изменении)
+    @PluginMethod
+    public void setPair(PluginCall call) {
+        srv().setPair(call.getString("code", ""), call.getString("role", "own"), call.getString("name", ""));
+        call.resolve();
+    }
+
+    // Сопряжения, принятые Java и ещё не подтверждённые страницей
+    @PluginMethod
+    public void takePairs(PluginCall call) {
+        JSObject r = new JSObject();
+        try { r.put("list", new JSArray(srv().takePairs())); } catch (Exception e) { r.put("list", new JSArray()); }
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void ackPairs(PluginCall call) {
+        java.util.HashSet<String> ks = new java.util.HashSet<>();
+        try { JSArray a = call.getArray("keys"); if (a != null) for (int i = 0; i < a.length(); i++) ks.add(a.getString(i)); } catch (Exception e) { /* пусто */ }
+        srv().ackPairs(ks);
+        call.resolve();
     }
 
     @PluginMethod
