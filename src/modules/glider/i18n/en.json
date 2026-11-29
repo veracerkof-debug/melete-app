@@ -121,5 +121,12 @@
   "tab.notes": "Notes",
   "tab.fx": "Effects",
   "tab.look": "Look",
-  "fxLead": "A ready set in one tap. Below, each effect: the switch turns it on, tapping the name opens the details."
+  "fxLead": "A ready set in one tap. Below, each effect: the switch turns it on, tapping the name opens the details.",
+  "rk.lo": "Lowest",
+  "rk.hi": "Highest",
+  "rk.less": "A semitone lower",
+  "rk.more": "A semitone higher",
+  "rk.aria": "Range: drag the edges or the middle",
+  "rk.oct": "{n} oct.",
+  "rk.ftr": "The edges move separately, the middle shifts the whole range; − and + step by a semitone."
 }

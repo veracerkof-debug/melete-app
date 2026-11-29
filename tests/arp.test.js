@@ -39,9 +39,9 @@ describe('арпеджиатор', () => {
   });
   it('настройки по умолчанию и переход с тампуры', () => {
     const a = normalizeArp({});
-    expect(a).toMatchObject({ on: false, style: 'mix', rate: '1/8', range: 2, sound: 'wkpad', glide: { on: false } });
+    expect(a).toMatchObject({ on: false, style: 'mix', rate: '1/8', lo: 60, hi: 84, sound: 'wkpad', glide: { on: false } });
     const d = normalizeDrone({ sound: 'tanpura', layers: { 3: true }, pc: 2 });
-    expect(d.sound).toBe('soft');
+    expect(d.sound).toBe('warm');
     expect(d.arp.on).toBe(true);
     expect(Object.keys(MOTIFS).length).toBeGreaterThanOrEqual(8);
   });

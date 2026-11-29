@@ -3879,4 +3879,10 @@
   "dv.self": "This device",
   "dv.selfName": "Name",
   "dv.noIp": "no network"
+  "big.snd.warm": "Warm",
+  "big.snd.organ": "Organ",
+  "big.k.shimmer": "Shimmer",
+  "big.k.lv2": "Low layer",
+  "big.k.lv3": "Mid layer",
+  "big.k.lv4": "High layer"
 }

@@ -1,0 +1,26 @@
+/* Диапазон на мини-пианино (src/ui/rangekeys.js): тонкая клавиатура, подсвеченный диапазон, ручки на краях.
+   Полоса ручек — 56 px высотой, кнопки −/+ и чипы — 44 px. Свои отступы по бокам: у самого края экрана жест «Назад» не мешает. */
+.rk{display:flex;flex-direction:column;gap:8px;padding:2px 6px}
+.rk-kb{position:relative;height:56px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:ew-resize;outline:none}
+.rk-kb:focus-visible{outline:2px solid var(--tint);outline-offset:2px;border-radius:6px}
+.rk-keys{position:absolute;inset:0;background:var(--l3);border-radius:6px;overflow:hidden}
+.rk-w{position:absolute;top:0;bottom:0;background:var(--cell);box-shadow:inset -1px 0 0 var(--l3);display:flex;align-items:flex-end;justify-content:flex-start;font-style:normal;pointer-events:none}
+.rk-w b{position:relative;z-index:1;white-space:nowrap;font-size:11px;font-weight:600;color:var(--l2);padding:0 0 3px 2px;pointer-events:none}
+.rk-b{position:absolute;top:0;height:60%;background:color-mix(in srgb,var(--ink) 78%,var(--bg));border-radius:0 0 3px 3px;pointer-events:none;z-index:1}
+.rk-w.in{background:color-mix(in srgb,var(--tint) 30%,var(--cell))}
+.rk-b.in{background:color-mix(in srgb,var(--tint) 72%,var(--ink))}
+.rk-w.edge{background:color-mix(in srgb,var(--tint) 55%,var(--cell))}
+.rk-band{position:absolute;top:0;bottom:0;border:2px solid var(--tint);border-radius:6px;z-index:2;pointer-events:none;box-sizing:border-box}
+.rk-h{position:absolute;top:50%;width:6px;height:28px;margin-top:-14px;background:var(--tint);border-radius:3px;box-shadow:0 0 0 2px var(--cell)}
+.rk-h.l{left:-4px}
+.rk-h.r{right:-4px}
+.rk-kb.drag .rk-band{border-color:color-mix(in srgb,var(--tint) 80%,var(--ink))}
+.rk-row{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px}
+.rk-e{display:flex;align-items:center;justify-content:center;gap:2px}
+.rk-btn{min-width:44px;min-height:44px;border-radius:12px;background:var(--fill);color:var(--ink);font-size:20px;font-weight:600}
+.rk-v{display:flex;flex-direction:column;align-items:center;min-width:44px;line-height:1.1}
+.rk-v small{font-size:11px;color:var(--l2)}
+.rk-v b{font-size:15px;font-weight:600}
+.rk-octs{grid-column:1/-1;order:3;display:flex;justify-content:center;gap:6px}
+.rk-oct{min-height:44px;padding:0 10px;border-radius:12px;background:var(--fill);color:var(--ink);font-size:13px;font-weight:600}
+.rk-oct.on{background:var(--tint);color:var(--on-tint)}

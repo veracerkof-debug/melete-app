@@ -9,7 +9,7 @@ import ru from './i18n/ru.json';
 import uz from './i18n/uz.json';
 import en from './i18n/en.json';
 import el from './i18n/el.json';
-import { SOUNDS, CHORD_SET, LAYERS, DIRS, SENS, normalizeDrone } from '../../audio/drone.js';
+import { SOUNDS, CHORD_SET, LAYERS, DIRS, SENS, CUT_LO, CUT_HI, FACTORY_KEYS, normalizeDrone, applyFactory, markEdit } from '../../audio/drone.js';
 import { TREM_DIV_ORDER } from '../../audio/fx.js';
 import { presetRow, promptName, presetManager } from '../../ui/presets.js';
 
@@ -34,7 +34,7 @@ const FX = () => ctx.audio.mixer.fx('drone');
 const setFx = (patch) => ctx.audio.mixer.setFx('drone', patch);
 const WHITE = [0, 2, 4, 5, 7, 9, 11], BLACK = [[1, 1], [3, 2], [6, 4], [8, 5], [10, 6]]; // чёрная — после белой №
 // Что сохраняется в пресет пэдов
-const PRESET_KEYS = ['sound', 'chord', 'bright', 'move', 'width', 'fade', 'rev', 'hall', 'air', 'vol', 'layers', 'xfade'];
+const PRESET_KEYS = ['sound', 'chord', 'bright', 'move', 'width', 'fade', 'rev', 'hall', 'air', 'vol', 'layers', 'xfade', 'shimmer', 'layerVol', 'lcOn', 'lc', 'hcOn', 'hc', 'room'];
 
 let host = null, ctx = null, size = 'full';
 let onClick = null, onDown = null, onMove = null, onUp = null, offs = [], raf = 0;
@@ -157,29 +157,44 @@ function render() {
 /* ---------- настройки пэдов ---------- */
 
 // Вкладки настроек: каждая — одна тема; открытая запоминается до конца запуска
-const SHEET_TABS = ['sound', 'chord', 'space', 'wave', 'arp', 'glide'];
-let tabNow = 'sound';
+const SHEET_TABS = ['sound', 'chord', 'wave', 'arp', 'glide'];
+let tabNow = 'sound', fineOpen = false; // «Тонкая настройка» открыта
+// Ползунок на ходу: звук меняется параметрами сразу, не чаще раза за кадр (аналоговая ручка: крутнул — слышно)
+let liveRaf = 0;
+const liveSoon = () => { if (liveRaf) return; liveRaf = requestAnimationFrame(() => { liveRaf = 0; DR().live(); }); };
 function droneSheet(tab) {
   if (SHEET_TABS.includes(tab)) tabNow = tab;
   const { t, ui } = ctx, d = D(), api = ctx.presets('drone');
   const P = (v) => Math.round(v * 100) + '%', SF = (v) => t('u.s', { n: ctx.num(+v, 1) });
-  const sl = (k, min, max, step, f) => '<div class="sslider"><div class="ssl"><span>' + t('k.' + k) + '</span><b class="num" id="dv-' + k + '">' + f(d[k]) +
-    '</b></div><input type="range" class="range" data-dk="' + k + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + d[k] + '" aria-label="' + t('k.' + k) + '"></div>';
+  const sl = (k, min, max, step, f, v = d[k], lab = t('k.' + k)) => '<div class="sslider"><div class="ssl"><span>' + lab + '</span><b class="num" id="dv-' + k + '">' + f(v) +
+    '</b></div><input type="range" class="range" data-dk="' + k + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '" aria-label="' + lab + '"></div>';
+  const HZ = (v) => t('u.hz', { n: ctx.num(+v, 0) });
+  const chordChips = () => '<div class="hdr">' + t('chord') + '</div><div class="dchs" role="group" aria-label="' + t('chord') + '">' + CHORD_SET.map((k) => '<button class="dch' + (d.chord === k ? ' on' : '') +
+    '" data-dch="' + k + '" aria-pressed="' + (d.chord === k) + '">' + t('ch.' + k) + '</button>').join('') + '</div>';
+  // «Тонкая настройка» — для тех, кто хочет крутить; у каждого тембра свой заводской набор, «Вернуть заводские» подставляет его целиком
+  const fine = () => '<details class="dfine"' + (fineOpen ? ' open' : '') + '><summary>' + t('fine') + '</summary>' +
+    '<div class="hdr">' + t('character') + '</div><div class="group sgroup">' + sl('bright', 0, 1, 0.01, P) + sl('move', 0, 1, 0.01, P) + sl('width', 0, 1, 0.01, P) + '</div>' +
+    '<div class="hdr">' + t('layers') + '</div><div class="group sgroup">' + LAYERS.map((o) => sl('lv' + o, 0, 1, 0.01, P, d.layerVol[o], t('layer.' + o + '.full'))).join('') + '</div>' +
+    '<div class="hdr">' + t('k.shimmer') + '</div><div class="group sgroup">' + sl('shimmer', 0, 1, 0.01, P) + '</div><p class="ftr">' + t('shimmer.ftr') + '</p>' +
+    '<div class="hdr">' + t('space') + '</div><div class="group sgroup">' + sl('fade', 0.5, 10, 0.1, SF) + sl('rev', 0, 1, 0.01, P) + sl('hall', 0, 1, 0.01, P) + sl('air', 0, 1, 0.01, P) + '</div><p class="ftr">' + t('worship.ftr') + '</p>' +
+    '<div class="hdr">' + t('cuts') + '</div><div class="group"><div class="cell"><span class="grow">' + t('k.lc') + '</span>' + ui.sw('dlc', d.lcOn, t('k.lc')) + '</div>' +
+      (d.lcOn ? '<div class="sgroup">' + sl('lc', CUT_LO[0], CUT_LO[1], 1, HZ) + '</div>' : '') +
+      '<div class="cell"><span class="grow">' + t('k.hc') + '</span>' + ui.sw('dhc', d.hcOn, t('k.hc')) + '</div>' +
+      (d.hcOn ? '<div class="sgroup">' + sl('hc', CUT_HI[0], CUT_HI[1], 50, HZ) + '</div>' : '') +
+      '<div class="cell"><span class="grow">' + t('room') + '</span>' + ui.sw('droom', d.room, t('room')) + '</div></div><p class="ftr">' + t('room.ftr') + '</p>' +
+    '<div class="group" style="margin-top:12px"><button class="cell" data-dfactory>' + t('factory') + '</button></div></details>';
   const arpP = arpPages(ctx);
   const pages = {
     sound: () => presetRow(api, d.preset, []) +
       '<div class="hdr" style="margin-top:4px">' + t('timbre') + '</div><div class="dsnd" role="group" aria-label="' + t('timbre') + '">' + Object.keys(SOUNDS).map((k) => '<button class="dsb' +
         (d.sound === k ? ' on' : '') + '" data-ds="' + k + '" aria-pressed="' + (d.sound === k) + '"><b>' + t('snd.' + k) + '</b><span>' + t('snd.' + k + '.d') + '</span></button>').join('') + '</div>' +
-      '<div class="hdr">' + t('character') + '</div><div class="group sgroup">' + sl('bright', 0, 1, 0.01, P) + sl('move', 0, 1, 0.01, P) + sl('width', 0, 1, 0.01, P) + '</div>',
+      '<div class="group sgroup" style="margin-top:10px">' + sl('vol', 0, 1, 0.01, P) + '</div>' + chordChips() + fine(),
     chord: () => '<div class="hdr" style="margin-top:4px">' + t('chord') + '</div><div class="dchs" role="group" aria-label="' + t('chord') + '">' + CHORD_SET.map((k) => '<button class="dch' + (d.chord === k ? ' on' : '') +
         '" data-dch="' + k + '" aria-pressed="' + (d.chord === k) + '">' + t('ch.' + k) + '</button>').join('') + '</div>' +
       '<div class="group" style="margin-top:10px"><div class="cell"><span class="grow">' + t('gest') + '</span>' + ui.sw('dgest', d.gest, t('gest')) + '</div>' +
         (d.gest ? '<div class="cellcol"><span>' + t('sens') + '</span><div style="margin-top:8px">' + ui.seg('dsens', Object.keys(SENS).map((k) => [k, t('sens.' + k)]), d.sens, t('sens')) + '</div></div>' : '') +
       '</div><p class="ftr">' + t(d.gest ? 'chord.ftr' : 'chord.ftrOff') + '</p>' +
       '<div class="group" style="margin-top:12px"><div class="cell"><span class="grow">' + t('xfade') + '</span>' + ui.sw('dxf', d.xfade, t('xfade')) + '</div></div>',
-    space: () => '<div class="hdr" style="margin-top:4px">' + t('space') + '</div><div class="group sgroup">' + sl('fade', 0.2, 6, 0.1, SF) + sl('rev', 0, 1, 0.01, P) + sl('vol', 0, 1, 0.01, P) + '</div>' +
-      // поклонение: длинный зал (отдельная реверберация ~7 с) и «Air» — тихий шум, настроенный по нотам созвучия
-      '<div class="hdr">' + t('worship') + '</div><div class="group sgroup">' + sl('hall', 0, 1, 0.01, P) + sl('air', 0, 1, 0.01, P) + '</div><p class="ftr">' + t('worship.ftr') + '</p>',
     wave: () => waveHTML(),
     arp: arpP.arp,
     glide: arpP.glide,
@@ -205,10 +220,9 @@ function droneSheet(tab) {
       '<p class="ftr">' + t('wave.ftr') + '</p>';
   }
   ui.sheet(body, (el, sh) => {
-    let rt = 0;
     arpBind(ctx, el, sh, render);
     scopeLoop(ctx, el);
-    const later = () => { clearTimeout(rt); rt = setTimeout(() => DR().retune(), 350); };
+    el.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('dfine')) fineOpen = e.target.open; }, true);
     const changed = () => { ctx.store.save(); sh.update(); render(); };
     el.addEventListener('click', (e) => {
       const g = (s) => e.target.closest(s);
@@ -230,7 +244,8 @@ function droneSheet(tab) {
         if (p) { Object.assign(d, JSON.parse(JSON.stringify(p.data)), { preset: p.id, pname: p.name }); changed(); DR().retune(); }
         return;
       }
-      if ((b = g('[data-ds]'))) { d.preset = null; d.sound = b.dataset.ds; d.bright = SOUNDS[d.sound]; changed(); DR().retune(); }
+      if (g('[data-dfactory]')) { applyFactory(d, d.sound, true); d.preset = null; changed(); DR().live(); ctx.ui.toast(t('factory.done')); }
+      else if ((b = g('[data-ds]'))) { d.preset = null; d.sound = b.dataset.ds; applyFactory(d, d.sound); changed(); DR().retune(); } // свои правки остаются, остальное — заводское
       else if ((b = g('[data-dch]'))) { d.chord = b.dataset.dch; d.fifth = d.chord !== 'root'; changed(); if (DR().on) DR().swap(); }
       else if ((b = g('[data-seg="dsens"] [data-v]'))) { d.sens = b.dataset.v; changed(); }
       else if ((b = g('[data-seg="dwshape"] [data-v]'))) { setFx({ tremShape: b.dataset.v }); changed(); }
@@ -247,19 +262,22 @@ function droneSheet(tab) {
       }
       const k = e.target.dataset.dk;
       if (!k) return;
-      d[k] = +e.target.value;
-      const v = el.querySelector('#dv-' + k);
-      if (v) v.textContent = (k === 'fade' ? SF : P)(d[k]);
+      const v = +e.target.value, lab = el.querySelector('#dv-' + k);
+      if (/^lv\d$/.test(k)) { d.layerVol[k.slice(2)] = v; markEdit(d, 'layerVol'); } else { d[k] = v; if (FACTORY_KEYS.includes(k)) markEdit(d, k); }
+      d.preset = null;
+      if (lab) lab.textContent = k === 'fade' ? SF(v) : k === 'lc' || k === 'hc' ? HZ(v) : P(v);
       ctx.store.save();
+      // всё — на ходу параметрами (за кадр), без пересоздания голоса; нарастание (fade) действует на следующую ноту
       if (k === 'vol') DR().vol();
       else if (k === 'rev') DR().setReverb(d.rev);
       else if (k === 'hall') DR().setHall(d.hall);
-      else if (k !== 'fade') later();
+      else if (k !== 'fade') liveSoon();
     });
     el.addEventListener('change', (e) => {
       const k = e.target.dataset.sw;
       if (k === 'dxf') { d.xfade = e.target.checked; ctx.store.save(); }
       else if (k === 'dgest') { d.gest = e.target.checked; changed(); }
+      else if (k === 'dlc' || k === 'dhc' || k === 'droom') { if (k === 'dlc') d.lcOn = e.target.checked; else if (k === 'dhc') d.hcOn = e.target.checked; else d.room = e.target.checked; d.preset = null; changed(); DR().cuts(); }
       else if (k === 'dwave') { setFx({ trem: e.target.checked ? d.wave : 0 }); changed(); }
     });
   });
@@ -494,7 +512,7 @@ export const waveOn = (c) => { if (!ctx) ctx = c; return FX().trem > 0; };
 
 export default {
   ...meta,
-  status: (c) => { const d = c.store.all(); return c.t('status', { note: SH[d.pc], sound: c.t('snd.' + (SOUNDS[d.sound] != null ? d.sound : 'soft') + '.s') }); },
+  status: (c) => { const d = c.store.all(); return c.t('status', { note: SH[d.pc], sound: c.t('snd.' + normalizeDrone(d).sound + '.s') }); },
   mount(el, c, sz = 'full') {
     host = el; ctx = c; size = sz;
     render();

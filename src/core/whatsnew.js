@@ -174,6 +174,9 @@ export const NEWS = [
   { n: 58, d: '2026-11-29', ru: ['Эквалайзер: простой вид с тремя ручками «Низ / Середина / Верх», срезами «Убрать бас» и «Убрать верх» и готовыми настройками; звук меняется сразу'],
     en: ['Equalizer: a simple view with three faders (Low / Mid / High), “Remove bass” and “Remove highs” cuts and ready-made settings; the sound changes at once'],
     uz: ['Ekvalayzer: uchta dastali (Past / Oʻrta / Yuqori) oddiy koʻrinish, «Basni olib tashlash» va «Yuqorini olib tashlash» kesimlari va tayyor sozlamalar; tovush darhol oʻzgaradi'] },
+  { n: 59, d: '2026-11-29', ru: ['Пэды: четыре тембра (Тёплый, Стекло, Хор, Орган) и слой «Шимер», громкость слоёв, срезы «Низ» и «Верх», «Место под голос»; настройки меняют звук сразу, без паузы', 'Диапазон арпеджиатора и глайдера — на мини-пианино: края тянутся пальцем, середина двигает весь диапазон'],
+    en: ['Pads: four timbres (Warm, Glass, Choir, Organ) and a Shimmer layer, layer volumes, Low and High cuts, Room for the voice; settings change the sound at once, with no pause', 'Arpeggiator and glider range on a mini piano: drag the edges, drag the middle to move the whole range'],
+    uz: ['Padlar: toʻrt tembr (Iliq, Oyna, Xor, Organ) va «Shimmer» qatlami, qatlam balandligi, «Past» va «Yuqori» kesim, «Ovoz uchun joy»; sozlamalar ovozni darhol, pauzasiz oʻzgartiradi', 'Arpedjiator va glayder diapazoni mini-pianinoda: chetlarini torting, oʻrtasi butun diapazonni siljitadi'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

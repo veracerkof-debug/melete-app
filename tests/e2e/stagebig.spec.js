@@ -52,12 +52,12 @@ test('сцена, ступень l (телефон): больше функций
   await expect(page.locator('.lyb[data-lb="padfx"]')).toHaveAttribute('data-z', 'l');
   // пэд: тембр, яркость, эхо зала, нарастание — прямо в блоке
   expect(await has(page, '.sgpfx [data-bg^="snd:"]')).toBeGreaterThanOrEqual(4);
-  for (const k of ['bright', 'rev', 'fade']) expect(await has(page, '[data-bgr="p:' + k + '"]')).toBe(1);
+  for (const k of ['bright', 'rev', 'fade', 'shimmer']) expect(await has(page, '[data-bgr="p:' + k + '"]')).toBe(1);
   expect(await has(page, '[data-bgr="p:hall"]')).toBe(0); // это ступень xl
   // тембр: касание меняет настройку пэда
-  await page.click('[data-bg="snd:bow"]'); await page.waitForTimeout(200);
-  expect(await page.evaluate(() => window.__melete.device.drone.sound)).toBe('bow');
-  await expect(page.locator('[data-bg="snd:bow"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('[data-bg="snd:organ"]'); await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.__melete.device.drone.sound)).toBe('organ');
+  await expect(page.locator('[data-bg="snd:organ"]')).toHaveAttribute('aria-pressed', 'true');
   // ручка яркости: значение уходит в настройки пэда, экран не перерисовывается
   await page.locator('[data-bgr="p:bright"]').fill('0.3'); await page.waitForTimeout(500);
   expect(await page.evaluate(() => window.__melete.device.drone.bright)).toBeCloseTo(0.3, 2);

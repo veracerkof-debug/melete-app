@@ -3764,7 +3764,7 @@
   "big.snd.soft": "Iliq",
   "big.snd.bow": "Kamon",
   "big.snd.choir": "Xor",
-  "big.snd.glass": "Shisha",
+  "big.snd.glass": "Oyna",
   "big.ch.fifth": "Kvinta",
   "big.ch.root": "Tonika",
   "big.ch.maj": "Major",
@@ -3833,4 +3833,10 @@
   "dv.self": "Bu qurilma",
   "dv.selfName": "Nomi",
   "dv.noIp": "tarmoq yo‘q"
+  "big.snd.warm": "Iliq",
+  "big.snd.organ": "Organ",
+  "big.k.shimmer": "Shimmer",
+  "big.k.lv2": "Past qatlam",
+  "big.k.lv3": "Oʻrta qatlam",
+  "big.k.lv4": "Yuqori qatlam"
 }

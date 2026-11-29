@@ -70,12 +70,19 @@ class AirVoice extends AudioWorkletProcessor {
     // фильтры: основа lp, дыхание bp (+hp для низких), форманты, удар молоточка
     this.lpc = new Float64Array(5); this.lps = new Float64Array(4); this.lpsW = new Float64Array(4); // lpsW — тот же фильтр для разности каналов
     this.bpc = new Float64Array(5); this.bps = new Float64Array(4); this.hpc = new Float64Array(5); this.hps = new Float64Array(4); this.useHp = false;
-    this.fm = R.formant ? [[800, 5, 1], [1150, 6, 0.7], [2900, 8, 0.22]].map(([fq, q, g]) => { const c = new Float64Array(5); coef(c, 'bp', fq, q, sr); return { c, s: new Float64Array(4), g: g * 1.5 }; }) : null;
+    this.fm = R.formant ? (Array.isArray(R.formant) ? R.formant : [[800, 5, 1], [1150, 6, 0.7], [2900, 8, 0.22]]).map(([fq, q, g]) => { const c = new Float64Array(5); coef(c, 'bp', fq, q, sr); return { c, s: new Float64Array(4), g: g * 1.5 }; }) : null;
     this.thc = new Float64Array(5); this.ths = new Float64Array(4);
     this.nPos = Math.floor(rnd(0, this.noise.length - 1)); this.nPos2 = Math.floor(rnd(0, this.noise.length - 1));
     this.body = o.body || null; this.core = 1;
     this.tune(this.f0, 0);
-    this.port.onmessage = (e) => { if (e.data && e.data.k === 'stop') this.stopAt = e.data.t == null ? currentTime : e.data.t; };
+    // live: «Ширина» и «Яркость» на ходу — цели, к которым голос подходит за несколько квантов (плавно, без щелчков)
+    this.wT = this.width; this.bT = this.bright;
+    this.port.onmessage = (e) => {
+      const m = e.data;
+      if (!m) return;
+      if (m.k === 'stop') this.stopAt = m.t == null ? currentTime : m.t;
+      else if (m.k === 'live') { if (m.width != null) this.wT = m.width; if (m.bright != null) this.bT = m.bright; }
+    };
   }
   tune(f, vibCents) {
     const R = this.R, sr = this.sr, n = this.uni;
@@ -98,6 +105,14 @@ class AirVoice extends AudioWorkletProcessor {
     // стоп: с момента stopAt — спад 10 мс, затем конец
     const stopIdx = this.stopAt <= t + N / sr ? Math.max(0, Math.round((this.stopAt - t) * sr)) : N + 1;
     // раз в квант: плавание, вибрато, высота, нарастания и спады (их шаг в 2,7 мс не слышен)
+    // «живые» ширина и яркость: шаг к цели за квант (~2,7 мс), расстройка и боковой уровень пересчитываются
+    if (this.wT !== this.width || this.bT !== this.bright) {
+      this.width += (this.wT - this.width) * 0.2; if (Math.abs(this.wT - this.width) < 1e-3) this.width = this.wT;
+      this.bright += (this.bT - this.bright) * 0.2; if (Math.abs(this.bT - this.bright) < 1e-3) this.bright = this.bT;
+      const w = this.width, np = this.uni, pairs = Math.ceil((np - 1) / 2);
+      for (let i = 1; i < np; i++) { const sg = i % 2 ? 1 : -1, mag = Math.ceil(i / 2) / pairs; this.det[i] = sg * mag * (R.det || 0) * w; this.sW[i] = sg * (np === 2 ? 0.15 : 0.4) * Math.min(1, w); }
+      this.fTuned = null;
+    }
     const f = params.freq[0], vibExt = params.vib[0], age = this.n / sr, n = this.uni;
     // плавание пар — зеркально (середина не плавает): пара остаётся симметричной вокруг середины
     if (R.drift && n > 1) { this.driftN += N; if (this.driftN > sr * 1.7) { this.driftN = 0; for (let i = 1; i < n; i += 2) { this.dTarget[i] = rnd(-1, 1) * R.drift; if (i + 1 < n) this.dTarget[i + 1] = -this.dTarget[i]; } } for (let i = 1; i < n; i++) this.drift[i] += (this.dTarget[i] - this.drift[i]) * 0.02; }
@@ -125,7 +140,7 @@ class AirVoice extends AudioWorkletProcessor {
       if (pingOn) { pp += incP; if (pp >= TBL) pp -= TBL; if (cnt < 0.004 * sr) pingEnv += attP; else pingEnv *= pingK; const k = pp | 0; mono += (pingWave[k] + (pingWave[k + 1] - pingWave[k]) * (pp - k)) * pingAmp * pingEnv; }
       // в фильтр: основа (+ форманты у хора) и мерцание сверху; «ширина» — разность каналов мимо фильтра
       let inF = mono * core, inW = side * core;
-      if (fm) { let y = inF * 0.35; for (let j = 0; j < 3; j++) y += bq(fm[j].c, fm[j].s, inF) * fm[j].g; inF = y; }
+      if (fm) { let y = inF * 0.35; for (let j = 0; j < fm.length; j++) y += bq(fm[j].c, fm[j].s, inF) * fm[j].g; inF = y; }
       if (oct) { o0 += incO0; if (o0 >= TBL) o0 -= TBL; o1 += incO1; if (o1 >= TBL) o1 -= TBL; const a = sine[o0 | 0] * 0.7, b2 = sine[o1 | 0] * 0.3; inF += a * oct; inW += b2 * oct; } // мерцание: середина + расстроенный голос в разности
       if (fifth) { o2 += incF; if (o2 >= TBL) o2 -= TBL; inF += sine[o2 | 0] * fifth; }
       // разность — через тот же фильтр: фазы середины и пары совпадают, громкость в каждом ухе ровная

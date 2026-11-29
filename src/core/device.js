@@ -3,12 +3,13 @@
 export const LS_T = 'practice.v1.tools';
 
 // 'tanpura' — прежний звук: normalizeDrone переводит его в мягкий пэд с арпеджиатором
-export const DRONE_SOUNDS = ['wair', 'wlight', 'wwarm', 'wchoir', 'soft', 'bow', 'tanpura', 'choir', 'glass'];
+// новые — warm, glass, choir, organ; прежние id остаются допустимыми: normalizeDrone переводит их на новые (audio/drone.js)
+export const DRONE_SOUNDS = ['warm', 'glass', 'choir', 'organ', 'wair', 'wlight', 'wwarm', 'wchoir', 'soft', 'bow', 'tanpura', 'pad'];
 
 export function deviceDefaults() {
   return {
     piano: { start: 0, oct: 4, size: 8, sound: 'piano' },
-    drone: { pc: 9, oct: 3, fifth: true, octave: false, sound: 'soft', vol: 0.7 },
+    drone: { pc: 9, oct: 3, fifth: true, octave: false, sound: 'warm', vol: 0.7 },
     pomo: { work: 25, short: 5, long: 15, every: 4, auto: true, pauseSession: true },
     theory: { pc: 0, minor: false, sev: false },
     scale: { pc: 9, type: 'minor' },
@@ -28,7 +29,7 @@ export function loadDevice(storage = globalThis.localStorage) {
     // Разделы, которых не было в прототипе (настройки новых модулей), — как есть
     Object.keys(s).forEach((k) => { if (!(k in d) && s[k] && typeof s[k] === 'object') d[k] = s[k]; });
   } catch { /* по умолчанию */ }
-  if (!DRONE_SOUNDS.includes(d.drone.sound)) d.drone.sound = 'soft';
+  if (!DRONE_SOUNDS.includes(d.drone.sound)) d.drone.sound = 'warm';
   // числа, от которых зависит раскладка и звук: битые (null, строка, ±1e9) — к умолчаниям, иначе зависание или NaN
   const def = deviceDefaults(), num = (o, k, lo, hi, dv) => { const v = o[k] == null || o[k] === '' ? NaN : Math.round(+o[k]); o[k] = Number.isFinite(v) && v >= lo && v <= hi ? v : dv; };
   num(d.piano, 'oct', 0, 7, def.piano.oct); num(d.piano, 'size', 5, 15, def.piano.size);

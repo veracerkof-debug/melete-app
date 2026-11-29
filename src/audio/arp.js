@@ -23,6 +23,7 @@ export const RATES = { '1/4': 1, '1/8': 2, '1/8t': 3, '1/16': 4 }; // нот н�
 export const ARP_SOUNDS = ['wkpad', 'wfelt', 'fmep', 'bell', 'sine', 'wflute', 'piano', 'organ']; // любой звук пианино; первыми — мягкие
 
 // Громкость ползунком 0…1: LVL0 — прежний фон (0 дБ), вниз до −18 дБ, вверх до +12 дБ
+export const RANGE_MIN = 24, RANGE_MAX = 96, RANGE_SPAN = 7; // C1…C7; не уже квинты
 export const LVL0 = 0.4;
 export const lvlDb = (v) => (v >= LVL0 ? ((v - LVL0) / (1 - LVL0)) * 12 : ((v - LVL0) / LVL0) * 18);
 export const lvlGain = (v) => Math.pow(10, lvlDb(v) / 20);
@@ -33,7 +34,14 @@ export function normalizeArp(a = {}) {
   if (o.on == null) o.on = false;
   if (!STYLES.includes(o.style)) o.style = 'mix';
   if (!RATES[o.rate]) o.rate = '1/8';
-  if (!(o.range >= 1 && o.range <= 3)) o.range = 2;
+  // диапазон (слово автора 29.11.2026): нижняя и верхняя ноты MIDI; прежние «октав от нижнего слоя» (range) — в них
+  if (!(o.lo >= RANGE_MIN && o.lo <= RANGE_MAX && o.hi >= RANGE_MIN && o.hi <= RANGE_MAX && o.hi - o.lo >= RANGE_SPAN)) {
+    const r = o.range >= 1 && o.range <= 3 ? Math.round(o.range) : 2, lo = o.lo >= RANGE_MIN && o.lo <= RANGE_MAX ? Math.round(o.lo) : 60;
+    o.lo = lo; o.hi = Math.min(RANGE_MAX, lo + 12 * r);
+    if (o.hi - o.lo < RANGE_SPAN) { o.hi = RANGE_MAX; o.lo = Math.max(RANGE_MIN, o.hi - 12 * r); }
+  }
+  o.lo = Math.round(o.lo); o.hi = Math.round(o.hi);
+  delete o.range;
   for (const [k, d] of [['life', 0.5], ['density', 0.85], ['gate', 0.6], ['vol', 0.7], ['swing', 0]]) if (!(o[k] >= 0 && o[k] <= 1)) o[k] = d;
   if (!(o.bpm >= 40 && o.bpm <= 200)) o.bpm = 84;
   if (!o.sound || !(PRESETS[o.sound] || presetOf(o.sound))) o.sound = 'wkpad';
@@ -41,6 +49,8 @@ export function normalizeArp(a = {}) {
   // прежняя «Громкость» (сила нот 0,1…1, по умолчанию 0,7) — переводится в уровень, тише остаётся тише
   if (!(o.lvl >= 0 && o.lvl <= 1)) o.lvl = o.vol > 0 && o.vol !== 0.7 ? dbLvl(20 * Math.log10(o.vol / 0.7)) : LVL0;
   o.glide = { on: false, vol: 0.5, echo: 0.6, busy: 0.4, ...(o.glide || {}) };
+  // диапазон спутника — отдельный (по умолчанию как было: от E4 до G5)
+  if (!(o.glide.lo >= RANGE_MIN && o.glide.hi <= RANGE_MAX && o.glide.hi - o.glide.lo >= RANGE_SPAN)) { o.glide.lo = 64; o.glide.hi = 79; }
   if (!(o.glide.lvl >= 0 && o.glide.lvl <= 1)) o.glide.lvl = o.glide.vol > 0 && o.glide.vol !== 0.5 ? dbLvl(20 * Math.log10(o.glide.vol / 0.5)) : LVL0;
   return o;
 }
@@ -54,6 +64,23 @@ export function ladder(pc, chord, low = 3, range = 2) {
   for (let o = 0; o < range; o++) offs.forEach((x) => out.push(base + 12 * o + x));
   out.push(base + 12 * range);
   return [...new Set(out)].sort((a, b) => a - b);
+}
+// Лесенка аккорда в диапазоне lo…hi (MIDI): все ноты созвучия pc+chord, попавшие в него, по возрастанию. Меньше трёх нот
+// (узкий диапазон, одна-две ноты созвучия) — добавляется терция лада, а если и так мало — диапазон расширяется вверх на октаву
+export function ladderIn(pc, chord, lo, hi) {
+  const offs = [...new Set((CHORDS[chord] || CHORDS.maj).map((x) => x % 12))];
+  if (offs.length < 3) offs.push(chord === 'min' || chord === 'hmin' ? 3 : 4);
+  const pcs = new Set(offs.map((x) => (pc + x) % 12)), pick = (a, b) => { const out = []; for (let m = a; m <= b; m++) if (pcs.has(m % 12)) out.push(m); return out; };
+  let out = pick(lo, hi);
+  if (out.length < 3) out = pick(lo, hi + 12);
+  return out;
+}
+// Нота в пределах диапазона: лишние октавы сворачиваются (рисунок может уйти выше или ниже лесенки)
+export function foldInto(m, lo, hi) {
+  if (hi - lo < 11) return m;
+  while (m > hi) m -= 12;
+  while (m < lo) m += 12;
+  return m;
 }
 // Ступени лада для проходящих нот и мелодии спутника: мажор / натуральный минор от pc
 export const scaleOf = (pc, chord) => ((chord === 'min' || chord === 'hmin' || chord === 'dim') ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]).map((x) => (pc + x) % 12);
@@ -82,7 +109,13 @@ export function nearRoot(pc, prevRoot, base) {
   if (ref - m > 6) m += 12;
   return Math.max(base - 5, Math.min(base + 7, m));
 }
-const at = (lad, i) => { const n = lad.length - 1, o = Math.floor(i / n); return lad[((i % n) + n) % n] + 12 * o; };
+// Ступень i лесенки; за краем — через октаву. Лесенка ladder() кончается октавой от первой (период — len−1), лесенка ladderIn()
+// произвольна: период — целое число октав, накрывающее её
+const at = (lad, i) => {
+  const last = lad.length - 1, closed = last > 0 && (lad[last] - lad[0]) % 12 === 0, n = closed ? last : lad.length;
+  const span = closed ? lad[last] - lad[0] : 12 * Math.max(1, Math.ceil((lad[last] - lad[0] + 1) / 12)), o = Math.floor(i / n);
+  return lad[((i % n) + n) % n] + span * o;
+};
 
 // Нота рисунка: ступень i лесенки; pass — проходящая (ступень лада над ней) — изредка и не на сильной доле
 export function noteAt(lad, i, scale = null) {
@@ -132,14 +165,14 @@ export function createArp({ drone, synth, metro, mixer, getArp, getDrone, getA4 
   // звучит ли пэд у себя (слой вывода подменяет drone.on тенью «пэд играет на другом устройстве» — тогда арпеджиатор молчит)
   const dOn = () => (drone.local ? drone.local.on : drone.on);
   let timer = 0, lastTick = 0, next = 0, step = 0, bar = null, prevName = null, keyN = 0, glide = null, gNext = 0, gNote = 0;
-  let sig = '', lad = null, root = 0, keyPc = null, scale = null; // звучащий аккорд и его лесенка, тональность
+  let sig = '', lad = null, keyPc = null, scale = null; // звучащий аккорд и его лесенка, тональность
   let psig = '', gsig = '', gBusyAt = 0, gFirst = true; // подпись настроек рисунка и спутника: правка слышна сразу, не со следующего такта
   let lastC = null;
   const trace = []; // что играется: { k: 'a' | 'g', t, m, d, v } — для окна сигнала в настройках (чтение, на звук не влияет)
   const note = (e) => { trace.push(e); if (trace.length > 160) trace.splice(0, trace.length - 160); };
   let outG = null; // своя громкость арпеджиатора → шина пэдов (узел создаётся раз на контекст, правится параметром)
   const out = (c, a) => {
-    if (!outG || outG.context !== c) { outG = c.createGain(); outG.gain.value = lvlGain(a.lvl); outG.connect(mixer.bus('drone')); }
+    if (!outG || outG.context !== c) { outG = c.createGain(); outG.gain.value = lvlGain(a.lvl); outG.connect((drone.input && drone.input(c)) || mixer.bus('drone')); }
     outG.gain.setTargetAtTime(lvlGain(a.lvl), c.currentTime, 0.05);
     return outG;
   };
@@ -157,32 +190,29 @@ export function createArp({ drone, synth, metro, mixer, getArp, getDrone, getA4 
     const anc = anchor();
     if (anc != null) { const k = Math.ceil((next - anc) / st - 0.001); const snap = anc + k * st; if (Math.abs(snap - next) > 0.004) next = Math.max(c.currentTime + 0.02, snap); }
     if (next < c.currentTime) next = c.currentTime + 0.05;
-    const low = Math.max(2, Math.min(4, [2, 3, 4].find((o) => d.layers && d.layers[o]) ?? 3));
-    // аккорд сменился — лесенка перестраивается сразу (не с нового такта), рисунок продолжается с того же места,
-    // нижняя нота — ближайшая к прежней; лад — по тональности (круг квинт пэдов задаёт её явно)
-    const s2 = d.pc + ':' + drone.chord + ':' + a.range + ':' + low;
+    // аккорд сменился или диапазон сдвинули — лесенка перестраивается сразу (со следующей ноты), рисунок продолжается с того же
+    // места; лад — по тональности (круг квинт пэдов задаёт её явно)
+    const s2 = d.pc + ':' + drone.chord + ':' + a.lo + ':' + a.hi;
     if (s2 !== sig || !lad) {
       sig = s2;
-      root = nearRoot(d.pc, lad ? root : 0, 12 * (low + 2));
-      const l0 = ladder(0, drone.chord, low + 1, a.range);
-      lad = l0.map((m) => m - l0[0] + root);
+      lad = ladderIn(d.pc, drone.chord, a.lo, a.hi);
       keyPc = keyFor(d.pc, drone.chord, d.view === 'circle' && d.ckey != null ? (d.ckey * 7) % 12 : null, keyPc);
       scale = keyPc == null ? scaleOf(d.pc, drone.chord) : MAJ.map((x) => (keyPc + x) % 12);
     }
     // Рисунок, ритм, жизнь, плотность, длина, свинг, диапазон сменились — новый такт строится сразу, с того же шага
-    const ps = [a.style, a.rate, a.life, a.density, a.gate, a.swing, a.range].join();
+    const ps = [a.style, a.rate, a.life, a.density, a.gate, a.swing].join();
     if (ps !== psig) { psig = ps; bar = null; }
     if (!a.on) { next = c.currentTime + 0.1; step = 0; bar = null; } // арпеджио выключено — его сетка стоит, начнётся с начала
     while (a.on && next < c.currentTime + lookahead) {
       if (!bar || step % steps === 0) { bar = barNotes(a, lad, steps, prevName, Math.random, scale); prevName = bar.name; }
       const n = bar.notes[step % steps], sw = a.swing && per === 2 && step % 2 === 1 ? a.swing * st * 0.33 : 0;
       if (!n.rest) {
-        const t = next + sw + n.dt * st, key = 'arp' + (keyN = (keyN + 1) % 48), patch = arpPatch(a);
-        synth.on(noteAt(lad, n.i, n.pass ? scale : null), key, { bus: 'drone', out: out(c, a), patch, vel: n.vel * 0.7, at: t });
+        const t = next + sw + n.dt * st, key = 'arp' + (keyN = (keyN + 1) % 48), patch = arpPatch(a), mn = foldInto(noteAt(lad, n.i, n.pass ? scale : null), a.lo, a.hi);
+        synth.on(mn, key, { bus: 'drone', out: out(c, a), patch, vel: n.vel * 0.7, at: t });
         arpStat.notes++;
         const dur = Math.max(0.05, st * (0.25 + a.gate * 1.5));
         synth.off(key, false, t + dur);
-        note({ k: 'a', t, m: noteAt(lad, n.i, n.pass ? scale : null), d: dur, v: n.vel });
+        note({ k: 'a', t, m: mn, d: dur, v: n.vel });
       }
       next += st; step++;
     }
@@ -233,7 +263,7 @@ export function createArp({ drone, synth, metro, mixer, getArp, getDrone, getA4 
       // дыхание — но не первой нотой: включённый глайдер сразу звучит
       if (!gFirst && Math.random() < 0.18 * (1 - a.glide.busy)) { glide.g.gain.setTargetAtTime(0, gNext, bl * 0.6); gNext += len; continue; }
       gFirst = false;
-      gNote = glideNext(gNote, d.pc, drone.chord, Math.random, 64, 79, scale);
+      gNote = glideNext(gNote, d.pc, drone.chord, Math.random, a.glide.lo, a.glide.hi, scale);
       arpStat.glide++;
       const f = midiFreq(gNote, getA4());
       [glide.o1, glide.o2].forEach((o) => o.frequency.setTargetAtTime(f, gNext, 0.09)); // скольжение
