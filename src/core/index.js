@@ -57,7 +57,7 @@ import { packsReady } from './packs.js';
 import { packsApi } from './screens/packs.js';
 import { createAutoStems } from './autostems.js';
 import { createMidi } from './midi.js';
-import { createSyncServer, createSyncClient } from './sync.js';
+import { createSyncServer, createSyncClient, pcOf, devsOf } from './sync.js';
 import { createDriveClient } from './gdrive.js';
 import { SHOWCASE } from './platform.js';
 import { createGuestServer } from './guest.js';
@@ -77,7 +77,7 @@ import { createSnapshots } from './snapshots.js';
 import { applyVariants, DEV } from './variants.js';
 import { extendOutput } from './outputstub.js'; // дополнения над output.js для шторки «Вывод»
 import { createOutput, linkTransport } from './output.js';
-import { linkNow, acceptedLinks, subscribeLink } from './linkhub.js';
+import { linkNow, acceptedLinks, subscribeLink, openLink, linkCanOpen } from './linkhub.js';
 import { mountUpdateBar } from './screens/update.js';
 import { initWhatsNew } from './screens/whatsnew.js';
 import { createDeskBg } from './deskbg.js';
@@ -329,10 +329,27 @@ export function boot(root) {
   app.session = session;
   if (DEV) {
     // канал событий (linkhub) → слой вывода: телефон — свой исходящий канал, компьютер — первый принятый
+    const CATS_OUT = ['sound', 'click', 'media', 'control'];
     const curLink = () => linkNow() || acceptedLinks().find((l) => l.state === 'open') || null;
     let attached = null;
     const sync = () => { const l = curLink(); if (l === attached) return; attached = l; app.output.attach(l ? linkTransport(l) : null); };
     subscribeLink(sync);
+    // Выбрали «Компьютер»/«Оба» — канал открывается сам (раньше только кнопкой «Проверить связь», и звук молча оставался на телефоне)
+    const ensureLink = () => {
+      try {
+        if (!linkCanOpen() || !CATS_OUT.some((c) => app.output.get(c) !== 'local')) return;
+        const tg = app.output.target; if (!tg || !tg.key) return;
+        const addr = String(tg.key).replace(/^(pc|dev):/, '');
+        const dev = [pcOf(), ...devsOf()].find((d) => d && d.addr === addr);
+        if (!dev) { log('link', 'вывод: устройство «' + (tg.name || addr) + '» не найдено среди сопряжённых — звук остаётся у себя', 'w'); return; }
+        const l = linkNow();
+        if (l && l.state !== 'failed' && l.state !== 'idle') return;
+        log('link', 'вывод: выбрано «' + (tg.name || addr) + '», открываю канал событий (способ: выбор цели)');
+        if (!openLink(dev)) log('link', 'вывод: канал не открыт — нет возможности на этой платформе', 'w');
+      } catch (e) { log('link', 'вывод: не удалось открыть канал: ' + ((e && e.message) || e), 'w'); }
+    };
+    app.output.subscribe(ensureLink);
+    setTimeout(ensureLink, 2000);
     app.output.ping = async () => { const l = curLink(); if (!l) return { ok: false, rtt: null }; try { return { ok: true, rtt: await l.ping() }; } catch { return { ok: false, rtt: null }; } };
   }
   if (DEV) extendOutput(app.output, app); // кандидаты, выбор устройства, «всё на…», проверка связи для шторки (слой — core/output.js)
