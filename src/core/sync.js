@@ -425,7 +425,7 @@ export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
     // роль для следующего сопряжения по показанному коду; код с ролью не «own» одноразовый (после сопряжения меняется)
     setPairRole(role) { pairRole = normRole(role); pushPair(); },
     get pairRole() { return pairRole; },
-    wasOn: () => !!mem[onKey],
+    wasOn: () => mem[onKey] !== false, // по умолчанию приём включён: устройства находят друг друга сами (слово автора 30.11.2026); выключает только сам человек
     async start() {
       if (!avail) return state;
       if (mesh) {
@@ -440,7 +440,7 @@ export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
         // отвечало другое приложение — «компьютер забыл этот телефон»
         if (!unErr) {
           const { listen } = await import('@tauri-apps/api/event');
-          unErr = await listen('sync-error', (e) => { log('sync', 'порт занят: ' + e.payload, 'w'); state = { ...state, on: false, code: '', err: 'port' }; mem[onKey] = false; save(); emit(); });
+          unErr = await listen('sync-error', (e) => { log('sync', 'порт занят: ' + e.payload, 'w'); state = { ...state, on: false, code: '', err: 'port' }; emit(); }); // выбор человека не трогаем: порт освободится — приём включится при следующем запуске
         }
         const r = await invoke('sync_start');
         state = { on: !!r.on, ips: r.ips || [], name: r.name || '', code: newCode(), port: r.port || PORT, err: '', fp: r.fp || '' };
@@ -718,6 +718,22 @@ export async function findMoved(base, fp, H = http, { wide = 48, connect = 1500,
   await Promise.all(Array.from({ length: Math.min(wide, list.length) }, one));
   return found;
 }
+// Поиск по объявлению службы `_melete._tcp` (discover.js): находит устройство и в другой подсети, и без перебора адресов.
+// Совпадение — по первым 8 знакам отпечатка (подсказка), затем настоящий отпечаток проверяет рукопожатие TLS. Не бросает.
+export async function findViaDiscover(fp, H = http, { anyKind = false, timeoutMs = 3000 } = {}) {
+  try {
+    if (!/^[0-9a-f]{64}$/.test(String(fp || ''))) return null;
+    const D = await import('./discover.js');
+    if (!D.discoverAvail()) return null;
+    const list = await D.discoverDevices({ timeoutMs });
+    for (const f of list) {
+      if (String(f.id || '').toLowerCase() !== fp.slice(0, 8)) continue;
+      const u = 'https://' + f.addr + ':' + f.port;
+      try { const h = await H('GET', u + '/melete/v1/hello', { timeout: 3000, connect: 1500, pin: fp }); if (h && h.app === 'melete' && (anyKind || h.kind !== 'phone')) return u; } catch { /* не он */ }
+    }
+  } catch { /* поиск по объявлению необязателен */ }
+  return null;
+}
 const searchedAt = new Map(); // адрес-ключ ('' — компьютер) → когда искали; фоновая синхронизация ищет не чаще раза в полчаса: устройство может быть просто выключено
 const SEARCH_GAP = 30 * 60 * 1000;
 
@@ -776,7 +792,9 @@ export async function syncNow(app, onStep = () => {}, H = http, opts = {}) {
     if (!can) throw e;
     searchedAt.set(sk, nowMs());
     onStep({ stage: 'search' });
-    const nb = await findMoved(base, pc.fp, H, { anyKind: !!devKey });
+    let nb = await findViaDiscover(pc.fp, H, { anyKind: !!devKey });
+    if (nb) log('sync', 'найден по объявлению в сети: ' + nb.replace(/^https:\/\//, ''));
+    else nb = await findMoved(base, pc.fp, H, { anyKind: !!devKey });
     const who = devKey ? 'устройство' : 'компьютер';
     if (!nb) { log('sync', who + ' не найден ни по старому адресу, ни в сети ' + base.replace(/\.\d+(:\d+)?$/, '.*'), 'w'); throw e; }
     log('sync', who + ' сменил адрес: ' + base.replace(/^https:\/\//, '') + ' → ' + nb.replace(/^https:\/\//, '') + ' (тот же отпечаток)');

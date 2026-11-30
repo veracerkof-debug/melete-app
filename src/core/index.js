@@ -335,13 +335,17 @@ export function boot(root) {
     const sync = () => { const l = curLink(); if (l === attached) return; attached = l; app.output.attach(l ? linkTransport(l) : null); };
     subscribeLink(sync);
     // Выбрали «Компьютер»/«Оба» — канал открывается сам (раньше только кнопкой «Проверить связь», и звук молча оставался на телефоне)
+    let lastMiss = '';
     const ensureLink = () => {
       try {
         if (!linkCanOpen() || !CATS_OUT.some((c) => app.output.get(c) !== 'local')) return;
         const tg = app.output.target; if (!tg || !tg.key) return;
         const addr = String(tg.key).replace(/^(pc|dev):/, '');
-        const dev = [pcOf(), ...devsOf()].find((d) => d && d.addr === addr);
-        if (!dev) { log('link', 'вывод: устройство «' + (tg.name || addr) + '» не найдено среди сопряжённых — звук остаётся у себя', 'w'); return; }
+        const all = [pcOf(), ...devsOf()].filter(Boolean);
+        // адрес мог смениться (DHCP, другая сеть) — тогда то же устройство находим по имени
+        const dev = all.find((d) => d.addr === addr) || (tg.name ? all.find((d) => d.name === tg.name) : null);
+        if (!dev) { if (lastMiss !== addr) { lastMiss = addr; log('link', 'вывод: устройство «' + (tg.name || addr) + '» не найдено среди сопряжённых — звук остаётся у себя', 'w'); } return; }
+        lastMiss = '';
         const l = linkNow();
         if (l && l.state !== 'failed' && l.state !== 'idle') return;
         log('link', 'вывод: выбрано «' + (tg.name || addr) + '», открываю канал событий (способ: выбор цели)');
@@ -350,6 +354,7 @@ export function boot(root) {
     };
     app.output.subscribe(ensureLink);
     setTimeout(ensureLink, 2000);
+    setInterval(ensureLink, 20000); // канал оборвался или устройство появилось позже — открывается снова сам (тихо: журнал только при смене причины)
     app.output.ping = async () => { const l = curLink(); if (!l) return { ok: false, rtt: null }; try { return { ok: true, rtt: await l.ping() }; } catch { return { ok: false, rtt: null }; } };
   }
   if (DEV) extendOutput(app.output, app); // кандидаты, выбор устройства, «всё на…», проверка связи для шторки (слой — core/output.js)
