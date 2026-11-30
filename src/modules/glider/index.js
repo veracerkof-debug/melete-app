@@ -418,7 +418,6 @@ function setSheet() {
       if ((b = g('[data-gpre]'))) { const keep = s.fx.echo.time; s.fx = applyPreset(b.dataset.gpre); if (!PRESETS[b.dataset.gpre].echo) s.fx.echo.time = keep; openFx = null; ctx.ui.toast(t('presetOn', { name: t('preset.' + b.dataset.gpre) })); }
       else if ((b = g('[data-gs]'))) s.sound = b.dataset.gs;
       else if ((b = g('[data-gr]'))) s.root = +b.dataset.gr;
-      else if ((b = g('[data-glo2]'))) s.lo = clampLo(s.lo + +b.dataset.glo2, s.width);
       else if ((b = g('[data-seg] [data-v]'))) {
         const k = b.closest('[data-seg]').dataset.seg, v = b.dataset.v;
         if (k === 'gsnap') s.snap = v;

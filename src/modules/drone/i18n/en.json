@@ -194,5 +194,5 @@
   "rk.less": "A semitone lower",
   "rk.more": "A semitone higher",
   "rk.aria": "Range: drag the edges or the middle",
-  "rk.ftr": "The edges move separately, the middle shifts the whole range; − and + fine-tune by a semitone."
+  "rk.ftr": "The edges move separately, the middle shifts the whole range; a tap outside moves the nearest edge."
 }

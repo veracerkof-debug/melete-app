@@ -127,11 +127,11 @@ describe('диапазон на мини-пианино: логика', () => {
     expect(nudgeEdge({ lo: 60, hi: 84 }, 'hi', -1)).toEqual({ lo: 60, hi: 83 });
     expect(nudgeEdge({ lo: 60, hi: 67 }, 'hi', -1)).toEqual({ lo: 60, hi: 67 });
   });
-  it('видимые клавиши — от до до до, 3–6 октав, диапазон внутри', () => {
+  it('видимые клавиши — весь ряд от до до до, диапазон внутри', () => {
     for (const [lo, hi] of [[60, 72], [60, 84], [24, 96], [90, 96], [24, 31]]) {
       const v = viewOf(lo, hi), o = (v.to - v.from) / 12;
       expect(v.from % 12).toBe(0); expect(v.to % 12).toBe(0);
-      expect(o).toBeGreaterThanOrEqual(3); expect(o).toBeLessThanOrEqual(6);
+      expect(o).toBe(6);
       expect(v.from).toBeLessThanOrEqual(lo); expect(v.to).toBeGreaterThanOrEqual(hi);
     }
   });
@@ -145,12 +145,12 @@ describe('диапазон на мини-пианино: логика', () => {
     expect(keyAt((a + b) / 2 - 0.001, 0.9, v)).toBe(48); // внизу — белая слева от стыка
     for (let m = v.from; m <= v.to; m++) { const [x, y] = keyEdges(m, v); expect(y).toBeGreaterThan(x); expect(keyAt((x + y) / 2, [1, 3, 6, 8, 10].includes(m % 12) ? 0.1 : 0.9, v)).toBe(m); }
   });
-  it('подписи только у до; разметка: ручки, чипы, кнопки', () => {
+  it('подписи только у до; разметка: ручки, значения, без кнопок', () => {
     expect(noteName(60)).toBe('C4'); expect(noteName(36)).toBe('C2'); expect(noteName(61)).toBe('C♯4');
-    const html = rangeKeysHTML({ id: 'arp', lo: 60, hi: 84, label: 'Диапазон', t: { lo: 'Нижняя', hi: 'Верхняя', oct: (n) => n + ' окт.', octs: 'Диапазон', less: 'Ниже', more: 'Выше', aria: 'Диапазон' } });
+    const html = rangeKeysHTML({ id: 'arp', lo: 60, hi: 84, label: 'Диапазон', t: { aria: 'Диапазон' } });
     expect((html.match(/<b>C\d<\/b>/g) || []).length).toBeGreaterThanOrEqual(3);
     expect(html).not.toMatch(/<b>D\d<\/b>/);
-    expect(html).toContain('data-rk-act="lo-"'); expect(html).toContain('data-rk-act="hi+"'); expect(html).not.toContain('data-rk-act="oct');
+    expect(html).not.toContain('data-rk-act'); expect(html).not.toContain('<button'); expect(html).toContain('data-rk-v="lo"'); expect(html).not.toContain('data-rk-act'); expect(html).not.toContain('<button'); expect(html).toContain('data-rk-v="lo"');
     expect(html).toContain('rk-h l'); expect(html).toContain('rk-h r');
   });
 });

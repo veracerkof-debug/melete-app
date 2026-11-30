@@ -126,5 +126,5 @@
   "rk.more": "A semitone higher",
   "rk.aria": "Range: drag the edges or the middle",
   "rk.oct": "{n} oct.",
-  "rk.ftr": "The edges move separately, the middle shifts the whole range; − and + step by a semitone."
+  "rk.ftr": "The edges move separately, the middle shifts the whole range; a tap outside moves the nearest edge."
 }

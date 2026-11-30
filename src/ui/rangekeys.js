@@ -1,6 +1,6 @@
 // Диапазон на мини-пианино (слово автора 29.11.2026): маленькая клавиатура на 3–6 октав, на ней подсвечен диапазон от клавиши до
 // клавиши (арпеджиатор, глайдер). Жесты: края тянутся независимо (ручки), середину можно перетащить целиком (сдвиг),
-// касание вне диапазона переносит ближайший край; кнопки −/+ на ±1 полутон — для точности (кнопок «окт.» нет, слово автора 30.11.2026).
+// касание вне диапазона переносит ближайший край; кнопок и стрелок нет — только клавиатура (слово автора 30.11.2026); стрелки с клавиатуры устройства — для доступности.
 // Подписи — только у до (C2, C3…). Полоса не занимает край экрана: у неё свои внутренние отступы, жест «Назад» не мешается.
 // Логика (границы, сдвиг, попадание в клавишу) — чистые функции без DOM (tests/rangekeys.test.js); разметка — строкой,
 // касания — делегированием на корне окна (окно настроек перерисовывается целиком, поэтому состояние живёт в разметке).
@@ -35,13 +35,9 @@ export function shiftRange(r, delta, lim = LIM) {
 // Кнопки −/+: край на полутон
 export function nudgeEdge(r, edge, d, lim = LIM) { return dragEdge(r, edge, (edge === 'lo' ? r.lo : r.hi) + d, lim); }
 
-// Видимые клавиши: от до (from) до до (to), 3–6 октав; диапазон с запасом в октаву, не выходя за пределы
+// Видимые клавиши: всегда весь доступный ряд от до до до (слово автора 30.11.2026: клавиатура крупная, выбирать есть из чего)
 export function viewOf(lo, hi, lim = LIM) {
-  const c = (m) => Math.floor(m / 12) * 12, top = (m) => Math.ceil(m / 12) * 12;
-  let from = Math.max(c(lim.min), c(lo) - 12), to = Math.min(top(lim.max), top(hi) + 12);
-  while ((to - from) / 12 < 3) { if (to + 12 <= top(lim.max)) to += 12; else if (from - 12 >= c(lim.min)) from -= 12; else break; }
-  while ((to - from) / 12 > 6) { if (to - top(hi) >= c(lo) - from) to -= 12; else from += 12; }
-  return { from, to };
+  return { from: Math.floor(lim.min / 12) * 12, to: Math.ceil(lim.max / 12) * 12 };
 }
 // Белых клавиш в окне (включая верхнюю до)
 export const whiteCount = (v) => ((v.to - v.from) / 12) * 7 + 1;
@@ -66,7 +62,7 @@ export function keyAt(u, y, v) {
 
 /* ---------- разметка ---------- */
 
-// o: { id, lo, hi, lim, label, t: { lo, hi, less, more, aria } } — строки готовит вызывающий (своя i18n)
+// o: { id, lo, hi, lim, label, t: { aria } } — строки готовит вызывающий (своя i18n)
 export function rangeKeysHTML(o) {
   const lim = o.lim || LIM, v = viewOf(o.lo, o.hi, lim), T = o.t;
   let keys = '', blacks = '';
@@ -75,12 +71,11 @@ export function rangeKeysHTML(o) {
     if (isBlack(m)) blacks += '<i class="rk-b" data-m="' + m + '" style="' + st + '"></i>';
     else keys += '<i class="rk-w" data-m="' + m + '" style="' + st + '">' + (m % 12 === 0 ? '<b>' + noteName(m) + '</b>' : '') + '</i>';
   }
-  const btn = (act, txt, aria) => '<button class="rk-btn" data-rk-act="' + act + '" aria-label="' + aria + '">' + txt + '</button>';
-  const edge = (e, name) => '<div class="rk-e">' + btn(e + '-', '−', T.less + ' · ' + name) + '<span class="rk-v"><small>' + name + '</small><b class="num" data-rk-v="' + e + '">' + noteName(e === 'lo' ? o.lo : o.hi) + '</b></span>' + btn(e + '+', '+', T.more + ' · ' + name) + '</div>';
+  const val = '<div class="rk-row" aria-hidden="true"><b class="num" data-rk-v="lo">' + noteName(o.lo) + '</b><span>–</span><b class="num" data-rk-v="hi">' + noteName(o.hi) + '</b></div>';
   return '<div class="rk" data-rk="' + o.id + '" data-lo="' + o.lo + '" data-hi="' + o.hi + '" data-from="' + v.from + '" data-to="' + v.to + '" data-min="' + lim.min + '" data-max="' + lim.max + '" data-span="' + lim.span + '" role="group" aria-label="' + (o.label || '') + '">' +
     '<div class="rk-kb" role="slider" tabindex="0" aria-label="' + T.aria + '" aria-valuemin="' + lim.min + '" aria-valuemax="' + lim.max + '" aria-valuenow="' + o.lo + '" aria-valuetext="' + noteName(o.lo) + '–' + noteName(o.hi) + '"><div class="rk-keys">' + keys + blacks +
     '<div class="rk-band"><u class="rk-h l"></u><u class="rk-h r"></u></div></div></div>' +
-    '<div class="rk-row">' + edge('lo', T.lo) + edge('hi', T.hi) + '</div></div>';
+    val + '</div>';
 }
 
 // Нарисовать диапазон на месте (без перерисовки окна: палец ведёт ручку)
@@ -144,12 +139,6 @@ export function bindRangeKeys(root, on) {
   };
   root.addEventListener('pointerup', end);
   root.addEventListener('pointercancel', end);
-  root.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-rk-act]'), rk = b && rkOf(e);
-    if (!b || !rk) return;
-    const a = b.dataset.rkAct, r = cur(rk), l = lim(rk), d = a[2] === '+' ? 1 : -1;
-    apply(rk, nudgeEdge(r, a.startsWith('lo') ? 'lo' : 'hi', d, l), true);
-  });
   // клавиатура и экранный чтец: стрелки двигают нижний край, с Shift — верхний
   root.addEventListener('keydown', (e) => {
     const kb = e.target.closest && e.target.closest('.rk-kb'), rk = kb && rkOf(e);
