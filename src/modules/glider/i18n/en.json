@@ -4,8 +4,6 @@
   "padRole": "playing surface",
   "padAria": "Glider {range}: moving left lowers the pitch, right raises it; up — {fx}",
   "settings": "Glider settings",
-  "octDown": "Octave down",
-  "octUp": "Octave up",
   "noAudio": "Sound isn’t available in this browser",
   "sound": "Sound",
   "pre.app": "Same as piano",

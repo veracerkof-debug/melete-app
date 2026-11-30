@@ -96,10 +96,9 @@ function view() {
   const gear = ui.icb('data-x="gset"', ui.icons.gear, t('settings'), 'sm');
   if (size === 'strip') return '<div class="gl strip">' + padHTML(s, '<div class="glov">' + gear + '</div>') + '</div>';
   const note = '<div class="glnote" aria-live="off"><b class="num" id="glnote">' + (big ? mName(s.lo) + '–' + mName(s.lo + s.width) : '—') + '</b><span class="num" id="glc"></span></div>';
-  const range = big ? '<div class="glrange">' + ui.icb('data-x="glo" data-d="-12"', I.left, t('octDown'), 'sm') + '<span class="num">' + rangeTxt(s) + '</span>' + ui.icb('data-x="glo" data-d="12"', I.right, t('octUp'), 'sm') + '</div>' : '';
   // привязка — одной кнопкой: нажатие переключает «без ладов → магнит → ноты»
   const snap = big ? '<button class="glsnap" data-x="gsnap" aria-label="' + ui.esc(t('snapBtn', { mode: t('snap.' + s.snap) })) + '">' + t('snap.' + s.snap) + '</button>' : '';
-  return '<div class="gl ' + size + '">' + padHTML(s, note + '<div class="glov">' + range + snap + gear + '</div>') + '</div>';
+  return '<div class="gl ' + size + '">' + padHTML(s, note + '<div class="glov">' + snap + gear + '</div>') + '</div>';
 }
 
 function render() {
@@ -476,8 +475,7 @@ function bind() {
     if (b.dataset.x === 'gmel') { melSheet(ctx, s.mel, melPick); return; }
     if (b.dataset.x === 'mlisten') { listen(); return; }
     if (b.dataset.x === 'mloff') { melPick(null); return; }
-    if (b.dataset.x === 'glo') s.lo = clampLo(s.lo + +b.dataset.d, s.width);
-    else if (b.dataset.x === 'gsnap') s.snap = SNAPS[(SNAPS.indexOf(s.snap) + 1) % SNAPS.length];
+    if (b.dataset.x === 'gsnap') s.snap = SNAPS[(SNAPS.indexOf(s.snap) + 1) % SNAPS.length];
     save();
     render();
   });

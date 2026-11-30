@@ -89,7 +89,7 @@
 .wsdiv.active span,.wsdiv:hover span{background:var(--tint);width:70px}
 .session .ws>.pane.toolhost{padding-top:16px}
 .session .ws>.pane.toolhost.strip{padding-top:12px!important}
-.grip{position:absolute;top:0;left:50%;transform:translateX(-50%);width:56px;height:16px;z-index:4;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+.grip{position:absolute;top:0;left:50%;transform:translateX(-50%);width:72px;height:22px;z-index:4;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
 .grip::before{content:"";width:30px;height:4px;border-radius:2px;background:var(--fill2)}
 .pane.focus .grip::before{background:var(--tint)}
 .dghost{position:fixed;z-index:70;pointer-events:none;background:var(--cell);color:var(--ink);border-radius:14px;padding:8px 12px;box-shadow:0 12px 32px rgba(0,0,0,.28);display:flex;gap:8px;align-items:center;transform:translate(-50%,-130%);font-weight:600;font-size:14px}
