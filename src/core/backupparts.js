@@ -71,9 +71,16 @@ export function pickParts(state, parts, { tools = null, sync = false } = {}) {
 // объединяются (по id побеждает более свежая запись), метки и свои планы добавляются; настройки и профиль — из копии
 // Профиль при синхронизации (fresh): пустой не затирает заполненный; у обоих есть время правки — побеждает свежий;
 // время правки только у одного — он и свежее (правлен после обновления); иначе — как раньше, из пришедших данных
-const blankProfile = (x) => !x || (!x.name && !(x.instruments || []).length && !(x.priorHours > 0));
-function takeProfile(mine, theirs, adopt = false) {
-  if (blankProfile(theirs) && !blankProfile(mine)) return false;
+// «Пустой» — ни имени, ни инструментов, ни часов И стартовый уровень: профессионал без имени — не пустой (2026-11-30: пустой «новичок» нового компьютера затёр профиль профессионала везде)
+const blankProfile = (x) => !x || (!x.name && !(x.instruments || []).length && !(x.priorHours > 0) && (!x.level || x.level === 'amateur' || x.level === 'beginner'));
+// Профиль, который с регистрации никто не правил (время правки = время создания)
+const untouched = (x) => !!(x && x.createdAt && x.at === x.createdAt);
+function takeProfile(mine, theirs, adopt = false, mineLive = false) {
+  if (blankProfile(theirs) && !blankProfile(mine) && !(theirs && theirs.createdAt && theirs.at > theirs.createdAt)) return false; // осознанная правка (после регистрации) — не «пустой»
+  // мой профиль с регистрации не правился и создан позже чужого настоящего — чужой
+  if (!adopt && untouched(mine) && theirs && theirs.createdAt && theirs.createdAt < mine.createdAt && !blankProfile(theirs)) return true;
+  // чужой профиль создан на более новой установке и после регистрации не правился, а у меня есть занятия и профиль постарше — мой
+  if (!adopt && mineLive && mine && mine.createdAt && untouched(theirs) && theirs.createdAt > mine.createdAt) return false;
   if (adopt && !blankProfile(theirs)) return true; // новое пустое устройство: профиль (уровень, часы, режим) — с рабочего
   if (mine && mine.at && theirs.at) return theirs.at > mine.at;
   if (mine && mine.at) return false;
@@ -101,7 +108,7 @@ export function applyParts(state, p, parts, { fresh = false, now = Date.now() } 
   }
   if (on.has('profile')) {
     out.sessions = byId(out.sessions, p.sessions);
-    if (P.profile && (!fresh || (!ignoreTheirs && takeProfile(S.profile, P.profile, adopt)))) S.profile = clone(P.profile);
+    if (P.profile && (!fresh || (!ignoreTheirs && takeProfile(S.profile, P.profile, adopt, mine)))) S.profile = clone(P.profile);
     // инструкции инструментов (help.js): отмечено на любом устройстве — отмечено везде; выключено на любом — выключено
     if (P.helpSeen && typeof P.helpSeen === 'object') S.helpSeen = { ...P.helpSeen, ...(S.helpSeen && typeof S.helpSeen === 'object' ? S.helpSeen : {}) };
     if (P.helpOff) S.helpOff = true;
