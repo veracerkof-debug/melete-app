@@ -100,7 +100,7 @@ a.cell{color:inherit;text-decoration:none}
 .swk i.cur{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .catbar{padding-bottom:10px}
 .group+.catbar,.demobar+.catbar{margin-top:18px} /* планы занятий (белая карточка) и категории — не вплотную (отчёт автора 22.11.2026) */
-.catp{flex:none;min-height:36px;padding:0 14px;border-radius:12px;background:var(--fill);font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.catp{flex:none;min-height:40px;padding:0 14px;border-radius:12px;background:var(--fill);font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
 .catp i{font-style:normal;font-size:12px;opacity:.6;font-weight:600}
 .catp.on{background:var(--c);color:var(--t)}
 .catp:not(.on){box-shadow:inset 3px 0 0 var(--c)}
@@ -392,7 +392,7 @@ a.cell{color:inherit;text-decoration:none}
 /* «Главный экран» в профиле: размер блока — три кнопки */
 .hbrow{gap:8px}
 .hbsz{display:flex;background:var(--fill);border-radius:10px;padding:2px;flex:none}
-.hbsz button{min-width:40px;min-height:36px;border-radius:8px;font-size:13px;font-weight:600;color:var(--l2)}
+.hbsz button{min-width:40px;min-height:40px;border-radius:8px;font-size:13px;font-weight:600;color:var(--l2)}
 .hbsz button.on{background:var(--cell);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .large.tlarge{margin-top:18px} /* вкладка «Инструменты» — без кнопки профиля */
 /* вкладки — только значки (без подписей): значок по центру, цель касания прежней высоты */
@@ -746,7 +746,7 @@ html.arrange .tabbar .tab[data-tab="home"],html.arrange .tabbar .tab[data-tab="t
 
 /* Объединённый инструмент: переключатель отделов под шапкой окна (groups.js) */
 .tvgrp{margin:4px 12px 2px;width:auto;flex:none}
-.tvgrp button{min-height:36px;font-size:14px}
+.tvgrp button{min-height:40px;font-size:14px}
 .tview.imm .tvgrpb{position:absolute;z-index:5;top:calc(216px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--cell) 80%,transparent)!important}
 .tview.imm:not(:has(.tvpure)) .tvgrpb{top:calc(164px + env(safe-area-inset-top,0px))}
 .tview.imm .tvgrpb svg{width:20px;height:20px}
@@ -950,7 +950,7 @@ html.desk .qgrid2 .qbtn{width:64px;height:64px;max-height:none}
 
 /* Панель «Сегодня» в карточке недели и цель на день (слово автора 25.11.2026) */
 .htoday{margin-top:6px;padding-top:6px;border-top:.5px solid var(--sep);display:flex;flex-direction:column}
-.htoday button{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;text-align:left;color:var(--ink);min-width:0}
+.htoday button{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;text-align:left;color:var(--ink);min-width:0}
 .htdh,.hgoal{min-height:40px}.htdh b{font-size:15px}.htdh span{font-size:13px;color:var(--l2);flex:1}.htdh i,.hgoal i{font-style:normal;color:var(--l2)}
 .htev em{font-style:normal;flex:none;width:44px;font-size:13px;color:var(--tint-text,var(--tint));font-weight:600}
 .htev span{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -1076,7 +1076,7 @@ html.desk .hstart .hfree{min-height:64px}
 .bgcd-f,.bgcd-s{stroke:var(--l2);stroke-width:1;opacity:.55}.bgcd-f.nut{stroke:var(--ink);stroke-width:3;opacity:1}
 .bgcd-d{fill:var(--tint)}.bgcd-o{fill:none;stroke:var(--ink);stroke-width:1.6}.bgcd-m{fill:var(--l2);font-size:14px}.bgcd-n{fill:var(--l2);font-size:12px}
 .bgchips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0 4px}
-.bgchips button{min-height:36px;min-width:44px;padding:0 12px;border:0;border-radius:18px;background:var(--fill);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
+.bgchips button{min-height:40px;min-width:44px;padding:0 12px;border:0;border-radius:18px;background:var(--fill);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
 .bgchips button[aria-pressed="true"]{background:var(--tint);color:var(--on-tint)}
 .bgr{display:flex;align-items:center;gap:10px}.bgr.c{justify-content:center;margin-top:10px}.bgr.stats{gap:0;text-align:center}
 .bgstep{width:34px;height:34px;border-radius:18px;background:var(--fill);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
