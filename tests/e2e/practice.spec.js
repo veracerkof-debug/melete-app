@@ -158,10 +158,10 @@ test('цель на день: выбор в панели «Сегодня», к�
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open({ songs: [{ id: 's1', title: 'Каприс 24', artist: 'Паганини', createdAt: 1 }, { id: 's2', title: 'Blackbird', createdAt: 2 }] });
   await expect(page.locator('.hstart .hcta')).toContainText('Свободная практика');
-  await expect(page.locator('.hgoal.none')).toBeVisible();
-  await page.click('.hgoal'); await page.waitForTimeout(400);
+  await expect(page.locator('.hcourse [data-act="goal"]')).toContainText('Цели нет');
+  await page.click('.hcourse [data-act="goal"]'); await page.waitForTimeout(400);
   await page.click('[data-goal="s1"]'); await page.waitForTimeout(400);
-  await expect(page.locator('.hgoal')).toContainText('Цель: Каприс 24');
+  await expect(page.locator('.hcourse [data-act="goal"]')).toContainText('Цель: Каприс 24');
   await expect(page.locator('.hstart .hcta')).toContainText('Начать «Каприс 24»');
   await expect(page.locator('.hstart .hfree')).toBeVisible();
   await expect(page.locator('.hstart .hstage')).toBeVisible();
@@ -169,12 +169,12 @@ test('цель на день: выбор в панели «Сегодня», к�
   // цель сыграна — кнопка снова «Свободная практика»
   await page.evaluate(() => { const S = window.__melete.store, n = Date.now(); S.addSession({ id: 'g1', type: 'song', songId: 's1', start: n - 900000, end: n - 300000, dur: 600 }); window.__melete.render(); });
   await page.waitForTimeout(400);
-  await expect(page.locator('.hgoal.done')).toContainText('Сыграно: Каприс 24');
+  await expect(page.locator('.hcourse .hcrow.ok[data-act="goal"]')).toContainText('Сыграно: Каприс 24');
   await expect(page.locator('.hstart .hcta')).toContainText('Свободная практика');
   // убрать цель
-  await page.click('.hgoal'); await page.waitForTimeout(400);
+  await page.click('.hcourse [data-act="goal"]'); await page.waitForTimeout(400);
   await page.click('[data-goal=""]'); await page.waitForTimeout(400);
-  await expect(page.locator('.hgoal.none')).toBeVisible();
+  await expect(page.locator('.hcourse [data-act="goal"]')).toContainText('Цели нет');
   expect(await page.evaluate(() => window.__melete.store.state.settings.todayGoal)).toBeUndefined();
   void errors;
 });

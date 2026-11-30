@@ -25,11 +25,11 @@ test('занятие с песней: лента по умолчанию — м�
   await page.setViewportSize({ width: 390, height: 844 });
   await toSong(page, melete);
   await page.locator('[data-play]').first().click(); await page.waitForTimeout(1200);
-  expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'audio', 'notes', 'more']);
+  expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'audio', 'notes', 'theory', 'more']);
   await melete.click('#tpills [data-dk="more"]'); await page.waitForTimeout(500);
   await page.locator('.mtile[data-mg="@mats"] [data-pin]').click(); await page.waitForTimeout(300); // «Материалы» — такой же значок, ставится на ленту
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-  expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'audio', 'notes', 'mats', 'more']);
+  expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'audio', 'notes', 'theory', 'mats', 'more']);
   await melete.click('#tpills [data-dk="mats"]'); await page.waitForTimeout(500);
   await expect(page.locator('#sheetLayer .matrow')).toHaveCount(1);
   await page.locator('#sheetLayer .matrow').first().click(); await page.waitForTimeout(900);
