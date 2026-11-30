@@ -201,6 +201,7 @@ export function sheet(render, init, { onClose, hints } = {}) {
   });
   el.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
+    if (document.documentElement.classList.contains('sorting')) { drag = null; el.classList.remove('dragging'); el.style.transform = ''; return; } // что-то внутри шторки перетаскивают (удержание) — шторка не ползёт за пальцем
     drag.dy = Math.max(0, e.clientY - drag.y);
     if (!drag.head && drag.dy < 8) return;
     if (drag.dy > 4) { el.classList.add('dragging'); el.style.transform = 'translateY(' + drag.dy + 'px)'; scrim.style.backgroundColor = 'rgba(0,0,0,' + Math.max(0, 0.4 - drag.dy / 900) + ')'; }

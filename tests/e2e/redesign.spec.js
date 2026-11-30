@@ -20,12 +20,16 @@ test('экран песни: «Материалы» одним списком; �
   expect(errors).toEqual([]);
 });
 
-test('занятие с песней: лента — метроном, «Материалы», медиатека, слова и аккорды, «Ещё»; шторка «Материалы»; мини-полоса при свёрнутом занятии', async ({ page, melete, errors }) => {
+test('занятие с песней: лента по умолчанию — метроном, ноты, медиатека, «Ещё»; «Материалы» — в «Ещё»; шторка «Материалы»; мини-полоса при свёрнутом занятии', async ({ page, melete, errors }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await toSong(page, melete);
   await page.locator('[data-play]').first().click(); await page.waitForTimeout(1200);
-  expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'mats', 'audio', 'notes', 'more']);
+  expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'audio', 'notes', 'more']);
+  await melete.click('#tpills [data-dk="more"]'); await page.waitForTimeout(500);
+  await page.locator('.mtile[data-mg="@mats"] [data-pin]').click(); await page.waitForTimeout(300); // «Материалы» — такой же значок, ставится на ленту
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'audio', 'notes', 'mats', 'more']);
   await melete.click('#tpills [data-dk="mats"]'); await page.waitForTimeout(500);
   await expect(page.locator('#sheetLayer .matrow')).toHaveCount(1);
   await page.locator('#sheetLayer .matrow').first().click(); await page.waitForTimeout(900);
@@ -38,17 +42,26 @@ test('занятие с песней: лента — метроном, «Мат�
   expect(errors).toEqual([]);
 });
 
-test('закрепить инструмент: удержание плитки в «Ещё» — в ленту; убрать — удержанием значка', async ({ page, melete, errors }) => {
+test('лента в «Ещё»: удержать плитку и перенести на ленту — закрепить; значок ленты вниз — убрать; у песни своя лента', async ({ page, melete, errors }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open();
   await melete.free('F', ['metro']);
+  const pins = () => page.evaluate(() => [...document.querySelectorAll('#tpills .tb[data-pill]')].map((b) => b.dataset.pill));
   await melete.click('#tpills [data-dk="more"]'); await page.waitForTimeout(500);
-  await melete.hold('.mtile[data-mg="piano"]', 700); await page.waitForTimeout(500);
-  await page.keyboard.press('Escape');
-  const pins = await page.evaluate(() => [...document.querySelectorAll('#tpills .tb[data-pill]')].map((b) => b.dataset.pill));
-  expect(pins).toContain('piano');
-  expect(pins.length).toBe(3);
+  const box = async (sel) => { const r = await page.locator(sel).first().boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+  const drag = async (from, to) => {
+    await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.waitForTimeout(700);
+    await page.mouse.move(to.x, to.y, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(400);
+  };
+  const before = await pins();
+  await drag(await box('.mtile[data-mg="piano"]'), await box('.mrib'));
+  expect(await pins()).toContain('piano');
+  expect((await pins()).length).toBe(before.length + 1);
+  await page.waitForTimeout(600);
+  const f = await box('.mrslot[data-rs="piano"]'), g = await box('.mgrid');
+  await drag(f, g);
+  expect(await pins()).not.toContain('piano');
   expect(errors).toEqual([]);
 });
 

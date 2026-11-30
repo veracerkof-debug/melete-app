@@ -394,3 +394,17 @@ html.hasmini .npbar.npfree{bottom:calc(var(--tabh,56px) + 72px + env(safe-area-i
 .npbar.one [data-np="prev"],.npbar.one [data-np="next"]{display:none}
 @media (prefers-reduced-motion:reduce){.npbar.npfree{animation:none}}
 .morerare{margin-top:14px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;min-height:44px}
+/* Лента в «Ещё»: как внизу, значки переносятся удержанием (30.11.2026) */
+.mrlab{margin-top:6px;font-size:12px;font-weight:600;color:var(--l2)}
+.mrib{display:flex;gap:4px;margin-top:6px;padding:6px;background:var(--cell);border-radius:16px;transition:box-shadow .15s}
+.mrib.over{box-shadow:inset 0 0 0 2px var(--tint)}
+.mrslot{flex:1 1 0;min-width:0;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:12px;color:var(--c,var(--tint));user-select:none;-webkit-user-select:none}
+.mrslot svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mrslot .tl{max-width:100%;font-size:10px;font-weight:600;line-height:1.1;color:var(--l2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrslot.void{border:1.5px dashed var(--sep)}
+.mrslot.fix{color:var(--l3);opacity:.7}
+.mrslot.ins{box-shadow:-3px 0 0 var(--tint)}.mrslot.insend{box-shadow:3px 0 0 var(--tint)}
+.mrslot.held0,.mtile.held0{opacity:.3}
+.mdrag{position:fixed;z-index:9999;pointer-events:none;background:var(--cell);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.28);margin:0}
+.mract{display:flex;justify-content:space-between;align-items:center;margin-top:4px;min-height:40px;font-size:13px}
+.mract .link{min-height:40px;padding:0 6px}

@@ -74,17 +74,18 @@ export function sessionGroups(st, song = null, type = null) {
 // Значки нижней панели: без «внутренних» модулей (спектр открывается из диктофона)
 export const dockGroups = (st, song = null, type = null) => sessionGroups(st, song, type).filter((g) => !(moduleById(g) || {}).inner && !SESSION_HIDE.includes(g));
 
-// Лента из пяти значков (29.11.2026): три закреплённых инструмента, «Материалы» (если занятие с песней) и «Ещё».
-// Закреплённые — settings.dockPins, по умолчанию метроном, дрон, диктофон; остальные — в «Ещё»
-export const DEFAULT_PINS = ['metro', 'audio', 'notes']; // слово автора 30.11.2026: метроном, медиатека, слова и аккорды (+ «Материалы» при песне); дрон и диктофон — в «Ещё»
-export function pinsOf(st, avail) {
-  const own = Array.isArray(st.dockPins) ? st.dockPins : DEFAULT_PINS;
-  const out = own.filter((g, i, a) => avail.includes(g) && a.indexOf(g) === i).slice(0, 3);
-  for (const g of avail) { if (out.length >= 3) break; if (!out.includes(g)) out.push(g); } // не хватает — первыми из остальных
+// Лента занятия (слово автора 30.11.2026): от одного до пяти инструментов (+ «Ещё» всегда последним); «Материалы» — такой же значок, если занятие с песней.
+// Набор — у каждой песни свой (song.dockPins); пока не менялся — тот, что по умолчанию (settings.dockPins, иначе DEFAULT_PINS)
+export const DEFAULT_PINS = ['metro', 'audio', 'notes']; // метроном, медиатека, ноты; остальное — в «Ещё»
+export const MAX_PINS = 5;
+export function pinsOf(st, avail, song = null) {
+  const own = song && Array.isArray(song.dockPins) ? song.dockPins : Array.isArray(st.dockPins) ? st.dockPins : DEFAULT_PINS;
+  const out = own.filter((g, i, a) => avail.includes(g) && a.indexOf(g) === i).slice(0, MAX_PINS);
+  if (!out.length) { const f = DEFAULT_PINS.find((g) => avail.includes(g)) || avail[0]; if (f) out.push(f); } // пусто — хотя бы один
   return out;
 }
-// Порядок значков ленты: [закреп 1, «Материалы», закреп 2, закреп 3, «Ещё»]; без песни — без «Материалов»
-export const dockItems = (pins, hasSong) => (hasSong ? [pins[0], '@mats', ...pins.slice(1), '@more'] : [...pins, '@more']).filter((x) => x !== undefined);
+// Значки ленты: закреплённые по порядку и «Ещё»
+export const dockItems = (pins) => [...pins, '@more'];
 
 // Модули группы (окно старой «сессии с инструментом» — сам модуль)
 function members(st, g) {
@@ -315,7 +316,7 @@ export function createSessionScreen(app) {
   // Соседний инструмент в порядке панели; инструменты без листания (nav: 'none') пропускаются — туда только значком
   function pageTool(d) {
     if (!canPage()) return false;
-    const groups = pinsOf(st(), dockGroups(st(), song(), curType()));
+    const groups = pinsNow().filter((g) => g[0] !== '@');
     let i = groups.indexOf(w.panes[w.focus]);
     if (i < 0) i = d > 0 ? -1 : groups.length; // инструмент открыт из «Ещё» — листание ведёт в ленту с края
     for (let j = i + d; j >= 0 && j < groups.length; j += d) {
@@ -341,10 +342,12 @@ export function createSessionScreen(app) {
   const tbHTML = (g) => '<button class="tb" data-pill="' + g + '" role="tab" aria-label="' + esc(groupName(st(), g)) + '" title="' + esc(groupName(st(), g)) + '">' + groupIcon(g) + '<span class="tl" aria-hidden="true">' + esc(groupName(st(), g)) + '</span></button>';
   const MATS_IC = '<svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>';
   const MORE_IC = '<svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg>';
+  // Всё, что можно поставить на ленту: инструменты занятия и «Материалы» (если занятие с песней)
+  const poolOf = () => [...dockGroups(st(), song(), curType()), ...(song() ? ['@mats'] : [])];
+  const pinsNow = () => pinsOf(st(), poolOf(), song());
+  const matsHTML = () => { const n = song() ? songMaterials(app, song()).length : 0; return '<button class="tb" data-dk="mats" role="tab" aria-selected="false" aria-label="' + esc(t('mat.title')) + '">' + MATS_IC + '<span class="tl">' + esc(t('mat.title')) + '</span>' + (n ? '<i class="tbn">' + n + '</i>' : '') + '</button>'; };
   function dockHTML() {
-    const pins = pinsOf(st(), dockGroups(st(), song(), curType())), n = song() ? songMaterials(app, song()).length : 0;
-    return dockItems(pins, !!song()).map((g) => (g === '@mats'
-      ? '<button class="tb" data-dk="mats" role="tab" aria-selected="false" aria-label="' + esc(t('mat.title')) + '">' + MATS_IC + '<span class="tl">' + esc(t('mat.title')) + '</span>' + (n ? '<i class="tbn">' + n + '</i>' : '') + '</button>'
+    return dockItems(pinsNow()).map((g) => (g === '@mats' ? matsHTML()
       : g === '@more' ? '<button class="tb" data-dk="more" role="tab" aria-selected="false" aria-label="' + esc(t('more.title')) + '">' + MORE_IC + '<span class="tl">' + esc(t('more.short')) + '</span></button>' : tbHTML(g))).join('');
   }
   function redock() {
@@ -353,14 +356,23 @@ export function createSessionScreen(app) {
     bar.innerHTML = dockHTML();
     dockSel();
   }
-  // Закрепить инструмент в ленте (удержание значка в «Ещё»): не больше трёх, самый старый уходит
-  function togglePin(g) {
-    const pins = pinsOf(st(), dockGroups(st(), song(), curType())), had = pins.includes(g);
-    st().dockPins = had ? pins.filter((x) => x !== g) : [...pins.slice(-2), g];
-    store.settingsChanged();
+  // Записать набор ленты: у песни — свой, без песни — по умолчанию
+  function savePins(list) {
+    const sg = song();
+    if (sg) { sg.dockPins = list; sg.updatedAt = store.now(); store.save(); } else { st().dockPins = list; store.settingsChanged(); }
+    log('dock', 'лента: ' + list.join(',') + (sg ? ' (песня)' : ' (по умолчанию)'));
     redock();
-    toast(t(had ? 'dock.unpinned' : 'dock.pinned', { name: groupName(st(), g) }));
   }
+  // Закрепить инструмент в ленте или убрать (значок на плитке в «Ещё»); от одного до пяти
+  function togglePin(g) {
+    const pins = pinsNow(), had = pins.includes(g), nm = pinName(g);
+    if (had && pins.length <= 1) { toast(t('dock.last')); return; }
+    if (!had && pins.length >= MAX_PINS) { toast(t('dock.full')); return; }
+    savePins(had ? pins.filter((x) => x !== g) : [...pins, g]);
+    toast(t(had ? 'dock.unpinned' : 'dock.pinned', { name: nm }));
+  }
+  const pinName = (g) => (g === '@mats' ? t('mat.title') : groupName(st(), g));
+  const pinIcon = (g) => (g === '@mats' ? MATS_IC : groupIcon(g));
   // «Материалы»: всё, что добавлено к песне, одним списком; строка открывает материал в его инструменте
   function openMaterial(m) {
     if (!m) return;
@@ -387,17 +399,25 @@ export function createSessionScreen(app) {
       openMaterial(songMaterials(app, sg)[+b.dataset.mat]);
     }));
   }
-  // «Ещё»: все инструменты занятия плитками (тот же вид, что на вкладке «Инструменты»); значок-кнопка на плитке — поставить в ленту или убрать
+  // «Ещё»: сверху — лента занятия, как она внизу; под ней все инструменты плитками (тот же вид, что на вкладке «Инструменты»).
+  // Удержать плитку и перенести на ленту — закрепить; удержать значок на ленте: перенести в другое место ленты или вниз — убрать
+  // (слово автора 30.11.2026). Значок-кнопка на плитке — то же касанием, для тех, кто жест не знает.
   const PIN_IC = '<svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3-1-6zM12 13v7"/></svg>';
   function moreSheet() {
     const body = () => {
-      const all = dockGroups(st(), song(), curType()), pins = pinsOf(st(), all);
+      const all = poolOf(), pins = pinsOf(st(), all, song()), sg = song();
+      const colOf = (g) => (g === '@mats' ? 'var(--bn,#A2845E)' : (moduleById(g) || members(st(), g)[0] || {}).color || 'var(--tint)');
       const tile = (g) => {
-        const m = moduleById(g) || members(st(), g)[0] || {}, on = pins.includes(g), nm = groupName(st(), g);
-        return '<div class="mtile" role="button" tabindex="0" data-mg="' + g + '" style="--c:' + (m.color || 'var(--tint)') + '" aria-label="' + esc(nm) + '"><button class="mpinb' + (on ? ' on' : '') + '" data-pin="' + g + '" aria-pressed="' + on + '" aria-label="' +
-          esc(t(on ? 'dock.unpinAria' : 'dock.pinAria', { name: nm })) + '">' + PIN_IC + '</button><span class="mic">' + groupIcon(g) + '</span><span class="mnm">' + esc(nm) + '</span></div>';
+        const on = pins.includes(g), nm = pinName(g);
+        return '<div class="mtile" role="button" tabindex="0" data-mg="' + g + '" style="--c:' + colOf(g) + '" aria-label="' + esc(nm) + '"><button class="mpinb' + (on ? ' on' : '') + '" data-pin="' + g + '" aria-pressed="' + on + '" aria-label="' +
+          esc(t(on ? 'dock.unpinAria' : 'dock.pinAria', { name: nm })) + '">' + PIN_IC + '</button><span class="mic">' + pinIcon(g) + '</span><span class="mnm">' + esc(nm) + '</span></div>';
       };
-      return snav(t('more.title')) + '<div class="mgrid">' + all.map(tile).join('') + '</div>' +
+      const slot = (g) => '<div class="mrslot" role="button" tabindex="0" data-rs="' + g + '" style="--c:' + colOf(g) + '" aria-label="' + esc(pinName(g)) + '">' + pinIcon(g) + '<span class="tl">' + esc(pinName(g)) + '</span></div>';
+      const rib = pins.map(slot).join('') + Array.from({ length: MAX_PINS - pins.length }, () => '<div class="mrslot void" aria-hidden="true"></div>').join('') +
+        '<div class="mrslot fix" aria-hidden="true">' + MORE_IC + '<span class="tl">' + esc(t('more.short')) + '</span></div>';
+      const acts = sg ? '<div class="mract">' + (sg.dockPins ? '<button class="link" data-ract="asdef">' + esc(t('dock.asDef')) + '</button>' : '<span></span>') + '<button class="link" data-ract="forall">' + esc(t('dock.forAll')) + '</button></div>' : '';
+      return snav(t('more.title')) + '<div class="mrlab">' + esc(sg ? t('dock.ribSong') : t('dock.ribDef')) + '</div><div class="mrib" data-rib>' + rib + '</div>' + acts +
+        '<div class="mgrid">' + all.map(tile).join('') + '</div>' +
         '<p class="ftr">' + esc(t('more.hint')) + '</p>' +
         '<div class="group" style="margin-top:14px"><div class="cell"><span class="grow">' + esc(t('tune.fab')) + '</span>' + sw('tunerFab', !st().tunerFabOff, t('tune.fab')) + '</div></div>';
     };
@@ -405,15 +425,92 @@ export function createSessionScreen(app) {
       el.addEventListener('click', (e) => {
         const pn = e.target.closest('[data-pin]');
         if (pn) { togglePin(pn.dataset.pin); sh.update(); return; }
-        const tg = e.target.closest('[data-mg]');
-        if (tg) { if (tuneHeld) { tuneHeld = false; return; } sh.close(); openTool(tg.dataset.mg); }
+        const ra = e.target.closest('[data-ract]');
+        if (ra) {
+          const sg = song();
+          if (!sg) return;
+          if (ra.dataset.ract === 'forall') { st().dockPins = pinsNow(); store.settingsChanged(); toast(t('dock.forAllDone')); }
+          else { delete sg.dockPins; sg.updatedAt = store.now(); store.save(); redock(); toast(t('dock.asDefDone')); sh.update(); }
+          return;
+        }
+        const tg = e.target.closest('.mtile[data-mg], .mrslot[data-rs]');
+        if (tg) { sh.close(); const g = tg.dataset.mg || tg.dataset.rs; if (g === '@mats') materialsSheet(); else openTool(g); }
       });
-      el.addEventListener('keydown', (e) => { const tg = e.target.closest('.mtile[data-mg]'); if (tg && e.target === tg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sh.close(); openTool(tg.dataset.mg); } });
+      el.addEventListener('keydown', (e) => { const tg = e.target.closest('.mtile[data-mg], .mrslot[data-rs]'); if (tg && e.target === tg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tg.click(); } });
       el.addEventListener('change', (e) => { const x = e.target.closest('[data-sw="tunerFab"]'); if (x) { st().tunerFabOff = !x.checked; store.settingsChanged(); tunerFabSync(); } });
-      onHold(el, '.mtile[data-mg]', (b) => { tuneHeld = true; setTimeout(() => { tuneHeld = false; }, 700); togglePin(b.dataset.mg); sh.update(); });
+      ribbonDrag(el, sh);
     });
   }
-  let tuneHeld = false;
+  // Перенос на ленту: удержать плитку или значок ленты, повести пальцем; отпустить над лентой — встанет туда, под пальцем (над лентой — вставка слева от значка);
+  // значок ленты, отпущенный вне ленты, убирается. Страница не прокручивается, пока значок поднят.
+  function ribbonDrag(el, sh) {
+    let D = null, last = null;
+    el.addEventListener('pointermove', (e) => { last = e; }, { passive: true });
+    el.addEventListener('touchmove', (e) => { if (D) e.preventDefault(); }, { passive: false });
+    const rib = () => el.querySelector('[data-rib]');
+    const slots = () => [...el.querySelectorAll('.mrslot[data-rs]')].filter((x) => x !== D.src);
+    // куда встанет: над лентой — номер места среди значков без поднятого, иначе -1
+    const spot = (x, y) => {
+      const r = rib().getBoundingClientRect();
+      if (y < r.top - 16 || y > r.bottom + 16 || x < r.left - 8 || x > r.right + 8) return -1;
+      let i = 0;
+      slots().forEach((b) => { const q = b.getBoundingClientRect(); if (x > q.left + q.width / 2) i++; });
+      return i;
+    };
+    const mark = (i) => {
+      const r = rib(), ss = slots();
+      r.classList.toggle('over', i >= 0);
+      el.querySelectorAll('.mrslot.ins,.mrslot.insend').forEach((b) => b.classList.remove('ins', 'insend'));
+      if (i < 0) return;
+      if (i < ss.length) ss[i].classList.add('ins'); else if (ss.length) ss[ss.length - 1].classList.add('insend');
+    };
+    onHold(el, '.mtile[data-mg], .mrslot[data-rs]', (b, e) => {
+      const p = last && last.pointerId === e.pointerId ? last : e, r = b.getBoundingClientRect(), g = b.dataset.mg || b.dataset.rs;
+      const ghost = b.cloneNode(true);
+      ghost.removeAttribute('data-mg'); ghost.removeAttribute('data-rs'); ghost.classList.add('mdrag');
+      ghost.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+      document.body.appendChild(ghost);
+      b.classList.add('held0');
+      document.documentElement.classList.add('sorting');
+      D = { g, from: b.dataset.rs ? 'rib' : 'grid', src: b, ghost, id: e.pointerId, dx: p.clientX - r.left, dy: p.clientY - r.top, i: -1, x: p.clientX, y: p.clientY };
+      document.addEventListener('pointermove', mv, { passive: false });
+      document.addEventListener('pointerup', up);
+      document.addEventListener('pointercancel', up);
+      mv(p);
+    });
+    function mv(e) {
+      if (!D || e.pointerId !== D.id) return;
+      e.preventDefault();
+      D.x = e.clientX; D.y = e.clientY;
+      D.ghost.style.transform = 'translate(' + (D.x - D.dx - parseFloat(D.ghost.style.left)) + 'px,' + (D.y - D.dy - parseFloat(D.ghost.style.top)) + 'px) scale(1.08)';
+      D.i = spot(D.x, D.y);
+      mark(D.i);
+    }
+    function up(e) {
+      if (!D || (e.pointerId !== undefined && e.pointerId !== D.id)) return;
+      const d = D;
+      D = null;
+      document.removeEventListener('pointermove', mv);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', up);
+      document.documentElement.classList.remove('sorting');
+      d.ghost.remove();
+      d.src.classList.remove('held0');
+      rib().classList.remove('over');
+      const pins = pinsNow(), rest = pins.filter((x) => x !== d.g);
+      let next = null;
+      if (e.type !== 'pointercancel') {
+        if (d.i >= 0) {
+          if (d.from === 'grid' && !pins.includes(d.g) && pins.length >= MAX_PINS) toast(t('dock.full'));
+          else { next = rest.slice(); next.splice(Math.min(d.i, next.length), 0, d.g); }
+        } else if (d.from === 'rib') {
+          if (pins.length <= 1) toast(t('dock.last')); else { next = rest; toast(t('dock.unpinned', { name: pinName(d.g) })); }
+        }
+      }
+      if (next && next.join() !== pins.join()) savePins(next);
+      sh.update();
+    }
+  }
   // Тюнер шторкой в начале занятия (по желанию: settings.tuneAtStart): настоящий инструмент в шторке, «Готово» — к занятию
   function tunerSheet() {
     const m = moduleById('tuner');
