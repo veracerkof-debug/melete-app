@@ -18,17 +18,26 @@ const drone = (c) => normalizeDrone(c.app.device.drone);
 /* ---------- «Пэд: управление» — все ручки пэда сразу ---------- */
 export function padfxBig(c) {
   const tr = c.tier('padfx'), d = drone(c), P = (id) => has('stage', 'padfx', id, tr);
-  let h = '';
+  // основное — всегда: тембр, яркость, эхо; остальное (затухание, слои, созвучие, ширина, зал) — под «Ещё», по умолчанию закрыто
+  let h = '', more = '';
   if (P('sound')) h += '<div class="sgpfc" role="group" aria-label="' + c.esc(c.t('big.timbre')) + '">' + Object.keys(SOUNDS).map((k) => chip(c, 'snd:' + k, d.sound === k, c.t('big.snd.' + k))).join('') + '</div>';
-  if (P('tone')) h += rg(c, 'p:bright', c.t('big.k.bright'), d.bright, 0, 1, 0.01) + rg(c, 'p:rev', c.t('big.k.rev'), d.rev, 0, 1, 0.01) + rg(c, 'p:fade', c.t('big.k.fade'), d.fade, 0.5, 10, 0.1, (v) => c.t('big.sec', { n: (Math.round(v * 10) / 10).toString().replace('.', ',') }));
-  if (P('shimmer')) h += rg(c, 'p:shimmer', c.t('big.k.shimmer'), d.shimmer, 0, 1, 0.01);
-  if (P('layers')) h += LAYERS.map((o) => rg(c, 'p:lv' + o, c.t('big.k.lv' + o), layerVolOf(d, o), 0, 1, 0.01)).join('');
-  if (P('chord')) h += '<div class="sgpfc" role="group" aria-label="' + c.esc(c.t('big.chord')) + '">' + CHORD_SET.map((k) => chip(c, 'chd:' + k, d.chord === k, c.t('big.ch.' + k))).join('') + '</div>';
-  if (P('color')) h += rg(c, 'p:move', c.t('big.k.move'), d.move, 0, 1, 0.01) + rg(c, 'p:width', c.t('big.k.width'), d.width, 0, 1, 0.01);
+  if (P('tone')) {
+    h += rg(c, 'p:bright', c.t('big.k.bright'), d.bright, 0, 1, 0.01) + rg(c, 'p:rev', c.t('big.k.rev'), d.rev, 0, 1, 0.01);
+    more += rg(c, 'p:fade', c.t('big.k.fade'), d.fade, 0.5, 10, 0.1, (v) => c.t('big.sec', { n: (Math.round(v * 10) / 10).toString().replace('.', ',') }));
+  }
+  if (P('shimmer')) more += rg(c, 'p:shimmer', c.t('big.k.shimmer'), d.shimmer, 0, 1, 0.01);
+  if (P('layers')) more += LAYERS.map((o) => rg(c, 'p:lv' + o, c.t('big.k.lv' + o), layerVolOf(d, o), 0, 1, 0.01)).join('');
+  if (P('chord')) more += '<div class="sgpfc bgsc" role="group" aria-label="' + c.esc(c.t('big.chord')) + '">' + CHORD_SET.map((k) => chip(c, 'chd:' + k, d.chord === k, c.t('big.ch.' + k))).join('') + '</div>';
+  if (P('color')) more += rg(c, 'p:move', c.t('big.k.move'), d.move, 0, 1, 0.01) + rg(c, 'p:width', c.t('big.k.width'), d.width, 0, 1, 0.01);
   if (P('hall')) {
-    h += rg(c, 'p:hall', c.t('big.k.hall'), d.hall, 0, 1, 0.01) + rg(c, 'p:air', c.t('big.k.air'), d.air, 0, 1, 0.01);
+    more += rg(c, 'p:hall', c.t('big.k.hall'), d.hall, 0, 1, 0.01) + rg(c, 'p:air', c.t('big.k.air'), d.air, 0, 1, 0.01);
     const fx = c.audio.mixer.fx && c.audio.mixer.fx('drone');
-    if (fx && fx.trem > 0) h += rg(c, 'p:wave', c.t('big.k.wave'), fx.trem, 0.05, 1, 0.05);
+    if (fx && fx.trem > 0) more += rg(c, 'p:wave', c.t('big.k.wave'), fx.trem, 0.05, 1, 0.05);
+  }
+  if (more) {
+    const open = !!c.S.padMore;
+    h += '<button class="sgchip bgmore' + (open ? ' on' : '') + '" data-bg="pmore" aria-expanded="' + open + '">' + c.esc(c.t(open ? 'big.less' : 'big.more')) + '</button>';
+    if (open) h += '<div class="bgmorebox">' + more + '</div>';
   }
   return h;
 }
@@ -180,6 +189,7 @@ export function bigClick(c, b) {
   else if (k === 'pll') { const el = S.pl && S.pl.el; if (el) { el.loop = !el.loop; c.render(); } }
   else if (k === 'plr') { S.plRate = +v; const el = S.pl && S.pl.el; if (el) { try { el.preservesPitch = true; el.playbackRate = S.plRate; } catch { /* */ } } c.render(); }
   else if (k === 'kit') { S.kit = v; c.saveDrums(); if (S.eng) S.eng.setKit(S.kit); c.render(); }
+  else if (k === 'pmore') { S.padMore = !S.padMore; c.render(); }
   else if (k === 'nx') c.goTo(S.i + 1);
   else if (k === 'pv') c.goTo(S.i - 1);
   else return false;

@@ -37,3 +37,10 @@
 .shbx .bgv b{flex:0 0 3.2em;text-align:right;font-weight:600;color:var(--ink)}
 .shbx .bgl{font-size:var(--fs-1);color:color-mix(in srgb,var(--ink) 60%,transparent)}
 .shbx .shtcn{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:var(--fs-2)}
+/* пэд: основное компактно, остальное под «Ещё» в две колонки, если ширины хватает; экран не листается на три страницы */
+.sgpfx-more{max-height:none}
+.bgmore{align-self:flex-start;min-height:40px}
+.bgmorebox{flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:var(--sp-1) var(--sp-3);min-width:0}
+.bgmorebox .bgsc{grid-column:1/-1}
+[data-z] .sgpfx-more{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:var(--sp-1) var(--sp-3)}
+[data-z] .sgpfx-more>.sgpfc,.sgpfx-more>.bgmore,.sgpfx-more>.bgmorebox{grid-column:1/-1}

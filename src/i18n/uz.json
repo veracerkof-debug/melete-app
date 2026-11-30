@@ -3750,6 +3750,8 @@
   "rp.err": "Javob yetib bormadi. Keyinroq urinib ko‘ring.",
   "role.pending": "Qaror kutilmoqda",
   "role.pending.sub": "Hozircha huquq yo‘q: hech narsa o‘qimaydi va yozmaydi",
+  "big.more": "Yana",
+  "big.less": "Kamroq",
   "big.timbre": "Pad tembri",
   "big.chord": "Akkord",
   "big.octaves": "Pad oktavalari",

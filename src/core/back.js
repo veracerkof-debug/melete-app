@@ -37,7 +37,13 @@ export function backStep(app) {
 }
 
 export async function initBack(app) {
-  if (!Capacitor.isNativePlatform()) return;
+  if (!Capacitor.isNativePlatform()) {
+    // компьютер и веб: кнопка мыши «Назад» и Alt+← — тот же шаг назад, что и жест на телефоне (браузерную историю не трогаем)
+    const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || !!(e.target && e.target.isContentEditable);
+    window.addEventListener('mouseup', (e) => { if (e.button === 3 && backStep(app)) e.preventDefault(); });
+    window.addEventListener('keydown', (e) => { if (e.altKey && e.key === 'ArrowLeft' && !typing(e) && backStep(app)) e.preventDefault(); });
+    return;
+  }
   const { App } = await import('@capacitor/app');
   App.addListener('backButton', () => { if (!backStep(app)) App.minimizeApp(); });
 }

@@ -3796,6 +3796,8 @@
   "rp.err": "The answer did not arrive. Try again later.",
   "role.pending": "Waiting for a decision",
   "role.pending.sub": "No rights yet: reads and writes nothing",
+  "big.more": "More",
+  "big.less": "Less",
   "big.timbre": "Pad timbre",
   "big.chord": "Chord",
   "big.octaves": "Pad octaves",

@@ -428,6 +428,7 @@ export function createShell(app, root) {
 
   // «Назад» внутри вкладок: со страницы песни — к списку, с другой вкладки — на первую; false — уже на первой
   app.shellBack = () => {
+    if (view.sel instanceof Set) { view.sel = null; render(); return true; } // выбор песен: «назад» снимает выделение
     if (view.tab === 'library' && view.song) { go('library'); return true; }
     const first = tabsNow()[0];
     if (view.tab !== first) { go(first); return true; }
