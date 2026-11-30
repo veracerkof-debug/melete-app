@@ -1168,3 +1168,7 @@ html.lite .gem .gsp,html.lite .mascot .mbob,html.lite .mascot .mblink{animation:
 .hbsheet .hbseg button[aria-pressed="true"]{background:var(--cell);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .hbsheet .hbok{min-height:44px}
 .hbpad{height:110px}
+/* Блоки главной не липнут друг к другу (слово автора 30.11.2026): между соседними — не меньше 14 px */
+.hlist > .hblk + .hblk{margin-top:14px}
+/* «Инструменты»: над сеткой — лента главной (ui/ribbon.js), сетка ниже и короче */
+.mrib + .tgrid{min-height:calc(100dvh - 390px);margin-top:12px}

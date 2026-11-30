@@ -131,7 +131,8 @@ function view() {
     : [meter, tile('data-s="sl" aria-pressed="' + !!(SL && SL.open) + '"', SL_ICON, t('sl.title'), 'cap.sl'), tile('data-s="tap"', '<i class="bareic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" style="fill:currentColor"/><circle cx="12" cy="12" r="7.5" style="fill:none;stroke:currentColor;stroke-width:1.6"/></svg></i><b class="tapt bt">TAP</b>', t('tap'), 'cap.tap'), sub, tile('data-s="more"', ui.icons.gear, t('settings'), 'cap.more')];
   // полное окно: ряд точной подстройки −5 −1 +1 +5 у большого пальца (колесо — жестом, кнопки — для точности; слово автора 22.11.2026)
   const steps = size === 'full' ? '<div class="mstep" role="group" aria-label="' + ui.esc(t('tempo')) + '">' + [-5, -1, 1, 5].map((d) => '<button class="mstb" data-hold="' + d + '" aria-label="' + ui.esc(t(d < 0 ? 'slower' : 'faster') + ' ' + (d > 0 ? '+' : '−') + Math.abs(d)) + '">' + (d > 0 ? '+' : '−') + Math.abs(d) + '</button>').join('') + '</div>' : '';
-  const pre = size === 'full' ? '<div class="mpre" role="group" aria-label="' + ui.esc(t('tempo')) + '">' + PRESETS.map(([n, b]) => '<button class="mpb' + (tempoName(c.bpm) === n ? ' on' : '') + '" data-bpmpre="' + b + '" data-nm="' + n + '">' + n + ' <small class="num">' + b + '</small></button>').join('') + '</div>' + (hintN() <= 3 ? '<div class="mhint">' + ui.esc(t('wheelHint')) + '</div>' : '') : '';
+  const words = size === 'full' && ctx.store.get('tempoWords', false) ? '<div class="mpre" role="group" aria-label="' + ui.esc(t('tempo')) + '">' + PRESETS.map(([n, b]) => '<button class="mpb' + (tempoName(c.bpm) === n ? ' on' : '') + '" data-bpmpre="' + b + '" data-nm="' + n + '">' + n + ' <small class="num">' + b + '</small></button>').join('') + '</div>' : ''; // названия темпов — по желанию (слово автора 30.11.2026)
+  const pre = words + (size === 'full' && hintN() <= 3 ? '<div class="mhint">' + ui.esc(t('wheelHint')) + '</div>' : '');
   const mv = '<div class="mv ' + size + '">' + wheelHTML() + '<div class="mside">' + pre + steps + '<div class="mctl n' + ctl.length + '">' + ctl.join('') +
     '</div><div class="barct num" id="barct" aria-live="off">' + tags.join(' · ') + '</div>' + sigHTML() + '</div></div>';
   const bar = size !== 'quarter' && SL ? SL.html() : '';
@@ -350,6 +351,7 @@ async function moreSheet() {
   const body = () => ui.snav(t('more.title')) +
     '<div class="hdr" style="margin-top:4px">' + t('adj') + '</div><div class="group"><div class="cellcol">' +
     (ctx.mono ? t('monoFixed', { v: t('adj.both') }) : ui.seg('adj', [['wheel', t('adj.wheel')], ['arrows', t('adj.arrows')], ['both', t('adj.both')]], adj(), t('adj'))) + '</div></div><p class="ftr">' + t('adj.ftr') + '</p>' +
+    '<div class="group"><div class="cell"><span class="grow">' + t('tempoWords') + '</span>' + ui.sw('tw', !!ctx.store.get('tempoWords', false), t('tempoWords')) + '</div></div>' +
     '<div class="hdr">' + t('sound') + '</div><div class="group"><div class="cellcol">' +
     ui.seg('sound', [['click', t('sound.click')], ['wood', t('sound.wood')], ['beep', t('sound.beep')]], c.sound, t('sound')) + '</div></div>' +
     sigGroup() +
@@ -405,6 +407,7 @@ async function moreSheet() {
       const k = e.target.dataset.sw;
       if (!k) return;
       if (k.startsWith('sig_')) { setSig(k.slice(4), e.target.checked); return; }
+      if (k === 'tw') { ctx.store.set('tempoWords', e.target.checked); sh.update(); render(); return; }
       if (k === 'swing') c.swing = e.target.checked;
       if (k === 'tr') { c.trainer.on = e.target.checked; if (c.trainer.max <= c.bpm) c.trainer.max = Math.min(300, c.bpm + 20); }
       if (k === 'gap') c.gap.on = e.target.checked;

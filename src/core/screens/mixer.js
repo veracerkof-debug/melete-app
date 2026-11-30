@@ -33,12 +33,13 @@ export function createMixerDrawer(app) {
   };
   // профили вывода и сцены — под рукой в боковом микшере (слово автора 28.11.2026)
   const QIC = { prof: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>', scn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/></svg>' };
+  // Маскот — часть шторки (слово автора 30.11.2026): лицо по настроению, касание — реакция; последняя реплика — строкой над фейдерами
   const tamaCol = () => {
     const tm = app.tama;
     if (!tm || !tm.here()) return '';
-    const off = tm.hidden();
-    return '<div class="mxf mxm' + (off ? ' mu' : '') + '" style="--c:#646493"><button class="mxi" data-tama aria-pressed="' + !off + '" aria-label="' + esc(t(off ? 'tama.show' : 'tama.hide')) + '">' + mascotSVG(off ? 'sleep' : 'glad', { size: 30 }) + '</button></div>';
+    return '<div class="mxf mxm" style="--c:#646493"><button class="mxi" data-mascot aria-label="' + esc(t('tama.aria')) + '">' + mascotSVG(tm.mood(), { size: 34 }) + '</button></div>';
   };
+  const tamaSay = () => { const tm = app.tama, s = tm && tm.here() ? tm.say() : ''; return s ? '<p class="mxsay" role="status">' + esc(s) + '</p>' : ''; };
   let hadTama = false;
   // Звучащие сейчас источники и те, у кого звук выключен вручную (чтобы вернуть): остальные не показываются — лента не листается
   const shown = () => SRC.filter(([k]) => mixer.isActive(k) || muted(k));
@@ -58,7 +59,7 @@ export function createMixerDrawer(app) {
     hadTama = !!(app.tama && app.tama.here());
     const list = shown(), cols = list.length + (hadTama ? 1 : 0);
     el.style.setProperty('--mxn', Math.max(1, cols));
-    el.querySelector('.mxp').innerHTML = sumRow() + '<div class="mxrow">' + (list.length ? list.map(fader).join('') : '<p class="mxnone">' + esc(t('mix.none')) + '</p>') + tamaCol() + '</div>';
+    el.querySelector('.mxp').innerHTML = sumRow() + tamaSay() + '<div class="mxrow">' + (list.length ? list.map(fader).join('') : '<p class="mxnone">' + esc(t('mix.none')) + '</p>') + tamaCol() + '</div>';
     lastKey = shownKey(); tick(); showLoad();
   };
   // нагрузка звука: колонка-измеритель справа; язычок краснеет при перегрузке
@@ -143,7 +144,6 @@ export function createMixerDrawer(app) {
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-mxprof]')) { import('./profiles.js').then((m) => m.profilesSheet(app, () => render())); return; }
     if (e.target.closest('[data-mxscn]')) { import('./scenes.js').then((m) => m.scenesSheet(app, () => render())); return; }
-    if (e.target.closest('[data-tama]')) { app.tama.toggle(); render(); return; }
     const fxb = e.target.closest('[data-fx]');
     if (fxb) { openFx(app, fxb.dataset.fx); return; }
     const b = e.target.closest('[data-mute]');

@@ -1,6 +1,14 @@
 {
   "fromOthers": "Boshqa qoʻshiqlardan: {n}",
-  "name": "Notalar",
+  "secAdd": "Bo‘lim qo‘shish",
+  "secVerse": "Kuplet",
+  "secChorus": "Pripev",
+  "secRefrain": "Refren",
+  "secBridge": "Bridj",
+  "secIntro": "Kirish",
+  "secBreak": "Interlyudiya",
+  "secOutro": "Xotima",
+  "name": "Materiallar",
   "statusIdle": "Guitar Pro, MusicXML, akkordlar",
   "tabs": [
     "{n} ta tabulatura"

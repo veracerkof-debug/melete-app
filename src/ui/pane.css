@@ -3,6 +3,7 @@
 .pane{container-type:size;min-height:0;min-width:0;overflow:auto;position:relative;border-radius:18px;background:var(--cell);display:flex;flex-direction:column;padding:10px;scrollbar-width:none;transition:box-shadow .2s}
 .pane::-webkit-scrollbar{display:none}
 .pane.focus{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--tint) 70%,transparent)}
+.pane.focus:only-of-type{box-shadow:none} /* одно окно — рамка не нужна (слово автора 30.11.2026) */
 .pane.enter>*{animation:tin .26s cubic-bezier(.2,.8,.2,1)}
 .pane.quarter{padding:6px}
 .pane .ftr{margin:6px 4px 0}

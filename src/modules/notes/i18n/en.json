@@ -1,6 +1,14 @@
 {
   "fromOthers": "From other songs: {n}",
-  "name": "Scores",
+  "secAdd": "Add section",
+  "secVerse": "Verse",
+  "secChorus": "Chorus",
+  "secRefrain": "Refrain",
+  "secBridge": "Bridge",
+  "secIntro": "Intro",
+  "secBreak": "Break",
+  "secOutro": "Outro",
+  "name": "Materials",
   "statusIdle": "Guitar Pro, MusicXML, chords",
   "tabs": [
     "{n} tab",

@@ -25,14 +25,14 @@ test('занятие с песней: лента по умолчанию — м�
   await page.setViewportSize({ width: 390, height: 844 });
   await toSong(page, melete);
   await page.locator('[data-play]').first().click(); await page.waitForTimeout(1200);
-  expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'audio', 'notes', 'theory', 'more']);
+  expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'mats', 'audio', 'voice', 'more']); // «Ноты» и «Материалы» — один значок
   await melete.click('#tpills [data-dk="more"]'); await page.waitForTimeout(500);
-  await page.locator('.mtile[data-mg="@mats"] [data-pin]').click(); await page.waitForTimeout(300); // «Материалы» — такой же значок, ставится на ленту
+  await expect(page.locator('.mtile[data-mg="@mats"]')).toHaveCount(0); // что на ленте — в сетке не повторяется
+  await expect(page.locator('.mtile [data-pin]')).toHaveCount(0); // значков закрепления на плитках нет — только перенос
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-  expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'audio', 'notes', 'theory', 'mats', 'more']);
   await melete.click('#tpills [data-dk="mats"]'); await page.waitForTimeout(500);
-  await expect(page.locator('#sheetLayer .matrow')).toHaveCount(1);
-  await page.locator('#sheetLayer .matrow').first().click(); await page.waitForTimeout(900);
+  await expect(page.locator('#sheetLayer .matrow[data-mat="lib"]')).toHaveCount(1);
+  await page.locator('#sheetLayer .matrow:not([data-mat="lib"]):not([data-mat="add"])').first().click(); await page.waitForTimeout(900);
   await expect(page.locator('.session .pane[data-group="notes"]')).toHaveCount(1);
   // свернуть — над вкладками полоса возврата
   await melete.click('[data-s="hide"]'); await page.waitForTimeout(1500);
@@ -65,19 +65,15 @@ test('лента в «Ещё»: удержать плитку и перенес�
   expect(errors).toEqual([]);
 });
 
-test('«Ещё»: значок на плитке ставит в ленту; нет глайдера, тренажёра, студии; тюнер — плавающая кнопка', async ({ page, melete, errors }) => {
+test('«Ещё»: тюнер — обычный инструмент, плавающих кнопок нет; нет глайдера, тренажёра, студии', async ({ page, melete, errors }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open();
   await melete.free('F', ['metro']);
-  await expect(page.locator('.tunefab')).toHaveCount(1);
+  await expect(page.locator('.tunefab')).toHaveCount(0);
+  await expect(page.locator('.tama')).toHaveCount(0);
   await melete.click('#tpills [data-dk="more"]'); await page.waitForTimeout(500);
-  for (const g of ['glider', 'ear', 'studio', 'tuner']) await expect(page.locator('.mtile[data-mg="' + g + '"]')).toHaveCount(0);
-  await page.locator('.mtile[data-mg="piano"] [data-pin]').click(); await page.waitForTimeout(400);
-  await page.keyboard.press('Escape');
-  const pins = await page.evaluate(() => [...document.querySelectorAll('#tpills .tb[data-pill]')].map((b) => b.dataset.pill));
-  expect(pins).toContain('piano');
-  await page.locator('.tunefab').click(); await page.waitForTimeout(600);
-  await expect(page.locator('.tunehost')).toHaveCount(1);
+  for (const g of ['glider', 'ear', 'studio']) await expect(page.locator('.mtile[data-mg="' + g + '"]')).toHaveCount(0);
+  await expect(page.locator('.mtile[data-mg="tuner"]')).toHaveCount(1);
   expect(errors).toEqual([]);
 });

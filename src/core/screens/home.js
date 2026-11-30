@@ -62,13 +62,13 @@ import { homeworkCard } from './studentpage.js';
 import { classCard } from './classpage.js';
 
 // Тренажёр слуха временно убран (вернётся на этапе 2) — вместо него пэды
-export const QUICK_DEF = ['metro', 'audio', 'notes', 'theory']; // слово автора 30.11.2026: метроном, медиатека, ноты, теория (+ «Ещё»); до пяти
-const QUICK_MAX = 5;
+export const QUICK_DEF = ['metro', 'notes', 'audio', 'voice']; // слово автора 30.11.2026: метроном, материалы, медиатека, диктофон; до пяти. «Ещё» нет: остальное — вкладка «Инструменты»
+export const QUICK_MAX = 5;
 const QUICK_BEGINNER = ['metro', 'tuner', 'book']; // новичку — три кнопки (слово автора 25.11.2026)
 
 // Объединённые инструменты (groups.js): старый id отдела («beat») в списке заменяется представителем группы («ear»), повторов нет
 const beginnerOf = (st) => ((st.profile || {}).level) === 'beginner';
-const quickList = (st) => {
+export const quickList = (st) => {
   const out = [];
   (st.quick || (beginnerOf(st) ? QUICK_BEGINNER : QUICK_DEF)).forEach((id) => {
     let m = moduleById(id);
@@ -338,8 +338,7 @@ export function homeHTML(app) {
   const q = quickList(st);
   // Быстрый доступ — только значки, без заголовка и «Изменить» (слово автора 25.11.2026); правка — удержанием значка (toolHoldMenu)
   // ряд из четырёх-пяти инструментов, один тон, подпись под значком; последняя кнопка — «Ещё» (вкладка «Инструменты»)
-  P.quick = '<div class="qgrid qgrid2" style="--n:' + (q.length + 1) + '">' + q.map((id) => { const m = moduleById(id), nm = toolLabel(st, m); return '<button class="qbtn" data-open-tool="' + id + '" aria-label="' + esc(nm) + '" title="' + esc(nm) + '" style="--c:' + m.color + ';--on:' + (m.on || '#fff') + '"><span class="qic">' + m.icon + '</span><span class="qlb">' + esc(nm) + '</span></button>'; }).join('') +
-    '<button class="qbtn more" data-tab="tools" aria-label="' + esc(t('more.short')) + '"><span class="qic">' + MORE_DOTS + '</span><span class="qlb">' + esc(t('more.short')) + '</span></button></div>';
+  P.quick = '<div class="qgrid qgrid2" style="--n:' + Math.max(1, q.length) + '">' + q.map((id) => { const m = moduleById(id), nm = toolLabel(st, m); return '<button class="qbtn" data-open-tool="' + id + '" aria-label="' + esc(nm) + '" title="' + esc(nm) + '" style="--c:' + m.color + ';--on:' + (m.on || '#fff') + '"><span class="qic">' + m.icon + '</span><span class="qlb">' + esc(nm) + '</span></button>'; }).join('') + '</div>';
   P.review = plain ? '' : reviewHTML(app, false);
   P.events = ''; // события дня — в панели «Сегодня» внутри карточки недели (слово автора 25.11.2026: отдельной строки календаря нет)
   const songs = app.store.songs();
@@ -362,7 +361,6 @@ export function homeHTML(app) {
 // Виджет «Сегодня» — сегодняшнее расписание одним блоком (слово автора 30.11.2026): цель дня, события из календаря, учебник и тренажёры,
 // чтение дня. Кольцо слева — сколько шагов дня сделано (шаги: цель дня, строки учебника и тренажёров с недельной целью, чтение).
 // Касание строки открывает своё: цель — выбор произведения, событие — календарь, строка — инструмент, чтение — Библию
-const MORE_DOTS = '<svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg>';
 const BOOK_IC = '<svg viewBox="0 0 24 24"><path d="M4 5.5C7 4.5 9.5 5 12 7c2.5-2 5-2.5 8-1.5V19c-3-1-5.5-.5-8 1.5C9.5 18.5 7 18 4 19V5.5zM12 7v13.5"/></svg>';
 function readingRow(app) {
   const st = app.store.state.settings;

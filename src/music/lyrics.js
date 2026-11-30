@@ -80,6 +80,25 @@ export function degreesIn(txt) {
 // Строки только из аккордов подсвечиваются целиком; в тексте — аккорды в квадратных скобках [Am].
 // key — исходная тональность { pc, minor, sharp }: тогда написание по ступеням (src/music/transpose.js);
 // без неё — простой сдвиг, как в прототипе.
+// Раздел песни (слово автора 30.11.2026): строка «[Куплет RU]» или просто «Куплет UZ» — подсвечивается цветом языка:
+// RU золотой, EN синий, UZ оранжевый; без языка — цвет приложения. Аккорд в скобках («[Am]») разделом не считается.
+const SEC_WORD = '(?:куплет|припев|рефрен|бридж|мост|вступление|проигрыш|концовка|окончание|соло|verse|chorus|refrain|bridge|intro|outro|solo|interlude|break|kuplet|pripev|refren|bridj|kirish|xotima)';
+const LANGS = [['ru', /(?:^|[^\p{L}])(?:ru|рус\p{L}*)$/iu], ['en', /(?:^|[^\p{L}])(?:en|eng|англ\p{L}*)$/iu], ['uz', /(?:^|[^\p{L}])(?:uz|узб\p{L}*)$/iu]];
+export function secOf(line, numbers = true) {
+  const s = String(line || '').trim();
+  if (!s || s.length > 40) return null;
+  const m = s.match(/^\[([^\]]+)\]$/);
+  let text = null;
+  if (m) {
+    const c = m[1].trim();
+    if (/\p{L}{3}/u.test(c) && !tokOf(c, numbers) && !looksLikeChord(c) && !REPEAT.test(c)) text = c;
+  } else if (new RegExp('^' + SEC_WORD + '(?:\\s*\\d+)?(?:\\s+\\p{L}+)?\\s*:?$', 'iu').test(s)) text = s.replace(/:$/, '');
+  if (!text) return null;
+  const lang = (LANGS.find(([, re]) => re.test(text)) || [''])[0];
+  return { text, lang };
+}
+const secHTML = (x) => '<b class="lsec l-' + (x.lang || 'no') + '">' + esc(x.text) + '</b>';
+
 // view: 'chords' — аккордами в тональности со сдвигом n; 'degrees' — ступенями, style: 'roman' | 'nash'.
 // Что бы ни было в тексте (аккорды или ступени), показывается выбранный вид.
 
@@ -117,6 +136,7 @@ export function markupHTML(txt) {
   txt = fixGlyphs(txt);
   const numbers = !letterChords(txt);
   return String(txt || '').split('\n').map((line) => {
+    if (secOf(line, numbers)) return '<mark class="s">' + esc(line) + '</mark>';
     if (isLine(line, numbers) || isLooseLine(line, numbers)) return line.split(/(\s+)/).map((t) => { const k = /\S/.test(t) ? kindOf(t, numbers) : null; return k ? '<mark class="' + (k === 'ok' ? 'c' : 'x') + '">' + esc(t) + '</mark>' : esc(t); }).join('');
     return esc(line).replace(/\[([^\]]+)\]/g, (m, c) => { const k = kindOf(c, numbers); return k ? '<mark class="' + (k === 'ok' ? 'c' : 'x') + '">' + m + '</mark>' : m; });
   }).join('\n');
@@ -145,6 +165,8 @@ export function lyricsHTML(txt, n, key = null, { view = 'chords', style = 'roman
   };
   const bad = (c) => '<b class="chd bad" role="button" tabindex="0" data-bad="' + esc(c) + '">' + esc(c) + '</b>';
   return txt.split('\n').map((line) => {
+    const sec = secOf(line, numbers);
+    if (sec) return secHTML(sec);
     if (isLine(line, numbers) || isLooseLine(line, numbers)) return line.replace(/\S+/g, (t) => (tokOf(t, numbers) ? b(t) : kindOf(t, numbers) === 'bad' ? bad(t) : esc(t)));
     if (mixedChordLine(line, numbers)) return line.split(/(\[[^\]]*\])/).map((seg) => (seg.startsWith('[') ? (tokOf(seg.slice(1, -1), numbers) ? b(seg.slice(1, -1)) : kindOf(seg.slice(1, -1), numbers) === 'bad' ? bad(seg.slice(1, -1)) : esc(seg)) : seg.replace(/\S+/g, (t) => (tokOf(t, numbers) ? b(t) : esc(t))))).join('');
     return esc(line).replace(/\[([^\]]+)\]/g, (m, c) => (tokOf(c, numbers) ? b(c) : kindOf(c, numbers) === 'bad' ? bad(c) : m));

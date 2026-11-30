@@ -530,6 +530,13 @@ function textLibHTML(withTitle = true) {
 }
 const dstyle = () => (st().dstyle === 'nash' ? 'nash' : 'roman');
 
+// В песне только текст и аккорды — табов и MIDI нет: переключатель разделов не нужен (слово автора 30.11.2026)
+function textOnly() {
+  const song = curSong();
+  if (!song || st().sec !== 'text' || !String(song.notes || '').trim()) return false;
+  try { return !tabs().some((f) => inSong(f, song.id)) && !daws().some((f) => inSong(f, song.id)); } catch { return false; }
+}
+
 function textBody() {
   const { t } = ctx, song = curSong();
   if (!song) return '<div class="tablist">' + (ctx.songs().length ? textLibHTML() : '<div class="vq l2" style="font-size:14px">' + t('textNeedsSong') + '</div>') + '</div>';
@@ -537,12 +544,12 @@ function textBody() {
   // капо: аккорды формами на capo ладов ниже; касание — выбрать лад, удержание — снять
   const capoBtn = '<button class="trview capo' + (capo ? ' on' : '') + '" data-x="ncapo" aria-label="' + esc(t('capo.title')) + '">' + esc(capo ? t('capo.n', { n: capo }) + (key ? ' · ' + keyLabel(shiftKey(key, n - capo)) : '') : t('capo.title')) + '</button>';
   const keyBtn = key ? '<button class="trkey num' + (key.given ? '' : ' guess') + '" data-x="nkey" aria-label="' + esc(t('tr.pick')) + '"' + (key.given ? '' : ' title="' + esc(t('tr.guess')) + '"') + '>' + (key.given ? '' : '≈ ') + esc(keyLabel(key)) + (n ? ' → <b>' + esc(keyLabel(shiftKey(key, n))) + '</b>' : '') + '</button>' : '';
-  return '<div class="ntools">' + icb('data-x="nlib"', I.list, t('lib.title'), 'sm') + '<span class="sgrow aname" style="text-align:left">' + esc(song.title) + '</span></div><div class="ntools"><div class="vrow tight">' + icb('data-x="ntr" data-d="-1"', I.minus, t('trDown'), 'sm') + '<span class="num trv">' + (n > 0 ? '+' : '') + n + '</span>' +
+  return '<div class="ntools">' + icb('data-x="nlib"', I.list, t('lib.title'), 'sm') + '<span class="sgrow aname" style="text-align:left">' + esc(song.title) + '</span>' + (big() ? '<div class="vrow tight">' + icb('data-x="nfs" data-d="-1"', 'A−', t('smaller'), 'sm txt') + icb('data-x="nfs" data-d="1"', 'A+', t('bigger'), 'sm txt') + icb('data-x="nedit"', I.pen, t('editText'), 'sm') + '</div>' : '') + '</div><div class="ntools nctl"><div class="vrow tight">' + icb('data-x="ntr" data-d="-1"', I.minus, t('trDown'), 'sm') + '<span class="num trv">' + (n > 0 ? '+' : '') + n + '</span>' +
     icb('data-x="ntr" data-d="1"', I.plus, t('trUp'), 'sm') + keyBtn + capoBtn +
     // вид: аккорды или ступени (римские цифры / нэшвиллская запись — в выборе тональности)
     (key ? '<button class="trview" data-x="nview" aria-pressed="' + (viewOf() !== 'chords') + '" aria-label="' + esc(t(viewOf() === 'chords' ? 'deg.toDegrees' : viewOf() === 'degrees' ? 'deg.toBoth' : 'deg.toChords')) + '">' +
       (viewOf() === 'degrees' ? (dstyle() === 'nash' ? '1 4 5' : 'I IV V') : viewOf() === 'both' ? 'C·I' : 'C F G') + '</button>' : '') + '</div>' +
-    (big() ? '<div class="vrow tight">' + icb('data-x="nfs" data-d="-1"', 'A−', t('smaller'), 'sm txt') + icb('data-x="nfs" data-d="1"', 'A+', t('bigger'), 'sm txt') + icb('data-x="nedit"', I.pen, t('editText'), 'sm') + '</div>' : '') + '</div>' +
+    '</div>' +
     (song.notes
       ? '<div class="lyr" style="font-size:' + (st().fs || 15) + 'px">' + lyricsHTML(song.notes, n - capo, key, { view: viewOf(), style: dstyle() }) + '</div>'
       : '<div class="vq l2" style="font-size:14px">' + t('textEmpty') + '<button class="btn sm" data-x="nedit" style="margin-top:8px">' + t('addText') + '</button></div>');
@@ -584,7 +591,7 @@ function html() {
     return '<div class="comp ' + size + '"><div class="csw"><button class="cswb on txt" data-x="nsec" data-v="text" aria-label="' + t('toText') + '">' + t('tabsShort') + ' ›</button></div>' +
       '<div class="vq l2" style="font-size:13px">' + t('needsRoom') + '</div></div>';
   }
-  const sw = '<div class="tsw" role="tablist">' + [['tabs', t('sec.tabs')], ['midi', t('sec.midi')], ['text', t('sec.text')]].map(([k, n]) =>
+  const sw = textOnly() ? '' : '<div class="tsw" role="tablist">' + [['tabs', t('sec.tabs')], ['midi', t('sec.midi')], ['text', t('sec.text')]].map(([k, n]) =>
     '<button class="tswb' + (k === sec ? ' on' : '') + '" data-x="nsec" data-v="' + k + '" role="tab" aria-selected="' + (k === sec) + '">' + n + '</button>').join('') + '</div>';
   return '<div class="comp notes-root ' + size + '">' + (big() ? sw : '<div class="csw"><button class="cswb on txt" data-x="nsec" data-v="tabs" aria-label="' + t('toTabs') + '">' + t('textShort') + ' ›</button></div>') +
     '<div class="cbody">' + (sec === 'text' ? textBody() : sec === 'midi' ? midiBody() : tabsBody()) + '</div></div>';
@@ -698,6 +705,7 @@ function libSheet() {
 }
 
 // Редактор текста: под набираемым текстом рисуется подсветка — аккорды и ступени яркие, непонятое — красным (src/music/lyrics.js: markupHTML)
+let secLang = 'RU'; // язык метки раздела при вставке
 function lyricsEdit() {
   const { t, ui } = ctx, song = curSong();
   if (!song) return;
@@ -706,6 +714,8 @@ function lyricsEdit() {
     '<div class="group"><div class="hlbox" style="min-height:52vh"><pre class="hlpre" id="lhl" aria-hidden="true"></pre><textarea class="ta hlta" id="lta" spellcheck="false" aria-label="' + t('sec.text') + '" placeholder="' + esc(t('textPh')) + '">' + esc(song.notes) + '</textarea></div></div>' +
     '<p class="ftr hlbad" id="lbad" hidden></p>' +
     (ck ? '<div class="vrow" style="gap:8px;flex-wrap:wrap;margin:4px 0 8px"><button class="btn sm" data-cv="deg">' + esc(t('ed.toDeg', { k: keyLabel(ck) })) + '</button><button class="btn sm" data-cv="chords">' + esc(t('ed.toChords', { k: keyLabel(ck) })) + '</button></div>' : '') +
+    '<div class="secbar" role="group" aria-label="' + esc(t('secAdd')) + '"><div class="seclang">' + ['RU', 'EN', 'UZ', ''].map((l) => '<button type="button" class="pill l-' + (l.toLowerCase() || 'no') + '" data-slang="' + l + '" aria-pressed="' + (l === secLang) + '">' + (l || '—') + '</button>').join('') + '</div><div class="sectypes">' +
+    ['Verse', 'Chorus', 'Refrain', 'Bridge', 'Intro', 'Break', 'Outro'].map((k) => '<button type="button" class="btn sm" data-sec="' + k + '">+ ' + esc(t('sec' + k)) + '</button>').join('') + '</div></div>' +
     '<p class="ftr">' + t('textHint') + '</p>',
   (el, sh) => {
     const ta = el.querySelector('#lta'), hl = el.querySelector('#lhl'), bad = el.querySelector('#lbad');
@@ -725,6 +735,19 @@ function lyricsEdit() {
       clearTimeout(tm); tm = setTimeout(paint, ta.value.length > 3000 ? 250 : 120);
     });
     // Замена записи: до «Сохранить» её можно отменить (кнопка «Отмена»)
+    // Раздел песни: [Куплет RU] отдельной строкой; цвет задаёт язык (RU золотой, EN синий, UZ оранжевый)
+    el.addEventListener('click', (e) => {
+      const lg = e.target.closest('[data-slang]');
+      if (lg) { secLang = lg.dataset.slang; el.querySelectorAll('[data-slang]').forEach((x) => x.setAttribute('aria-pressed', x === lg)); return; }
+      const sc = e.target.closest('[data-sec]');
+      if (!sc) return;
+      const at = ta.selectionStart || 0, before = ta.value.slice(0, at), after = ta.value.slice(at);
+      const tag = '[' + t('sec' + sc.dataset.sec) + (secLang ? ' ' + secLang : '') + ']';
+      const ins = (before && !before.endsWith('\n') ? '\n' : '') + tag + '\n';
+      ta.value = before + ins + after;
+      ta.selectionStart = ta.selectionEnd = at + ins.length;
+      ta.focus(); paint();
+    });
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-cv]'); if (!b || !ck) return; ta.value = convertText(ta.value, ck, b.dataset.cv); paint(); });
     paint();
     el.querySelector('#lsave').addEventListener('click', () => {

@@ -14,6 +14,7 @@
   "sub.3": "triplets",
   "sub.4": "sixteenths",
   "tap": "Tap tempo",
+  "tempoWords": "Tempo names (Largo, Andante…)",
   "settings": "Metronome settings",
   "tag.swing": "swing",
   "tag.trainer": "+{step} / {every} bars",

@@ -322,7 +322,7 @@ export function createShell(app, root) {
   // Инструменты (быстрый доступ на главной, вкладка «Инструменты») и блоки главной переставляются, как значки на
   // главном экране телефона: удержать — поднять, перенести, отпустить. Удержание без движения — меню
   dragSort(root, '[data-open-tool]', 'data-open-tool', {
-    skip: (e) => !!e.target.closest('.tgrid'), // вкладка «Инструменты» — режим правки (arrange.js)
+    skip: (e) => !!e.target.closest('.tgrid, .mrib'), // вкладка «Инструменты» — перенос на ленту (ui/ribbon.js)
     onStill: (b) => toolHoldMenu(app, b, render, (id) => openToolView(app, id, render)),
     onDrop: (ids, el) => {
       const st = app.store.state.settings;

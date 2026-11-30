@@ -30,7 +30,7 @@ export function createArrange(app, { root, bar, main, render, cardMenu }) {
   const itemOf = (e) => {
     const tab = e.target.closest && e.target.closest('.tab');
     if (tab && bar.contains(tab)) return { el: tab, kind: 'tab', id: tab.dataset.tab };
-    const card = e.target.closest && e.target.closest('.tgrid [data-open-tool]');
+    const card = e.target.closest && e.target.closest('.tgrid [data-open-tool]:not([data-mg])'); // карточки с data-mg переносятся на ленту (ui/ribbon.js)
     if (card && main.contains(card)) return { el: card, kind: 'card', id: card.dataset.openTool };
     return null;
   };

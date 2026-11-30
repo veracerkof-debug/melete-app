@@ -1,6 +1,14 @@
 {
   "fromOthers": "Из других песен: {n}",
-  "name": "Ноты",
+  "secAdd": "Добавить раздел",
+  "secVerse": "Куплет",
+  "secChorus": "Припев",
+  "secRefrain": "Рефрен",
+  "secBridge": "Бридж",
+  "secIntro": "Вступление",
+  "secBreak": "Проигрыш",
+  "secOutro": "Концовка",
+  "name": "Материалы",
   "statusIdle": "Guitar Pro, MusicXML, аккорды",
   "tabs": [
     "{n} табулатура",

@@ -201,3 +201,19 @@
 /* запись — обычная круглая кнопка в ряду (слово автора 26.11.2026: не больше экрана табов) */
 .lvbar2 .bigplay.lvrec{width:52px!important;height:52px!important;min-width:0!important;margin:0;box-shadow:none;flex:none}
 .lvbar2 .bigplay.lvrec svg{width:26px;height:26px}
+/* Разделы песни: цвет по языку (слово автора 30.11.2026) */
+.lsec{display:inline-block;margin:6px 0 2px;padding:1px 10px;border-radius:8px;border-left:3px solid var(--sc);background:color-mix(in srgb,var(--sc) 20%,transparent);color:var(--sc);font-family:system-ui,sans-serif;font-size:.78em;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.5}
+.l-ru{--sc:var(--sec-ru)}.l-en{--sc:var(--sec-en)}.l-uz{--sc:var(--sec-uz)}.l-no{--sc:var(--tint-text,var(--tint))}
+.hlpre mark.s{background:color-mix(in srgb,var(--tint) 14%,transparent);box-shadow:none}
+.secbar{display:flex;flex-direction:column;gap:8px;margin:4px 0 8px}
+.seclang{display:flex;gap:6px}
+.seclang .pill{min-height:40px;min-width:48px;font-weight:700}
+.seclang .l-ru{color:var(--sc)}.seclang .l-en{color:var(--sc)}.seclang .l-uz{color:var(--sc)}
+.sectypes{display:flex;flex-wrap:wrap;gap:6px}
+/* Панель текста: одна строка названия с размером шрифта и правкой, под ней — сдвиг, тональность, капо, вид; всё одной высоты 40 px */
+.ntools{flex-wrap:wrap;row-gap:6px}
+.ntools .aname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 0}
+.ntools .vrow.tight{display:flex;align-items:center;gap:2px;background:var(--fill);border-radius:999px;padding:2px}
+.ntools .vrow.tight .icb,.ntools .vrow.tight .ic{background:transparent;box-shadow:none}
+.ntools.nctl{justify-content:flex-start;gap:8px}
+.ntools.nctl .trkey,.ntools.nctl .trview{min-height:44px}
