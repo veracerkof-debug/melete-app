@@ -43,6 +43,7 @@ import { deskTodayHTML, deskAct } from './deskhome.js';
 import { isDesk } from '../../ui/desk.js';
 import { pickClick, invertSel } from '../setlists.js';
 import { initSongsDeskKeys } from './songsdesk.js';
+import { pickMaterial } from './matadd.js';
 
 // Значки меню песни (удержание строки в списке)
 const SM = {
@@ -247,6 +248,7 @@ export function createShell(app, root) {
       const ids = view.sel ? [...view.sel] : [];
       if (ids.length) confirm(t('songs.selDelTitle', { n: ids.length }), t('songs.selDelText'), t('song.delYes')).then((ok) => { if (ok) { ids.forEach((id) => deleteSong(app.store, id)); view.sel = null; render(); } });
     }
+    else if (d.matAdd) pickMaterial(app, d.matAdd);
     else if (d.matI !== undefined) {
       // строка материала: занятие с песней и сразу этот материал в его инструменте
       const box = e.target.closest('[data-mats]'), sg = box ? app.store.songById(box.dataset.mats) : null;

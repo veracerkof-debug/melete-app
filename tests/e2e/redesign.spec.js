@@ -20,12 +20,12 @@ test('экран песни: «Материалы» одним списком; �
   expect(errors).toEqual([]);
 });
 
-test('занятие с песней: лента — метроном, «Материалы», дрон, диктофон, «Ещё»; шторка «Материалы»; мини-полоса при свёрнутом занятии', async ({ page, melete, errors }) => {
+test('занятие с песней: лента — метроном, «Материалы», медиатека, слова и аккорды, «Ещё»; шторка «Материалы»; мини-полоса при свёрнутом занятии', async ({ page, melete, errors }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await toSong(page, melete);
   await page.locator('[data-play]').first().click(); await page.waitForTimeout(1200);
-  expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'mats', 'drone', 'voice', 'more']);
+  expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'mats', 'audio', 'notes', 'more']);
   await melete.click('#tpills [data-dk="mats"]'); await page.waitForTimeout(500);
   await expect(page.locator('#sheetLayer .matrow')).toHaveCount(1);
   await page.locator('#sheetLayer .matrow').first().click(); await page.waitForTimeout(900);

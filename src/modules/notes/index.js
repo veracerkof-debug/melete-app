@@ -448,10 +448,12 @@ function tabsBody() {
   if (isLive() && AT.state !== 'error') return live.body();
   if (!AT.cur || AT.state === 'error' || isDaw(AT.cur)) {
     const mine = song ? all.filter((x) => inSong(x, song.id)) : [];
-    const rest = all.filter((x) => !mine.includes(x));
+    // в занятии и с песней — только её материалы (слово автора 30.11.2026); остальные — по кнопке «Из других песен»
+    const rest = song && !AT.allTabs ? [] : all.filter((x) => !mine.includes(x)), hidden = song && !AT.allTabs ? all.length - mine.length : 0;
     return '<div class="tablist tpin"><button class="btn fill" data-x="lvblank" style="width:100%;min-height:52px;margin:4px 0 6px;font-size:16px">' + I.pen.replace('<svg', '<svg style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;vertical-align:-4px"') + ' ' + t('live.write') + '</button><p class="l2" style="font-size:12px;text-align:center;margin:0 0 6px">' + t('live.writeSub') + '</p>' + (all.length
       ? (mine.length ? '<div class="hdr" style="margin-top:4px">' + t('thisSong') + '</div><div class="group">' + mine.map(tabRow).join('') + '</div>' : '') +
-        (rest.length ? '<div class="hdr">' + t(mine.length ? 'others' : 'allTabs') + '</div><div class="group">' + rest.map(tabRow).join('') + '</div>' : '')
+        (rest.length ? '<div class="hdr">' + t(mine.length ? 'others' : 'allTabs') + '</div><div class="group">' + rest.map(tabRow).join('') + '</div>' : '') +
+        (hidden ? '<button class="link" data-x="tall" style="margin:10px 4px">' + t('fromOthers', { n: hidden }) + '</button>' : '')
       : '<p class="l2" style="font-size:14px;text-align:center;margin:18px 8px">' + t('uploadHint') + '</p>') +
       '<div class="vrow" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn sm" data-x="tadd">' + I.plus.replace('<svg', '<svg style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4"') + ' ' + t('uploadTab') + '</button>' +
       '<button class="btn sm" data-x="tpaste">' + I.pen.replace('<svg', '<svg style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2"') + ' ' + t('pasteTab') + '</button>' +
@@ -781,11 +783,13 @@ async function storeFile(rec, f) {
 }
 
 // Файлы с устройства (можно сразу несколько): все сохраняются, открывается первый
+let dropSong = null; // песня, к которой привязать брошенные файлы (кнопка «Добавить» в материалах песни)
 async function onFile(e) {
   const list = [...e.target.files];
   e.target.value = '';
   if (!list.length) return;
-  const song = ctx.song();
+  const song = dropSong ? ctx.song(dropSong) : ctx.song();
+  dropSong = null;
   let first = null, lost = false;
   for (const f of list) {
     const dfmt = dawFmt(f.name), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -817,6 +821,7 @@ function act(a, el) {
   const { t, ui } = ctx, x = el.dataset.id ? ctx.files.get(el.dataset.id) : null;
   switch (a) {
     case 'nsec': st().sec = el.dataset.v; ctx.store.save(); render(); break;
+    case 'tall': AT.allTabs = true; render(); break;
     case 'ntr': { const s = curSong(); if (s) { updCur({ tr: s.tr + +el.dataset.d }); render(); } break; }
     case 'nlib': libSheet(); break;
     case 'nbsec': st().bsec = el.dataset.v; ctx.store.save(); render(); break;
@@ -872,7 +877,7 @@ export default {
     const n = c.files.list('tab').length;
     return n ? c.tn('tabs', n) : c.t('statusIdle');
   },
-  drop(fs) { if (host) onFile({ target: { files: fs } }); else dropped = fs; },
+  drop(fs, sid) { dropSong = sid || null; if (host) onFile({ target: { files: fs } }); else dropped = fs; },
   // MIDI-клавиатура: в партию с игры (звучит пианино); вне партии окно клавиши не берёт
   midiIn(e) { if (live && host && isLive()) live.midiIn(e); },
   midiStop() {},

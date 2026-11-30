@@ -114,9 +114,8 @@ const MAT_IC = {
 };
 function materialsHTML(app, s) {
   const list = songMaterials(app, s);
-  if (!list.length) return '';
   const ic = (k) => MAT_IC[k] || MAT_IC.text, col = (k) => (k === 'audio' || k === 'proj' ? 'var(--pk,#C46C97)' : 'var(--bn,#A2845E)');
-  return '<div class="hdr2"><span class="ttl2">' + t('mat.title') + '</span></div><div class="group matlist" data-mats="' + s.id + '">' + list.map((m, i) => {
+  return '<div class="hdr2" style="display:flex;justify-content:space-between;align-items:center"><span class="ttl2">' + t('mat.title') + '</span><button class="link b r" data-mat-add="' + s.id + '">' + esc(t('mat.add')) + '</button></div>' + (list.length ? '' : '<p class="ftr" style="margin:4px">' + esc(t('mat.empty')) + '</p>') + '' + (list.length ? '<div class="group matlist" data-mats="' + s.id + '">' : '<div hidden data-mats="' + s.id + '">') + list.map((m, i) => {
     const text = m.kind === 'text', title = text ? t('mat.text') : m.name || t('mat.' + m.kind);
     const sub = text ? t('mat.parts', { n: m.parts }) + (m.first ? ' · ' + m.first : '') : [t('mat.' + m.kind), m.sub].filter(Boolean).join(' · ');
     return '<div class="cell matrow" role="button" tabindex="0" data-mat-i="' + i + '"' + (text ? ' data-edtext="' + s.id + '"' : '') + '><span class="ticon" style="color:' + col(m.kind) + '">' + ic(m.kind) + '</span><span class="grow"><span class="ttl">' + esc(title) + '</span><span class="st">' + esc(sub) + '</span></span>' +

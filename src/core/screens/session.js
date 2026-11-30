@@ -11,6 +11,7 @@ import { log } from '../log.js';
 import { esc, icb, sheet, snav, toast, leave, icons, sw } from '../../ui/index.js';
 import { songMaterials } from '../materials.js';
 import { RARE_TOOLS } from '../groups.js';
+import { pickMaterial } from './matadd.js';
 import { isDesk } from '../../ui/desk.js';
 import { fmtDur, fmtClock } from '../format.js';
 import { getPct, ensureLib } from '../library.js';
@@ -75,11 +76,11 @@ export const dockGroups = (st, song = null, type = null) => sessionGroups(st, so
 
 // Лента из пяти значков (29.11.2026): три закреплённых инструмента, «Материалы» (если занятие с песней) и «Ещё».
 // Закреплённые — settings.dockPins, по умолчанию метроном, дрон, диктофон; остальные — в «Ещё»
-export const DEFAULT_PINS = ['metro', 'drone', 'voice'];
+export const DEFAULT_PINS = ['metro', 'audio', 'notes']; // слово автора 30.11.2026: метроном, медиатека, слова и аккорды (+ «Материалы» при песне); дрон и диктофон — в «Ещё»
 export function pinsOf(st, avail) {
   const own = Array.isArray(st.dockPins) ? st.dockPins : DEFAULT_PINS;
   const out = own.filter((g, i, a) => avail.includes(g) && a.indexOf(g) === i).slice(0, 3);
-  for (const g of avail) { if (out.length >= 3) break; if (!out.includes(g) && g !== 'notes') out.push(g); } // не хватает — первыми из остальных
+  for (const g of avail) { if (out.length >= 3) break; if (!out.includes(g)) out.push(g); } // не хватает — первыми из остальных
   return out;
 }
 // Порядок значков ленты: [закреп 1, «Материалы», закреп 2, закреп 3, «Ещё»]; без песни — без «Материалов»
@@ -230,7 +231,7 @@ export function createSessionScreen(app) {
     layer = document.createElement('div');
     layer.innerHTML = '<div class="session' + (tm ? ' toolmode' : '') + (solidOn() ? ' solid' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(t('ses.aria')) + '"><div class="sin">' +
       '<div class="shd">' + icb('data-s="hide"', IC.down, t('ses.hide'), 'sm') +
-      '<button class="stime' + (a.mode === 'strict' ? ' gold' : '') + '" data-s="pause" id="stime" aria-label="' + esc(t('ses.pause')) + '"' + (a.mode === 'strict' ? ' title="' + esc(t('track.strictTitle')) + '"' : '') + '><i class="sdot"></i>' + (hide ? '' : '<span id="clk" class="num">00:00</span>') + '</button>' +
+      '<button class="stime' + (a.mode === 'strict' ? ' gold' : '') + '" data-s="pause" id="stime" aria-label="' + esc(t('ses.clock')) + '"' + (a.mode === 'strict' ? ' title="' + esc(t('track.strictTitle')) + '"' : '') + '><i class="sdot"></i>' + (hide ? '' : '<span id="clk" class="num">00:00</span>') + '</button>' +
       // помодоро (слово автора 06.11.2026): касание времени — пауза, удержание — помодоро; идущий помодоро виден кольцом рядом
       (tm || !isOn(st(), 'timer') ? '<span></span>' : '<button class="pchip" data-s="pomo" id="pchip" aria-label="' + esc(t('ses.pomo')) + '"' + (app.pomodoro.active() ? '' : ' hidden') + '>' + pchipHTML() + '</button>') +
       '<div class="stitle2">' + esc(titleOf(a)) + '</div>' + outBtnHTML(app, 'sout') + (tm ? '' : '<button class="sstage" data-s="stage" aria-label="' + esc(t('stage.btn')) + '">' + STAGE_IC + '<span>' + esc(t('stage.btn')) + '</span></button>') + icb('data-s="finish"', IC.check, t(st().toolsOnly ? 'ses.close' : 'ses.finish'), 'sm done') + '</div>' +
@@ -382,7 +383,7 @@ export function createSessionScreen(app) {
       const b = e.target.closest('[data-mat]');
       if (!b) return;
       sh.close();
-      if (b.dataset.mat === 'add') { openTool('notes'); return; }
+      if (b.dataset.mat === 'add') { pickMaterial(app, sg.id); return; }
       openMaterial(songMaterials(app, sg)[+b.dataset.mat]);
     }));
   }
@@ -654,6 +655,8 @@ export function createSessionScreen(app) {
     }
     if (a === 'pnext') { planStep(); return; }
     if (a === 'pause') {
+      // касание времени паузу не ставит (слово автора 30.11.2026: случайное касание стоило получаса занятия); касание снимает паузу, если она уже есть
+      if (!app.active.pausedAt) return;
       audio.metro.flush(); // темп до паузы засчитан, пауза — нет
       togglePause(app.active);
       saveActive(app.active);
@@ -813,7 +816,7 @@ export function createSessionScreen(app) {
     const c = layer.querySelector('#clk');
     if (c) c.textContent = fmtClock(elapsed(a));
     const s = layer.querySelector('#stime');
-    if (s) { s.classList.toggle('paused', !!a.pausedAt); s.setAttribute('aria-label', t(a.pausedAt ? 'ses.resume' : 'ses.pause')); }
+    if (s) { s.classList.toggle('paused', !!a.pausedAt); s.setAttribute('aria-label', t(a.pausedAt ? 'ses.resume' : 'ses.clock')); }
   }
 
   function tick() { return bareScope(() => tickNow()); }
@@ -910,7 +913,7 @@ export function createSessionScreen(app) {
     if (!sum.short) { const rec = buildRecord(a, { dur: sum.dur, best: sum.best, quiet: sum.quiet, endAt }); planInto(rec, a); commitSession(store, rec); }
     app.pomodoro.reset();
     end();
-    toast(sum.short ? t('idle.ended0') : t('idle.ended', { d: fmtDur(sum.dur) }));
+    if (!sum.short) toast(t('idle.ended', { d: fmtDur(sum.dur) })); // короче минуты — молча
   }
 
   // разбивка по пунктам плана — в запись занятия (одно занятие, пункты внутри)
@@ -936,17 +939,8 @@ export function createSessionScreen(app) {
     // «Только инструменты»: рабочее место просто закрывается, в статистику ничего не пишется
     if (st().toolsOnly) { end(); return; }
     const sum = summarize(a, { endAt, mic: app.activity.listening }), s = song();
-    if (sum.short) {
-      sheet(() => snav(t('fin.shortTitle'), { right: '<span></span>' }) + '<p style="text-align:center;margin:8px 8px 20px" class="l2">' + t('fin.shortText') + '</p>' +
-        '<button class="btn fill block" data-k="back">' + t('fin.continue') + '</button><button class="btn block" data-k="drop" style="margin-top:10px;color:var(--red)">' + t('fin.drop') + '</button>',
-      (el, sh) => el.addEventListener('click', (e) => {
-        const k = e.target.closest('[data-k]');
-        if (!k) return;
-        sh.close();
-        if (k.dataset.k === 'drop') end();
-      }));
-      return;
-    }
+    // короче минуты — не записывается и ничего не спрашивает (слово автора 30.11.2026)
+    if (sum.short) { end(); return; }
     // новичок («Н10 · Итог»): большое время, что нового, «Дальше», «Готово» — без меток и разбора
     if (a.beg && begUiOn(st(), isDesk())) {
       begDoneSheet(app, a, sum, () => {

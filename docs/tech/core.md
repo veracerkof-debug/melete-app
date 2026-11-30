@@ -88,7 +88,7 @@
 - *Отчёт для педагога*: `core/teacher.js` (`weekReport`) и `screens/teacher.js` (картинка на холсте, «Поделиться»).
 
 **Лента занятия** (`session.js: dockHTML`, `pinsOf`, `dockItems`, с 29.11.2026): пять значков — закреплённые инструменты (`settings.dockPins`, до трёх,
-по умолчанию метроном, дрон, диктофон), «Материалы» (`songMaterials` из `core/materials.js`; шторка `materialsSheet`, строка → `openMaterial` → настройки
+по умолчанию — с 30.11.2026 — метроном, медиатека, слова и аккорды; дрон и диктофон — в «Ещё»), «Материалы» (`songMaterials` из `core/materials.js`; шторка `materialsSheet`, строка → `openMaterial` → настройки
 инструмента + `openTool`), «Ещё» (`moreSheet`: плитки всех инструментов занятия `dockGroups`, удержание плитки — `togglePin`, переключатель «Тюнер в
 начале занятия» = `settings.tuneAtStart` → `tunerSheet` один раз за занятие, флаг `a.tuned`). В свободной сессии группа `ear` скрыта (`FREE_HIDE`,
 третий аргумент `sessionGroups`/`dockGroups` — тип занятия). Листание смахиванием (`pageTool`) идёт по закреплённым; открытому из «Ещё» — с края ленты.

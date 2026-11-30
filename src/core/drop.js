@@ -25,7 +25,7 @@ export function initDrop(app) {
 }
 
 // Файлы — по модулям, которые их берут (и из окна, и открытые двойным щелчком на компьютере)
-export async function dropFiles(app, files) {
+export async function dropFiles(app, files, songId = null) { // songId — песня, к которой привязать (кнопка «Добавить» в материалах)
   const by = new Map();
   files.forEach((f) => { const m = modules.find((x) => x.accepts && x.accepts(f)); if (m) by.set(m.id, [...(by.get(m.id) || []), f]); });
   if (!by.size) { toast(t('drop.none')); return; }
@@ -34,7 +34,7 @@ export async function dropFiles(app, files) {
   for (const [id, fs] of by) {
     const mod = moduleById(id);
     try { await mod.load(); } catch { toast(t('mod.loadErr')); continue; } // файлы берёт сам модуль — догрузить
-    mod.drop(fs);
+    mod.drop(fs, songId);
     if (!first) continue; // открывается первый; остальные сохранятся, когда их модуль откроют
     first = false;
     if (app.openTool) app.openTool(id); else openToolView(app, id);

@@ -50,3 +50,24 @@ test('полоска плеера на вкладках: над вкладкам
   await page.screenshot({ path: 'test-results/npbar-home.png' });
   expect(errors).toEqual([]);
 });
+
+// Материалы песни: «Добавить» привязывает файл к этой песне; в ноты занятия попадают только её файлы; пауза по касанию времени убрана
+test('материалы: файл привязан к песне, чужих нет; касание времени не ставит паузу; короткое занятие — молча', async ({ page, melete, errors }) => {
+  await melete.open({ settings: { autoStems: 'off', autoAna: false } });
+  await melete.withSong('F', ['notes']);
+  await page.evaluate(async () => {
+    const f = window.__melete.files; await f.ready;
+    await f.add({ id: 'tabA', kind: 'tab', fmt: 'text', name: 'Своя табулатура', ext: 'txt', size: 3, type: 'text/plain', songs: ['zz-train'], created: Date.now(), blob: new Blob(['e|-0-'], { type: 'text/plain' }) });
+    await f.add({ id: 'tabB', kind: 'tab', fmt: 'text', name: 'Чужая табулатура', ext: 'txt', size: 3, type: 'text/plain', songs: ['other'], created: Date.now(), blob: new Blob(['e|-1-'], { type: 'text/plain' }) });
+  });
+  const mats = await page.evaluate(async () => { const m = await import('/src/core/materials.js'); return m.songMaterials(window.__melete, window.__melete.store.songById('zz-train')).map((x) => x.id); });
+  expect(mats).toEqual(['tabA']);
+  // касание времени паузу не ставит
+  await melete.click('#stime'); await page.waitForTimeout(300);
+  expect(await page.evaluate(() => !!window.__melete.active.pausedAt)).toBe(false);
+  // «Готово» до минуты — без вопросов, занятие закрыто
+  await melete.click('[data-s="finish"]'); await page.waitForTimeout(800);
+  expect(await melete.count('.session')).toBe(0);
+  expect(await melete.count('#sheetLayer .sheet')).toBe(0);
+  expect(errors).toEqual([]);
+});

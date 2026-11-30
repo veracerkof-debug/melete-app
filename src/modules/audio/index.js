@@ -1029,7 +1029,9 @@ function libHTML() {
   let list = pool.filter((x) => (ML.cat === 'all' ? !x.dict || ctx.folders.catOf(x) !== 'dict' : ctx.folders.inCat(x, ML.cat)));
   queuePeaks();
   if (ML.q) { const q = foldQ(ML.q); list = list.filter((x) => foldQ(x.name).includes(q)); }
-  if (ML.f === 'songs') list = list.filter((x) => fileSongs(x).length);
+  const sess = curSong(), ff = !sess ? (ML.f === 'this' ? 'all' : ML.f) : ML.fTouched ? ML.f : 'this'; // в занятии с песней по умолчанию — её записи
+  if (ff === 'this') list = list.filter((x) => inSong(x, sess));
+  else if (ML.f === 'songs') list = list.filter((x) => fileSongs(x).length);
   else if (ML.f === 'free') list = list.filter((x) => !fileSongs(x).length);
   const so = { date: (a, b) => (b.created || 0) - (a.created || 0), name: (a, b) => a.name.localeCompare(b.name, ctx.lang()), size: (a, b) => (b.size || 0) - (a.size || 0), dur: (a, b) => (b.dur || 0) - (a.dur || 0) };
   list.sort(so[ML.sort] || so.date);
@@ -1040,11 +1042,11 @@ function libHTML() {
     ? '<button class="link mlsall" data-x="mlsall">' + t(allOn ? 'selNone' : 'selAll') + '</button><b class="mlselt" aria-live="polite">' + t('selN', { n: sel.size }) + '</b><button class="link b" data-x="mlseloff">' + t('done') + '</button>'
     : '<label class="mlsearch">' + I.search + '<input type="search" data-mlq placeholder="' + t('search') + '" aria-label="' + t('search') + '" value="' + esc(ML.q) + '"></label>' +
       (all.length ? '<button class="link mlselon" data-x="mlselon">' + t('select') + '</button>' : '') + icb('data-x="aadd"', I.plus, t('addFile'), 'sm') + (DEV && ctx.hasTool('show') ? icb('data-x="ashow"', I.show, t('showBtn'), 'sm') : '')) + '</div>' +
-    '<div class="mlbar"><div class="mlfil" role="group">' + [['all', t('f.all')], ['songs', t('f.songs')], ['free', t('f.free')]].map(([k, n]) => '<button class="' + (ML.f === k ? 'on' : '') +
-      '" data-x="mlf" data-v="' + k + '" aria-pressed="' + (ML.f === k) + '">' + n + '</button>').join('') + '</div><select class="sortsel" data-mls aria-label="' + t('sort') + '">' +
+    '<div class="mlbar"><div class="mlfil" role="group">' + (sess ? [['this', t('f.this')]] : []).concat([['all', t('f.all')], ['songs', t('f.songs')], ['free', t('f.free')]]).map(([k, n]) => '<button class="' + (ff === k ? 'on' : '') +
+      '" data-x="mlf" data-v="' + k + '" aria-pressed="' + (ff === k) + '">' + n + '</button>').join('') + '</div><select class="sortsel" data-mls aria-label="' + t('sort') + '">' +
     [['date', t('s.date')], ['name', t('s.name')], ['dur', t('s.dur')], ['size', t('s.size')]].map(([v, l]) => '<option value="' + v + '"' + (ML.sort === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' + catsHTML(cats);
   // записи MIDI (игра в пианино, глайдере, терменвоксе): касание — открыть инструмент и проиграть
-  const midis = ML.f === 'songs' ? [] : ctx.files.list('midi').filter((x) => !ML.q || foldQ(x.name).includes(foldQ(ML.q))).sort((a, b) => (b.created || 0) - (a.created || 0));
+  const midis = ff === 'songs' || ff === 'this' ? [] : ctx.files.list('midi').filter((x) => !ML.q || foldQ(x.name).includes(foldQ(ML.q))).sort((a, b) => (b.created || 0) - (a.created || 0));
   const midiHTML = midis.length && !sel ? '<div class="mlmh2">MIDI</div><div class="mlist">' + midis.map((x) => {
     const tl = ctx.midi.tool(x.tool), nm = x.name.replace(/\.midi?$/i, '');
     return '<div class="mlrow"><button class="mlmain" data-x="mmplay" data-id="' + x.id + '" aria-label="' + esc(t('playX', { name: nm })) + '"><span class="mlart midi" style="--mc:' + (tl ? tl.color : 'var(--tint)') + '">' + (tl ? tl.icon : ICON) + '</span>' +
@@ -1745,11 +1747,13 @@ function probe(f) {
 }
 
 // Можно выбрать сразу много файлов — аудио и видео вперемешку
+let dropSong = null; // песня для брошенных файлов («Добавить» в материалах песни)
 async function onFile(e) {
   const fs = [...e.target.files];
   e.target.value = '';
   if (!fs.length) return;
-  const sid = curSong(), ids = [];
+  const sid = dropSong || curSong(), ids = [];
+  dropSong = null;
   let lost = false, first = null;
   for (const f of fs) {
     if (!/^(audio|video)\//.test(f.type) && !VIDEO_EXT.test(f.name) && !/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac)$/i.test(f.name)) continue;
@@ -1816,7 +1820,7 @@ function act(a, el) {
     case 'mlmenu': menuSheet(el.dataset.id); break;
     case 'mmplay': { const x = ctx.files.get(el.dataset.id); if (x) ctx.midi.play(x); break; }
     case 'mmmenu': midiMenu(el.dataset.id); break;
-    case 'mlf': ML.f = el.dataset.v; render(); break;
+    case 'mlf': ML.f = el.dataset.v; ML.fTouched = true; render(); break;
     case 'mlcat': ML.cat = el.dataset.v; render(); break;
     case 'mlcatadd': folderNameSheet('', (nm) => { const id = ctx.folders.add(nm); if (!id) { ctx.ui.toast(ctx.t('folderBad')); return false; } ML.cat = id; render(); return true; }); break;
     case 'mlfolder': if (ML.sel && ML.sel.size) folderSheet([...ML.sel].map((id) => ctx.files.get(id)).filter(Boolean), () => { ML.sel = null; render(); }); break;
@@ -1982,7 +1986,7 @@ export default {
     const list = c.files.list('audio'), td = list.reduce((s, x) => s + (x.dur || 0), 0);
     return list.length ? c.tn('files', list.length) + (td ? ' · ' + fmtDur(td) : '') : c.t('empty');
   },
-  drop(fs) { if (host) onFile({ target: { files: fs } }); else dropped = fs; },
+  drop(fs, sid) { dropSong = sid || null; if (host) onFile({ target: { files: fs } }); else dropped = fs; },
   mount(el, c, sz = 'full') {
     host = el; ctx = c; size = sz;
     // пульт снаружи (браслет, часы, наушники — core/player.js): название записи и соседняя запись в порядке списка
