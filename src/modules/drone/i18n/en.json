@@ -4,6 +4,7 @@
   "notes": "Drone notes",
   "pad": "Drone {n}",
   "stop": "Stop drone",
+  "stopCap": "Stop",
   "layers": "Layers",
   "layer.2": "Low",
   "layer.3": "Mid",

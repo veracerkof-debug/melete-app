@@ -4,6 +4,7 @@
   "notes": "Dron notalari",
   "pad": "Dron {n}",
   "stop": "Dronni toʻxtatish",
+  "stopCap": "To'xtat",
   "layers": "Qatlamlar",
   "layer.2": "Past",
   "layer.3": "Oʻrta",

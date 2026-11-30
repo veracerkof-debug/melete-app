@@ -133,7 +133,7 @@ function playRing(ring, i) {
 
 function view() {
   const { t, ui } = ctx, d = D(), on = DR().sounding, kv = keysView(), v = viewOf();
-  const stop = '<button class="dstop' + (on ? ' live' : '') + '" data-x="dstop" data-cap="' + t('stop') + '" aria-label="' + t('stop') + '"' + (on ? '' : ' disabled') + '><span></span></button>';
+  const stop = '<button class="dstop' + (on ? ' live' : '') + '" data-x="dstop" data-cap="' + t('stopCap') + '" aria-label="' + t('stop') + '"' + (on ? '' : ' disabled') + '><span></span></button>';
   const layers = '<div class="layers" role="group" aria-label="' + t('layers') + '">' + LAYERS.map((o) => '<button class="lay' + (d.layers[o] ? ' on' : '') +
     '" data-x="dlayer" data-v="' + o + '" aria-pressed="' + !!d.layers[o] + '" aria-label="' + t('layer.' + o + '.full') + '">' + t('layer.' + o) + '</button>').join('') + '</div>';
   const mode = ui.icb('data-x="dmode"', VIEW_ICON[NEXT_VIEW[v]], t('mode.' + NEXT_VIEW[v]), 'plain', t('cap.mode'));

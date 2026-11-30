@@ -125,6 +125,7 @@ html.dpro .session.dws .dmix { grid-column: 2; grid-row: 1; }
 button.dfl { cursor: pointer; }
 .dscn .dbt { min-height: 36px; padding: 0 10px; }
 .dscn .dg2 { overflow: hidden; text-overflow: ellipsis; }
-html.dpro .toast { top: calc(var(--top) + 12px); left: calc(50% + var(--rail) / 2); } /* сообщения — под верхней полосой, не поверх вкладок */
+html.dpro .toast { top: calc(var(--top) + 12px); left: calc(50% + var(--rail) / 2); }
+html.dpro:has(.sheet, .scrim) .toast { top: auto; bottom: 24px; } /* открыто окно — сообщение внизу, не поверх его заголовка */ /* сообщения — под верхней полосой, не поверх вкладок */
 .dfd:not([data-k="master"]) .dtk::after { content: ""; position: absolute; left: 0; right: 0; bottom: 66.67%; height: 1px; background: var(--l3); } /* метка «100 %» (шкала до 150 %) */
 body:has(.session.dws) #mixd { display: none; } /* боковой язычок микшера не нужен: микшер на виду */

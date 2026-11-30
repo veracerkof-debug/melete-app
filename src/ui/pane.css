@@ -138,6 +138,6 @@
 /* Подписи под значками (слово автора 27.11.2026): data-cap; размер кнопки не меняется, подпись лежит под ней; только в полном окне.
    «Оформление → Подписи под значками» выключает (у «Профи» по умолчанию выключены) */
 .pane.full :is(.ic,.dwv,.darp,.dstop)[data-cap]{position:relative;margin-bottom:16px}
-.pane.full :is(.ic,.dwv,.darp,.dstop)[data-cap]::after{content:attr(data-cap);position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:3px;font:600 10px/1 var(--font);color:var(--l2);white-space:nowrap;pointer-events:none}
+.pane.full :is(.ic,.dwv,.darp,.dstop)[data-cap]::after{content:attr(data-cap);position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:3px;font:600 10px/1 var(--font);color:var(--l2);white-space:nowrap;max-width:64px;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 :root[data-caps="off"] .pane :is(.ic,.dwv,.darp,.dstop)[data-cap]{margin-bottom:0}
 :root[data-caps="off"] .pane :is(.ic,.dwv,.darp,.dstop)[data-cap]::after{display:none}
