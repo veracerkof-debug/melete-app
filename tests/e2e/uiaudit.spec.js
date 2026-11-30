@@ -13,7 +13,9 @@ const scan = () => {
   const sel = 'button, a[href], [role="button"], [role="tab"], [role="switch"], [data-x], [data-act], [data-open-tool], select, input:not([type="range"]):not([type="hidden"]), .sw';
   const vis = (e) => { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0 || cs.pointerEvents === 'none') return null; const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 ? r : null; };
   const name = (e) => (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].slice(0, 2).map((c) => '.' + c).join('') + (e.dataset.x ? '[x=' + e.dataset.x + ']' : '') + (e.dataset.act ? '[act=' + e.dataset.act + ']' : '') + ' «' + (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24) + '»');
-  const els = [...document.querySelectorAll(sel)].filter((e) => !e.closest('[hidden], [inert], .hidden') && vis(e) && !(e.tagName === 'INPUT' && e.type === 'file'));
+  // только то, что реально видно и нажимается: в центре (внутри окна) сверху лежит сам элемент или его потомок; клавиши, секторы схем и холсты — не кнопки
+  const top = (e) => { const r = e.getBoundingClientRect(), x = Math.min(VW - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(VH - 1, Math.max(0, r.top + r.height / 2)); if (r.bottom < 0 || r.top > VH) return false; const t = document.elementFromPoint(x, y); return !!t && (e === t || e.contains(t) || t.contains(e)); };
+  const els = [...document.querySelectorAll(sel)].filter((e) => !e.closest('[hidden], [inert], .hidden, svg, canvas, .keys, .pkeys, .kb') && !/^(w|b)$/.test(e.className) && vis(e) && !(e.tagName === 'INPUT' && e.type === 'file') && top(e));
   // только верхние по вложенности интерактивные
   const tops = els.filter((e) => !els.some((o) => o !== e && o.contains(e) && !['INPUT', 'SELECT'].includes(e.tagName)));
   for (const e of tops) {
