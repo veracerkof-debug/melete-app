@@ -25,7 +25,7 @@ import { netInfo, noWifiFor, netLabel } from './netinfo.js';
 import { isDesktop } from './desktop.js';
 import { modeOf, applyMode, allows, activeCount } from './linkmode.js'; // режимы связи: «Пульт» и «Синхронизация базы»
 import { modelFromUA, POLL_HOT, HOT_WINDOW } from './devstate.js';
-import { roleOf, roleAllows, normRole, canSend, ROLES, DEFAULT_ROLE, PENDING } from './roles.js'; // роли доступа: своё, приёмник, пульт, зритель; pending — ждёт решения
+import { roleOf, roleAllows, normRole, canSend, isFollow, ROLES, DEFAULT_ROLE, PENDING } from './roles.js'; // роли доступа: своё, приёмник, пульт, зритель; pending — ждёт решения
 import { tidyPeers, tidyOut, applyAnswer, validBack, inState, STALE_FAILS, slowDown, OFFER_TTL } from './pairflow.js'; // подключение: дубли, рукопожатие ролей, обратный канал
 import { isOwn, stampSettings } from './settingssync.js'; // настройки между своими устройствами
 
@@ -34,7 +34,7 @@ export const PORT_PRE = 53319, PORT_DEV = 53329;
 export const PORT = typeof __CHANNEL__ !== 'undefined' && __CHANNEL__ === 'pre' ? PORT_PRE : PORT_DEV;
 export const SYNC_PARTS = ['songs', 'profile', 'reading', 'calendar', 'settings'];
 // Части для устройства: настройки — только своему (роль own или роли ещё нет)
-export const partsFor = (entry) => (isOwn(entry) ? SYNC_PARTS : SYNC_PARTS.filter((k) => k !== 'settings'));
+export const partsFor = (entry) => (isOwn(entry) || isFollow(entry) ? SYNC_PARTS : SYNC_PARTS.filter((k) => k !== 'settings'));
 // Перед первым слиянием настроек — копия на устройстве (snapshots.take('sync')); не вышла — настройки в этот раз не вливаем
 async function settingsOk(app, p) {
   if (!p || !p.sset) return true;
@@ -45,6 +45,17 @@ async function settingsOk(app, p) {
   }
   writeLS({ ...readLS(), ssync: Date.now() });
   log('sync', 'первое слияние настроек: копия на устройстве сделана');
+  return true;
+}
+// Копия на устройстве перед первой заменой данных зависимого устройства главным (один раз на связь); не получилась — не заменяем
+async function mirrorOk(app, pc) {
+  if (readLS().msnap) return true;
+  if (app.snapshots) {
+    const id = await app.snapshots.take('mirror');
+    if (!id) { log('sync', 'копия перед заменой данных главным не получилась — песни и настройки пока не заменяем', 'w'); return false; }
+  }
+  writeLS({ ...readLS(), msnap: Date.now() });
+  log('sync', 'зависимое устройство: копия перед первой заменой данных сделана');
   return true;
 }
 const withoutSettings = (parts) => parts.filter((k) => k !== 'settings');
@@ -241,9 +252,11 @@ export async function handleRequest(ctx, req, incoming = new Map()) {
   // «Зритель»: только чтение списка песен и сет-листов, без записи; личное (занятия, профиль, календарь, файлы) не отдаётся
   if (req.path === '/melete/v1/view') { const v = (await import('./guest.js')).viewOf(app.store.state, req.query || {}); return v ? { status: 200, json: v } : { status: 404, json: {} }; }
   if (req.path === '/melete/v1/sync') {
-    const p = req.json && req.json.data, parts = partsFor(peer), now = (ctx.now || Date.now)();
+    const p = req.json && req.json.data, parts = partsFor(peer), now = (ctx.now || Date.now)(), follow = isFollow(peer);
     stampSettings(app.store.state.settings, now); // время правок — до того, как придёт чужое
-    if (p) app.store.replaceState(applyParts(app.store.state, stripDemo(p), (await settingsOk(app, p)) ? parts : withoutSettings(parts), { fresh: true, now }));
+    // зависимое устройство отдаёт главному только занятия: песни, настройки, профиль и всё остальное главный не принимает (иерархия, 30.11.2026)
+    if (p && follow) app.store.replaceState(applyParts(app.store.state, { version: 1, parts: ['profile'], songs: [], settings: {}, sessions: stripDemo(p).sessions || [] }, ['profile'], { fresh: true, now }));
+    else if (p) app.store.replaceState(applyParts(app.store.state, stripDemo(p), (await settingsOk(app, p)) ? parts : withoutSettings(parts), { fresh: true, now }));
     peer.at = Date.now();
     if (F && F.ready) await F.ready.catch(() => {}); // список файлов — только дочитанный
     return { status: 200, json: { data: pickParts(stripDemo(app.store.state), parts, { sync: true }), files: manifestOf(allFiles(F)), ...(F && F.noDb ? { noDb: true } : {}), work: ctx.work ? ctx.work() : null } };
@@ -780,8 +793,9 @@ export async function syncNow(app, onStep = () => {}, H = http, opts = {}) {
   };
   const before = { songs: app.store.songs().length, sessions: app.store.allSessions().length };
   onStep({ stage: 'data' });
-  const parts = partsFor(pc);
-  const first = () => { stampSettings(app.store.state.settings, nowMs()); return call('POST', '/melete/v1/sync', { json: { data: pickParts(stripDemo(app.store.state), parts, { sync: true }), auto }, timeout: 120000 }); };
+  const parts = partsFor(pc), follow = isFollow(pc); // follow: главный раздаёт всё, наверх уходят одни занятия
+  const up = () => { if (!follow) return pickParts(stripDemo(app.store.state), parts, { sync: true }); const d = pickParts(stripDemo(app.store.state), ['profile'], { sync: true }); d.settings = {}; return d; };
+  const first = () => { stampSettings(app.store.state.settings, nowMs()); return call('POST', '/melete/v1/sync', { json: { data: up(), auto }, timeout: 120000 }); };
   let r;
   try { r = await first(); } catch (e) {
     // не отвечает по старому адресу — поискать тот же компьютер в сети (только телефон с отпечатком; устройства
@@ -807,11 +821,14 @@ export async function syncNow(app, onStep = () => {}, H = http, opts = {}) {
     onStep({ stage: 'data' });
     r = await first();
   }
-  app.store.replaceState(applyParts(app.store.state, stripDemo(r.data), (await settingsOk(app, r.data)) ? parts : withoutSettings(parts), { fresh: true, now: nowMs() }));
+  // зависимое устройство: перед первой заменой своих данных — копия на устройстве; не вышла — замены нет, только занятия объединяются
+  const mirror = follow && (await mirrorOk(app, pc));
+  app.store.replaceState(applyParts(app.store.state, stripDemo(r.data), (await settingsOk(app, r.data)) ? parts : withoutSettings(parts), { fresh: true, now: nowMs(), mirror }));
   if (!opts.dev) { pc.work = r.work || null; put({ ...cur(), work: pc.work }); } // cur(): режим мог смениться, пока шла синхронизация // что компьютер считает сам — для «Считать на компьютере»
   if (F && F.ready) await F.ready.catch(() => {}); // список файлов — только дочитанный
   const mine = manifestOf(allFiles(F)), plan = planFiles(mine, (r.files || []).filter((f) => !isDemoFile(f, CORE_DICTS)), pc.ids || [], { mineOk: !!F && !F.noDb, theirsOk: !r.noDb });
   if ((F && F.noDb) || r.noDb) log('sync', 'база файлов ' + (r.noDb ? 'на другом устройстве' : 'здесь') + ' недоступна — удалений нет', 'w');
+  if (follow) { plan.upload = []; plan.delTheirs = []; log('sync', 'зависимое устройство: берём у главного' + (mirror ? ', данные заменены' : ', копия не вышла — песни и настройки не заменены'), mirror ? 'i' : 'w'); } // наверх файлы и удаления не идут
   const out = { songs: app.store.songs().length - before.songs, sessions: app.store.allSessions().length - before.sessions, up: 0, down: 0, removed: 0, meta: 0 };
   // удаления в обе стороны
   for (const id of plan.delMine) { if (F.get(id)) { await F.remove(id); out.removed++; } }
@@ -824,7 +841,7 @@ export async function syncNow(app, onStep = () => {}, H = http, opts = {}) {
     const theirs = await call('GET', '/melete/v1/meta?id=' + encodeURIComponent(id) + q);
     const p = mergeMeta(rec, theirs);
     if (p) { Object.assign(rec, p); await F.save(rec); }
-    if (metaHash(rec) !== metaHash(theirs)) await call('POST', '/melete/v1/setmeta', { json: { meta: metaFields(rec), auto } });
+    if (!follow && metaHash(rec) !== metaHash(theirs)) await call('POST', '/melete/v1/setmeta', { json: { meta: metaFields(rec), auto } });
     out.meta++;
   }
   const total = plan.upload.length + plan.download.length;

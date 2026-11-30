@@ -88,7 +88,8 @@ function takeProfile(mine, theirs, adopt = false, mineLive = false) {
 }
 
 // opts.fresh — синхронизация двух живых устройств: профиль берётся только более свежий (копию человек выбирает сам)
-export function applyParts(state, p, parts, { fresh = false, now = Date.now() } = {}) {
+// opts.mirror — зависимое устройство (роль follow): песни, события, чтение, настройки и профиль — как у главного (заменяются), занятия — объединяются
+export function applyParts(state, p, parts, { fresh = false, now = Date.now(), mirror: wantMirror = false } = {}) {
   const withSet = fresh && parts.includes('settings') && p.sset && typeof p.sset === 'object';
   if (fresh) parts = parts.filter((k) => k !== 'settings'); // при синхронизации настройки — только слиянием по ключам (ниже)
   const on = new Set(parts.filter((k) => partsOf(p).includes(k))), out = clone(state), S = out.settings, P = p.settings || {};
@@ -97,33 +98,36 @@ export function applyParts(state, p, parts, { fresh = false, now = Date.now() } 
   // и наоборот: у них пусто, а у меня рабочее — стартовые профиль и настройки пустого устройства мои не затирают
   const live = (l) => (l || []).some((x) => !x.deleted), mine = live(state.sessions) || live(state.songs), theirs = live(p.sessions) || live(p.songs);
   const ignoreTheirs = fresh && mine && !theirs;
+  const mirror = fresh && wantMirror && !ignoreTheirs; // пустой главный не стирает рабочее зависимое
   if (on.has('settings')) Object.keys(P).forEach((k) => { if (!OWNED.has(k) && !LOCAL.has(k)) S[k] = clone(P[k]); });
   if (on.has('songs')) {
-    out.songs = byId(out.songs, p.songs);
-    if (p.projects) out.projects = byId(out.projects, p.projects);
-    if (P.lib) {
+    out.songs = mirror ? clone(p.songs || []) : byId(out.songs, p.songs);
+    if (mirror) out.projects = clone(p.projects || []); else if (p.projects) out.projects = byId(out.projects, p.projects);
+    if (mirror) S.lib = clone(P.lib || {}); else if (P.lib) {
       S.lib = S.lib || {};
       Object.keys(P.lib).forEach((k) => { S.lib[k] = Array.isArray(P.lib[k]) ? unionById(S.lib[k], P.lib[k]) : P.lib[k]; });
     }
   }
   if (on.has('profile')) {
     out.sessions = byId(out.sessions, p.sessions);
-    if (P.profile && (!fresh || (!ignoreTheirs && takeProfile(S.profile, P.profile, adopt, mine)))) S.profile = clone(P.profile);
+    if (P.profile && (mirror || !fresh || (!ignoreTheirs && takeProfile(S.profile, P.profile, adopt, mine)))) S.profile = clone(P.profile);
     // инструкции инструментов (help.js): отмечено на любом устройстве — отмечено везде; выключено на любом — выключено
     if (P.helpSeen && typeof P.helpSeen === 'object') S.helpSeen = { ...P.helpSeen, ...(S.helpSeen && typeof S.helpSeen === 'object' ? S.helpSeen : {}) };
     if (P.helpOff) S.helpOff = true;
     if (P.leagueSeen != null) S.leagueSeen = Math.max(+S.leagueSeen || 0, +P.leagueSeen || 0) || P.leagueSeen;
   }
-  if (on.has('reading') && P.bible) {
+  if (on.has('reading') && P.bible && mirror) S.bible = clone(P.bible);
+  else if (on.has('reading') && P.bible) {
     const a = S.bible || {}, b = P.bible, read = { ...(a.read || {}) };
     Object.entries(b.read || {}).forEach(([k, ts]) => { read[k] = Math.max(read[k] || 0, +ts || 1); });
     S.bible = { ...a, read, custom: unionById(a.custom, b.custom), ...(b.plan ? { plan: b.plan, start: b.start } : {}), pos: a.pos || b.pos || null };
   }
   if (on.has('calendar')) {
-    if (p.events) out.events = byId(out.events, p.events);
-    if (P.cal) S.cal = { ...(S.cal || {}), ...P.cal, kinds: unionById((S.cal || {}).kinds, P.cal.kinds) };
+    if (mirror) { out.events = clone(p.events || []); if (P.cal) S.cal = clone(P.cal); }
+    else if (p.events) out.events = byId(out.events, p.events);
+    if (P.cal && !mirror) S.cal = { ...(S.cal || {}), ...P.cal, kinds: unionById((S.cal || {}).kinds, P.cal.kinds) };
   }
-  if (withSet && !ignoreTheirs && mergeSettings(S, p.sset, now, { adopt }).length) S.updatedAt = Math.max(S.updatedAt || 0, now); // иначе store.merge счёл бы настройки старыми
+  if (withSet && !ignoreTheirs && mergeSettings(S, p.sset, now, { adopt: adopt || mirror }).length) S.updatedAt = Math.max(S.updatedAt || 0, now); // иначе store.merge счёл бы настройки старыми
   S.updatedAt = Math.max(S.updatedAt || 0, P.updatedAt || 0);
   out.updatedAt = Math.max(out.updatedAt || 0, p.updatedAt || 0);
   return out;

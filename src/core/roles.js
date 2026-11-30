@@ -4,12 +4,15 @@
 //   own     — «Моё устройство»: всё (двусторонняя синхронизация, пульт, правка библиотеки);
 //   receive — «Приёмник песен»: только принимает файлы, отправленные кнопкой (`/put` с `meta.sent`); ничего не отдаёт;
 //   control — «Пульт»: только команды и события (`/rc/*`); база недоступна;
+//   follow  — «Зависимое» (30.11.2026, иерархия): главное (кто выдал роль) раздаёт всё — песни, файлы, занятия и статистику, профиль,
+//             настройки; зависимое только берёт и зеркалит у главного, а наверх отдаёт одни занятия. Ни песен, ни настроек, ни
+//             файлов главному оно не пишет и ничего у него не удаляет;
 //   view    — «Зритель»: только чтение списка песен и сет-листов (`/view`), без записи и управления.
 // Нет поля `role` (сопряжения до 28.11.2026) — `own`: поведение прежнее. Неизвестное значение — `view` (самое узкое чтение).
 //   pending — «Ждёт решения» (29.11.2026): только что подключилось, права ещё не выданы. Доступны лишь /me и ответ на
 //             предложение роли; ничего не читает и не пишет. Роль из pending в одну из четырёх переводит принимающая сторона
 //             (предложение) и подтверждает подключившийся (/roleans). Выбирать pending человеку не предлагается (не в ROLES).
-export const ROLES = ['own', 'receive', 'control', 'view'];
+export const ROLES = ['own', 'follow', 'receive', 'control', 'view'];
 export const PENDING = 'pending';
 export const DEFAULT_ROLE = 'own';
 const P = '/melete/v1/';
@@ -26,14 +29,15 @@ export const normRole = (r) => (ROLES.includes(r) ? r : DEFAULT_ROLE); // выб
 
 // Кому какой путь. Пути сопряжения и hello — до проверки ключа (роли не нужны). Запись пути — список ролей.
 export const ACCESS = Object.freeze({
-  [P + 'sync']: ['own'], [P + 'get']: ['own'], [P + 'meta']: ['own'], [P + 'setmeta']: ['own'], [P + 'delete']: ['own'],
+  [P + 'sync']: ['own', 'follow'], [P + 'get']: ['own', 'follow'], [P + 'meta']: ['own', 'follow'],
+  [P + 'setmeta']: ['own'], [P + 'delete']: ['own'], // follow: setmeta, delete, put, ens, ts — нет (зависимое только берёт)
   [P + 'put']: ['own', 'receive'], // receive — только с meta.sent, см. roleAllows
   [P + 'ens']: ['own'],
-  [P + 'rc/*']: ['own', 'control'],
+  [P + 'rc/*']: ['own', 'follow', 'control'],
   [P + 'ts/*']: ['own'],
-  [P + 'view']: ['own', 'view'],
-  [P + 'me']: ['own', 'receive', 'control', 'view', PENDING],
-  [P + 'roleans']: ['own', 'receive', 'control', 'view', PENDING], // ответ подключившегося на предложение роли (принять / отказаться)
+  [P + 'view']: ['own', 'follow', 'view'],
+  [P + 'me']: ['own', 'follow', 'receive', 'control', 'view', PENDING],
+  [P + 'roleans']: ['own', 'follow', 'receive', 'control', 'view', PENDING], // ответ подключившегося на предложение роли (принять / отказаться)
   [P + 'back']: [PENDING], // «подключиться в ответ» — один раз, сразу после сопряжения, пока роль не выдана
 });
 const rolesFor = (path) => {
@@ -55,7 +59,7 @@ export function roleAllows(role, path, json) {
 // Режимы linkmode, которые роль допускает вообще: { rc, sync }. Приём отправленного файла и чтение /view от них не зависят
 export function roleToMode(role) {
   switch (ROLES.includes(role) ? role : role === PENDING ? PENDING : 'view') {
-    case 'own': return { rc: true, sync: true };
+    case 'own': case 'follow': return { rc: true, sync: true };
     case 'control': return { rc: true, sync: false };
     default: return { rc: false, sync: false }; // receive, view
   }
@@ -63,7 +67,9 @@ export function roleToMode(role) {
 
 // Что роль может со своей стороны (кнопки не показываются, запросы не идут): send — отправить файл на устройство
 export const canSend = (role) => role === 'own' || role === 'receive';
-export const canView = (role) => role === 'own' || role === 'view';
+export const canView = (role) => role === 'own' || role === 'follow' || role === 'view';
+// Зависимое устройство: берёт у главного, наверх отдаёт одни занятия (запись главного у зависимого — myRole, у главного — role)
+export const isFollow = (entry) => roleOf(entry) === 'follow';
 
 // Роль, которую можно предложить (одна из четырёх)
 export const isOffer = (r) => ROLES.includes(r);

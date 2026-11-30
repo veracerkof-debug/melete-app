@@ -32,6 +32,7 @@ const REQS = {
 // Кто что может (true — пропустить на уровне роли)
 const TABLE = {
   own: { sync: 1, get: 1, meta: 1, setmeta: 1, delete: 1, put: 1, putSent: 1, ens: 1, rc: 1, ts: 1, view: 1, me: 1 },
+  follow: { sync: 1, get: 1, meta: 1, rc: 1, view: 1, me: 1 }, // зависимое: берёт и отдаёт занятия; правка и удаление у главного — нет
   receive: { putSent: 1, me: 1 },
   control: { rc: 1, me: 1 },
   view: { view: 1, me: 1 },
@@ -39,7 +40,7 @@ const TABLE = {
 
 describe('роли: чистая логика', () => {
   it('роли и умолчание: нет поля — own; неизвестное — самое узкое (view)', () => {
-    expect(ROLES).toEqual(['own', 'receive', 'control', 'view']);
+    expect(ROLES).toEqual(['own', 'follow', 'receive', 'control', 'view']);
     expect(roleOf({})).toBe('own'); expect(roleOf(null)).toBe('own'); expect(roleOf({ role: '' })).toBe('own');
     expect(roleOf({ role: 'receive' })).toBe('receive');
     expect(roleOf({ myRole: 'control' })).toBe('control'); // запись начинающей стороны
