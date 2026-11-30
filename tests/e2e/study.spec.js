@@ -6,7 +6,7 @@ import { test, expect } from './melete.js';
 test('учёба: строки, открыть главу, часы в неделю', async ({ page, melete, errors }) => {
   await melete.open({ settings: { study: { goals: { ear: 60 } } } });
   await expect(page.locator('.hcourse .hcrow[data-k="ear"]')).toHaveCount(1);
-  await expect(page.locator('.hcourse .hcrow')).toHaveCount(1);
+  await expect(page.locator('.hcourse .hcrow[data-act="study"]')).toHaveCount(1);
   await melete.click('.hcourse .hcrow[data-k="ear"]'); await page.waitForTimeout(1000);
   await expect(page.locator('.tview [data-tool="ear"], .tview .tvhost')).not.toHaveCount(0);
   await page.waitForTimeout(11_000); // время в инструменте пишется от 10 секунд
@@ -17,7 +17,7 @@ test('учёба: строки, открыть главу, часы в неде�
   await melete.click('.hcourse [data-act="studyset"]'); await page.waitForTimeout(400);
   await page.click('.sheet [data-sgid="beat"]'); await page.waitForTimeout(400);
   await page.click('.sheet [data-sg="30"]'); await page.waitForTimeout(600);
-  await expect(page.locator('.hcourse .hcrow')).toHaveCount(2);
+  await expect(page.locator('.hcourse .hcrow[data-act="study"]')).toHaveCount(2);
   expect(errors).toEqual([]);
 });
 
@@ -25,7 +25,7 @@ test('учёба: строки, открыть главу, часы в неде�
 test('«Мои занятия»: вокал, расписание на сегодня, строка без цели, любое сочетание', async ({ page, melete, errors }) => {
   const slot = { id: 'p1', days: [0, 1, 2, 3, 4, 5, 6], from: '23:00', to: '23:30', title: '', tool: 'vocal' }; // каждый день вечером
   await melete.open({ settings: { study: { goals: { vocal: 60 }, show: { ear: 1 } }, plan: { slots: [slot], off: [], once: {} } } });
-  await expect(page.locator('.hcourse .hcrow')).toHaveCount(2); // выбрали два из четырёх — два и видно (виджет «Сегодня»)
+  await expect(page.locator('.hcourse .hcrow[data-act="study"]')).toHaveCount(2); // выбрали два из четырёх — два и видно (виджет «Сегодня»)
   const v = page.locator('.hcourse .hcrow[data-k="vocal"]');
   await expect(v).toContainText('Вокал');
   await expect(v.locator('.hsbar')).toHaveCount(1); // есть цель — полоска

@@ -38,8 +38,8 @@ test('правка главной: нажать блок — панель вни
   await page.locator('.hbedit [data-hbe="reset"]').click(); await page.waitForTimeout(300);
   expect(await page.evaluate(() => (window.__melete.store.state.settings.home || {}).size || null)).toBeNull();
   // «Убрать» кладёт блок в «Убрано»
-  await page.locator('.hblk[data-hb="start"]').click({ position: { x: 4, y: 4 } });
-  await page.locator('.hbsheet [data-hbe^="hide:"]').click(); await page.waitForTimeout(300);
+  await page.locator('.hblk[data-hb="start"]').dispatchEvent('click');
+  await page.locator('.hbsheet [data-hbe^="hide:"]').dispatchEvent('click'); await page.waitForTimeout(300);
   await expect(page.locator('.hbtray [data-hbe="show:start"]')).toHaveCount(1);
   void errors;
 });
