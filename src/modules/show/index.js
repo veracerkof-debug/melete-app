@@ -972,10 +972,10 @@ function noiseSheet(r) {
 
 // opts.pad — файл добавляется как звук (в списке медиатеки не показывается); cur — выбранный сейчас
 function pickFile(opts, done) {
-  let q = '', cat = 'all'; // cat — папка медиатеки (core/mediafolders.js): разное аудио не перемешивается
+  let q = '', cat = opts.pad ? 'pads' : 'all'; // cat — папка медиатеки (core/mediafolders.js): разное аудио не перемешивается
   const pool = () => ctx.files.list('audio').filter((x) => !x.stem);
   const catsHTML = () => { const cs = ctx.folders.cats(pool()); if (!cs.some((c) => c.id === cat)) cat = 'all'; return '<div class="shchips tight hscroll" style="margin-top:8px">' + cs.map((c) => '<button class="shchip' + (cat === c.id ? ' on' : '') + '" data-cat="' + c.id + '" aria-pressed="' + (cat === c.id) + '">' + esc(c.id === 'all' || c.auto ? t('cat.' + c.id) : c.name) + ' ' + c.n + '</button>').join('') + '</div>'; };
-  const list = () => pool().filter((x) => (cat === 'all' ? !x.dict || ctx.folders.catOf(x) !== 'dict' : ctx.folders.inCat(x, cat))).sort((a, b) => (b.created || 0) - (a.created || 0)).filter((x) => !q || x.name.toLowerCase().includes(q.toLowerCase()));
+  const list = () => pool().filter((x) => (cat === 'all' ? !x.show && (!x.dict || ctx.folders.catOf(x) !== 'dict') : ctx.folders.inCat(x, cat))).sort((a, b) => (b.created || 0) - (a.created || 0)).filter((x) => !q || x.name.toLowerCase().includes(q.toLowerCase()));
   const body = () => ctx.ui.snav(t('pick.title'), { right: '<button class="link b r" data-close>' + esc(t('ui.cancel')) + '</button>' }) +
     '<div class="group"><input class="shfield" type="search" data-q placeholder="' + esc(t('pick.search')) + '" value="' + esc(q) + '" aria-label="' + esc(t('pick.search')) + '"><button class="cell act" data-x="addfile"><span class="grow">' + esc(t('pick.add')) + '</span></button></div>' +
     catsHTML() + '<div class="group shpick" style="margin-top:12px">' + (list().length ? list().map((x) => '<button class="row" data-file="' + x.id + '"><span>' + esc(x.name) + '</span><small>' + (x.dur ? M.mmss(x.dur) : '') + '</small></button>').join('') : '<p class="ftr" style="padding:14px">' + esc(t(q ? 'pick.noRes' : 'pick.empty')) + '</p>') + '</div>' +

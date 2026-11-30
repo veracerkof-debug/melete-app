@@ -665,7 +665,7 @@ function gmPicker(tr) {
 }
 // Запись для сэмплера дорожки (или ряда ударных — opts.set): любая запись медиатеки; после выбора — снова шторка дорожки
 function samplePicker(tr, opts = null) {
-  const { t, ui } = ctx, L = ctx.files.list('audio').filter((r) => !r.stem).sort((a, b) => (b.created || 0) - (a.created || 0)); // дорожки разделения — не отдельные записи
+  const { t, ui } = ctx, L = ctx.files.list('audio').filter((r) => !r.stem && !r.show).sort((a, b) => (b.created || 0) - (a.created || 0)); // дорожки разделения — не отдельные записи
   const cur = opts ? opts.cur : tr.sample.fileId;
   let picked = false;
   ui.sheet(() => ui.snav(opts ? opts.title : t('inst.sample')) + '<div class="group">' + (opts && opts.none ? '<button class="cell" data-file=""><span class="grow">' + ui.esc(t('tr.kitSynth')) + '</span>' + (!cur ? ui.icons.check : '') + '</button>' : '') +
@@ -697,7 +697,7 @@ function takePicker(tr, beat) {
 }
 // Запись для клипа: аудио из медиатеки (сведение лупера — первым); длина клипа — по записи
 function filePicker(c) {
-  const { t, ui } = ctx, p = proj(), L = ctx.files.list('audio').filter((r) => !r.stem).sort((a, b) => (b.created || 0) - (a.created || 0));
+  const { t, ui } = ctx, p = proj(), L = ctx.files.list('audio').filter((r) => !r.stem && !r.show).sort((a, b) => (b.created || 0) - (a.created || 0));
   ui.sheet(() => ui.snav(t('tr.pickFile')) + (L.length ? '<div class="group">' + L.map((r) => '<button class="cell" data-file="' + r.id + '"><span class="grow">' + ui.esc(r.name) + '<span class="bksub">' + (r.dur ? Math.round(r.dur) + ' s' : '') + '</span></span>' + (c.data.fileId === r.id ? ui.icons.check : '') + '</button>').join('') + '</div>'
     : '<p class="ftr">' + ui.esc(t('tr.noAudio')) + '</p>') + '<p class="ftr">' + ui.esc(t('tr.audioHint')) + '</p>',
   (el, sh) => el.addEventListener('click', (e) => {

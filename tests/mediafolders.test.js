@@ -35,3 +35,11 @@ describe('папки медиатеки', () => {
     expect(cs[0].n).toBe(2);
   });
 });
+
+describe('пады — отдельная папка (30.11.2026)', () => {
+  it('звук пада (show) — в папке «pads», не в «songs»', async () => {
+    const { autoOf, catsFor } = await import('../src/core/mediafolders.js');
+    expect(autoOf({ id: 'a', show: true })).toBe('pads');
+    expect(catsFor([{ id: 'a', show: true }, { id: 'b' }]).map((c) => c.id)).toEqual(['all', 'songs', 'pads']);
+  });
+});

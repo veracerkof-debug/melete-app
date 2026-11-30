@@ -2,7 +2,7 @@
 // Авто-папки считаются по записи и не хранятся (задним числом работают для старых файлов): «Песни» (всё остальное), «Инструменты»
 // (записи из инструментов, лупер, вокал), «Практика» (записи, сделанные в сессии «Свободная практика»), «Диктофон», «Видео».
 // Свои папки — settings.mediaFolders: [{ id, name }]; у записи — поле folder (id своей папки). Запись в своей папке авто-папкой не считается.
-export const AUTO = ['songs', 'instr', 'free', 'dict', 'video'];
+export const AUTO = ['songs', 'instr', 'free', 'dict', 'pads', 'video'];
 export const MAX_FOLDERS = 40;
 
 export const isVideoRec = (x) => !!(x && (x.video || /^video\//.test(x.type || '')));
@@ -10,6 +10,7 @@ export const foldersOf = (settings) => (settings && Array.isArray(settings.media
 
 export function autoOf(x) {
   if (!x) return 'songs';
+  if (x.show) return 'pads'; // звуки падов пульта выступления (слово автора 30.11.2026): отдельная папка, в «Все» их нет
   if (x.dict) return 'dict';
   if (isVideoRec(x)) return 'video';
   if (x.rtool) return x.ses === 'free' ? 'free' : 'instr';

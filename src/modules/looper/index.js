@@ -525,7 +525,7 @@ async function takeInbox(box) {
 
 // Запись из медиатеки: выбрать файл → кусок (длиной в петлю, такт, долю или весь звук), откуда, повтор или один раз
 function filePicker() {
-  const { t, ui } = ctx, L = ctx.files.list('audio').filter((r) => r.blob || r.size).sort((a, b) => (b.created || 0) - (a.created || 0));
+  const { t, ui } = ctx, L = ctx.files.list('audio').filter((r) => !r.show && (r.blob || r.size)).sort((a, b) => (b.created || 0) - (a.created || 0));
   if (!L.length) { ui.toast(t('noFiles')); return; }
   ui.sheet(() => ui.snav(t('part.file')) + '<div class="group">' + L.slice(0, 200).map((r) => '<button class="cell" data-fid="' + r.id + '"><span class="grow">' + ui.esc(r.name || '') + '<span class="bksub">' + (r.dur ? fmt(r.dur) : '') + '</span></span>' + ui.icons.chev + '</button>').join('') + '</div>',
     (el, sh) => el.addEventListener('click', (e) => { const b = e.target.closest('[data-fid]'); if (!b) return; sh.close(); setTimeout(() => pieceSheet(ctx.files.get(b.dataset.fid)), 200); }));

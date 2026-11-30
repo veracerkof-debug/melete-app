@@ -88,7 +88,7 @@ function pickFiles() {
 }
 function libSheet() {
   const { ui } = ctx, picked = new Set();
-  const list = () => ctx.files.list('audio').filter((r) => r.blob && !S.q.some((x) => x.id === r.id)).sort((a, b) => (b.created || 0) - (a.created || 0));
+  const list = () => ctx.files.list('audio').filter((r) => r.blob && !r.show && !S.q.some((x) => x.id === r.id)).sort((a, b) => (b.created || 0) - (a.created || 0));
   ui.sheet(() => {
     const L = list();
     return ui.snav(t('libTitle'), { right: '<button class="link b r" data-lpick' + (picked.size ? '' : ' disabled') + '>' + t('libPick', { n: picked.size }) + '</button>' }) +

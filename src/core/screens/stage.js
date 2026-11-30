@@ -55,7 +55,7 @@ const songKeyOf = (s) => (s.key ? { pc: (parseNote(String(s.key)) || { pc: 0 }).
 const evOf = (app, id) => (id === WORK ? workEvent(app.store.state.settings) : liveEvents(app.store.state).find((e) => e.id === id) || null);
 // Сохранить пункт: событие — в календарь, рабочая сцена — в настройки
 const persist = (app, ev) => { if (ev.id === WORK) app.store.save(); else saveEvent(app.store, ev); };
-const audioFiles = (app) => (app.files ? app.files.list('audio').filter((r) => !r.stem) : []); // без дорожек разделения
+const audioFiles = (app) => (app.files ? app.files.list('audio').filter((r) => !r.stem && !r.show) : []); // без дорожек разделения
 const safe = (what, fn) => { try { return fn(); } catch (e) { logErr('stage', e); toast(t('stage.err', { what: t('stage.' + what) })); return null; } };
 
 /* ---------- настройка сет-листа ---------- */
@@ -315,7 +315,7 @@ export function openStage(app, evId, i = 0) {
   let plCat = 'all'; // папка медиатеки в выборе записи плеера
   const plSheet = () => {
     const fl = () => MF.foldersOf(app.store.state.settings), pool = () => audioFiles(app);
-    const files0 = () => { const f = fl(); return pool().filter((x) => (plCat === 'all' ? !x.dict || MF.catOf(x, f) !== 'dict' : MF.inCat(x, plCat, f))); };
+    const files0 = () => { const f = fl(); return pool().filter((x) => (plCat === 'all' ? !x.show && (!x.dict || MF.catOf(x, f) !== 'dict') : MF.inCat(x, plCat, f))); };
     const catsBar = () => { const f = fl(), cs = MF.catsFor(pool(), f); if (!cs.some((c) => c.id === plCat)) plCat = 'all'; return '<div class="sgbanks hscroll" role="tablist">' + cs.map((c) => '<button class="sgchip' + (plCat === c.id ? ' on' : '') + '" role="tab" data-plcat="' + esc(c.id) + '" aria-selected="' + (plCat === c.id) + '">' + esc(c.id === 'all' || c.auto ? t('stage.cat.' + c.id) : c.name) + ' ' + c.n + '</button>').join('') + '</div>'; };
     const body = () => { const files = files0(); return snav(t('stage.player')) + catsBar() + (files.length ? '<div class="group">' + files.map((r) => '<button class="cell" data-plf="' + esc(r.id) + '"><span class="grow">' + esc(r.name || '') + '</span>' + (S.pl && S.pl.id === r.id ? (S.pl.el.paused ? '❚❚' : '♪') : '') + '</button>').join('') + '</div>' : '<p class="ftr">' + esc(t('stage.plEmpty')) + '</p>') +
       (S.pl ? '<div class="group"><div class="cell"><button class="btn" data-plpp>' + (S.pl.el.paused ? '▶' : '❚❚') + '</button><input type="range" class="sgrng" data-plseek min="0" max="1000" value="' + (S.pl.el.duration > 0 ? Math.round(S.pl.el.currentTime / S.pl.el.duration * 1000) : 0) + '" aria-label="' + esc(t('stage.seek')) + '"></div>' +

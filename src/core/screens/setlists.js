@@ -20,7 +20,7 @@ const IC = {
   play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
 };
-const audioFiles = (app) => (app.files ? app.files.list('audio').filter((r) => !r.stem) : []);
+const audioFiles = (app) => (app.files ? app.files.list('audio').filter((r) => !r.stem && !r.show) : []);
 const lang = () => { try { return getLang() || 'ru'; } catch { return 'ru'; } };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const whenTxt = (ts) => {
