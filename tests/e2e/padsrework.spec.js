@@ -50,19 +50,17 @@ test('пэды: четыре тембра, тонкая настройка на 
   expect(errors).toEqual([]);
 });
 
-test('арпеджиатор: диапазон на мини-пианино — края, сдвиг, чипы; настройки сохраняются', async ({ page, melete }) => {
+test('арпеджиатор: диапазон на мини-пианино — края, сдвиг; настройки сохраняются', async ({ page, melete }) => {
   const T = await openPads(page, melete);
   await melete.hold(T + '[data-x="darp"]', 700);
   await expect(page.locator('.sheet .rk[data-rk="arp"]')).toBeVisible();
   const rd = () => page.evaluate(() => { const a = window.__melete.device.drone.arp; return [a.lo, a.hi]; });
-  await page.click('.sheet [data-rk-act="oct1"]');
-  expect(await rd()).toEqual([60, 72]);
+  await expect(page.locator('.sheet [data-rk-act^="oct"]')).toHaveCount(0); // кнопок октав нет
+  const [lo0, hi0] = await rd();
   await page.click('.sheet [data-rk-act="hi+"]');
-  expect(await rd()).toEqual([60, 73]);
+  expect(await rd()).toEqual([lo0, hi0 + 1]);
   await page.click('.sheet [data-rk-act="lo-"]');
-  expect(await rd()).toEqual([59, 73]);
-  await page.click('.sheet [data-rk-act="oct3"]');
-  expect((await rd())[1] - (await rd())[0]).toBe(36);
+  expect(await rd()).toEqual([lo0 - 1, hi0 + 1]);
   // тянем верхний край пальцем: диапазон меняется на ходу
   const box = await page.locator('.sheet .rk[data-rk="arp"] .rk-kb').boundingBox();
   const before = await rd();
@@ -97,7 +95,7 @@ test('глайдер: диапазон на мини-пианино вместо
   await page.click('.session .pane[data-tool="glider"] [data-x="gset"], .session .pane[data-tool="glider"] .glgear');
   await page.click('.sheet [data-tab="notes"]');
   await expect(page.locator('.sheet .rk[data-rk="glider"]')).toBeVisible();
-  await page.click('.sheet [data-rk-act="oct2"]');
+  await page.click('.sheet [data-rk-act="hi+"]');
   expect(await page.evaluate(() => { const s = window.__melete.modules?.glider; return 1; })).toBe(1);
   expect(errors).toEqual([]);
 });
