@@ -69,3 +69,12 @@ describe('арпеджиатор', () => {
     expect(a.glide.lvl).toBe(LVL0);
   });
 });
+
+import { lvlGain } from '../src/audio/arp.js';
+describe('громкость арпеджиатора и глайдера', () => {
+  it('левый край ползунка — полная тишина, дальше плавно растёт', () => {
+    expect(lvlGain(0)).toBe(0);
+    expect(lvlGain(0.025)).toBeLessThan(lvlGain(0.1));
+    expect(lvlGain(LVL0)).toBeCloseTo(1, 5);
+  });
+});

@@ -21,6 +21,3 @@
 .rk-v{display:flex;flex-direction:column;align-items:center;min-width:44px;line-height:1.1}
 .rk-v small{font-size:11px;color:var(--l2)}
 .rk-v b{font-size:15px;font-weight:600}
-.rk-octs{grid-column:1/-1;order:3;display:flex;justify-content:center;gap:6px}
-.rk-oct{min-height:44px;padding:0 10px;border-radius:12px;background:var(--fill);color:var(--ink);font-size:13px;font-weight:600}
-.rk-oct.on{background:var(--tint);color:var(--on-tint)}

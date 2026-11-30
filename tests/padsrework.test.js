@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { normalizeDrone, droneNotes, layeredNotes, applyFactory, markEdit, padPeak, FACTORY, FACTORY_KEYS, SOUNDS, SOUND_MIGRATE, toneTilt, subK, LAYERS } from '../src/audio/drone.js';
 import { normalizeArp, ladderIn, foldInto, noteAt, barNotes, RANGE_MIN, RANGE_MAX } from '../src/audio/arp.js';
-import { clampRange, dragEdge, shiftRange, octRange, nudgeEdge, viewOf, keyAt, keyEdges, whiteCount, noteName, rangeKeysHTML, LIM } from '../src/ui/rangekeys.js';
+import { clampRange, dragEdge, shiftRange, nudgeEdge, viewOf, keyAt, keyEdges, whiteCount, noteName, rangeKeysHTML, LIM } from '../src/ui/rangekeys.js';
 import { AIR } from '../src/audio/airsound.js';
 
 // «Пэды: пять тембров, громкость слоёв, диапазон на мини-пианино» (29.11.2026; шимер — слой, тембров четыре)
@@ -122,10 +122,7 @@ describe('диапазон на мини-пианино: логика', () => {
     expect(shiftRange({ lo: 60, hi: 84 }, 99)).toEqual({ lo: 72, hi: 96 });
     expect(shiftRange({ lo: 60, hi: 84 }, -99)).toEqual({ lo: 24, hi: 48 });
   });
-  it('чипы окт. и кнопки ±1 полутон', () => {
-    expect(octRange({ lo: 60, hi: 84 }, 1)).toEqual({ lo: 60, hi: 72 });
-    expect(octRange({ lo: 60, hi: 84 }, 3)).toEqual({ lo: 60, hi: 96 });
-    expect(octRange({ lo: 80, hi: 90 }, 3)).toEqual({ lo: 60, hi: 96 });
+  it('кнопки ±1 полутон', () => {
     expect(nudgeEdge({ lo: 60, hi: 84 }, 'lo', 1)).toEqual({ lo: 61, hi: 84 });
     expect(nudgeEdge({ lo: 60, hi: 84 }, 'hi', -1)).toEqual({ lo: 60, hi: 83 });
     expect(nudgeEdge({ lo: 60, hi: 67 }, 'hi', -1)).toEqual({ lo: 60, hi: 67 });
@@ -153,7 +150,7 @@ describe('диапазон на мини-пианино: логика', () => {
     const html = rangeKeysHTML({ id: 'arp', lo: 60, hi: 84, label: 'Диапазон', t: { lo: 'Нижняя', hi: 'Верхняя', oct: (n) => n + ' окт.', octs: 'Диапазон', less: 'Ниже', more: 'Выше', aria: 'Диапазон' } });
     expect((html.match(/<b>C\d<\/b>/g) || []).length).toBeGreaterThanOrEqual(3);
     expect(html).not.toMatch(/<b>D\d<\/b>/);
-    expect(html).toContain('data-rk-act="lo-"'); expect(html).toContain('data-rk-act="hi+"'); expect(html).toContain('data-rk-act="oct2"');
+    expect(html).toContain('data-rk-act="lo-"'); expect(html).toContain('data-rk-act="hi+"'); expect(html).not.toContain('data-rk-act="oct');
     expect(html).toContain('rk-h l'); expect(html).toContain('rk-h r');
   });
 });

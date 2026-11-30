@@ -157,6 +157,7 @@
   "arp.lvl": "Ovoz balandligi",
   "arp.glvl": "Ovoz balandligi",
   "arp.lvl0": "fon",
+  "arp.lvlOff": "oʻchiq",
   "arp.db": "dB",
   "arp.lvlHint": "Odatda — pad ostida fon sifatida; o‘ngga — balandroq, +12 dB gacha.",
   "tab.sound": "Tovush",

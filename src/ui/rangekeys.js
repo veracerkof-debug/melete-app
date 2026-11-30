@@ -1,6 +1,6 @@
 // Диапазон на мини-пианино (слово автора 29.11.2026): маленькая клавиатура на 3–6 октав, на ней подсвечен диапазон от клавиши до
 // клавиши (арпеджиатор, глайдер). Жесты: края тянутся независимо (ручки), середину можно перетащить целиком (сдвиг),
-// касание вне диапазона переносит ближайший край; чипы «1 / 2 / 3 окт.» и кнопки −/+ на ±1 полутон — для точности.
+// касание вне диапазона переносит ближайший край; кнопки −/+ на ±1 полутон — для точности (кнопок «окт.» нет, слово автора 30.11.2026).
 // Подписи — только у до (C2, C3…). Полоса не занимает край экрана: у неё свои внутренние отступы, жест «Назад» не мешается.
 // Логика (границы, сдвиг, попадание в клавишу) — чистые функции без DOM (tests/rangekeys.test.js); разметка — строкой,
 // касания — делегированием на корне окна (окно настроек перерисовывается целиком, поэтому состояние живёт в разметке).
@@ -31,11 +31,6 @@ export function dragEdge(r, edge, m, lim = LIM) {
 export function shiftRange(r, delta, lim = LIM) {
   const w = r.hi - r.lo, lo = clamp(r.lo + Math.round(delta), lim.min, lim.max - w);
   return { lo, hi: lo + w };
-}
-// Чип «N окт.»: от нижней ноты вверх; не помещается — диапазон сдвигается вниз
-export function octRange(r, octs, lim = LIM) {
-  const w = Math.min(12 * octs, lim.max - lim.min), hi = Math.min(lim.max, r.lo + w);
-  return { lo: hi - w, hi };
 }
 // Кнопки −/+: край на полутон
 export function nudgeEdge(r, edge, d, lim = LIM) { return dragEdge(r, edge, (edge === 'lo' ? r.lo : r.hi) + d, lim); }
@@ -71,7 +66,7 @@ export function keyAt(u, y, v) {
 
 /* ---------- разметка ---------- */
 
-// o: { id, lo, hi, lim, label, t: { lo, hi, oct(n), octs, less, more, aria } } — строки готовит вызывающий (своя i18n)
+// o: { id, lo, hi, lim, label, t: { lo, hi, less, more, aria } } — строки готовит вызывающий (своя i18n)
 export function rangeKeysHTML(o) {
   const lim = o.lim || LIM, v = viewOf(o.lo, o.hi, lim), T = o.t;
   let keys = '', blacks = '';
@@ -85,7 +80,7 @@ export function rangeKeysHTML(o) {
   return '<div class="rk" data-rk="' + o.id + '" data-lo="' + o.lo + '" data-hi="' + o.hi + '" data-from="' + v.from + '" data-to="' + v.to + '" data-min="' + lim.min + '" data-max="' + lim.max + '" data-span="' + lim.span + '" role="group" aria-label="' + (o.label || '') + '">' +
     '<div class="rk-kb" role="slider" tabindex="0" aria-label="' + T.aria + '" aria-valuemin="' + lim.min + '" aria-valuemax="' + lim.max + '" aria-valuenow="' + o.lo + '" aria-valuetext="' + noteName(o.lo) + '–' + noteName(o.hi) + '"><div class="rk-keys">' + keys + blacks +
     '<div class="rk-band"><u class="rk-h l"></u><u class="rk-h r"></u></div></div></div>' +
-    '<div class="rk-row">' + edge('lo', T.lo) + '<div class="rk-octs" role="group" aria-label="' + T.octs + '">' + [1, 2, 3].map((n) => '<button class="rk-oct" data-rk-act="oct' + n + '" aria-label="' + T.oct(n) + '">' + T.oct(n) + '</button>').join('') + '</div>' + edge('hi', T.hi) + '</div></div>';
+    '<div class="rk-row">' + edge('lo', T.lo) + edge('hi', T.hi) + '</div></div>';
 }
 
 // Нарисовать диапазон на месте (без перерисовки окна: палец ведёт ручку)
@@ -100,7 +95,6 @@ export function paintRange(rk, lo, hi) {
   if (H) H.textContent = noteName(hi);
   const kb = rk.querySelector('.rk-kb');
   if (kb) { kb.setAttribute('aria-valuenow', lo); kb.setAttribute('aria-valuetext', noteName(lo) + '–' + noteName(hi)); }
-  rk.querySelectorAll('[data-rk-act^="oct"]').forEach((b2) => b2.classList.toggle('on', hi - lo === 12 * +b2.dataset.rkAct.slice(3)));
 }
 
 // Нарисовать все диапазоны внутри корня (после перерисовки окна)
@@ -154,7 +148,7 @@ export function bindRangeKeys(root, on) {
     const b = e.target.closest && e.target.closest('[data-rk-act]'), rk = b && rkOf(e);
     if (!b || !rk) return;
     const a = b.dataset.rkAct, r = cur(rk), l = lim(rk), d = a[2] === '+' ? 1 : -1;
-    apply(rk, a.startsWith('oct') ? octRange(r, +a.slice(3), l) : nudgeEdge(r, a.startsWith('lo') ? 'lo' : 'hi', d, l), true);
+    apply(rk, nudgeEdge(r, a.startsWith('lo') ? 'lo' : 'hi', d, l), true);
   });
   // клавиатура и экранный чтец: стрелки двигают нижний край, с Shift — верхний
   root.addEventListener('keydown', (e) => {

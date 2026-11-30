@@ -157,6 +157,7 @@
   "arp.lvl": "Volume",
   "arp.glvl": "Volume",
   "arp.lvl0": "background",
+  "arp.lvlOff": "off",
   "arp.db": "dB",
   "arp.lvlHint": "By default — in the background under the pad; to the right — louder, up to +12 dB.",
   "tab.sound": "Sound",

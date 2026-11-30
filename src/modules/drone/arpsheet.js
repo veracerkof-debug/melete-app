@@ -9,7 +9,7 @@ export const A = (ctx) => (ctx.store.all().arp = normalizeArp(ctx.store.all().ar
 export function arpPages(ctx) {
   const { t, ui } = ctx;
   const P = (v) => Math.round(v * 100) + '%';
-  const DB = (v) => { const d = Math.round(lvlDb(v)); return d === 0 ? t('arp.lvl0') : (d > 0 ? '+' : '−') + Math.abs(d) + ' ' + t('arp.db'); };
+  const DB = (v) => { if (v <= 0) return t('arp.lvlOff'); const d = Math.round(lvlDb(v)); return d === 0 ? t('arp.lvl0') : (d > 0 ? '+' : '−') + Math.abs(d) + ' ' + t('arp.db'); };
   const sl = (k, v, min, max, step, txt, attr = 'data-ak') => '<div class="sslider"><div class="ssl"><span>' + t('arp.' + k) + '</span><b class="num" id="av-' + k + '">' + txt +
     '</b></div><input type="range" class="range" ' + attr + '="' + k + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '" aria-label="' + t('arp.' + k) + '"></div>';
   const chips = (title, attr, list, cur, label) => '<div class="hdr">' + title + '</div><div class="dchs" role="group" aria-label="' + title + '">' +
@@ -33,7 +33,7 @@ export function arpPages(ctx) {
 // Касания и ползунки вкладок; sh — шторка, onChange — перерисовать пэды
 export function arpBind(ctx, el, sh, onChange) {
   const { t } = ctx, eng = () => ctx.audio.arp;
-  const DB = (v) => { const d = Math.round(lvlDb(v)); return d === 0 ? t('arp.lvl0') : (d > 0 ? '+' : '−') + Math.abs(d) + ' ' + t('arp.db'); };
+  const DB = (v) => { if (v <= 0) return t('arp.lvlOff'); const d = Math.round(lvlDb(v)); return d === 0 ? t('arp.lvl0') : (d > 0 ? '+' : '−') + Math.abs(d) + ' ' + t('arp.db'); };
   const save = (re = false) => { ctx.store.save(); eng().sync(); onChange(); if (re) sh.update(); };
   el.addEventListener('click', (e) => {
     const g = (s) => e.target.closest(s);
