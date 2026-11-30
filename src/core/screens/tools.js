@@ -14,7 +14,7 @@ import { pureEnter, pureLeave, NEEDS_FULL_BTN } from '../pure.js';
 import { spread, NOSPREAD } from '../../ui/gestures.js';
 import { bareScope } from '../../i18n/index.js';
 import { toolsBeginnerHTML } from './begtools.js';
-import { isAbsorbed, groupMembers, toolLabel, repOf } from '../groups.js';
+import { isAbsorbed, groupMembers, toolLabel, repOf, RARE_TOOLS } from '../groups.js';
 
 const NOSPREAD_IDS = ['piano', 'glider']; // двумя пальцами там играют — окном управляют кнопки
 
@@ -28,7 +28,7 @@ export function toolsTab(st) {
   const all = pagesInTools(st).concat(modules.filter((m) => (!m.tab || extra.includes(m.id)) && !m.inner && isOn(st, m.id) && !isAbsorbed(st, m) && !(st.tabMods || []).includes(m.id)).map((m) => m.id)), tt = st.toolsTab || {}; // ставшие вкладками — не здесь; страницы ядра, убранные снизу, — здесь
   const order = (tt.order || []).filter((id) => all.includes(id));
   all.forEach((id) => { if (!order.includes(id)) order.push(id); });
-  const off = new Set((tt.off || []).filter((id) => all.includes(id)));
+  const off = new Set((Array.isArray(tt.off) ? tt.off : RARE_TOOLS).filter((id) => all.includes(id))); // правки человека не было — редко нужные убраны
   return { order, off, shown: order.filter((id) => !off.has(id)) };
 }
 // Страница ядра («Песни», «Календарь») карточкой в «Инструментах»

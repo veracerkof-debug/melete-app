@@ -30,6 +30,7 @@ import { initNoSound } from './nosound.js';
 import { createPulse } from './pulse.js';
 import { initBackground } from './background.js';
 import { initPlayer } from './player.js';
+import { initNowPlaying } from './nowplaying.js';
 import { initGuard } from './guard.js';
 import { initDrop } from './drop.js';
 import { initWebMemory } from './webmemory.js';
@@ -363,6 +364,7 @@ export function boot(root) {
   // Работа в фоне на Android: пока что-то идёт — служба с уведомлением, приложение не замораживается
   initBackground(app);
   app.auto.start();
+  initNowPlaying(app); // полоска плеера внизу, пока звучит запись
   initPlayer(app); // шторка, плавающая кнопка, всплывающее окно (Android)
   initNotifyTap(app); // касание уведомления открывает поставленное (песню, план, инструмент)
   initBridge(app); // мост с главным экраном Ἐλάχιστον (Android): состояние, переходы, ▶/❚❚

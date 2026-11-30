@@ -370,3 +370,23 @@ html:has(.session),html:has(.session) body{overscroll-behavior-x:none}
 .minibar .mbgo{color:var(--l2);flex:none}
 html.hasmini .fab{display:none}
 @media (prefers-reduced-motion:reduce){.minibar{animation:none}}
+
+/* Полоска плеера (core/nowplaying.js): пока звучит запись; в занятии — между окнами и лентой, иначе — над вкладками */
+.npbar{background:var(--cell);color:var(--ink);display:flex;flex-direction:column;flex:none;z-index:31}
+.npbar[hidden]{display:none}
+.npbar.npses{border-top:.5px solid var(--sep)}
+.npbar.npfree{position:fixed;left:12px;right:12px;bottom:calc(var(--tabh,56px) + 8px + env(safe-area-inset-bottom,0px));max-width:576px;margin:0 auto;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.16);overflow:hidden;animation:up .28s cubic-bezier(.2,.8,.2,1)}
+html.hasmini .npbar.npfree{bottom:calc(var(--tabh,56px) + 72px + env(safe-area-inset-bottom,0px))}
+.npseek{height:20px;display:flex;align-items:center;padding:0 12px;touch-action:none;cursor:pointer}
+.npseek i{display:block;width:100%;height:4px;border-radius:2px;background:color-mix(in srgb,var(--ink) 14%,transparent);overflow:hidden}
+.npseek b{display:block;height:100%;width:0;background:var(--tint);border-radius:2px}
+.nprow{display:flex;align-items:center;gap:2px;padding:0 6px 4px 12px;min-height:44px}
+.npti{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:none;border:0;padding:2px 0;color:inherit;font:inherit;min-height:40px;justify-content:center}
+.npti b{font-size:14px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.npti span{font-size:12px;color:var(--l2)}
+.npb{width:44px;height:44px;border:0;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;border-radius:50%;flex:none;-webkit-tap-highlight-color:transparent}
+.npb svg{width:24px;height:24px}
+.npplay{background:color-mix(in srgb,var(--tint) 18%,transparent);color:var(--tint-text)}
+.npbar.one [data-np="prev"],.npbar.one [data-np="next"]{display:none}
+@media (prefers-reduced-motion:reduce){.npbar.npfree{animation:none}}
+.morerare{margin-top:14px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;min-height:44px}

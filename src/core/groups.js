@@ -6,6 +6,8 @@ import { modules, moduleById } from '../modules/index.js';
 import { isOn } from './settings.js';
 import { moduleName } from './modules.js';
 
+// Редко нужные во время занятия (слово автора 30.11.2026): не на виду — в «Ещё» под «Редко нужные», на вкладке «Инструменты» — среди убранных (возвращаются кнопкой там же)
+export const RARE_TOOLS = ['glider', 'convert'];
 export const groupIdOf = (m) => (m && (m.group || m.id)) || null;
 // Включённые члены группы, главный — первым (остальные — в порядке модулей)
 export function groupMembers(st, id) {

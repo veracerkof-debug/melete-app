@@ -684,7 +684,6 @@ function ensureEl(c) {
   AU.el.addEventListener('fullscreenchange', () => { AU.el.controls = document.fullscreenElement === AU.el; if (!AU.el.controls) render(); });
   AU.el.addEventListener('webkitendfullscreen', () => render());
   // почему не играет — по делу: файл не лёг в память (сорвалось сохранение), слишком большой для проигрывателя или просто не распознан
-  const cantWhy = (f) => (f && f.unsaved ? 'cantPlayUnsaved' : f && (f.size || (f.blob && f.blob.size) || 0) > 900 * 1048576 ? 'cantPlayBig' : 'cantPlay');
   AU.el.addEventListener('error', () => { if (AU.cur && ctx) ctx.ui.toast(ctx.t(cantWhy(AU.cur))); });
   ['play', 'pause', 'ended'].forEach((k) => AU.el.addEventListener(k, PLAY_EV[k]));
   const vol = () => { AU.el.volume = AU.shift ? 1 : c.audio.mixer.elementVolume('media'); };
@@ -986,6 +985,8 @@ function songTitles(t, except) {
   return fileSongs(t).map((id) => all.find((s) => s.id === id)).filter(Boolean).filter((s) => s.id !== except).map((s) => esc(s.title));
 }
 
+// Причина отказа проиграть запись — ключ строки (общая: ensureEl и playEl)
+const cantWhy = (f) => (f && f.unsaved ? 'cantPlayUnsaved' : f && (f.size || (f.blob && f.blob.size) || 0) > 900 * 1048576 ? 'cantPlayBig' : 'cantPlay');
 // Соседняя запись в том же порядке, что в списке медиатеки (сортировка и поиск), по кругу; играет сразу.
 // Метроном и пэды не трогаются — идут дальше вместе с записью
 function remoteStep(d) {
@@ -1985,7 +1986,7 @@ export default {
   mount(el, c, sz = 'full') {
     host = el; ctx = c; size = sz;
     // пульт снаружи (браслет, часы, наушники — core/player.js): название записи и соседняя запись в порядке списка
-    if (c.remote) c.remote({ title: () => (AU.cur && !pl().paused ? String(AU.cur.name || '').replace(/\.[a-z0-9]{2,5}$/i, '') : null), next: () => remoteStep(1), prev: () => remoteStep(-1) });
+    if (c.remote) c.remote({ title: () => (AU.cur && !pl().paused ? String(AU.cur.name || '').replace(/\.[a-z0-9]{2,5}$/i, '') : null), next: () => remoteStep(1), prev: () => remoteStep(-1), state: () => ({ ...netRemote.state(), count: tracks().length, shown: !!host }), cmd: (x) => netRemote.cmd(x) });
     if (c.net) c.net(netRemote); // пульт с другого устройства (src/core/netctl.js)
     { const a = c.store.all(); if (a.sortOnce) { ML.sort = a.sortOnce; delete a.sortOnce; c.store.save(); } } // «Освободить место» — крупные сверху
     ensureEl(c);

@@ -10,6 +10,7 @@ import { t } from '../../i18n/index.js';
 import { log } from '../log.js';
 import { esc, icb, sheet, snav, toast, leave, icons, sw } from '../../ui/index.js';
 import { songMaterials } from '../materials.js';
+import { RARE_TOOLS } from '../groups.js';
 import { isDesk } from '../../ui/desk.js';
 import { fmtDur, fmtClock } from '../format.js';
 import { getPct, ensureLib } from '../library.js';
@@ -386,17 +387,24 @@ export function createSessionScreen(app) {
     }));
   }
   // «Ещё»: все инструменты занятия плитками (тот же вид, что на вкладке «Инструменты»); удержание — закрепить в ленте
+  let rareOpen = false;
   function moreSheet() {
+    rareOpen = false;
     const body = () => {
-      const gs = dockGroups(st(), song(), curType()), pins = pinsOf(st(), gs);
-      return snav(t('more.title')) + '<div class="mgrid">' + gs.map((g) => {
+      const all = dockGroups(st(), song(), curType()), pins = pinsOf(st(), all);
+      const tile = (g) => {
         const m = moduleById(g) || members(st(), g)[0] || {};
         return '<button class="mtile" data-mg="' + g + '" style="--c:' + (m.color || 'var(--tint)') + '" aria-label="' + esc(groupName(st(), g)) + '">' + (pins.includes(g) ? '<i class="mpin" aria-hidden="true"></i>' : '') + '<span class="mic">' + groupIcon(g) + '</span><span class="mnm">' + esc(groupName(st(), g)) + '</span></button>';
-      }).join('') + '</div><p class="ftr">' + esc(t('more.hint')) + '</p>' +
+      };
+      const rare = all.filter((g) => RARE_TOOLS.includes(g) && !pins.includes(g)), gs = all.filter((g) => !rare.includes(g));
+      return snav(t('more.title')) + '<div class="mgrid">' + gs.map(tile).join('') + '</div>' +
+        (rare.length ? '<button class="cell act morerare" data-rare aria-expanded="' + rareOpen + '">' + esc(t('more.rare')) + '<span class="chev">' + (rareOpen ? '▾' : '▸') + '</span></button>' + (rareOpen ? '<div class="mgrid">' + rare.map(tile).join('') + '</div>' : '') : '') +
+        '<p class="ftr">' + esc(t('more.hint')) + '</p>' +
         '<div class="group" style="margin-top:14px"><div class="cell"><span class="grow">' + esc(t('tune.atStart')) + '</span>' + sw('tuneAtStart', !!st().tuneAtStart, t('tune.atStart')) + '</div></div>';
     };
     sheet(body, (el, sh) => {
       el.addEventListener('click', (e) => {
+        if (e.target.closest('[data-rare]')) { rareOpen = !rareOpen; sh.update(); return; }
         const tg = e.target.closest('[data-mg]');
         if (tg) { if (tuneHeld) { tuneHeld = false; return; } sh.close(); openTool(tg.dataset.mg); }
       });
