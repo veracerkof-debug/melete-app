@@ -352,7 +352,11 @@ html:has(.session),html:has(.session) body{overscroll-behavior-x:none}
 .mtile{position:relative;background:var(--cell);border-radius:12px;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px 6px;font-size:14px;font-weight:600;line-height:1.2;text-align:center}
 .mtile .mic{color:var(--c);display:block}
 .mtile .mic svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.mtile .mpin{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--tint)}
+.mtile .mpinb{position:absolute;top:0;right:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--l2);border-radius:12px}
+.mtile .mpinb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mtile .mpinb.on{color:var(--tint)}.mtile .mpinb.on svg{fill:currentColor}
+.tunefab{position:absolute;z-index:30;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--cell);color:var(--tint);box-shadow:0 2px 10px rgba(0,0,0,.22);opacity:.9;touch-action:none;user-select:none}
+.tunefab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .matlist .ticon{width:26px;height:26px;display:flex;align-items:center;justify-content:center;flex:none}
 .matlist .ticon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .matlist .matrow{min-height:58px}

@@ -10,7 +10,7 @@ import { t } from '../../i18n/index.js';
 import { log } from '../log.js';
 import { esc, icb, sheet, snav, toast, leave, icons, sw } from '../../ui/index.js';
 import { songMaterials } from '../materials.js';
-import { RARE_TOOLS } from '../groups.js';
+import { SESSION_HIDE } from '../groups.js';
 import { pickMaterial } from './matadd.js';
 import { isDesk } from '../../ui/desk.js';
 import { fmtDur, fmtClock } from '../format.js';
@@ -72,7 +72,7 @@ export function sessionGroups(st, song = null, type = null) {
   return out.length ? out : ['metro'];
 }
 // Значки нижней панели: без «внутренних» модулей (спектр открывается из диктофона)
-export const dockGroups = (st, song = null, type = null) => sessionGroups(st, song, type).filter((g) => !(moduleById(g) || {}).inner);
+export const dockGroups = (st, song = null, type = null) => sessionGroups(st, song, type).filter((g) => !(moduleById(g) || {}).inner && !SESSION_HIDE.includes(g));
 
 // Лента из пяти значков (29.11.2026): три закреплённых инструмента, «Материалы» (если занятие с песней) и «Ещё».
 // Закреплённые — settings.dockPins, по умолчанию метроном, дрон, диктофон; остальные — в «Ещё»
@@ -248,7 +248,7 @@ export function createSessionScreen(app) {
       pb.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); planSheet(); } });
       planTick(true);
     }
-    if (!tm && st().tuneAtStart && !a.tuned && !a.beg && ['free', 'song'].includes(a.type)) { a.tuned = true; saveActive(a); setTimeout(() => { if (layer) tunerSheet(); }, 500); } // тюнер один раз в начале — по желанию
+    tunerFabSync();
     if (!tm) coreHelp(app, 'session'); // сессия с окнами (у инструмента вне сессии — своя инструкция)
     const ses = layer.querySelector('.session');
     ses.addEventListener('pointerdown', (e) => {
@@ -387,29 +387,29 @@ export function createSessionScreen(app) {
       openMaterial(songMaterials(app, sg)[+b.dataset.mat]);
     }));
   }
-  // «Ещё»: все инструменты занятия плитками (тот же вид, что на вкладке «Инструменты»); удержание — закрепить в ленте
-  let rareOpen = false;
+  // «Ещё»: все инструменты занятия плитками (тот же вид, что на вкладке «Инструменты»); значок-кнопка на плитке — поставить в ленту или убрать
+  const PIN_IC = '<svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3-1-6zM12 13v7"/></svg>';
   function moreSheet() {
-    rareOpen = false;
     const body = () => {
       const all = dockGroups(st(), song(), curType()), pins = pinsOf(st(), all);
       const tile = (g) => {
-        const m = moduleById(g) || members(st(), g)[0] || {};
-        return '<button class="mtile" data-mg="' + g + '" style="--c:' + (m.color || 'var(--tint)') + '" aria-label="' + esc(groupName(st(), g)) + '">' + (pins.includes(g) ? '<i class="mpin" aria-hidden="true"></i>' : '') + '<span class="mic">' + groupIcon(g) + '</span><span class="mnm">' + esc(groupName(st(), g)) + '</span></button>';
+        const m = moduleById(g) || members(st(), g)[0] || {}, on = pins.includes(g), nm = groupName(st(), g);
+        return '<div class="mtile" role="button" tabindex="0" data-mg="' + g + '" style="--c:' + (m.color || 'var(--tint)') + '" aria-label="' + esc(nm) + '"><button class="mpinb' + (on ? ' on' : '') + '" data-pin="' + g + '" aria-pressed="' + on + '" aria-label="' +
+          esc(t(on ? 'dock.unpinAria' : 'dock.pinAria', { name: nm })) + '">' + PIN_IC + '</button><span class="mic">' + groupIcon(g) + '</span><span class="mnm">' + esc(nm) + '</span></div>';
       };
-      const rare = all.filter((g) => RARE_TOOLS.includes(g) && !pins.includes(g)), gs = all.filter((g) => !rare.includes(g));
-      return snav(t('more.title')) + '<div class="mgrid">' + gs.map(tile).join('') + '</div>' +
-        (rare.length ? '<button class="cell act morerare" data-rare aria-expanded="' + rareOpen + '">' + esc(t('more.rare')) + '<span class="chev">' + (rareOpen ? '▾' : '▸') + '</span></button>' + (rareOpen ? '<div class="mgrid">' + rare.map(tile).join('') + '</div>' : '') : '') +
+      return snav(t('more.title')) + '<div class="mgrid">' + all.map(tile).join('') + '</div>' +
         '<p class="ftr">' + esc(t('more.hint')) + '</p>' +
-        '<div class="group" style="margin-top:14px"><div class="cell"><span class="grow">' + esc(t('tune.atStart')) + '</span>' + sw('tuneAtStart', !!st().tuneAtStart, t('tune.atStart')) + '</div></div>';
+        '<div class="group" style="margin-top:14px"><div class="cell"><span class="grow">' + esc(t('tune.fab')) + '</span>' + sw('tunerFab', !st().tunerFabOff, t('tune.fab')) + '</div></div>';
     };
     sheet(body, (el, sh) => {
       el.addEventListener('click', (e) => {
-        if (e.target.closest('[data-rare]')) { rareOpen = !rareOpen; sh.update(); return; }
+        const pn = e.target.closest('[data-pin]');
+        if (pn) { togglePin(pn.dataset.pin); sh.update(); return; }
         const tg = e.target.closest('[data-mg]');
         if (tg) { if (tuneHeld) { tuneHeld = false; return; } sh.close(); openTool(tg.dataset.mg); }
       });
-      el.addEventListener('change', (e) => { const x = e.target.closest('[data-sw="tuneAtStart"]'); if (x) { st().tuneAtStart = !!x.checked; store.settingsChanged(); } });
+      el.addEventListener('keydown', (e) => { const tg = e.target.closest('.mtile[data-mg]'); if (tg && e.target === tg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sh.close(); openTool(tg.dataset.mg); } });
+      el.addEventListener('change', (e) => { const x = e.target.closest('[data-sw="tunerFab"]'); if (x) { st().tunerFabOff = !x.checked; store.settingsChanged(); tunerFabSync(); } });
       onHold(el, '.mtile[data-mg]', (b) => { tuneHeld = true; setTimeout(() => { tuneHeld = false; }, 700); togglePin(b.dataset.mg); sh.update(); });
     });
   }
@@ -424,6 +424,54 @@ export function createSessionScreen(app) {
       try { inst = mountModule(app, m, host, 'full', host); } catch { toast(t('tune.fail')); sh.close(); return; }
       el.addEventListener('click', (e) => { if (e.target.closest('[data-tuneok]')) { try { inst && inst.unmount(); } catch { /* закрыто */ } inst = null; sh.close(); } });
     });
+  }
+
+  // Плавающая кнопка тюнера (слово автора 30.11.2026): касание — тюнер шторкой; тянуть — куда угодно (прилипает к левому/правому краю);
+  // удержание — убрать (вернуть — «Ещё» → «Кнопка тюнера»). Положение — settings.tunerFabPos {x:'l'|'r', y:0..1}
+  let fabEl = null;
+  function tunerFabSync() {
+    const ses = layer && layer.querySelector('.session'), tm = app.active && app.active.type === 'tool', m = moduleById('tuner');
+    if (fabEl) { fabEl.remove(); fabEl = null; }
+    if (!ses || tm || !m || st().tunerFabOff || (app.active && app.active.beg)) return;
+    const pos = () => st().tunerFabPos || { x: 'r', y: 0.42 };
+    const place = (b) => { const p = pos(), h = ses.clientHeight - 44 - 8; b.style.top = Math.round(Math.min(Math.max(p.y, 0.08), 0.8) * h) + 'px'; b.style.left = p.x === 'l' ? '6px' : ''; b.style.right = p.x === 'l' ? '' : '6px'; };
+    const b = document.createElement('button');
+    b.className = 'tunefab';
+    b.setAttribute('aria-label', moduleName(m));
+    b.title = moduleName(m);
+    b.innerHTML = m.icon || '';
+    ses.appendChild(b);
+    fabEl = b;
+    place(b);
+    let d = null, holdT = 0;
+    b.addEventListener('pointerdown', (e) => {
+      const r = ses.getBoundingClientRect();
+      d = { x: e.clientX, y: e.clientY, moved: false, held: false, r };
+      try { b.setPointerCapture(e.pointerId); } catch { /* нет захвата */ }
+      holdT = setTimeout(() => {
+        if (!d || d.moved) return;
+        d.held = true;
+        holdMenu(b, [{ icon: groupIcon('tuner'), label: t('tune.fabOpen'), run: () => tunerSheet() }, { icon: icons.back, label: t('tune.fabHide'), run: () => { st().tunerFabOff = true; store.settingsChanged(); tunerFabSync(); } }], moduleName(m));
+      }, 550);
+    });
+    b.addEventListener('pointermove', (e) => {
+      if (!d) return;
+      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+      d.moved = true; clearTimeout(holdT);
+      b.style.left = Math.min(Math.max(e.clientX - d.r.left - 22, 0), d.r.width - 44) + 'px';
+      b.style.right = '';
+      b.style.top = Math.min(Math.max(e.clientY - d.r.top - 22, 0), d.r.height - 44) + 'px';
+    });
+    const up = () => {
+      clearTimeout(holdT);
+      const k = d; d = null;
+      if (!k) return;
+      if (k.moved) { const x = parseFloat(b.style.left) + 22 < k.r.width / 2 ? 'l' : 'r', h = k.r.height - 52; st().tunerFabPos = { x, y: Math.min(Math.max(parseFloat(b.style.top) / h, 0), 1) }; store.settingsChanged(); place(b); }
+      else if (!k.held) tunerSheet();
+    };
+    b.addEventListener('pointerup', up);
+    b.addEventListener('pointercancel', () => { clearTimeout(holdT); d = null; place(b); });
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
   function unmountAll() {
@@ -456,7 +504,7 @@ export function createSessionScreen(app) {
     unOut();
     leave(layer.firstElementChild, 260);
     { const l = layer; setTimeout(() => l.remove(), 280); }
-    layer = wsEl = null;
+    layer = wsEl = null; fabEl = null;
     app.openTool = prevOpenTool;
     app.render();
   }

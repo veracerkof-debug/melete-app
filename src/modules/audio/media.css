@@ -74,6 +74,9 @@
 
 /* панель плеера: виды «Волна / Дорожки / Текст / Аккорды» (full и half) — поверхность занимает всё между шапкой и транспортом */
 .mcard.av.pv{display:flex;flex-direction:column;min-height:0}
+.wvfill{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
+.mcard.av.pv>.wform.s{height:48px;margin-top:6px}
+.mcard.av.pv>.atimes{margin-top:4px}
 .pview{flex:1;min-height:80px;overflow:auto;overscroll-behavior:contain;border-radius:10px}
 .pempty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:var(--l2);font-size:14px;padding:16px;background:var(--fill)}
 .pvsw{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;flex:none;margin-top:4px}

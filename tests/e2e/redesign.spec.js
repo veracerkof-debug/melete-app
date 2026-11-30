@@ -51,3 +51,20 @@ test('закрепить инструмент: удержание плитки �
   expect(pins.length).toBe(3);
   expect(errors).toEqual([]);
 });
+
+test('«Ещё»: значок на плитке ставит в ленту; нет глайдера, тренажёра, студии; тюнер — плавающая кнопка', async ({ page, melete, errors }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open();
+  await melete.free('F', ['metro']);
+  await expect(page.locator('.tunefab')).toHaveCount(1);
+  await melete.click('#tpills [data-dk="more"]'); await page.waitForTimeout(500);
+  for (const g of ['glider', 'ear', 'studio', 'tuner']) await expect(page.locator('.mtile[data-mg="' + g + '"]')).toHaveCount(0);
+  await page.locator('.mtile[data-mg="piano"] [data-pin]').click(); await page.waitForTimeout(400);
+  await page.keyboard.press('Escape');
+  const pins = await page.evaluate(() => [...document.querySelectorAll('#tpills .tb[data-pill]')].map((b) => b.dataset.pill));
+  expect(pins).toContain('piano');
+  await page.locator('.tunefab').click(); await page.waitForTimeout(600);
+  await expect(page.locator('.tunehost')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});

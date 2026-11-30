@@ -317,7 +317,7 @@ function pviewHTML(c, d, half) {
   if (v === 'sing') return SING.html(t) + atimes({ ...c, chord: '' }, d, anaTxt(t));
   if (v === 'text') return lyricsViewHTML(t) + atimes(c, d, anaTxt(t));
   if (v === 'chords') return chordToolsHTML(t) + chordsViewHTML(t) + aiNoteHTML(t) + atimes({ ...c, chord: '' }, d, anaTxt(t)) + marksHTML(); // «сейчас» — в самом виде, строка под ним не нужна
-  return half ? '<div class="wfbox">' + wformHTML('h2') + '<span class="wft num">' + c.time + '</span></div>' + c.lyr + marksHTML() : wformHTML('f') + atimes(c, d) + c.lyr + marksHTML();
+  return half ? '<div class="wfbox">' + wformHTML('h2') + '<span class="wft num">' + c.time + '</span></div>' + c.lyr + marksHTML() : '<div class="wvfill">' + c.lyr + marksHTML() + '</div>'; // большой волны нет (слово автора 30.11.2026): компактная — внизу над транспортом, см. playerHTML
 }
 
 /* ---------- щелчки по долям записи (метроном по разбору: rec.ana.beats, сильные — downbeats) ---------- */
@@ -1160,7 +1160,7 @@ function playerHTML() {
       c.list + c.back + c.play + c.fwd + c.abb + '</div></div>';
   }
   return '<div class="mcard av pv' + (AU.chfull && pview() === 'chords' ? ' chfull' : '') + '" data-swtabs style="position:relative">' + c.sty('corner') + c.back2 + (sf.length > 1 ? chips('') : name) + pviewHTML(c, d, false) +
-    '<div class="vrow tight arow2">' + c.rate + c.key + '</div><div class="vrow tight arow2">' + c.stepb + c.click + c.stems + '</div>' + pswHTML() + '<div class="ctrl5">' + c.list + c.back + c.play + c.fwd + c.abb + '</div></div>';
+    '<div class="vrow tight arow2">' + c.rate + c.key + c.stepb + c.click + c.stems + '</div>' + pswHTML() + wformHTML('s') + (pview() === 'wave' ? atimes(c, d) : '') + '<div class="ctrl5">' + c.list + c.back + c.play + c.fwd + c.abb + '</div></div>';
 }
 
 // строка времени: аккорд, положение, посередине — A–B, иначе подсказка волны (на волне) или тональность и темп (в других видах)
