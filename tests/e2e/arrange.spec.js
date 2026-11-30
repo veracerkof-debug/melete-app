@@ -42,7 +42,8 @@ test('правка вкладок: песни в инструменты и об�
   await expect(page.locator('.tab[data-tab="library"]')).toHaveAttribute('aria-current', 'page');
 });
 
-test('«Минимал»: три вкладки (с 06.11.2026 и «Инструменты»), значки и на главной', async ({ page, melete, errors }) => {
+// «Минимал» убран у пользователей (30.11.2026, docs/minimal-mode.md): проверка пропущена до решения автора
+test.skip('«Минимал»: три вкладки (с 06.11.2026 и «Инструменты»), значки и на главной', async ({ page, melete, errors }) => {
   await melete.open({ mono: true });
   expect(await tabs(page)).toBe('home,library,tools');
   const grid = page.locator('.mono-home .mall');

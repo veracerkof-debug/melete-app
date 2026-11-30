@@ -12,7 +12,7 @@ import { loadActive, saveActive, recoverToolView, addBpmTime } from './session.j
 import { loadDevice, saveDevice, onDeviceWriteFail } from './device.js';
 import { createAudio } from '../audio/index.js';
 import { ensureLib } from './library.js';
-import { applyTheme, mascotOf } from './settings.js';
+import { applyTheme, mascotOf, dropMono } from './settings.js';
 import { registerTools } from './palettes.js';
 import { dropTestMode } from './cleanup.js';
 import { removeDemoFiles, cleanDemoCopies } from './demo.js';
@@ -110,6 +110,7 @@ export function boot(root) {
   });
   // Язык из настроек (выбран в «Оформлении»), иначе — язык системы
   const st0 = store.state.settings;
+  dropMono(st0);
   initI18n(st0.uiStyle === 'mono' && st0.monoLang !== false ? 'el' : st0.lang);
   ensureLib(store.state, t);
   registerTools(modules); // цвет инструментов — от палитры
@@ -378,6 +379,7 @@ export function boot(root) {
   };
   app.relang = () => {
     const st = store.state.settings;
+    dropMono(st);
     initI18n(st.uiStyle === 'mono' && st.monoLang !== false ? 'el' : st.lang);
     applyTheme(st);
     if (app.render) app.render();

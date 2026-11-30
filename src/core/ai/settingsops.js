@@ -15,7 +15,7 @@ export const SETTING_KEYS = {
   days: { check: (v) => (Array.isArray(v) && v.length === 7 ? v.map((x) => (x ? 1 : 0)) : undefined) },
   scale: { check: (v) => (['5', '10', '100'].includes(String(v)) ? String(v) : undefined) },
   church: { check: (v) => (typeof v === 'boolean' ? v : undefined) },
-  uiStyle: { check: (v) => (['default', 'mono'].includes(v) ? v : undefined) },
+  uiStyle: { check: (v) => (v === 'default' ? v : undefined) }, // «Минимал» убран (docs/minimal-mode.md)
   mascot: { check: (v) => (['m', 'f', 'none'].includes(v) ? v : undefined) },
   palette: { check: (v) => (typeof v === 'string' && v !== 'own' && Object.prototype.hasOwnProperty.call(PALETTES, v) ? v : undefined) },
   accent: { check: (v) => (ACCENT_IDS.includes(v) ? v : undefined) },

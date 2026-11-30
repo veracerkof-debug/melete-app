@@ -70,8 +70,12 @@ export const ACCENTS = [['orange', '#9C7242'], ['red', '#A75750'], ['pink', '#A9
 // Тема и акцент на <html>. Приложение бесплатное: все темы и акценты доступны всем
 // Стиль интерфейса «Минимал» (эксперимент): только чёрный, белый и оттенки серого; темы — светлая и тёмная,
 // акцента нет («Бумага» показывается светлой, OLED — тёмной)
-export const UI_STYLES = ['default', 'mono'];
-export const isMono = (settings) => settings.uiStyle === 'mono';
+// 30.11.2026 (слово автора): «Минимал» убран у пользователей, код, стили и строки оставлены («docs/minimal-mode.md»); вернуть — MONO_AVAILABLE = true
+export const MONO_AVAILABLE = false;
+export const UI_STYLES = MONO_AVAILABLE ? ['default', 'mono'] : ['default'];
+// У кого «Минимал» был включён — возвращается обычный вид (остальные настройки не трогаются)
+export const dropMono = (settings) => { if (!MONO_AVAILABLE && settings && settings.uiStyle === 'mono') settings.uiStyle = 'default'; return settings; };
+export const isMono = (settings) => MONO_AVAILABLE && settings.uiStyle === 'mono';
 // Маскот: 'm' — Мелетий (по умолчанию), 'f' — Мелета, 'none' — без маскота
 export const mascotOf = (settings) => (['m', 'f', 'none'].includes(settings && settings.mascot) ? settings.mascot : 'm');
 
@@ -123,6 +127,7 @@ const BG_KEYS = ['--bg', '--cell', '--ink', '--l2', '--l3', '--sep', '--fill', '
 // Подписи под значками (разбор 27.11.2026): по умолчанию есть, а у «Профи» выключены; свой выбор сильнее
 export const capsOn = (settings) => (settings.iconCaps == null ? !(settings.profile && settings.profile.level === 'pro') : !!settings.iconCaps);
 export function applyTheme(settings, de = document.documentElement) {
+  dropMono(settings);
   applyTheme.last = [settings, de];
   if (!applyTheme.bound && typeof matchMedia === 'function') { applyTheme.bound = true; try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(...applyTheme.last)); } catch { /* старый WebView */ } }
   const t = settings.theme;
