@@ -4,7 +4,7 @@ import { t, tn, getLang, hasMascot } from '../../i18n/index.js';
 import { esc, sheet, snav, toast } from '../../ui/index.js';
 import { goalRing, FLAME } from '../../ui/cards.js';
 import { fmtDur } from '../format.js';
-import { weekData, songStatsMap, streakInfo, weekPlan } from '../stats.js';
+import { weekData, weekCats, CAT_KEYS, songStatsMap, streakInfo, weekPlan } from '../stats.js';
 import { GEMS, gemOf } from '../mastery.js';
 import { gemSec, levelUpOffer } from '../profile.js';
 import { gemCanvas, mountGems } from '../../ui/gem3d.js';
@@ -12,7 +12,7 @@ import { trackMode } from '../session.js';
 import { isOn, makeTab, TABS_MAX, editTabs, placeTab, setFeature } from '../settings.js';
 import { weekday, dayKey } from '../time.js';
 import { modules, moduleById } from '../../modules/index.js';
-import { studyCard } from './study.js';
+import { studyCard, studyStepRows } from './study.js';
 import { updSlot } from './update.js';
 import { dueSongs } from '../review.js';
 import { homeBeginnerHTML } from './homebeg.js';
@@ -62,8 +62,8 @@ import { homeworkCard } from './studentpage.js';
 import { classCard } from './classpage.js';
 
 // Тренажёр слуха временно убран (вернётся на этапе 2) — вместо него пэды
-export const QUICK_DEF = ['metro', 'tuner', 'piano', 'drone', 'looper'];
-const QUICK_MAX = 8;
+export const QUICK_DEF = ['metro', 'audio', 'notes', 'theory']; // слово автора 30.11.2026: метроном, медиатека, ноты, теория (+ «Ещё»); до пяти
+const QUICK_MAX = 5;
 const QUICK_BEGINNER = ['metro', 'tuner', 'book']; // новичку — три кнопки (слово автора 25.11.2026)
 
 // Объединённые инструменты (groups.js): старый id отдела («beat») в списке заменяется представителем группы («ear»), повторов нет
@@ -76,7 +76,7 @@ const quickList = (st) => {
     if (isAbsorbed(st, m)) m = repOf(st, m);
     if (isOn(st, m.id) && !m.tab && !m.inner && !(st.tabMods || []).includes(m.id) && !out.includes(m.id)) out.push(m.id);
   });
-  return out;
+  return out.slice(0, QUICK_MAX);
 };
 
 // Оттенок кружка дня по доле дневной нормы (норма — цель недели на число плановых дней): 1 — меньше 40 %, 2 — до 80 %,
@@ -118,26 +118,25 @@ export function setHomeLayout(st, L) {
 // Правка главной прямо на ней (как рабочий стол телефона): удержание любого блока — режим правки; у каждого блока —
 // меньше, больше, убрать; блоки переставляются пальцем, щипок двумя пальцами — размер; внизу — убранные блоки
 // (касание возвращает), сверху — «Как было» и «Готово». Отдельного экрана настроек главной нет (решение автора)
-let EDIT = false;
+let EDIT = false, SEL = null; // SEL — поднятый блок: ему внизу панель «Убрать / размер / Готово»
 export const homeEditing = () => EDIT;
-export const setHomeEdit = (on) => { EDIT = !!on; };
-const ctl = (k, z) => '<div class="hbctl">' +
-  '<button data-hbe="smaller:' + k + '"' + (z <= ZMIN + 0.01 ? ' disabled' : '') + ' aria-label="' + esc(t('hb.smaller') + ': ' + t('hb.' + k)) + '">A−</button>' +
-  '<button data-hbe="bigger:' + k + '"' + (z >= ZMAX - 0.01 ? ' disabled' : '') + ' aria-label="' + esc(t('hb.bigger') + ': ' + t('hb.' + k)) + '">A+</button>' +
-  '<button class="x" data-hbe="hide:' + k + '" aria-label="' + esc(t('hb.hide') + ': ' + t('hb.' + k)) + '">×</button></div>' +
-  // ручка размера: тянуть вниз/вверх — блок растёт и уменьшается прямо под пальцем, соседние блоки перестраиваются сразу (слово автора 25.11.2026)
-  '<div class="hbgrip" role="slider" aria-label="' + esc(t('hb.size') + ': ' + t('hb.' + k)) + '" aria-valuemin="' + Math.round(ZMIN * 100) + '" aria-valuemax="' + Math.round(ZMAX * 100) + '" aria-valuenow="' + Math.round(z * 100) + '"><i></i></div>';
+export const setHomeEdit = (on) => { EDIT = !!on; if (!EDIT) SEL = null; };
 // Темп к цели (компьютер, слово автора 27.11.2026): полоса «сейчас → цель» у песни на главной; на телефоне скрыта (CSS desk.css)
 const tempoPb = (s) => (s.targetBpm > 0 && s.currentBpm > 0 ? '<span class="hpg" aria-hidden="true"><span class="hpb"><i style="width:' + Math.max(4, Math.min(100, Math.round((s.currentBpm / s.targetBpm) * 100))) + '%"></i></span><small class="num">' + s.currentBpm + ' → ' + s.targetBpm + '</small></span>' : '');
 const blocks = (st, parts) => {
   const L = homeLayout(st), zm = (k) => zoomOf(L.size[k]), sz = (k) => (HOME_SIZES.includes(L.size[k]) ? L.size[k] : 'm');
   // размер блока: ступень — классом hb-s/hb-l (как было), число — прямо в zoom; --hz нужна ручкам, чтобы не масштабироваться вместе с блоком
   const attr = (k) => (typeof L.size[k] === 'number' ? ' hb-n" style="zoom:' + zm(k) + ';--hz:' + zm(k) : ' hb-' + sz(k) + (zm(k) !== 1 ? '" style="--hz:' + zm(k) : ''));
-  const shown = L.order.filter((k) => !L.off.has(k) && parts[k]).map((k) => '<section class="hblk' + attr(k) + '" data-hb="' + k + '">' + (EDIT ? ctl(k, zm(k)) : '') + parts[k] + '</section>').join('');
+  const shown = L.order.filter((k) => !L.off.has(k) && parts[k]).map((k) => '<section class="hblk' + attr(k) + (EDIT && SEL === k ? ' hb-up' : '') + '" data-hb="' + k + '">' + parts[k] + '</section>').join('');
   if (!EDIT) return shown;
   const hidden = L.order.filter((k) => L.off.has(k) && parts[k]);
-  return '<div class="hbedit"><span>' + esc(t('hb.editHint')) + '</span><button class="btn sm" data-hbe="reset">' + esc(t('hb.reset')) + '</button><button class="btn sm fill" data-hbe="done">' + esc(t('hb.done')) + '</button></div>' + shown +
-    (hidden.length ? '<div class="hbtray"><div class="hdr">' + esc(t('hb.hiddenList')) + '</div>' + hidden.map((k) => '<button class="lchip pick" data-hbe="show:' + k + '">＋ ' + esc(t('hb.' + k)) + '</button>').join('') + '</div>' : '');
+  // правка (слово автора 30.11.2026, «поднять блок»): блоки целые, ничем не закрыты; нажать блок — он поднимается, остальные тускнеют,
+  // внизу панель выбранного блока: «Убрать», размер (мал., сред., бол.), «Готово». Перенос — удержанием и движением, щипок — размер
+  const zs = SEL ? zm(SEL) : 1, cur = zs < 0.93 ? 's' : zs > 1.08 ? 'l' : 'm';
+  const seg = (k, lb) => '<button data-hbe="size-' + k + ':' + SEL + '" aria-pressed="' + (cur === k) + '">' + esc(t(lb)) + '</button>';
+  return '<div class="hbedit' + (SEL ? ' sel' : '') + '"><span>' + esc(t('hb.editHint')) + '</span><button class="btn sm" data-hbe="reset">' + esc(t('hb.reset')) + '</button><button class="btn sm fill" data-hbe="done">' + esc(t('hb.done')) + '</button></div>' + shown +
+    (hidden.length ? '<div class="hbtray"><div class="hdr">' + esc(t('hb.hiddenList')) + '</div>' + hidden.map((k) => '<button class="lchip pick" data-hbe="show:' + k + '">＋ ' + esc(t('hb.' + k)) + '</button>').join('') + '</div>' : '') +
+    (SEL ? '<div class="hbsheet" role="group" aria-label="' + esc(t('hb.' + SEL)) + '"><span class="hbnm">' + esc(t('hb.' + SEL)) + '</span><button class="hbrm" data-hbe="hide:' + SEL + '">' + esc(t('hb.remove')) + '</button><div class="hbseg" role="group" aria-label="' + esc(t('hb.size')) + '">' + seg('s', 'hb.sizeS') + seg('m', 'hb.sizeM') + seg('l', 'hb.sizeL') + '</div><button class="btn fill hbok" data-hbe="done">' + esc(t('hb.done')) + '</button></div><div class="hbpad" aria-hidden="true"></div>' : '');
 };
 // Масштаб блока ручкой (shell.js): число 0,7–1,4; около единицы — как по умолчанию
 export function homeSetZoom(app, id, z) {
@@ -151,11 +150,13 @@ export function homeZoomOf(app, id) { return zoomOf(homeLayout(app.store.state.s
 // Действие правки: 'smaller:week' | 'bigger:…' | 'hide:…' | 'show:…' | 'done' → true, если что-то изменилось
 export function homeEditAct(app, a) {
   const st = app.store.state.settings, L = homeLayout(st), [op, id] = a.split(':');
-  if (op === 'done') { EDIT = false; return true; }
+  if (op === 'done') { EDIT = false; SEL = null; return true; }
+  if (op === 'sel') { SEL = SEL === id ? null : id; return true; }
   if (op === 'reset') { delete st.home; app.store.settingsChanged(); return true; }
   if (op === 'smaller') L.size[id] = clampZoom(zoomOf(L.size[id]) - 0.1);
   else if (op === 'bigger') L.size[id] = clampZoom(zoomOf(L.size[id]) + 0.1);
-  else if (op === 'hide') L.off.add(id);
+  else if (op === 'hide') { L.off.add(id); if (SEL === id) SEL = null; }
+  else if (op.startsWith('size-')) L.size[id] = ZSTEP[op.slice(5)] || 1;
   else if (op === 'show') L.off.delete(id);
   else return false;
   setHomeLayout(st, L);
@@ -285,6 +286,19 @@ function firstHTML() {
     '<div class="hfgo">' + go('data-open-tool="tuner"', 'first.tuner', 'first.tunerSub', ' main') + go('data-open-tool="metro"', 'first.metro', 'first.metroSub') + go('data-act="addSong"', 'first.song', 'first.songSub') + go('data-open-tool="ear"', 'first.ear', 'first.earSub') + '</div>' +
     '<button class="link hfskip" data-act="firsthide">' + esc(t('first.hide')) + '</button></div>';
 }
+// День недели (слово автора 30.11.2026): кольцо делится цветами видов занятий (песни, техника, слух и ритм, чтение) по доле дневной нормы,
+// под кольцом — минуты; пустой день — пунктир, не плановый — как прежде
+const dayMin = (sec) => { const m = Math.round(sec / 60); return !m ? '' : m < 60 ? String(m) : Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+function dayCell(name, i, sec, cat, daily, todayCls, state, title) {
+  let arcs = '';
+  if (sec > 0) {
+    const r = 12, c = 2 * Math.PI * r, base = Math.max(daily, sec * 0.3, 1);
+    let off = 0;
+    CAT_KEYS.forEach((k) => { const v = cat[k] || 0; if (!v) return; const len = Math.min(v / base, 1 - off / c) * c; arcs += '<circle class="wc wc-' + k + '" cx="16" cy="16" r="' + r + '" stroke-dasharray="' + Math.max(len - 1, 0.1).toFixed(1) + ' ' + c.toFixed(1) + '" stroke-dashoffset="' + (-off).toFixed(1) + '" transform="rotate(-90 16 16)"/>'; off += len; });
+  }
+  const full = sec > 0 && daily > 0 && sec >= daily;
+  return '<span class="day wk ' + state + todayCls + '" title="' + esc(title) + '"><span class="d"><svg viewBox="0 0 32 32" aria-hidden="true"><circle class="wb" cx="16" cy="16" r="12"/>' + arcs + '</svg>' + (full ? '<i class="wfull">' + CHK + '</i>' : '') + '</span>' + name + '<span class="wm num">' + dayMin(sec) + '</span></span>';
+}
 export function homeHTML(app) {
   if (app.store.state.settings.uiStyle === 'mono') return homeMonoHTML(app);
   // новичку — своя главная: один урок, время, четыре кнопки, неделя (макет 28.11.2026); правка блоков ему не нужна
@@ -299,7 +313,7 @@ export function homeHTML(app) {
   // и в правке главной камень остаётся там, где он живёт, — кольцом в плитке недели (слово автора 14.11.2026); убрать его —
   // крестик на самом кольце; убранный камень лежит в «Убрано» и возвращается касанием
   const gemIn = !plain && isOn(st, 'mastery') && !homeLayout(st).off.has('league');
-  const daily = wp.goal / Math.max(1, plan.filter(Boolean).length);
+  const daily = wp.goal / Math.max(1, plan.filter(Boolean).length), cats = weekCats(app.store.sessions());
   const dayGoal = goalOf(st, app.store.songs()), dayDone = dayGoal ? goalDone(app.store.sessions(), dayGoal.id) : false; // цель дня (произведение), не путать с целью недели goal
   // Виджет недели — одна кликабельная карточка (слово автора 25.11.2026): кольцо — дни и цель, числа и дни — статистика,
   // камень — свой экран. Подписи «Настроить…» нет; строка остаётся только при перерыве и пока неделя не настроена
@@ -307,14 +321,12 @@ export function homeHTML(app) {
   if (!plain) P.week = '<div class="hcard hweek' + (gemIn ? ' hwgem' : '') + '"><div class="hrow"><button class="hrb" data-pp="week" aria-label="' + esc(t('home.ringOpen')) + '">' + goalRing(p, true, ringLabel, { cap: t('home.goalCap'), v: p >= 1 ? '✓' : Math.round(p * 100) + ' %' }) + '</button><div class="htxt"><button class="htb" data-pp="stats" aria-label="' + esc(t('home.stats')) + '"><span class="l2 hwl">' + t('home.week') +
     '</span><span class="big num' + (trackMode(st) === 'strict' ? ' goldshine' : '') + '">' + fmtDur(w.total) + '</span><span class="l2 hwl">' + t('home.of', { goal: fmtDur(goal) }) + (p > 1 ? t('home.over') : p >= 1 ? t('home.met') : '') + '</span></button>' +
     streakPill(app) + '</div>' + (gemIn ? gemRing(app) : '') + '</div>' +
-    '<button class="days hdays" data-pp="stats" aria-label="' + esc(t('home.stats')) + '">' + WD.map((d, i) => { const tn3 = w.per[i] > 0 ? dayTone(w.per[i], daily) : 0;
-      return '<span class="day ' + (w.per[i] > 0 ? 'done t' + tn3 : wp.off[i] ? 'off' : plan[i] ? 'plan' : 'rest') + (i === today ? ' today' : '') + '" title="' +
-        esc(w.per[i] ? fmtDur(w.per[i]) : wp.off[i] ? offText(wp.off[i]) : plan[i] ? t('home.dayPlan') : t('home.dayRest')) + '"><span class="d">' + (tn3 === 3 && daily > 0 ? CHK : '') + '</span>' + d + '</span>'; }).join('') + '</button>' +
-    todayHTML(app, dayGoal, dayDone) +
+    '<button class="days hdays" data-pp="stats" aria-label="' + esc(t('home.stats')) + '">' + WD.map((d, i) => dayCell(d, i, w.per[i], cats[i], daily, i === today ? ' today' : '', w.per[i] > 0 ? 'done' : wp.off[i] ? 'off' : plan[i] ? 'plan' : 'rest',
+      w.per[i] ? fmtDur(w.per[i]) : wp.off[i] ? offText(wp.off[i]) : plan[i] ? t('home.dayPlan') : t('home.dayRest'))).join('') + '</button>' +
     (wp.now ? '<button class="hlink" data-pp="stats">' + esc(offText(wp.now)) + ' ›</button>' : '') + '</div>';
   P.league = gemIn ? '' : gemRow(app);
-  P.reading = readingCard(app);
-  P.study = (plain ? '' : studyCard(app)) + homeworkCard(app) + classCard(app); // у ученика — «Домашка» от учителя, у учителя — сводка по ученикам // учёба: учебник, слух, ритм — часы в неделю
+  P.reading = ''; // чтение дня — строка виджета «Сегодня» (P.study), слово автора 30.11.2026
+  P.study = (plain ? '' : courseHTML(app, dayGoal, dayDone)) + homeworkCard(app) + classCard(app); // у ученика — «Домашка» от учителя, у учителя — сводка по ученикам // учёба: учебник, слух, ритм — часы в неделю
   // Главная кнопка — свободная практика (слово автора 25.11.2026); есть цель на сегодня и она не сыграна — «Начать «название»», рядом
   // маленькая «Свободно»; рядом всегда «Сцена». Отдельной полосы «Сцена» нет
   const PL = '<i class="bareic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></i>';
@@ -325,9 +337,9 @@ export function homeHTML(app) {
     '<button class="hstage" data-act="stage">' + STAGE_IC + '<span>' + t('stage.btn') + '</span></button></div>';
   const q = quickList(st);
   // Быстрый доступ — только значки, без заголовка и «Изменить» (слово автора 25.11.2026); правка — удержанием значка (toolHoldMenu)
-  P.quick = '<div class="qgrid qgrid2" style="--n:' + Math.max(4, Math.min(q.length, 6)) + '">' + (q.length
-    ? q.map((id) => { const m = moduleById(id), nm = toolLabel(st, m); return '<button class="qbtn" data-open-tool="' + id + '" aria-label="' + esc(nm) + '" title="' + esc(nm) + '" style="--c:' + m.color + ';--on:' + (m.on || '#fff') + '"><span class="qic">' + m.icon + '</span></button>'; }).join('')
-    : '<button class="qbtn add" data-act="quickedit" aria-label="' + esc(t('home.add')) + '"><span class="qic">' + IC.plus + '</span></button>') + '</div>';
+  // ряд из четырёх-пяти инструментов, один тон, подпись под значком; последняя кнопка — «Ещё» (вкладка «Инструменты»)
+  P.quick = '<div class="qgrid qgrid2" style="--n:' + (q.length + 1) + '">' + q.map((id) => { const m = moduleById(id), nm = toolLabel(st, m); return '<button class="qbtn" data-open-tool="' + id + '" aria-label="' + esc(nm) + '" title="' + esc(nm) + '" style="--c:' + m.color + ';--on:' + (m.on || '#fff') + '"><span class="qic">' + m.icon + '</span><span class="qlb">' + esc(nm) + '</span></button>'; }).join('') +
+    '<button class="qbtn more" data-tab="tools" aria-label="' + esc(t('more.short')) + '"><span class="qic">' + MORE_DOTS + '</span><span class="qlb">' + esc(t('more.short')) + '</span></button></div>';
   P.review = plain ? '' : reviewHTML(app, false);
   P.events = ''; // события дня — в панели «Сегодня» внутри карточки недели (слово автора 25.11.2026: отдельной строки календаря нет)
   const songs = app.store.songs();
@@ -347,18 +359,38 @@ export function homeHTML(app) {
   return topbar(logoHTML() + headRight(app), '') + '<div class="hlist">' + updSlot(app) + levelUpHTML(app) + blocks(st, P) + '</div>';
 }
 
-// Панель «Сегодня» (слово автора 25.11.2026): события дня из календаря и цель на день — внутри карточки недели.
-// Касание заголовка и события — календарь; строка цели — выбор произведения
-function todayHTML(app, goal, gdone) {
+// Виджет «Сегодня» — сегодняшнее расписание одним блоком (слово автора 30.11.2026): цель дня, события из календаря, учебник и тренажёры,
+// чтение дня. Кольцо слева — сколько шагов дня сделано (шаги: цель дня, строки учебника и тренажёров с недельной целью, чтение).
+// Касание строки открывает своё: цель — выбор произведения, событие — календарь, строка — инструмент, чтение — Библию
+const MORE_DOTS = '<svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg>';
+const BOOK_IC = '<svg viewBox="0 0 24 24"><path d="M4 5.5C7 4.5 9.5 5 12 7c2.5-2 5-2.5 8-1.5V19c-3-1-5.5-.5-8 1.5C9.5 18.5 7 18 4 19V5.5zM12 7v13.5"/></svg>';
+function readingRow(app) {
+  const st = app.store.state.settings;
+  if (!st.church || !app.bible) return null;
+  const r = app.bible.today();
+  if (!r) return { html: '<button class="hcrow" data-pp="bible"><span class="hcchk" aria-hidden="true"></span><span class="hcic" aria-hidden="true">' + BOOK_IC + '</span><span class="grow"><b>' + t('read.title') + '</b><span class="hsub">' + t('read.noPlan') + '</span></span><u class="hcgo">' + t('read.pick') + ' ›</u></button>', done: false, count: false };
+  const nm = r.norm, all = r.done === r.keys.length, next = nextOf(app.bible.st(), r);
+  const ok = nm ? (r.kind === 'min' ? r.min >= r.n : !!r.status.todayDone) : all;
+  const status = nm ? (r.kind === 'min' ? t('read.normMin', { done: r.min, n: r.n }) : ok ? t('read.done') : t('read.progress', { done: r.status.today, n: r.n })) : all ? t('read.done') : t('read.progress', { done: r.done, n: r.keys.length });
+  return { html: '<button class="hcrow' + (ok ? ' ok' : '') + '" data-act="bible" data-key="' + (next || '') + '"><span class="hcchk" aria-hidden="true">' + (ok ? '✓' : '') + '</span><span class="hcic" aria-hidden="true">' + BOOK_IC + '</span><span class="grow"><b>' + t('read.today') + ' · ' + esc(r.keys.length ? refText(r.keys) : t('read.free')) + '</b><span class="hsub">' + status + '</span></span></button>', done: ok, count: true };
+}
+function courseHTML(app, goal, gdone) {
   const sug = goal ? null : suggestGoal(app.store.state.songs, app.store.state.sessions);
   const ev = todayEvents(app), lang = getLang() === 'uz' ? 'uz-Latn' : getLang(), day = new Date().toLocaleDateString(lang, { weekday: 'long' });
-  const goalLine = goal
-    ? '<button class="hgoal' + (gdone ? ' done' : '') + '" data-act="goal"><span class="hgi" aria-hidden="true">' + (gdone ? CHK : '★') + '</span><span class="hgt">' + esc(t(gdone ? 'home.goalDone' : 'home.goalIs', { title: goal.title })) + '</span><i aria-hidden="true">›</i></button>'
-    : '<button class="hgoal none" data-act="goal"><span class="hgi" aria-hidden="true">★</span><span class="hgt">' + esc(t('home.goalNone')) + '</span><u>' + esc(t('home.goalPick')) + ' ›</u></button>' +
-      (sug ? '<button class="hgoal sug" data-act="goalsug" data-song="' + esc(sug.id) + '"><span class="hgt">' + esc(t('home.goalSug', { title: sug.title })) + '</span><u>' + esc(t('home.goalTake')) + ' ›</u></button>' : '');
-  return '<div class="htoday"><button class="htdh" data-tab="calendar" aria-label="' + esc(t('cal.title')) + '"><b>' + esc(t('home.today')) + '</b><span>' + esc(day) + '</span><i aria-hidden="true">›</i></button>' +
-    ev.slice(0, 3).map((e) => '<button class="htev" data-tab="calendar"><em class="num">' + esc(e.time) + '</em><span>' + esc(e.title) + '</span></button>').join('') +
-    (ev.length > 3 ? '<span class="htmore">' + esc(t('home.moreEv', { n: ev.length - 3 })) + '</span>' : '') + goalLine + '</div>';
+  const stu = studyStepRows(app), rd = readingRow(app);
+  let done = stu.done, total = stu.total;
+  if (goal) { total++; if (gdone) done++; }
+  if (rd && rd.count) { total++; if (rd.done) done++; }
+  const goalRow = goal
+    ? '<button class="hcrow' + (gdone ? ' ok' : '') + '" data-act="goal"><span class="hcchk" aria-hidden="true">' + (gdone ? '✓' : '') + '</span><span class="hcic" aria-hidden="true">★</span><span class="grow"><b>' + esc(t(gdone ? 'home.goalDone' : 'home.goalIs', { title: goal.title })) + '</b></span><i class="hcgo" aria-hidden="true">›</i></button>'
+    : '<button class="hcrow" data-act="goal"><span class="hcchk" aria-hidden="true"></span><span class="hcic" aria-hidden="true">★</span><span class="grow"><b>' + esc(t('home.goalNone')) + '</b></span><u class="hcgo">' + esc(t('home.goalPick')) + ' ›</u></button>' +
+      (sug ? '<button class="hcrow sug" data-act="goalsug" data-song="' + esc(sug.id) + '"><span class="hcchk" aria-hidden="true"></span><span class="hcic" aria-hidden="true"></span><span class="grow"><b>' + esc(t('home.goalSug', { title: sug.title })) + '</b></span><u class="hcgo">' + esc(t('home.goalTake')) + ' ›</u></button>' : '');
+  const evRows = ev.slice(0, 3).map((e) => '<button class="hcrow ev" data-tab="calendar"><span class="hcchk" aria-hidden="true"></span><em class="num hct">' + esc(e.time) + '</em><span class="grow"><b>' + esc(e.title) + '</b></span></button>').join('') +
+    (ev.length > 3 ? '<span class="htmore">' + esc(t('home.moreEv', { n: ev.length - 3 })) + '</span>' : '');
+  const r = 20, c = 2 * Math.PI * r;
+  const ring = total ? '<svg class="hcring" viewBox="0 0 48 48" role="img" aria-label="' + done + ' / ' + total + '"><circle cx="24" cy="24" r="' + r + '" class="b"/><circle cx="24" cy="24" r="' + r + '" class="f" stroke-dasharray="' + (c * done / total).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 24 24)"/><text x="24" y="28" text-anchor="middle">' + done + '/' + total + '</text></svg>' : '';
+  return '<div class="hcourse"><div class="hcdh">' + ring + '<button class="hcdt" data-tab="calendar" aria-label="' + esc(t('cal.title')) + '"><b>' + esc(t('home.today')) + '</b><span>' + esc(day) + '</span></button><button class="hsset" data-act="studyset" aria-label="' + esc(t('study.hours')) + '">⋯</button></div>' +
+    goalRow + evRows + stu.html + (rd ? rd.html : '') + '</div>';
 }
 
 // Выбор цели на день: свои песни, недавние первыми; «Убрать цель»

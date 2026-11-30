@@ -212,6 +212,8 @@ export function createShell(app, root) {
   const shownIds = () => [...document.querySelectorAll('button.stile3[data-song]')].map((x) => x.dataset.song);
   // Действия, общие для экранов и панели. Возвращает true, если нажатие обработано
   function act(e) {
+    // правка главной: нажатие на блок поднимает его (панель размера и «Убрать» — внизу)
+    if (homeEditing()) { const hb = e.target.closest('.hblk'); if (hb && !e.target.closest('[data-hbe]')) { homeEditAct(app, 'sel:' + hb.dataset.hb); render(); return true; } }
     const b = e.target.closest('button,[data-song],[data-mat-i]');
     if (!b) return false;
     const d = b.dataset;

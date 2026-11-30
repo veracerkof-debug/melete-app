@@ -38,6 +38,21 @@ export function studyCard(app) {
   }).join('') + '</div>';
 }
 
+// Строки «сегодняшнего расписания» главной (слово автора 30.11.2026, виджет «Сегодня»): учебник, слух, ритм, вокал; сделано — галочка.
+// Возвращает { html, done, total } — считаются строки с недельной целью; без цели строка только показывается
+export function studyStepRows(app) {
+  const rows = studyRows(app.store.state.settings, app.store.sessions());
+  let done = 0, total = 0;
+  const html = rows.map((r) => {
+    const p = r.goal ? Math.min(1, r.sec / (r.goal * 60)) : 0, sc = schedText(r), ok = r.today > 0;
+    if (r.goal) { total++; if (ok) done++; }
+    return '<button class="hcrow' + (ok ? ' ok' : '') + '" data-act="study" data-k="' + r.id + '"><span class="hcchk" aria-hidden="true">' + (ok ? '✓' : '') + '</span><span class="hcic" aria-hidden="true">' + iconOf(r.id) + '</span><span class="grow"><b>' + esc(nameOf(r.id)) + '</b>' +
+      (r.goal ? '<span class="hsbar"><i style="width:' + (p * 100).toFixed(1) + '%"></i></span>' : '') + (sc ? '<span class="hsub">' + esc(sc) + '</span>' : '') + '</span>' +
+      '<span class="num hsv">' + esc(r.goal ? t('study.of', { done: fmtDur(r.sec), goal: hours(r.goal) }) : t('study.week', { done: fmtDur(r.sec) })) + '</span></button>';
+  }).join('');
+  return { html, done, total };
+}
+
 // Открыть строку: учебник, «Слух», «Ритм» — каждый своим инструментом
 export function openStudy(app, id, openToolView, done) { openToolView(app, id, done); }
 

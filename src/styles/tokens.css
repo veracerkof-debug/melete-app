@@ -3,6 +3,7 @@
    Палитра спокойная: акцент — охра, фон светлой темы — тёплый серый, вместо ярких системных цветов —
    приглушённые (settings.js: CALM). */
 :root {
+  --c-tech: #D98E1F; --c-ear: #7B6BD0; --c-read: #C25B7E; /* виды занятий в кольцах недели: техника, слух и ритм, чтение (песни — --tint) */
   --bg: #F3F2EE; --cell: #FFFFFF; --ink: #161514; --l2: #5A5750; --l3: #C6C3BC;
   --sep: rgba(60,55,45,.15); --fill: rgba(120,115,105,.17); --fill2: rgba(120,115,105,.26);
   --ok: #5F8568; --tint: #946B3E; --tint-text: #6F5434; --on-tint: #FFFFFF; --red: #A75750; --bar: rgba(248,247,243,.84);
@@ -19,6 +20,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    --c-tech: #EDB04F; --c-ear: #A094F0; --c-read: #E58AA8;
     --bg: #000000; --cell: #1C1C1E; --ink: #FFFFFF; --l2: #8D8D93; --l3: #48484A;
     --sep: rgba(84,84,88,.55); --fill: rgba(118,118,128,.24); --fill2: rgba(118,118,128,.36);
     --ok: #6FA37B; --tint: #BC9361; --tint-text: #BC9361; --on-tint: #1A0E00; --red: #B96E65; --bar: rgba(22,22,24,.8);
@@ -28,6 +30,7 @@
 }
 
 :root[data-theme="dark"] {
+  --c-tech: #EDB04F; --c-ear: #A094F0; --c-read: #E58AA8;
   --bg: #000000; --cell: #1C1C1E; --ink: #FFFFFF; --l2: #8D8D93; --l3: #48484A;
   --sep: rgba(84,84,88,.55); --fill: rgba(118,118,128,.24); --fill2: rgba(118,118,128,.36);
   --ok: #6FA37B; --tint: #BC9361; --tint-text: #BC9361; --on-tint: #1A0E00; --red: #B96E65; --bar: rgba(22,22,24,.8);

@@ -1115,3 +1115,56 @@ html.lite .gem .gsp,html.lite .mascot .mbob,html.lite .mascot .mblink{animation:
 .usbbar{flex:1;height:8px;border-radius:4px;background:var(--fill);overflow:hidden;display:block}
 .usbbar i{display:block;height:100%;width:0;background:var(--ok);border-radius:4px;transition:width .1s}
 .usbl b{font-size:12px;font-variant-numeric:tabular-nums;color:var(--l2);min-width:64px;text-align:right;font-weight:600}
+/* Неделя на главной: кольца по видам занятий (30.11.2026) */
+.hweek .day.wk{gap:3px;position:relative}
+.hweek .day.wk .d{width:34px;height:34px;background:none!important;border:0!important;box-shadow:none;position:relative}
+.hweek .day.wk .d svg{width:34px;height:34px;display:block}
+.hweek .day.wk .wb{fill:none;stroke:var(--fill);stroke-width:5}
+.hweek .day.wk.rest .wb{stroke:var(--l3);stroke-width:1.5;stroke-dasharray:2.5 3.5;opacity:.7}
+.hweek .day.wk.off .wb{stroke:var(--l3);stroke-width:1.5;opacity:.5}
+.hweek .day.wk .wc{fill:none;stroke-width:5;stroke-linecap:butt}
+.wc-s{stroke:var(--tint)}.wc-t{stroke:var(--c-tech)}.wc-e{stroke:var(--c-ear)}.wc-r{stroke:var(--c-read)}
+.hweek .day.wk.today .d::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1.5px solid var(--ink)}
+.hweek .day.wk .wfull{position:absolute;inset:0;display:grid;place-items:center}
+.hweek .day.wk .wfull .dck{width:12px;height:12px;stroke:var(--ink)}
+.hweek .day.wk .wm{font-size:11px;color:var(--l2);min-height:13px;line-height:13px}
+/* «Сегодня» — расписание дня одним блоком (30.11.2026) */
+.hcourse{background:var(--cell);border-radius:18px;padding:8px 12px 6px}
+.hcdh{display:flex;align-items:center;gap:10px;min-height:48px}
+.hcdt{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;text-align:left;background:none;color:inherit;min-height:44px}
+.hcdt b{font-size:16px}.hcdt span{font-size:13px;color:var(--l2)}
+.hcring{width:44px;height:44px;flex:none}
+.hcring circle{fill:none;stroke-width:5}.hcring .b{stroke:var(--fill)}.hcring .f{stroke:var(--tint);stroke-linecap:round}
+.hcring text{font-size:12px;font-weight:700;fill:var(--ink);font-family:inherit}
+.hcrow{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 0;border-top:.5px solid var(--sep);background:none;color:inherit;text-align:left}
+.hcrow b{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.hcrow .hsub{display:block;font-size:13px;color:var(--l2)}
+.hcchk{width:22px;height:22px;border-radius:50%;border:2px solid var(--l3);flex:none;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--on-tint)}
+.hcrow.ok .hcchk{background:var(--tint);border-color:var(--tint)}
+.hcrow.ok b{color:var(--l2)}
+.hcic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--fill);flex:none;color:var(--tint-text);font-size:16px}
+.hcic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hcrow.sug .hcic{background:none}
+.hcgo{font-size:13px;color:var(--tint-text);font-weight:600;white-space:nowrap;font-style:normal}
+.hcrow.ev .hct{font-style:normal;font-size:13px;color:var(--l2);min-width:34px;text-align:center}
+.hcrow.ev .hcchk{visibility:hidden}
+.hcourse .hsbar{margin-top:5px}
+/* Ряд инструментов на главной: один тон, подпись под значком, «Ещё» последней (30.11.2026) */
+:root .qgrid.qgrid2{grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:6px;align-items:start;margin-top:10px}
+.qgrid2 .qbtn,html.desk .qgrid2 .qbtn{width:100%;max-width:86px;height:auto;aspect-ratio:auto;max-height:none;background:none;box-shadow:none;gap:5px;font-size:12px;font-weight:600;color:var(--ink)}
+.qgrid2 .qbtn .qic{width:100%;height:52px;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--tint) 16%,transparent);color:var(--tint-text)}
+.qgrid2 .qbtn.more .qic{background:var(--fill);color:var(--l2)}
+.qgrid2 .qbtn .qic svg{width:26px;height:26px}
+.qgrid2 .qlb{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Правка главной — «поднять блок» (30.11.2026): без значков поверх блоков */
+.hbedit ~ .hblk{cursor:pointer;transition:opacity .2s,transform .2s,box-shadow .2s}
+.hbedit.sel ~ .hblk:not(.hb-up){opacity:.42}
+.hbedit ~ .hblk.hb-up{transform:scale(1.02);box-shadow:0 16px 34px rgba(0,0,0,.26);outline:2px solid var(--tint);animation:none;position:relative;z-index:3}
+.hbsheet{position:fixed;left:12px;right:12px;bottom:calc(var(--tabh,64px) + 10px + env(safe-area-inset-bottom,0px));z-index:25;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:10px;border-radius:22px;background:var(--cell);box-shadow:0 8px 28px rgba(0,0,0,.28)}
+.hbsheet .hbnm{position:absolute;top:-26px;left:8px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:10px;background:var(--ink);color:var(--bg)}
+.hbsheet .hbrm{min-height:44px;padding:0 8px;color:var(--red);font-weight:700;font-size:13px;background:none}
+.hbsheet .hbseg{flex:1;display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--fill)}
+.hbsheet .hbseg button{flex:1;min-width:0;min-height:38px;border-radius:10px;font-size:13px;font-weight:600;color:var(--l2);background:none}
+.hbsheet .hbseg button[aria-pressed="true"]{background:var(--cell);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.hbsheet .hbok{min-height:44px}
+.hbpad{height:110px}

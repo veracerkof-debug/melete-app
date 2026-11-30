@@ -76,7 +76,7 @@ export const dockGroups = (st, song = null, type = null) => sessionGroups(st, so
 
 // Лента занятия (слово автора 30.11.2026): от одного до пяти инструментов (+ «Ещё» всегда последним); «Материалы» — такой же значок, если занятие с песней.
 // Набор — у каждой песни свой (song.dockPins); пока не менялся — тот, что по умолчанию (settings.dockPins, иначе DEFAULT_PINS)
-export const DEFAULT_PINS = ['metro', 'audio', 'notes']; // метроном, медиатека, ноты; остальное — в «Ещё»
+export const DEFAULT_PINS = ['metro', 'audio', 'notes', 'theory']; // метроном, медиатека, ноты, теория; остальное — в «Ещё»
 export const MAX_PINS = 5;
 export function pinsOf(st, avail, song = null) {
   const own = song && Array.isArray(song.dockPins) ? song.dockPins : Array.isArray(st.dockPins) ? st.dockPins : DEFAULT_PINS;
