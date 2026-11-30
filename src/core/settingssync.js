@@ -163,7 +163,8 @@ const MAX_VALUE = 1.5 * 1048576; // значение крупнее — не п�
 
 // Влить настройки другого устройства R = { values, at } в S (мутирует). Позднее время правки побеждает; равное —
 // детерминированно (одинаково на обеих сторонах); счётчики объединяются. → список изменённых ключей
-export function mergeSettings(S, R, now = Date.now()) {
+// opts.adopt — этот экземпляр новый и пустой (нет ни песен, ни занятий): всё чужое принимается, пусть даже «свежее» (иначе стартовые настройки нового компьютера затирали бы настоящие)
+export function mergeSettings(S, R, now = Date.now(), { adopt = false } = {}) {
   if (!S || !isObj(R)) return [];
   const rvals = isObj(R.values) ? R.values : {}, rat = isObj(R.at) ? R.at : {};
   stampSettings(S, now);
@@ -175,7 +176,7 @@ export function mergeSettings(S, R, now = Date.now()) {
     if (rv !== undefined && stable(rv).length > MAX_VALUE) continue;
     const lv = S[k], lh = hashVal(lv), rh = hashVal(rv), la = +at[k] || 0;
     if (lh === rh) { at[k] = Math.max(la, rt); sig[k] = lh; continue; }
-    const remoteWins = rt > la || (rt === la && rh > lh);
+    const remoteWins = adopt || rt > la || (rt === la && rh > lh);
     if (lv !== undefined && rv !== undefined) {
       const m = mergeSpecial(k, lv, rv, remoteWins);
       if (m) {

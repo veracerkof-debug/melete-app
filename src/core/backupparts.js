@@ -72,8 +72,9 @@ export function pickParts(state, parts, { tools = null, sync = false } = {}) {
 // Профиль при синхронизации (fresh): пустой не затирает заполненный; у обоих есть время правки — побеждает свежий;
 // время правки только у одного — он и свежее (правлен после обновления); иначе — как раньше, из пришедших данных
 const blankProfile = (x) => !x || (!x.name && !(x.instruments || []).length && !(x.priorHours > 0));
-function takeProfile(mine, theirs) {
+function takeProfile(mine, theirs, adopt = false) {
   if (blankProfile(theirs) && !blankProfile(mine)) return false;
+  if (adopt && !blankProfile(theirs)) return true; // новое пустое устройство: профиль (уровень, часы, режим) — с рабочего
   if (mine && mine.at && theirs.at) return theirs.at > mine.at;
   if (mine && mine.at) return false;
   return true;
@@ -84,6 +85,11 @@ export function applyParts(state, p, parts, { fresh = false, now = Date.now() } 
   const withSet = fresh && parts.includes('settings') && p.sset && typeof p.sset === 'object';
   if (fresh) parts = parts.filter((k) => k !== 'settings'); // при синхронизации настройки — только слиянием по ключам (ниже)
   const on = new Set(parts.filter((k) => partsOf(p).includes(k))), out = clone(state), S = out.settings, P = p.settings || {};
+  // новое пустое устройство (ни песен, ни занятий) рядом с рабочим: берёт профиль и настройки целиком, а не спорит по времени правки
+  const adopt = fresh && !(state.sessions || []).some((x) => !x.deleted) && !(state.songs || []).some((x) => !x.deleted) && ((p.sessions || []).some((x) => !x.deleted) || (p.songs || []).some((x) => !x.deleted));
+  // и наоборот: у них пусто, а у меня рабочее — стартовые профиль и настройки пустого устройства мои не затирают
+  const live = (l) => (l || []).some((x) => !x.deleted), mine = live(state.sessions) || live(state.songs), theirs = live(p.sessions) || live(p.songs);
+  const ignoreTheirs = fresh && mine && !theirs;
   if (on.has('settings')) Object.keys(P).forEach((k) => { if (!OWNED.has(k) && !LOCAL.has(k)) S[k] = clone(P[k]); });
   if (on.has('songs')) {
     out.songs = byId(out.songs, p.songs);
@@ -95,7 +101,7 @@ export function applyParts(state, p, parts, { fresh = false, now = Date.now() } 
   }
   if (on.has('profile')) {
     out.sessions = byId(out.sessions, p.sessions);
-    if (P.profile && (!fresh || takeProfile(S.profile, P.profile))) S.profile = clone(P.profile);
+    if (P.profile && (!fresh || (!ignoreTheirs && takeProfile(S.profile, P.profile, adopt)))) S.profile = clone(P.profile);
     // инструкции инструментов (help.js): отмечено на любом устройстве — отмечено везде; выключено на любом — выключено
     if (P.helpSeen && typeof P.helpSeen === 'object') S.helpSeen = { ...P.helpSeen, ...(S.helpSeen && typeof S.helpSeen === 'object' ? S.helpSeen : {}) };
     if (P.helpOff) S.helpOff = true;
@@ -110,7 +116,7 @@ export function applyParts(state, p, parts, { fresh = false, now = Date.now() } 
     if (p.events) out.events = byId(out.events, p.events);
     if (P.cal) S.cal = { ...(S.cal || {}), ...P.cal, kinds: unionById((S.cal || {}).kinds, P.cal.kinds) };
   }
-  if (withSet && mergeSettings(S, p.sset, now).length) S.updatedAt = Math.max(S.updatedAt || 0, now); // иначе store.merge счёл бы настройки старыми
+  if (withSet && !ignoreTheirs && mergeSettings(S, p.sset, now, { adopt }).length) S.updatedAt = Math.max(S.updatedAt || 0, now); // иначе store.merge счёл бы настройки старыми
   S.updatedAt = Math.max(S.updatedAt || 0, P.updatedAt || 0);
   out.updatedAt = Math.max(out.updatedAt || 0, p.updatedAt || 0);
   return out;

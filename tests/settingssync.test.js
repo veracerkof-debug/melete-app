@@ -305,6 +305,7 @@ describe('два телефона: правки на обоих, обмен в �
 
   it('перед первым слиянием настроек — копия; не вышла — настройки не вливаются, остальное идёт', async () => {
     const H0 = H, dev = 'https://192.168.1.20:53329';
+    B.store.replaceState({ ...B.store.state, songs: [song('s0', 'Своя', 50)] }); // у Б уже есть своё: не «пустое новое устройство»
     B.store.state.settings.goalMin = 888; B.store.settingsChanged();
     A.store.replaceState({ ...A.store.state, songs: [song('s1', 'Песня', 100)] });
     const taken = [];
@@ -315,7 +316,7 @@ describe('два телефона: правки на обоих, обмен в �
     await syncNow(A, () => {}, Hw, { dev, now: () => clock });
     expect(taken).toEqual(['sync']);
     expect(A.store.state.settings.goalMin).not.toBe(888);
-    expect(B.store.songs().length).toBe(1);
+    expect(B.store.songs().length).toBe(2);
     A.snapshots = { take: async (k) => { taken.push(k); return 'id1'; } };
     await syncNow(A, () => {}, Hw, { dev, now: () => clock });
     expect(taken).toEqual(['sync', 'sync']);
