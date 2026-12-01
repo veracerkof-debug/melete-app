@@ -103,7 +103,9 @@ test('«Материалы» без материалов — страница «
 test('разминка: на экране песен плана занятия нет; перед занятием — предложение; гамма — теория и метроном', async ({ page, melete, errors }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
-  await melete.open({ settings: { warmUp: true }, songs: [{ id: 's1', title: 'Песня', notes: 'Am F', created: Date.now(), createdAt: Date.now(), difficulty: 2 }] });
+  await melete.open({ settings: { warmUp: true, plan: { slots: [{ id: 'w', days: [0, 1, 2, 3, 4, 5, 6], from: '00:00', to: '23:45', title: '' }], off: [], once: {} } }, songs: [{ id: 's1', title: 'Песня', notes: 'Am F', created: Date.now(), createdAt: Date.now(), difficulty: 2 }] });
+  // идёт занятие по расписанию: на главной «Разогрев» вместо «Свободной практики»
+  await expect(page.locator('.hcta, .hfree').first()).toContainText('Разогрев');
   await page.evaluate(() => [...document.querySelectorAll('[data-tab="library"]')][0]?.click());
   await page.waitForTimeout(500);
   await expect(page.locator('.rthdr')).toHaveCount(0);
@@ -118,5 +120,7 @@ test('разминка: на экране песен плана занятия �
   await expect(page.locator('.lkn.on')).toHaveCount(1);
   await page.locator('#lkplay').click(); await page.waitForTimeout(300);
   await expect(page.locator('.lkn.on')).toHaveCount(0);
+  // занятие отмечено: второе занятие с песней в то же окно разогрев больше не предлагает, на главной снова «Свободная практика»
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('practice.v1')).settings.warmSeen)).toMatch(/:w$/);
   expect(errors).toEqual([]);
 });

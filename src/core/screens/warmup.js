@@ -1,9 +1,10 @@
-// Разминка перед занятием (слово автора 01.12.2026): вместо блока «планы занятия» на экране «Песни» — перед каждым занятием коротко
+// Разминка перед занятием (слово автора 01.12.2026; 02.12.2026 — один раз за занятие, не на каждой песне): вместо блока «планы занятия» на экране «Песни» — в начале занятия коротко
 // предлагается разминка. На большей части экрана — упражнение (лики: «паук», секвенции, арпеджио; или теория гамм), на меньшей — метроном.
 // Выбор «Пропустить» (и касание вне окна) — занятие идёт как обычно. Выключается в «Неделя и занятия».
 import { sheet, snav, esc } from '../../ui/index.js';
 import { t } from '../../i18n/index.js';
 import { log } from '../log.js';
+import { warmPending } from '../warmplan.js';
 
 const IC = {
   chrom: '<svg viewBox="0 0 24 24"><path d="M4 17l3-4 3 4 3-4 3 4 3-4"/><path d="M4 7h16"/></svg>',
@@ -13,8 +14,8 @@ const IC = {
 };
 export const WARM_KINDS = ['chromatic', 'scale', 'seq', 'arp'];
 
-// Предлагать ли: свободное занятие или с песней; не «только инструменты», не новичок, не план; не выключено
-export const warmEligible = (st, type, opts = {}) => st.warmUp !== false && !st.toolsOnly && (type === 'free' || type === 'song') && !opts.beg && !opts.routine && opts.warm === undefined;
+// Предлагать ли: раз за занятие (блок расписания, core/warmplan.js), первым начатым — свободным или с песней; не «только инструменты», не новичок, не план; не выключено
+export const warmEligible = (st, type, opts = {}, now = Date.now()) => !!warmPending(st, now) && (type === 'free' || type === 'song') && !opts.beg && !opts.routine && opts.warm === undefined;
 
 // → в cb(kind | null)
 export function warmupOffer(app, cb) {

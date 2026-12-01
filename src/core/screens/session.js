@@ -12,6 +12,7 @@ import { esc, icb, sheet, snav, toast, leave, icons, sw } from '../../ui/index.j
 import { songMaterials } from '../materials.js';
 import { SESSION_HIDE } from '../groups.js';
 import { warmupOffer, warmEligible } from './warmup.js';
+import { warmPending } from '../warmplan.js';
 import { lastMaterial, rememberMaterial, addMaterialSheet } from './materials.js';
 import { isDesk } from '../../ui/desk.js';
 import { fmtDur, fmtClock } from '../format.js';
@@ -142,7 +143,10 @@ export function createSessionScreen(app) {
       if (st().toolsOnly) { if (audio.metro.running) audio.metro.stop(); end(); } else autoEnd(Date.now());
     }
     // разминка перед занятием: предложение (слово автора 01.12.2026); пропуск — занятие как обычно
-    if (warmEligible(st(), type, opts)) { warmupOffer(app, (k) => start(type, songId, tool, { ...opts, warm: k || null })); return; }
+    if (warmEligible(st(), type, opts)) {
+      const wl = warmPending(st()); st().warmSeen = wl.key; app.store.save(); // занятие отмечено сразу: пропуск или закрытие окна тоже считаются
+      warmupOffer(app, (k) => start(type, songId, tool, { ...opts, warm: k || null })); return;
+    }
     // свободное занятие при планах — «Свободно» или план (план из расписания на это время — первым)
     if (type === 'free' && opts.routine === undefined && !opts.beg && !st().toolsOnly && routinesOf(st()).length) {
       pickRoutine(app, (id) => start(type, songId, tool, { routine: id || null }));

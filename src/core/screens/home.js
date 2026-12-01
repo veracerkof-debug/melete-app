@@ -1,6 +1,7 @@
 // «Сегодня»: цель недели, дни, кнопка практики, быстрый доступ к инструментам, недавние песни; ударный режим.
 // Перенесено из legacy/practice.html (homeHTML, quickList, quickEdit, streakPill, streakSheet).
 import { t, tn, getLang, hasMascot } from '../../i18n/index.js';
+import { warmPending } from '../warmplan.js';
 import { esc, sheet, snav, toast } from '../../ui/index.js';
 import { goalRing, FLAME } from '../../ui/cards.js';
 import { fmtDur } from '../format.js';
@@ -331,9 +332,10 @@ export function homeHTML(app) {
   // маленькая «Свободно»; рядом всегда «Сцена». Отдельной полосы «Сцена» нет
   const PL = '<i class="bareic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></i>';
   const goalGo = !plain && dayGoal && !dayDone && !app.active;
+  const warmNow = !plain && !app.active && !!warmPending(st); // идёт занятие, разогрев ещё не предлагали: вместо «Свободной практики» — «Разогрев»
   P.start = '<div class="hstart">' + (goalGo
-    ? '<button class="hcta" data-play="' + dayGoal.id + '">' + PL + '<span>' + esc(t('home.startSong', { title: dayGoal.title })) + '</span></button><button class="hfree" data-act="free">' + esc(t('home.freeSmall')) + '</button>'
-    : '<button class="hcta" data-act="free">' + PL + '<span>' + t(plain ? (app.active ? 'home.wsResume' : 'home.ws') : app.active ? 'home.resume' : 'home.freeStart') + '</span></button>') +
+    ? '<button class="hcta" data-play="' + dayGoal.id + '">' + PL + '<span>' + esc(t('home.startSong', { title: dayGoal.title })) + '</span></button><button class="hfree" data-act="free">' + esc(t(warmNow ? 'home.warm' : 'home.freeSmall')) + '</button>'
+    : '<button class="hcta" data-act="free">' + PL + '<span>' + t(plain ? (app.active ? 'home.wsResume' : 'home.ws') : app.active ? 'home.resume' : warmNow ? 'home.warm' : 'home.freeStart') + '</span></button>') +
     '<button class="hstage" data-act="stage">' + STAGE_IC + '<span>' + t('stage.btn') + '</span></button></div>';
   const q = quickList(st);
   // Быстрый доступ — только значки, без заголовка и «Изменить» (слово автора 25.11.2026); правка — удержанием значка (toolHoldMenu)

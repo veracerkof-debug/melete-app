@@ -15,4 +15,5 @@ export default {
   color: '#C77D3A',
   sizes: ['full', 'half', 'strip'],
   minSize: 'strip',
+  inner: true, // не в «Инструментах» (слово автора 02.12.2026): упражнения — часть разогрева, открываются из него
 };

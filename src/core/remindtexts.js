@@ -9,7 +9,7 @@ import { getLang, mascotGender } from '../i18n/index.js';
 const T = {
   ru: {
     lead: (m) => (m === 60 ? 'Практика через час' : 'Практика через ' + m / 60 + ' часа'), // коротко: с именем впереди заголовок не обрезается
-    five: ['Пора доставать инструмент', 'Разминка, дела в сторону — через 5 минут занятие'],
+    five: ['Пора доставать инструмент', 'Занятие начнётся с разогрева — через 5 минут'],
     soon: (m) => 'Практика через ' + m + ' минут',
     after: ['Время занятий прошло', 'Ещё не поздно: даже пятнадцать минут засчитаются'],
     call: 'Время для практики',
@@ -19,14 +19,14 @@ const T = {
       afternoon: ['Мелета совсем не навязывается…', '…просто инструмент сегодня ещё не открывали. Совсем-совсем'],
       dinner: ['Перед ужином — пятнадцать минут практики?', 'И Мелета будет самой счастливой на свете ✨'],
       'lead:60': ['Через час практика! Ура-ура', 'Мелета уже настроила камертон и сидит у инструмента'],
-      'lead:5': ['Пять минут! Инструмент, разминка, телефон в сторону', '…кроме этого уведомления, конечно 🥺'],
+      'lead:5': ['Пять минут! Инструмент, разогрев, телефон в сторону', '…кроме этого уведомления, конечно 🥺'],
       after: ['Время занятий прошло… Мелета не обижается', 'Совсем чуть-чуть. Но ещё можно всё исправить'],
       late: ['Ещё не поздно! Пять минут — и день спасён', 'Мелета будет ждать. Она всегда ждёт 🥺'],
     },
   },
   uz: {
     lead: (m) => 'Mashg‘ulot ' + m / 60 + ' soatdan keyin',
-    five: ['Cholg‘uni olish vaqti', 'Qizish, ishlar chetga — 5 daqiqadan keyin mashg‘ulot'],
+    five: ['Cholg‘uni olish vaqti', 'Mashg‘ulot qizishdan boshlanadi — 5 daqiqadan keyin'],
     soon: (m) => 'Mashg‘ulot ' + m + ' daqiqadan keyin',
     after: ['Mashg‘ulot vaqti o‘tdi', 'Hali kech emas: o‘n besh daqiqa ham hisobga olinadi'],
     call: 'Mashq vaqti',
@@ -43,7 +43,7 @@ const T = {
   },
   en: {
     lead: (m) => (m === 60 ? 'Practice in an hour' : 'Practice in ' + m / 60 + ' hours'),
-    five: ['Time to get the instrument out', 'Warm-up, everything else aside — practice in 5 minutes'],
+    five: ['Time to get the instrument out', 'Practice starts with a warm-up — in 5 minutes'],
     soon: (m) => 'Practice in ' + m + ' minutes',
     after: ['Practice time has passed', 'It’s not too late: even fifteen minutes count'],
     call: 'Time to practise',
