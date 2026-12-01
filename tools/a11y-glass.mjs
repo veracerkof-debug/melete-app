@@ -194,13 +194,13 @@ async function run() {
   const screens = list('screens', ['shell', 'modules']);
   const modPal = list('mod-palettes', ['classic', 'neon']);
   const mods = list('modules', ['metro', 'tuner', 'piano', 'drone', 'glider', 'theory']);
-  const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
   const res = []; res.stats = [];
   for (const glass of glasses) for (const theme of themes) for (const palette of palettes) for (const accent of accents) {
     const combo = { glass, theme, palette, accent };
     // сервер разработки перезагружает страницу, когда рядом правят файлы: сорвавшуюся комбинацию гоним заново (до 3 раз)
     for (let attempt = 1; attempt <= 3; attempt++) {
       const n0 = res.length, s0 = res.stats.length;
+      const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: url, deviceScaleFactor: 1 });
       const page = await ctx.newPage();
       page.on('pageerror', () => {});
@@ -227,14 +227,14 @@ async function run() {
           }
         }
       } catch (e) { failed = e; }
-      await ctx.close();
+      process.stderr.write(failed ? '  попытка ' + attempt + ': ' + String(failed.message).split('\n')[0].slice(0, 100) + '\n' : '');
+      await browser.close().catch(() => {});
       if (!failed) break;
       res.length = n0; res.stats.length = s0;
       if (attempt === 3) res.push({ ...combo, screen: '-', kind: 'error', where: String(failed.message).slice(0, 120), text: '', value: 0, need: 0 });
     }
     process.stderr.write(`${glass} ${theme} ${palette} ${accent}: ${res.length} замечаний\n`);
   }
-  await browser.close();
   fs.writeFileSync(opt.out || 'a11y-result.json', JSON.stringify({ at: new Date().toISOString(), issues: [...res], stats: res.stats }));
 }
 
