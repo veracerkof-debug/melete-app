@@ -353,7 +353,7 @@ export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
         if (!(mem.peers && mem.peers[j.key])) acceptPair(mkCtx(), { ...j, nrole: j.role, native: true, lag: j.at ? Math.max(0, Date.now() - j.at) : null });
         done.push(j.key);
       }
-      if (done.length) { save(); await plugin().ackPairs({ keys: done }).catch(() => {}); emit(); }
+      if (done.length) { save(); await plugin().ackPairs({ keys: done }).catch((e) => log('sync', 'подтверждение пар не доставлено в плагин — ' + (e && (e.name || e.message) || e), 'w')); emit(); }
     } catch (e) { log('sync', 'забрать сопряжения у приёма не вышло: ' + String(e && e.message || e).slice(0, 120), 'w'); }
     finally { adopting = null; }
   })());
@@ -431,7 +431,7 @@ export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
       const ips = (r && r.ips) || [];
       if (JSON.stringify(ips) === JSON.stringify(state.ips)) return false;
       state = { ...state, ips, name: r.name || state.name, fp: r.fp || state.fp };
-      if (mesh && ips.length) await plugin().reannounce().catch(() => {});
+      if (mesh && ips.length) await plugin().reannounce().catch((e) => log('sync', 'повторное объявление в сети не прошло — ' + (e && (e.name || e.message) || e), 'w'));
       log('sync', 'адреса устройства изменились: ' + (ips.join(', ') || 'нет сети'));
       emit(); return true;
     },
@@ -1005,7 +1005,7 @@ export function createSyncClient(app, { H = http, now = () => Date.now() } = {})
         if (!force && t - (rolePolled.get(id) || 0) < gap) return; // экран и возврат в приложение спрашивают сразу
         rolePolled.set(id, t);
         const before = roleOf(e) + '|' + (e.myOffer || '');
-        const r = await refreshMyRole(id || undefined, H).catch(() => null);
+        const r = await refreshMyRole(id || undefined, H).catch((e) => { log('sync', 'опрос роли у устройства не прошёл — ' + (e && (e.name || e.message) || e), 'w'); return null; });
         const cur = id ? (readLS().devs || {})[id] : readLS().pc;
         if (r === 'gone') { if (id) forgetDev(id); else forgetPc(); log('sync', 'устройство забыло это: запись убрана', 'w'); }
         if (r && (r === 'gone' || (cur && roleOf(cur) + '|' + (cur.myOffer || '') !== before))) emit();

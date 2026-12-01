@@ -100,7 +100,7 @@ export function createFiles({ indexedDB = globalThis.indexedDB, onWriteFail = ()
       try {
         const r = await tx('readonly', (st) => st.get(rec.id));
         if (r && r.blob && r.blob.size === rec.blob.size) { rec.blob = r.blob; return true; }
-      } catch { /* остаётся исходный */ }
+      } catch (e) { onError('reread', e, rec); /* остаётся исходный */ }
       return false;
     },
     // Сохранить изменения записи (имя, привязки к песням, волна)

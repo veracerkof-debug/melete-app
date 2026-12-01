@@ -88,7 +88,7 @@ export function createRecorder(app, { spool = idbBackend(), onDiskFail = null } 
       created: Date.now(), blob, kind: 'audio', ...(dur ? { dur } : {}), ...(m.video ? { video: true } : {}),
       ...(m.tool ? { rtool: m.tool } : {}), ...(m.ses ? { ses: m.ses } : {}), ...extra }; // rtool, ses — откуда запись: инструмент и вид сессии (папки медиатеки)
     try { if ((await app.files.add(rec)) === false) throw new Error(rec.unsaved ? 'нет места' : 'база недоступна'); } catch (e) { log('rec', 'запись ' + id + ' не сохранилась: ' + (e && e.message || e) + ' — куски остаются на диске', 'e'); return null; }
-    await spool.drop(id).catch(() => {});
+    await spool.drop(id).catch((e) => log('rec', 'запись ' + id + ': куски на диске не убраны — ' + (e && (e.name || e.message) || e), 'w'));
     return rec;
   }
 
@@ -210,7 +210,7 @@ export function createRecorder(app, { spool = idbBackend(), onDiskFail = null } 
       const out = [];
       for (const x of await leftovers(spool, (id) => !!(cur && cur.id === id))) {
         const { blob, n } = await x.load();
-        if (!blob || !blob.size) { await spool.drop(x.id).catch(() => {}); continue; }
+        if (!blob || !blob.size) { log('rec', 'оборванная запись ' + x.id + ': кусков нет, пропущена', 'w'); await spool.drop(x.id).catch((e) => log('rec', 'запись ' + x.id + ': пустой след не убран — ' + (e && (e.name || e.message) || e), 'w')); continue; }
         const dur = durOfParts(n, x.meta.slice || SLICE);
         const rec = await saveTake(x.id, blob, { ...x.meta, name: (x.meta.name || recName('Melete', x.meta.t0 || Date.now())) + ' (' + t('rec.recovered') + ')' }, dur, { recovered: true });
         if (rec) { out.push(rec); log('rec', 'восстановлена оборванная запись ' + x.id + ' (' + Math.round(blob.size / 1024) + ' КБ, ~' + Math.round(dur) + ' с)', 'w'); }

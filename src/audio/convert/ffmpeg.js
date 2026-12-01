@@ -7,6 +7,7 @@
 // прохода (замер BS.1770 — meterGraph, потом усиление и лимитер −1 дБ), плавные края (afade).
 // Opus — встроенный кодировщик FFmpeg (libopus в этой сборке падает: memory access out of bounds).
 // Адрес ядра — всегда свой (models/ffmpeg/): на телефоне — пакет, на компьютере — сборка; unpkg обёртки не используется.
+import { log } from '../../core/log.js';
 import { decodeWav } from '../voicefx.js';
 import { kFilters } from '../vocal.js';
 
@@ -220,7 +221,7 @@ export function createFFmpeg(url) {
       const x = await load(), m = await mount(x, [{ blob: new Blob([u8]), name: 'in.' + (info.type || 'bin') }]);
       try {
         const r = await exec(x, ['-i', m.paths[0], '-vn', '-c:a', 'pcm_f32le', '-f', 'wav', '-y', '/dec.wav']);
-        const wav = await x.readFile('/dec.wav').catch(() => null);
+        const wav = await x.readFile('/dec.wav').catch((e) => { log('convert', 'декодирование: результат не прочитан — ' + (e && (e.name || e.message) || e), 'w'); return null; });
         await x.deleteFile('/dec.wav').catch(() => {});
         const w = wav && decodeWav(wav);
         if (r.code !== 0 || !w || !w.ch[0].length) throw Object.assign(new Error('empty'), { reason: 'decode', type: info.type });

@@ -1,6 +1,7 @@
 // Куда идёт звук (устройство вывода) — для профилей вывода (profiles.js). Android: плагин AudioRoute (динамик, наушники, Bluetooth, USB, HDMI;
 // событие при подключении и отключении; только чтение). Остальное (компьютер, браузер): выбранный выход приложения и список устройств браузера,
 // обновление по devicechange. Ключ — «тип|имя» (устойчив между запусками; идентификаторы браузера меняются). Без изменения звука.
+import { log } from '../core/log.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 const Native = Capacitor.isNativePlatform() ? registerPlugin('AudioRoute') : null;
@@ -14,7 +15,7 @@ export function createRoute(outputs, nav = typeof navigator !== 'undefined' ? na
   const fromNative = (o) => ({ key: String(o.key || 'none'), type: TYPES.includes(o.type) ? o.type : 'other', label: String(o.name || '') || String(o.type || ''), current: !!o.current });
   const webList = async () => {
     const out = [], sel = outputs ? outputs.id : '';
-    let list = []; try { list = outputs ? await outputs.list() : []; } catch { /* */ }
+    let list = []; try { list = outputs ? await outputs.list() : []; } catch (e) { log('audio', 'список выходов звука не получен — ' + (e && (e.name || e.message) || e), 'w'); }
     out.push({ key: 'web|' + (sel ? norm((list.find((d) => d.id === sel) || {}).label) : 'default'), type: 'web', label: sel ? ((list.find((d) => d.id === sel) || {}).label || '') : '', current: true });
     for (const d of list) if (d.id !== sel && !/^#\d+$/.test(d.label)) out.push({ key: 'web|' + norm(d.label), type: 'web', label: d.label, current: false });
     if (!sel) out[0].label = '';

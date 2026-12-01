@@ -1,4 +1,5 @@
 // Хранение состояния: песни, сессии, события календаря, настройки. Local-first, формат совместим с прототипом (version: 1).
+import { log } from './log.js';
 import { seal, splitVerified, profileSeal } from './integrity.js';
 import { stripDemo } from './demo.js';
 import { stampSettings } from './settingssync.js';
@@ -91,7 +92,7 @@ export function createStore({ storage = safeStorage(), now = Date.now, clockBad 
   if (raw) {
     try { const p = JSON.parse(raw); if (p && p.version === 1 && typeof p === 'object') state = p; else broken = true; }
     catch { broken = true; }
-    if (broken) { try { storage.setItem(LS + '.broken', raw); storage.setItem(LS + '.brokenAt', String(now())); } catch { /* места нет — хотя бы не затираем молча ниже */ } }
+    if (broken) { try { storage.setItem(LS + '.broken', raw); storage.setItem(LS + '.brokenAt', String(now())); } catch (e) { log('store', 'нечитаемые данные не отложены в .broken (места нет?) — ' + (e && (e.name || e.message) || e), 'e'); } }
   }
   state = normalize(state);
   const stamp = () => { try { stampSettings(state.settings, now()); } catch { /* время правок — не повод ронять запись */ } };
@@ -102,14 +103,14 @@ export function createStore({ storage = safeStorage(), now = Date.now, clockBad 
     if (r.changed) state.settings.updatedAt = now();
     return !!(r.changed || r.bumped);
   };
-  if (!broken && runMigrate()) { try { storage && storage.setItem(LS, JSON.stringify(state)); } catch { /* запишется со следующим сохранением */ } }
+  if (!broken && runMigrate()) { try { storage && storage.setItem(LS, JSON.stringify(state)); } catch (e) { log('store', 'запись после миграции данных не прошла (запишется со следующим сохранением) — ' + (e && (e.name || e.message) || e), 'w'); } }
   // Переход на печати: всё, что записано до них, — подтверждено (один раз; позже записи без печати — нет)
   if (!state.settings.sealed) {
     state.sessions.forEach((r) => { if (!r.sig) seal(r); });
     const pr = state.settings.profile;
     if (pr && !pr.sig) pr.sig = profileSeal(pr);
     state.settings.sealed = 1;
-    try { storage && storage.setItem(LS, JSON.stringify(state)); } catch { /* */ }
+    try { storage && storage.setItem(LS, JSON.stringify(state)); } catch (e) { log('store', 'запись печатей занятий не прошла — ' + (e && (e.name || e.message) || e), 'w'); }
   }
   // Подтверждённые и нет — считаются один раз на каждое изменение списка
   let vKey = '', vCache = { ok: [], bad: [] };

@@ -440,7 +440,7 @@ async function play() {
   } catch (e) { ctx.logErr(e); S.busy = false; ctx.ui.toast(t('playFail')); }
   render();
 }
-async function stopPlay() { if (S.playing) { S.playing = false; try { await engine().stopPlay(); } catch { /* уже */ } } }
+async function stopPlay() { if (S.playing) { S.playing = false; try { await engine().stopPlay(); } catch (e) { ctx.log('остановка воспроизведения не прошла — ' + (e && (e.name || e.message) || e), 'w'); } } }
 
 const stamp = () => { const d = new Date(), pad = (n) => String(n).padStart(2, '0'); return { d: pad(d.getDate()) + '.' + pad(d.getMonth() + 1), t: pad(d.getHours()) + '-' + pad(d.getMinutes()) }; };
 // Метки — и в запись медиатеки (плеер показывает их на волне), и в сам WAV (cue: видят Reaper, Audition, Audacity)

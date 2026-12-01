@@ -73,7 +73,7 @@ export function createEnsembleHost(app, { sound, now = () => Date.now() } = {}) 
     else if (phase === 'end' && n >= endAt) { setPhase('collect'); log('ens', 'дубль ' + take + ': остановлен, ждём записи'); }
     if (phase === 'collect' && !work) {
       const T = takes[take], w = waitingFor(list(), take, n);
-      if (T && !T.project && !T.err && !w.length && list().some((m) => m.got && m.got[take])) assemble(take).catch(() => {});
+      if (T && !T.project && !T.err && !w.length && list().some((m) => m.got && m.got[take])) assemble(take).catch((e) => log('ensemble', 'сборка дубля ' + take + ' не прошла — ' + (e && (e.name || e.message) || e), 'w'));
     }
   }
   function startCount() {

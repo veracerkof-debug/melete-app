@@ -1,6 +1,7 @@
 // Предложения модели: блоки ```melete-json (песни, формат docs/ai-format.md) и ```melete-ops (правки полей песен).
 // Модель ничего не применяет сама: человек нажимает «Применить» (или включил автоматический режим), перед применением —
 // копия данных, после — «Отменить» в ленте чата. Только песни и только безопасные поля; удалений нет. Без DOM.
+import { log } from '../log.js';
 import { unpack, planImport, applyImport, normKey } from '../share.js';
 import { deleteSong } from '../library.js';
 import { canWrite } from './config.js';
@@ -300,7 +301,7 @@ export function undo(app, u) {
       r.marks = b.marks || [];
       if (r.ana) { if (b.cai) r.ana.cai = b.cai; else delete r.ana.cai; }
       if (b.ai) r.ai = b.ai; else delete r.ai;
-      Promise.resolve(files.save(r)).catch(() => {});
+      Promise.resolve(files.save(r)).catch((e) => log('ai', 'сохранение файла ' + (r && r.id) + ' после отмены правки не прошло — ' + (e && (e.name || e.message) || e), 'w'));
     }
     return true;
   } else if (u.kind === 'ops') {

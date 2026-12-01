@@ -30,7 +30,7 @@ export function initLocalSend(app) {
     uns.push(await on('localsend-ask', async (e) => {
       const a = e.payload || {}, files = a.files || [], names = files.slice(0, 5).map((f) => f.fileName).join(', ') + (files.length > 5 ? '…' : '');
       const ok = await confirm(t('ls.ask', { from: a.from && a.from.alias ? a.from.alias : '?' }), tn('ls.askText', files.length, { names, size: fmtMb(a.total || 0) }), t('ls.accept'));
-      invoke('localsend_answer', { sessionId: a.sessionId, ok }).catch(() => {});
+      invoke('localsend_answer', { sessionId: a.sessionId, ok }).catch((e) => log('localsend', 'ответ на приём файла не доставлен — ' + (e && (e.name || e.message) || e), 'w'));
       log('ls', (ok ? 'принято' : 'отказано') + ': ' + files.length + ' файл(ов) от ' + (a.from && a.from.alias));
     }));
     uns.push(await on('localsend-got', (e) => {

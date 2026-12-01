@@ -93,8 +93,9 @@ html[data-glass] {
   --gl-fill: color-mix(in srgb, var(--cell) 66%, transparent);
   --gl-fill-hi: color-mix(in srgb, var(--cell) 90%, transparent);
   /* вторичный текст (--l2) на стекле: ближе к основному цвету, иначе серый тонет в подсвеченном фоне; в tokens.css не меняется */
-  --l2: color-mix(in srgb, var(--ink) 74%, var(--bg));
 }
+/* дубль [data-glass] поднимает вес правила выше темы (:root[data-theme=…] в tokens.css) */
+html[data-glass][data-glass] { --l2: color-mix(in srgb, var(--ink) 74%, var(--bg)); }
 html[data-glass][data-theme="dark"], html[data-glass][data-theme="oled"], html[data-glass][data-ownbg="dark"] {
   --gl-sheen: linear-gradient(112deg, transparent 22%, color-mix(in srgb, white 8%, transparent) 38%, color-mix(in srgb, white 2%, transparent) 52%, transparent 66%);
   --gl-irid: linear-gradient(125deg, color-mix(in srgb, var(--g1) 10%, transparent) 0%, color-mix(in srgb, var(--g2) 8%, transparent) 38%, color-mix(in srgb, var(--g3) 10%, transparent) 70%, color-mix(in srgb, var(--g1) 6%, transparent) 100%);
@@ -120,10 +121,12 @@ html[data-glass] .tab[aria-current="page"] :is(svg, .ico, .tl) { color: color-mi
 /* выбранное на тёмных темах: белый блик светлил подложку под светлым текстом акцента — блик слабее */
 html[data-glass][data-theme="dark"] :is(.tab[aria-current="page"], .seg button[aria-pressed="true"], .pli.on, [role="tab"][aria-selected="true"], .chip.on, .opt.on, .sel, .on.tcard2),
 html[data-glass][data-theme="oled"] :is(.tab[aria-current="page"], .seg button[aria-pressed="true"], .pli.on, [role="tab"][aria-selected="true"], .chip.on, .opt.on, .sel, .on.tcard2) {
-  background: linear-gradient(180deg, color-mix(in srgb, white 8%, transparent), transparent 60%), color-mix(in srgb, var(--tint) 28%, var(--cell));
+  background: linear-gradient(180deg, color-mix(in srgb, white 8%, transparent), transparent 60%), color-mix(in srgb, var(--tint) 22%, var(--cell));
+  color: color-mix(in srgb, var(--tint-text) 50%, var(--ink));
 }
+html[data-glass][data-theme="dark"] .seg.glp > button[aria-pressed="true"], html[data-glass][data-theme="oled"] .seg.glp > button[aria-pressed="true"] { color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); }
 html[data-glass][data-theme="dark"] .seg > .glpill, html[data-glass][data-theme="oled"] .seg > .glpill {
-  background: linear-gradient(180deg, color-mix(in srgb, white 10%, transparent), transparent 55%), color-mix(in srgb, var(--tint) 30%, var(--cell));
+  background: linear-gradient(180deg, color-mix(in srgb, white 8%, transparent), transparent 55%), color-mix(in srgb, var(--tint) 22%, var(--cell));
 }
 /* внутренний свет у карточек в тёмных темах слабее (светлил фон под мелким серым текстом) */
 html[data-glass][data-theme="dark"] :is(.group, .card, .hcard, .plan, .tcard2, .scard),
@@ -132,6 +135,12 @@ html[data-glass][data-theme="oled"] :is(.group, .card, .hcard, .plan, .tcard2, .
 }
 /* ссылки-подписи (Готово, «Выбрать произведение ›») на фоне-авроре: цвет акцента темнее/светлее по теме */
 html[data-glass] :is(.link, .hcgo, .navrow button) { color: color-mix(in srgb, var(--tint-text) 62%, var(--ink)); }
+/* кнопки-значки в шапках (песни: «добавить», «поделиться», «ещё»): цель касания ≥ 40 px (правило 7 CLAUDE.md) */
+html[data-glass] .addbtn { min-width: 40px; min-height: 40px; }
+/* фокус клавиатуры в полях ввода на стекле: рамка акцентом (поле лежит в стеклянной ячейке, без неё фокус не виден) */
+html[data-glass] :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), textarea, select):focus-visible { outline: 2px solid var(--tint); outline-offset: 1px; }
+/* подписи вкладок дока занятия */
+html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-mix(in srgb, var(--ink) 78%, var(--bg)); }
 
 /* ===== «Плотный» режим по системным настройкам (без переключателя в приложении) =====
    «Уменьшить прозрачность» (prefers-reduced-transparency): панели без прозрачности и без размытия, плотная подложка, без бликов и перелива —
@@ -157,9 +166,9 @@ html[data-glass] :is(.link, .hcgo, .navrow button) { color: color-mix(in srgb, v
     --gl-fill: var(--cell); --gl-fill-hi: var(--cell);
     --gl-rim: 1.5px solid color-mix(in srgb, var(--ink) 70%, transparent);
     --gl-edge: color-mix(in srgb, var(--ink) 40%, transparent); --gl-edge-lo: color-mix(in srgb, var(--ink) 40%, transparent);
-    --l2: color-mix(in srgb, var(--ink) 86%, var(--bg));
     --gl-glow: transparent;
   }
+  html[data-glass][data-glass] { --l2: color-mix(in srgb, var(--ink) 86%, var(--bg)); }
   html[data-glass] :is(.group, .card, .hcard, .plan, .tcard2, .scard, .tabbar, .minibar, .sheet, .alert, .toast, .kpalc, .hintpop, .search, .seg, .lybi, .slast, .sbrk, .splan),
   html[data-glass] .session .sdock, html[data-glass] :is(.btn:not(.fill), .ic:not(.act):not(.done):not(.plain), .round, .pill:not([aria-pressed="true"]), .addbtn, .icopt:not(.on)) {
     border: 1.5px solid color-mix(in srgb, var(--ink) 70%, transparent); background-image: none; background-color: var(--cell);

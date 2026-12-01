@@ -298,7 +298,7 @@ export function openStage(app, evId, i = 0) {
       '<div class="group"><div class="cellcol"><div class="shchips" role="group">' + roots.map((n) => { const v = n + (minor() ? 'm' : ''); return '<button class="sgchip' + (cur() === v ? ' on' : '') + '" data-uk="' + esc(v) + '" aria-pressed="' + (cur() === v) + '">' + esc(v) + '</button>'; }).join('') + '</div></div>' +
       '<div class="cellcol"><div class="shchips"><button class="sgchip' + (!minor() ? ' on' : '') + '" data-ukm="0">' + esc(t('stage.keyMaj')) + '</button><button class="sgchip' + (minor() ? ' on' : '') + '" data-ukm="1">' + esc(t('stage.keyMin')) + '</button></div></div></div>' +
       '<div class="group" style="margin-top:12px"><button class="cell act" data-ukclear><span class="grow">' + esc(t('stage.keyClear')) + '</span></button></div>';
-    const save = () => { Promise.resolve(app.files.save(r)).catch(() => {}); };
+    const save = () => { Promise.resolve(app.files.save(r)).catch((e) => logErr('stage', e)); };
     sheet(body, (el, sh) => el.addEventListener('click', (e) => {
       const k = e.target.closest('[data-uk]'), m = e.target.closest('[data-ukm]');
       if (k) { r.ukey = k.dataset.uk; save(); sh.update(); }

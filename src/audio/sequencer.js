@@ -4,6 +4,7 @@
 // кругу (правка в редакторе), один проход (сведение). Планировщик как у метронома: просыпается каждые 25 мс и
 // выставляет всё, что начнётся в ближайшие 300 мс, точно по времени контекста. Свинг — задержка слабых восьмых.
 // Отсчёт перед стартом (такты клика), уровни дорожек для микшера (анализаторы только пока микшер открыт). Без DOM.
+import { log } from '../core/log.js';
 import * as CLOCK from './clock.js';
 import { getContext } from './context.js';
 import { presetOf } from './synth.js';
@@ -39,7 +40,7 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
   // Запись из медиатеки — буфером (один раз); сразу — если уже раскодирована, иначе обещание
   const bufOf = (fileId) => {
     let b = bufs.get(fileId);
-    if (b === undefined) { const r = getFile(fileId); if (!r || !r.blob) return null; b = r.blob.arrayBuffer().then((ab) => c.decodeAudioData(ab)).then((ab) => { bufs.set(fileId, ab); return ab; }).catch(() => null); bufs.set(fileId, b); }
+    if (b === undefined) { const r = getFile(fileId); if (!r || !r.blob) return null; b = r.blob.arrayBuffer().then((ab) => c.decodeAudioData(ab)).then((ab) => { bufs.set(fileId, ab); return ab; }).catch((e) => { log('audio', 'секвенсор: файл ' + fileId + ' не декодирован — ' + (e && (e.name || e.message) || e), 'w'); return null; }); bufs.set(fileId, b); }
     return b;
   };
   const readyBuf = (fileId) => { const b = bufOf(fileId); return b && !(b instanceof Promise) ? b : null; };
@@ -274,7 +275,7 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
       c = ctxOf();
       if (!c) return null;
       const p = getProject(), out = p ? trackOut(p, tr) : mixer.bus('theory');
-      if (tr.kind === 'drums' && tr.gmKit != null && !gmReady()) { loadGM().then(() => hit(tr, m, out, c.currentTime, vel + 0.1)).catch(() => {}); return null; }
+      if (tr.kind === 'drums' && tr.gmKit != null && !gmReady()) { loadGM().then(() => hit(tr, m, out, c.currentTime, vel + 0.1)).catch((e) => log('audio', 'банк барабанов GM не загрузился — ' + (e && (e.name || e.message) || e), 'w')); return null; }
       if (tr.kind === 'drums') { const id = tr.kit && tr.kit[m]; if (id && !readyBuf(id)) { const b = bufOf(id); if (b instanceof Promise) b.then(() => hit(tr, m, out, c.currentTime, vel + 0.1)); } else hit(tr, m, out, c.currentTime, vel + 0.1); return null; }
       if (tr.inst === 'sample') { // сэмплер: сразу, если запись готова; иначе раскодировать и сыграть, когда будет
         const id = tr.sample && tr.sample.fileId; if (!id) return null;
@@ -286,7 +287,7 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
       }
       if (tr.inst === 'gm') { // General MIDI: сразу, если банк есть; иначе — загрузить и сыграть
         const k = 'sqg' + seq++, go = () => { gm.on(c, m, k, { program: tr.gm || 0, out, vel }); if (!hold) after(350, () => gm.off(k)); };
-        if (gmReady()) go(); else loadGM().then(go).catch(() => {});
+        if (gmReady()) go(); else loadGM().then(go).catch((e) => log('audio', 'банк GM не загрузился — ' + (e && (e.name || e.message) || e), 'w'));
         return k;
       }
       const key = 'sqa' + seq++, patch = patchOf(tr);
@@ -338,7 +339,7 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
       c = ctxOf();
       const p = getProject();
       if (!c || !p) return;
-      if (usesGM(p)) await loadGM().catch(() => {});
+      if (usesGM(p)) await loadGM().catch((e) => log('audio', 'банк GM не загрузился перед запуском — ' + (e && (e.name || e.message) || e), 'w'));
       const ids = new Set();
       p.clips.forEach((cl) => { if (cl.data && cl.data.fileId) ids.add(cl.data.fileId); });
       p.tracks.forEach((tr) => { if (tr.inst === 'sample' && tr.sample && tr.sample.fileId) ids.add(tr.sample.fileId); if (tr.kit) Object.values(tr.kit).forEach((id) => ids.add(id)); });

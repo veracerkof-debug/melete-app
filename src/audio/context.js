@@ -89,7 +89,7 @@ export function hold(on) {
   if (was !== held) holdSubs.forEach((fn) => { try { fn(held); } catch (e) { (globalThis.reportError || console.error)(e); } });
   const c = peekContext();
   if (!c || c.state === 'closed') return;
-  (held ? c.suspend() : c.resume()).catch(() => {});
+  (held ? c.suspend() : c.resume()).catch((e) => log('audio', (held ? 'пауза' : 'возобновление') + ' звукового контекста не прошло — ' + (e && (e.name || e.message) || e), 'w'));
 }
 
 // Уже созданный контекст (или null) — без создания и без resume
@@ -208,7 +208,7 @@ export function installUnlock(getMode = () => 'bal') {
     playbackSession();
     const c = getContext(getMode());
     if (!c) return;
-    if (c.state !== 'running' && !held) c.resume().catch(() => {});
+    if (c.state !== 'running' && !held) c.resume().catch((e) => log('audio', 'возобновление звука (по жесту) не прошло — ' + (e && (e.name || e.message) || e), 'w'));
     if (!primed) { // тишина в один отсчёт — после неё Safari считает звук разрешённым
       primed = true;
       try { const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, c.sampleRate); s.connect(c.destination); s.start(0); } catch { /* */ }

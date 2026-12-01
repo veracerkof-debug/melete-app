@@ -7,6 +7,7 @@
 // loadedmetadata / play / pause / ended / error — модуль медиатеки обращается к обоим одинаково.
 // Дорожки записи (вокал, ударные, бас…) живут внутри узла как Int16, смесь с громкостями считает сам узел на каждом
 // кванте (правка 5 в копии библиотеки) — смена громкости дорожки мгновенна, без пересведения и без разрыва звука.
+import { log } from '../core/log.js';
 import { isHeld } from './context.js';
 import { decodeLogged } from './decode.js';
 let loading = null;
@@ -75,7 +76,7 @@ export async function createStretchPlayer(c, dest) {
       db = 20 * Math.log10(Math.sqrt(e / buf.length) + 1e-9);
     } catch (e) { err = String((e && e.message) || e); }
     finally {
-      try { stopAll(); await A.node.dropBuffers(); } catch { /* */ }
+      try { stopAll(); await A.node.dropBuffers(); } catch (e) { log('audio', 'замер: буферы растяжки не сброшены — ' + (e && (e.name || e.message) || e), 'w'); }
       try { A.node.disconnect(an); } catch { /* */ }
       A.g.gain.value = was;
     }

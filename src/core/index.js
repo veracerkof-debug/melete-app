@@ -190,7 +190,7 @@ export function boot(root) {
   document.addEventListener('visibilitychange', () => awayCheck());
   // Всё, что меняли в инструментах (пресеты, звуки, ручки), — на диск при уходе в фон и закрытии, даже если модуль
   // правил настройки напрямую и сам не сохранил (решение автора 28.10.2026: вернулся через неделю — всё как было)
-  const persistAll = () => { try { audio.metro.flush(); } catch { /* */ } saveDevice(device, undefined, { soft: true }); };
+  const persistAll = () => { try { audio.metro.flush(); } catch (e) { log('store', 'настройки метронома не сброшены на диск — ' + (e && (e.name || e.message) || e), 'w'); } saveDevice(device, undefined, { soft: true }); };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') persistAll(); });
   addEventListener('pagehide', persistAll);
   setInterval(awayCheck, 15000);
@@ -255,7 +255,7 @@ export function boot(root) {
   app.output = createOutput({ device, audio, save: () => saveDevice(device), enabled: DEV });
   app.rec = createRecorder(app, { onDiskFail: () => toast(t('rec.diskFail')) });
   // запись, оборванная сбоем или выгрузкой приложения, — склеить из кусков на диске и вернуть в медиатеку
-  setTimeout(() => app.rec.recover().then((l) => l.forEach((r) => toast(t('rec.recoveredToast', { name: r.name })))).catch(() => {}), 2500);
+  setTimeout(() => app.rec.recover().then((l) => l.forEach((r) => toast(t('rec.recoveredToast', { name: r.name })))).catch((e) => log('rec', 'восстановление оборванных записей при запуске не прошло — ' + (e && (e.name || e.message) || e), 'e')), 2500);
   app.jobs = createJobs(files); // долгие обработки записей: дорожки, ноты (jobs.js)
   app.packs = packsApi; packsReady(); // пакеты моделей: что скачано (packs.js)
   app.auto = createAutoStems(app); // дорожки и тональность с темпом — сами, в тишине (autostems.js)
@@ -424,7 +424,7 @@ export function boot(root) {
   // Сессия, начатая до перезагрузки страницы, продолжается
   session.resume();
   // Сцена, открытая до сбоя или перезапуска, — снова на той же песне (файлы минусовок читаются из базы)
-  if (localStorage.getItem('melete.stage')) files.ready.then(() => import('./screens/stage.js')).then((m) => m.resumeStage(app)).catch(() => {});
+  if (localStorage.getItem('melete.stage')) files.ready.then(() => import('./screens/stage.js')).then((m) => m.resumeStage(app)).catch((e) => log('stage', 'возврат на сцену при запуске не удался — ' + (e && (e.name || e.message) || e), 'w'));
   // «Назад» на Android закрывает открытое по очереди, а не всё приложение
   initBack(app);
   // Статус медиатеки и табов зависит от файлов, которые читаются из базы асинхронно
@@ -453,7 +453,7 @@ export function boot(root) {
   app.localSend = initLocalSend(app);
   // связь с телефоном (sync.js): на компьютере — сервер в своей сети по переключателю; был включён — включается снова
   app.syncSrv = createSyncServer(app, { isDesktop });
-  if (app.syncSrv.avail && app.syncSrv.wasOn()) app.syncSrv.start().catch(() => {});
+  if (app.syncSrv.avail && app.syncSrv.wasOn()) app.syncSrv.start().catch((e) => log('sync', 'сервер синхронизации не поднялся при запуске (авто) — ' + (e && (e.name || e.message) || e), 'w'));
   // компьютер в фоне (DEV, по настройке): значок в tray, закрытие крестиком — в tray (deskbg.js, src-tauri/src/bg.rs)
   app.deskBg = createDeskBg(app);
   if (app.deskBg.avail && store.state.settings.deskBg) app.deskBg.apply().catch(() => {});
@@ -461,7 +461,7 @@ export function boot(root) {
   app.mesh = createSyncServer(app, { isDesktop, transport: 'mesh' });
   // сервер разработки (vite dev, проверки в браузере): доступ к приложению для пульта и связи; в сборки не попадает
   if (import.meta.env && import.meta.env.DEV && typeof window !== 'undefined') window.__melete = app;
-  if (app.mesh.avail && app.mesh.wasOn()) app.mesh.start().catch(() => {});
+  if (app.mesh.avail && app.mesh.wasOn()) app.mesh.start().catch((e) => log('sync', 'сеть устройств не поднялась при запуске (авто) — ' + (e && (e.name || e.message) || e), 'w'));
   // телефон: фоновая синхронизация и «Считать на компьютере» (sync.js); компьютер сам — сервер
   app.syncCli = createSyncClient(app);
   // приоритетная отправка файлов песни на компьютер: начато занятие, открыта песня, скоро (prefetch.js)
@@ -484,7 +484,7 @@ export function boot(root) {
   };
   // раздача в своей сети: гости открывают песни в браузере (guest.js, только Windows)
   app.guest = createGuestServer(app, { isDesktop });
-  if (app.guest.avail && app.guest.wasOn()) app.guest.start().catch(() => {});
+  if (app.guest.avail && app.guest.wasOn()) app.guest.start().catch((e) => log('guest', 'гостевой доступ не поднялся при запуске (авто) — ' + (e && (e.name || e.message) || e), 'w'));
   // закрытая раздача: гость просится — спросить хозяина, где бы он ни был (отказ — кнопкой в списке гостей)
   app.guest.onJoin((id) => { const g = app.guest.guests().find((x) => x.id === id); if (g) confirm(t('gs.askTitle'), t('gs.askText', { name: g.name }), t('gs.allow')).then((ok) => { if (ok) app.guest.approve(id, true); }); });
   app.localSend.init();

@@ -212,7 +212,7 @@ export function createUpdater(app) {
 
   // Перед установкой — копия данных: на устройстве (snapshots.js) и в папку Melete, если выбрана
   async function safeCopy() {
-    try { app.store.save(); } catch { /* */ }
+    try { app.store.save(); } catch (e) { log('update', 'сохранение данных перед обновлением не прошло — ' + (e && (e.name || e.message) || e), 'w'); }
     if (app.snapshots) await app.snapshots.take('update', { build: s.info ? s.info.build : 0 });
     if (app.folder && app.folder.state && app.folder.state.ok && app.folder.saveBackup) { try { await app.folder.saveBackup(); } catch (e) { log('upd', 'копия в папку Melete перед обновлением не сохранена (копия на устройстве есть): ' + ((e && e.message) || e), 'w'); } }
   }
