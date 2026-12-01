@@ -52,7 +52,11 @@ test('сцена, ступень l (телефон): больше функций
   await expect(page.locator('.lyb[data-lb="padfx"]')).toHaveAttribute('data-z', 'l');
   // пэд: тембр, яркость, эхо зала, нарастание — прямо в блоке
   expect(await has(page, '.sgpfx [data-bg^="snd:"]')).toBeGreaterThanOrEqual(4);
-  for (const k of ['bright', 'rev', 'fade', 'shimmer']) expect(await has(page, '[data-bgr="p:' + k + '"]')).toBe(1);
+  // с 30.11.2026 (a3bc800, «настройки пэда компактно»): яркость и эхо — всегда, остальное — под «Ещё», по умолчанию закрыто
+  for (const k of ['bright', 'rev']) expect(await has(page, '[data-bgr="p:' + k + '"]')).toBe(1);
+  expect(await has(page, '[data-bgr="p:fade"]')).toBe(0);
+  await page.click('[data-bg="pmore"]'); await page.waitForTimeout(200);
+  for (const k of ['fade', 'shimmer']) expect(await has(page, '[data-bgr="p:' + k + '"]')).toBe(1);
   expect(await has(page, '[data-bgr="p:hall"]')).toBe(0); // это ступень xl
   // тембр: касание меняет настройку пэда
   await page.click('[data-bg="snd:organ"]'); await page.waitForTimeout(200);
@@ -98,6 +102,7 @@ test('сцена, ступень xl (телефон): всё сразу — пе
   await page.setViewportSize({ width: 390, height: 844 });
   await openWork(page, melete, { size: 2.2 });
   await expect(page.locator('.lyb[data-lb="padfx"]')).toHaveAttribute('data-z', 'xl');
+  await page.click('[data-bg="pmore"]'); await page.waitForTimeout(200); // ручки зала — под «Ещё» (a3bc800)
   for (const k of ['hall', 'air', 'move', 'width']) expect(await has(page, '[data-bgr="p:' + k + '"]')).toBe(1);
   expect(await has(page, '.sgpfx [data-bg^="chd:"]')).toBeGreaterThanOrEqual(5);
   await page.click('.sgpfx [data-bg="chd:min"]'); await page.waitForTimeout(150);
