@@ -5,7 +5,8 @@ import { readingFor } from '../reading.js';
 import '../../ui/screens.css';
 import { t } from '../../i18n/index.js';
 import { confirm, toast, esc } from '../../ui/index.js';
-import { deleteSong } from '../library.js';
+import { deleteSong, archiveSongs } from '../library.js';
+import { log } from '../log.js';
 import { addDemo, removeDemo } from '../demo.js';
 import { TAB_ICONS, tabIds, tabModuleOf, tabIcon, isPage } from './common.js';
 import { moduleById } from '../../modules/index.js';
@@ -230,7 +231,7 @@ export function createShell(app, root) {
     else if (d.song && isDesk() && (e.ctrlKey || e.metaKey) && view.tab === 'library' && !view.song) { view.sel = new Set([d.song]); view.selAnchor = d.song; render(); } // компьютер: Ctrl+клик начинает выбор
     else if (d.song) { if (isDesk() && view.tab === 'library' && !view.song && view.prev !== d.song) { view.prev = d.song; render(); } else { if (app.prefetch) app.prefetch.request([d.song], { reason: 'open', urgent: true }); if (isDesk()) go('library', d.song); else app.startSession('song', d.song); } } // телефон: нажатие — сразу практика (слово автора 01.12.2026), карточки-страницы нет; компьютер: касание — предпросмотр, второе — открыть; песня открыта — её файлы на компьютер вне очереди
     else if (d.dsk === 'open') go('library', d.sid);
-    else if (d.act === 'selall') { const L = listSongs(app.store.songs(), app.store.sessions(), ensureLib(app.store.state, t), view, getLang()).list; const on = L.length && L.every(({ s }) => view.sel.has(s.id)); L.forEach(({ s }) => { if (on) view.sel.delete(s.id); else view.sel.add(s.id); }); render(); }
+    else if (d.act === 'selall') { const L = listSongs(view.arch ? app.store.archivedSongs() : app.store.activeSongs(), app.store.sessions(), ensureLib(app.store.state, t), view, getLang()).list; const on = L.length && L.every(({ s }) => view.sel.has(s.id)); L.forEach(({ s }) => { if (on) view.sel.delete(s.id); else view.sel.add(s.id); }); render(); }
     else if (d.act === 'dupsel') { // «Выбрать лишние»: в каждой группе остаётся песня, где больше занятий (при равенстве — старшая)
       const st2 = app.store.sessions(), nm = (x) => String(x || '').trim().toLowerCase(), g = new Map(), sel = new Set();
       app.store.songs().forEach((x) => { const k = nm(x.title) + '|' + nm(x.artist); if (!g.has(k)) g.set(k, []); g.get(k).push(x); });
@@ -246,6 +247,16 @@ export function createShell(app, root) {
     else if (d.act === 'seldone') { view.sel = null; render(); }
     else if (d.act === 'selsend') { if (view.sel && view.sel.size) shareSheet(app, { songIds: [...view.sel] }); }
     else if (d.act === 'selcat') { if (view.sel && view.sel.size) selCatSheet(app, [...view.sel], () => { view.sel = null; render(); }); }
+    else if (d.act === 'selarch' || d.act === 'selunarch') {
+      const ids = view.sel ? [...view.sel] : [], on = d.act === 'selarch', n = archiveSongs(app.store, ids, on);
+      log('songs', (on ? 'в архив' : 'из архива') + ': ' + n + ' из ' + ids.length + ' (выбор в списке)');
+      view.sel = null; if (n) toast(t(on ? 'songs.archived' : 'songs.unarchived', { n })); render();
+    }
+    else if (d.act === 'arch1' || d.act === 'unarch1') {
+      const on = d.act === 'arch1', n = archiveSongs(app.store, [d.sid], on);
+      log('songs', (on ? 'в архив' : 'из архива') + ': ' + n + ' (карточка песни)');
+      if (n) { toast(t(on ? 'songs.archived' : 'songs.unarchived', { n })); if (on) view.song = null; } render();
+    }
     else if (d.act === 'seldel') {
       const ids = view.sel ? [...view.sel] : [];
       if (ids.length) confirm(t('songs.selDelTitle', { n: ids.length }), t('songs.selDelText'), t('song.delYes')).then((ok) => { if (ok) { ids.forEach((id) => deleteSong(app.store, id)); view.sel = null; render(); } });
@@ -351,6 +362,7 @@ export function createShell(app, root) {
       { icon: SM.play, label: t('song.play'), run: () => app.startSession('song', id) },
       { icon: SM.edit, label: t('song.edit'), run: () => songForm(app, id, () => render()) },
       { icon: SM.share, label: t('share.title'), run: () => shareSheet(app, { songIds: [id] }) },
+      { icon: SM.edit, label: t(s.archived ? 'songs.unarch' : 'songs.toArch'), run: () => { const on = !s.archived, n = archiveSongs(app.store, [id], on); log('songs', (on ? 'в архив' : 'из архива') + ': ' + n + ' (удержание в списке)'); if (n) toast(t(on ? 'songs.archived' : 'songs.unarchived', { n })); render(); } },
       { icon: SM.del, label: t('song.delete'), danger: true, run: () => confirm(t('song.delTitle', { title: s.title }), t('song.delText'), t('song.delYes')).then((ok) => { if (ok) { deleteSong(app.store, id); render(); } }) },
     ];
     // телефон: удержание сразу открывает правку; выбор, отправка и удаление — внутри («Ещё»)
@@ -422,7 +434,7 @@ export function createShell(app, root) {
     if (!k) return;
     if (k === 'flt') { // фильтр песен: c:<категория> / g:<жанр> / t:<тег>
       const v = e.target.value;
-      view.dup = v === 'x:dup'; if (!view.dup) view.sel = null;
+      view.dup = v === 'x:dup'; view.arch = v === 'x:arch'; view.sel = null;
       view.cat = v.startsWith('c:') ? v.slice(2) : ''; view.genre = v.startsWith('g:') ? v.slice(2) : ''; view.tag = v.startsWith('t:') ? v.slice(2) : '';
       render(); return;
     }

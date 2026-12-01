@@ -265,7 +265,7 @@ function offText(o) {
 
 // «Повторить»: выученные песни, которые давно не играли (review.js) — до трёх, без упрёков и счётчиков
 function reviewHTML(app, mono) {
-  const due = dueSongs(app.store.songs(), app.store.sessions()).slice(0, 3);
+  const due = dueSongs(app.store.activeSongs(), app.store.sessions()).slice(0, 3);
   if (!due.length) return '';
   const sub = (x) => t('rv.ago', { d: tn('rv.days', x.days) });
   if (mono) return mhead(t('rv.title')) + '<div class="mlist">' + due.map((x) => '<div class="mrow"><button data-song="' + x.s.id + '"><span class="mt">' + esc(x.s.title) + '</span><span class="mm">' + esc(sub(x)) + '</span></button>' +

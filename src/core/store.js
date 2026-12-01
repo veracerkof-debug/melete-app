@@ -198,6 +198,9 @@ export function createStore({ storage = safeStorage(), now = Date.now, clockBad 
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
 
     songs: () => liveSongs(state),
+    // Архив (01.12.2026): песня скрыта из списка, подборок и помощника, но занятия, статистика и сет-листы целы; вернуть — в любой момент
+    activeSongs: () => state.songs.filter((s) => !s.deleted && !s.archived),
+    archivedSongs: () => state.songs.filter((s) => !s.deleted && s.archived),
     // Для статистики, недели, камня и звания — только подтверждённые записи
     sessions: () => verified().ok,
     // Неподтверждённые: видны только в истории

@@ -195,3 +195,17 @@ export function listSongs(songs, sessions, L, f = {}, locale = 'ru') {
 
 // Число песен в категории ('' — без категории)
 export const countInCat = (songs, id) => songs.filter((s) => (s.cat || '') === id).length;
+
+// В архив / из архива (слово автора 01.12.2026: старые и неактуальные песни). Песня остаётся целой — меняется только признак;
+// без права на ошибку: данные не трогаются, вернуть можно одним нажатием. → сколько песен изменено
+export function archiveSongs(store, ids, on = true) {
+  const now = store.now(); let n = 0;
+  for (const id of ids || []) {
+    const s = store.songById(id); if (!s || !!s.archived === !!on) continue;
+    if (on) s.archived = true; else delete s.archived;
+    s.updatedAt = now; n++;
+  }
+  if (n) store.save();
+  return n;
+}
+

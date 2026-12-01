@@ -68,7 +68,7 @@ function one1(x, d, cfg0) {
     // порция ограничена по знакам: что не поместилось, названо в конце вместе с готовым запросом продолжения
     const take = (items, mk) => { const out = []; let used = 0, i = 0; for (; i < items.length; i++) { const b = mk(items[i]); if (out.length && used + b.length > TEXT_MAX) break; out.push(b); used += b.length; } return { text: out.join('\n\n'), done: i }; };
     if (x.all) {
-      const list = songs.filter((s) => !s.deleted && s.notes), from = x.from || 1, r = take(list.slice(from - 1), block);
+      const list = songs.filter((s) => !s.deleted && !s.archived && s.notes), from = x.from || 1, r = take(list.slice(from - 1), block);
       if (!list.length) return 'Песен с текстом нет.';
       const end = from - 1 + r.done;
       return r.text + '\n\n' + (end < list.length ? 'ПРОДОЛЖЕНИЕ: прочитано песен ' + from + '–' + end + ' из ' + list.length + ' (песни без текста в порции не входят). Следующая порция: {"q":"songtext","all":true,"from":' + (end + 1) + '}' : 'ПОСЛЕДНЯЯ ПОРЦИЯ: песен с текстом всего ' + list.length + '.');

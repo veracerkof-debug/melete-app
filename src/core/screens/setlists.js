@@ -53,7 +53,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
   if (draft && draft.songs.length) save();
   const S = { tab: (ev().songs || []).length ? 'set' : 'lib', q: '', genre: '', key: '', week: false, sel: new Set(), selAnchor: '', open: '', meta: !evId || !(ev().title) };
   const weekIds = SL.weekSongIds(store.state, Date.now(), 7, evId || '');
-  const shown = () => SL.filterSongs(store.songs(), { q: S.q, genre: S.genre, key: S.key, ids: S.week ? weekIds : null });
+  const shown = () => SL.filterSongs(store.activeSongs(), { q: S.q, genre: S.genre, key: S.key, ids: S.week ? weekIds : null });
   const free = (list, e) => list.filter((s) => !(e.songs || []).includes(s.id));
   const played = (id) => SL.playedStats(store.state, id).count;
 
@@ -89,7 +89,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
       : '<p class="ftr slempty">' + esc(t('sl.empty')) + '</p>') + '</div>';
   };
   const chipsHTML = () => {
-    const all = store.songs(), g = SL.genresOf(all), k = SL.keysOfSongs(all);
+    const all = store.activeSongs(), g = SL.genresOf(all), k = SL.keysOfSongs(all);
     const chip = (attr, val, on, label) => '<button type="button" class="lchip pick ck' + (on ? ' on' : '') + '" ' + attr + '="' + esc(val) + '" aria-pressed="' + on + '" style="--c:var(--tint);--t:var(--on-tint)">' + esc(label) + '</button>';
     return (weekIds.size ? chip('data-slw', '1', S.week, t('sl.week')) : '') + g.map((x) => chip('data-slg', x, S.genre === x, x)).join('') + (g.length && k.length ? '<i class="slsepc" aria-hidden="true"></i>' : '') + k.map((x) => chip('data-slkey', x, S.key === x, x)).join('');
   };

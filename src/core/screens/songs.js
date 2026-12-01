@@ -37,7 +37,9 @@ const ADD_IC = '<svg viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></svg>';
 const IMPORT_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg>';
 
 export function libraryHTML(app, view) {
-  const L = ensureLib(app.store.state, t), songs = app.store.songs(), st = app.store.state.settings;
+  const L = ensureLib(app.store.state, t), all = app.store.songs(), arch = app.store.archivedSongs(), st = app.store.state.settings;
+  if (view.arch && !arch.length) view.arch = false; // архив опустел — обычный список
+  const songs = view.arch ? arch : app.store.activeSongs();
   let h = topbar('<div class="vrow tight"><button class="addbtn" style="margin:0" data-act="libman" aria-label="' + t('songs.labelsAria') + '">' + TAG_IC + '</button>' +
     // команда: отправить песни и сет-листы, принять файл .melete
     '<button class="addbtn" style="margin:0" data-act="share" aria-label="' + t('share.team') + '">' + SHARE_IC + '</button>' +
@@ -48,7 +50,7 @@ export function libraryHTML(app, view) {
   const nDemo = songs.filter((x) => isDemo(x.id)).length;
   // блок «планы занятия» с экрана убран (слово автора 01.12.2026): вместо него — разминка перед занятием (screens/warmup.js)
   if (nDemo) h += '<div class="demobar"><span>' + tn('demo.bar', nDemo) + '</span><button class="btn sm" data-act="demoDel">' + t('demo.removeShort') + '</button></div>';
-  if (!songs.length) return h + '<div class="empty"><b>' + t('songs.emptyTitle') + '</b>' + t('songs.emptyText') + '<br><button class="btn fill" data-act="addSong"><i class="bareic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" style="stroke:currentColor;stroke-width:2.4;fill:none"/></svg></i>' + t('songs.add') + '</button>' +
+  if (!all.length) return h + '<div class="empty"><b>' + t('songs.emptyTitle') + '</b>' + t('songs.emptyText') + '<br><button class="btn fill" data-act="addSong"><i class="bareic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" style="stroke:currentColor;stroke-width:2.4;fill:none"/></svg></i>' + t('songs.add') + '</button>' +
     (st.church ? '<br><button class="btn" style="margin-top:10px" data-act="songImport">' + t('songs.import') + '</button>' : '') +
     // посмотреть, как всё устроено: демо-набор (убирается в «Данных и копиях»)
     '<br><button class="btn" style="margin-top:10px" data-act="demoAdd">' + t('demo.add') + '</button></div>';
@@ -59,10 +61,10 @@ export function libraryHTML(app, view) {
   const dupIds = new Set(); groups.forEach((g) => { if (g.length > 1) g.forEach((x) => dupIds.add(x.id)); });
   const list = view.dup ? list0.filter(({ s }) => dupIds.has(s.id)).sort((a, b) => (nmz(a.s.title) + nmz(a.s.artist)).localeCompare(nmz(b.s.title) + nmz(b.s.artist)) || (a.s.createdAt || 0) - (b.s.createdAt || 0)) : list0;
   // категории, жанры и теги — не полосой над списком, а одним выбором рядом с поиском (экран не перегружен); категория песни — точка у названия
-  const cur = view.dup ? 'x:dup' : view.cat ? 'c:' + view.cat : view.genre ? 'g:' + view.genre : view.tag ? 't:' + view.tag : '';
+  const cur = view.arch ? 'x:arch' : view.dup ? 'x:dup' : view.cat ? 'c:' + view.cat : view.genre ? 'g:' + view.genre : view.tag ? 't:' + view.tag : '';
   const opt = (v, label) => '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(label) + '</option>';
   const grp = (label, items) => items.length ? '<optgroup label="' + esc(label) + '">' + items.join('') + '</optgroup>' : '';
-  const fsel = '<select class="sortsel" data-input="flt" aria-label="' + t('songs.filter') + '">' + opt('', t('songs.all')) + (dupIds.size ? opt('x:dup', t('songs.dups') + ' · ' + dupIds.size) : '') +
+  const fsel = '<select class="sortsel" data-input="flt" aria-label="' + t('songs.filter') + '">' + opt('', t('songs.all')) + (dupIds.size ? opt('x:dup', t('songs.dups') + ' · ' + dupIds.size) : '') + (arch.length ? opt('x:arch', t('songs.arch') + ' · ' + arch.length) : '') +
     grp(t('libm.cats'), L.cats.map((c) => opt('c:' + c.id, c.name + ' · ' + countInCat(songs, c.id))).concat(countInCat(songs, '') && L.cats.length ? [opt('c:_none', t('songs.noCat') + ' · ' + countInCat(songs, ''))] : [])) +
     grp(t('libm.genres'), usedGenres.map((g) => opt('g:' + g.name, g.name))) +
     grp(t('libm.tags'), usedTags.map((x) => opt('t:' + x.id, '#' + x.name))) + '</select>';
@@ -77,12 +79,13 @@ export function libraryHTML(app, view) {
   const sel = view.sel instanceof Set ? view.sel : null;
   if (sel) [...sel].forEach((id) => { if (!app.store.songById(id)) sel.delete(id); });
   const allOn = !!sel && list.length > 0 && list.every(({ s }) => sel.has(s.id));
+  const archBar = view.arch && !sel ? '<div class="selbar"><span class="selt">' + t('songs.archHint') + '</span><button class="link b" data-act="selmode">' + t('songs.selMode') + '</button></div>' : '';
   const dupBar = view.dup && !sel && list.length ? '<div class="selbar"><span class="selt">' + t('songs.dupsHint') + '</span><button class="link b" data-act="dupsel">' + t('songs.dupsPick') + '</button></div>' : '';
   const selBar = sel ? '<div class="selbar" role="group"><button class="link selallb' + (allOn ? ' on' : '') + '" data-act="selall" role="checkbox" aria-checked="' + allOn + '"><i class="selbox" aria-hidden="true"></i>' + t(allOn ? 'songs.selNone' : 'songs.selAll') + '</button><button class="link" data-act="selinv">' + t('songs.selInv') + '</button><b class="selt" aria-live="polite">' + t('songs.selN', { n: sel.size }) + '</b><button class="link b" data-act="seldone">' + t('songs.selDone') + '</button></div>' : '';
-  const selAct = sel ? '<div class="selacts"><button class="cell act slsel" data-act="selset"' + (sel.size ? '' : ' disabled') + '>' + t('songs.toSet') + '</button><button class="cell act" data-act="selsend"' + (sel.size ? '' : ' disabled') + '>' + t('share.title') + '</button><button class="cell act" data-act="selcat"' + (sel.size ? '' : ' disabled') + '>' + t('songs.selCat') + '</button><button class="cell act danger" data-act="seldel"' + (sel.size ? '' : ' disabled') + '>' + t('song.delete') + '</button></div>' : '';
+  const selAct = sel ? '<div class="selacts"><button class="cell act slsel" data-act="selset"' + (sel.size ? '' : ' disabled') + '>' + t('songs.toSet') + '</button><button class="cell act" data-act="selsend"' + (sel.size ? '' : ' disabled') + '>' + t('share.title') + '</button><button class="cell act" data-act="selcat"' + (sel.size ? '' : ' disabled') + '>' + t('songs.selCat') + '</button><button class="cell act" data-act="' + (view.arch ? 'selunarch' : 'selarch') + '"' + (sel.size ? '' : ' disabled') + '>' + t(view.arch ? 'songs.unarch' : 'songs.toArch') + '</button><button class="cell act danger" data-act="seldel"' + (sel.size ? '' : ' disabled') + '>' + t('song.delete') + '</button></div>' : '';
   // компьютер: таблица слева, предпросмотр выбранной песни справа (songsdesk.js, desk-songs.css)
   const dk = isDesk(), prevId = dk && !sel ? (list.some(({ s }) => s.id === view.prev) ? view.prev : list[0].s.id) : '';
-  return h + dupBar + selBar + (dk ? '<div class="dlib"><div class="dlist">' : '') + '<div class="slist">' + list.map(({ s, st: ss }) => {
+  return h + archBar + dupBar + selBar + (dk ? '<div class="dlib"><div class="dlist">' : '') + '<div class="slist">' + list.map(({ s, st: ss }) => {
     const g = genreOf(L, s.genre), c = catOf(L, s.cat), tags = (s.tags || []).map((id) => tagOf(L, id)).filter(Boolean);
     return '<button class="stile3' + (sel && sel.has(s.id) ? ' sel' : '') + (prevId === s.id ? ' cur' : '') + '" data-song="' + s.id + '"' + (sel ? ' role="checkbox" aria-checked="' + sel.has(s.id) + '"' : '') + ' style="--g:' + (g ? g.color : 'var(--l3)') + '">' + (dk ? rowKeyHTML(s) : '') + '<div class="grow"><div class="ttl">' + (sel ? '<i class="selmk" aria-hidden="true">' + (sel.has(s.id) ? '✓' : '') + '</i>' : '') +
       (c ? '<i class="cdot" style="background:' + c.color + '" title="' + esc(c.name) + '"></i>' : '') + esc(s.title) + '</div><div class="st">' +
@@ -158,7 +161,7 @@ export function songHTML(app, id) {
   const nTakes = takesOf(app, s.id).length; // записи песни: «неделю назад и сейчас» (screens/compare.js)
   if (nTakes >= 2 && !short) h += '<div class="group" style="margin-top:12px"><button class="cell act" data-act="compare" data-sid="' + s.id + '"><span class="grow">' + t('cmp.open') + '</span><span class="l2 num">' + nTakes + '</span></button></div>';
   h += '</div><div class="sdside">' + (isDesk() ? panelHTML(app, s, songAudio(app, s.id)) : '') + (short ? '' : songEventsHTML(app, s.id));
-  h += '<div style="text-align:center;margin-top:28px"><button class="link" data-del="' + s.id + '" style="color:var(--red);font-size:15px">' + t('song.delete') + '</button></div></div></div>';
+  h += '<div style="text-align:center;margin-top:28px"><button class="link" data-act="' + (s.archived ? 'unarch1' : 'arch1') + '" data-sid="' + s.id + '" style="font-size:15px;margin-right:18px">' + t(s.archived ? 'songs.unarch' : 'songs.toArch') + '</button><button class="link" data-del="' + s.id + '" style="color:var(--red);font-size:15px">' + t('song.delete') + '</button></div></div></div>';
   h += '<div class="fab"><button class="btn fill" data-play="' + s.id + '" aria-label="' + t('song.playAria') + '">' + PLAY + '<span>' + t('song.play') + '</span></button></div>';
   return h;
 }

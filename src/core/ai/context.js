@@ -71,7 +71,7 @@ export function songFacts(s) {
   return f;
 }
 export function songsContext(songs, max = LIMITS.songs) {
-  const list = songs.filter((s) => !s.deleted), shown = list.slice(0, max);
+  const list = songs.filter((s) => !s.deleted && !s.archived), shown = list.slice(0, max); // архивные песни помощнику не показываются
   const head = 'ПЕСНИ (' + list.length + (list.length > shown.length ? ', показаны первые ' + shown.length : '') + '). Строка: id | название | исполнитель | тональность | жанр | темп цель/сейчас | есть текст | аккордов в тексте | языки разделов';
   return head + '\n' + shown.map((s) => { const f = songFacts(s); return [s.id, one(s.title), one(s.artist), one(s.key), one(s.genre), (s.targetBpm || '') + '/' + (s.currentBpm || ''), s.notes ? 'да' : 'нет', s.notes ? f.chords : '—', f.langs.join(',') || '—'].join(' | '); }).join('\n');
 }
