@@ -1195,3 +1195,12 @@ html.lite .gem .gsp,html.lite .mascot .mbob,html.lite .mascot .mblink{animation:
 .sfchip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--sep);background:var(--cell);color:var(--l2);font-size:14px}
 .sfchip.on{color:var(--ink);font-weight:600;border-color:var(--l3)}
 .sfchip.add{border:0;background:var(--fill);color:var(--tint-text);font-weight:600}
+
+/* Доступность (02.12.2026, правило 7): зона касания ≥ 40 px без смены видимого размера — невидимый расширитель ::after или компенсирующий отступ */
+.srow .sortsel{min-height:40px;margin-block:-10px}
+#songForm .inp:not(textarea){min-height:40px;margin-block:-8px}
+.pickline .lchip{position:relative}
+.pickline .lchip::after{content:"";position:absolute;inset:-3px 0}
+.hqline{min-height:40px;margin-block:-2px}
+.prname{position:relative}
+.prname::after{content:"";position:absolute;inset:-4px -6px}

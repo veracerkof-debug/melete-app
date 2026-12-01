@@ -103,6 +103,15 @@ const COLLECT = () => {
     const name = (el.getAttribute('aria-label') || '').trim() || (el.getAttribute('aria-labelledby') ? [...el.getAttribute('aria-labelledby').split(/\s+/)].map((i) => document.getElementById(i)?.textContent || '').join('').trim() : '')
       || (el.getAttribute('title') || '').trim() || (el.textContent || '').replace(/\s+/g, ' ').trim() || (el.querySelector('img[alt]')?.getAttribute('alt') || '').trim()
       || (el.querySelector('svg title')?.textContent || '').trim() || (el.id && document.querySelector('label[for="' + el.id + '"]')?.textContent.trim()) || (el.closest('label')?.textContent.trim() || '') || (el.getAttribute('placeholder') || '').trim();
+    // невидимый расширитель зоны касания (::after/::before с position:absolute и отрицательным inset) входит в цель
+    let ew = r.width, eh = r.height;
+    for (const ps of ['::after', '::before']) {
+      const pc = getComputedStyle(el, ps);
+      if (pc.content === 'none' || pc.position !== 'absolute') continue;
+      const [t, rt, bt, lf] = ['top', 'right', 'bottom', 'left'].map((k) => parseFloat(pc[k]));
+      if ([t, rt, bt, lf].every((v) => v <= 0) && (parseFloat(pc.width) >= r.width - 1 || Number.isNaN(parseFloat(pc.width)))) { ew = Math.max(ew, r.width - lf - rt); eh = Math.max(eh, r.height - t - bt); }
+    }
+    r = { left: r.left, top: r.top, width: ew, height: eh, right: r.right, bottom: r.bottom };
     out.targets.push({ s: sel(el), w: Math.round(r.width), h: Math.round(r.height), name: name.slice(0, 24), r: [r.left, r.top, r.width, r.height] });
     if (!name) out.names.push({ s: sel(el), w: Math.round(r.width), h: Math.round(r.height) });
     // значок без текста — отдельная проверка контраста (≥ 3:1)

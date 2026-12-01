@@ -30,7 +30,7 @@
 .gtick.big{stroke:var(--l2);stroke-width:2.2}
 .gtick.zero{stroke:var(--ink);stroke-width:2.6}
 .glab{font:500 11px var(--font);fill:var(--l2);text-anchor:middle}
-.gfs{font:600 20px var(--font);fill:var(--l3);text-anchor:middle;transition:fill .2s}
+.gfs{font:600 20px var(--font);fill:var(--l2);text-anchor:middle;transition:fill .2s}
 .gfs.on{fill:var(--tint)}
 .needle path{fill:var(--ink);transition:fill .25s}
 .needle circle{fill:var(--ink);transition:fill .25s}
