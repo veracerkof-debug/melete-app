@@ -8,6 +8,11 @@
   "secIntro": "Kirish",
   "secBreak": "Interlyudiya",
   "secOutro": "Xotima",
+  "profNow": "Koʻrsatiladi: {v}",
+  "prof.tab": "Faqat tablar",
+  "prof.score": "Faqat notalar",
+  "prof.both": "Nota va tablar",
+  "matSong": "Qoʻshiq materiallari",
   "name": "Materiallar",
   "statusIdle": "Guitar Pro, MusicXML, akkordlar",
   "tabs": [

@@ -11,7 +11,7 @@ import { log } from '../log.js';
 import { esc, icb, sheet, snav, toast, leave, icons, sw } from '../../ui/index.js';
 import { songMaterials } from '../materials.js';
 import { SESSION_HIDE } from '../groups.js';
-import { pickMaterial } from './matadd.js';
+import { lastMaterial, rememberMaterial, addMaterialSheet } from './materials.js';
 import { isDesk } from '../../ui/desk.js';
 import { fmtDur, fmtClock } from '../format.js';
 import { getPct, ensureLib } from '../library.js';
@@ -378,32 +378,12 @@ export function createSessionScreen(app) {
   function openMaterial(m) {
     if (!m) return;
     if (m.tool && m.patch && Object.keys(m.patch).length) { Object.assign(app.device[m.tool] ??= {}, m.patch); try { app.saveDevice(); } catch { /* настройки не записались — откроется как есть */ } }
+    if (song()) rememberMaterial(app, song().id, m);
     openTool(m.tool === 'studio' ? 'studio' : m.tool);
   }
-  // «Материалы»: у песни — её список, без песни — сразу библиотека нот, табов и MIDI
-  const openMats = () => { if (song()) materialsSheet(); else openTool('notes'); };
-  function materialsSheet() {
-    const sg = song();
-    if (!sg) return;
-    const rowIc = (k) => (k === 'audio' ? '<svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>' : k === 'proj' ? '<svg viewBox="0 0 24 24"><path d="M5 14v-2a7 7 0 0 1 14 0v2"/><rect x="3" y="14" width="4" height="7" rx="2"/><rect x="17" y="14" width="4" height="7" rx="2"/></svg>' : MATS_IC);
-    const rowCol = (k) => (k === 'audio' || k === 'proj' ? 'var(--pk,#C46C97)' : 'var(--bn,#A2845E)');
-    const body = () => {
-      const list = songMaterials(app, sg);
-      return snav(t('mat.title'), { right: '<button class="link b r" data-mat="add">' + esc(t('mat.add')) + '</button>' }) +
-        '<div class="group matlist"><button class="cell matrow" data-mat="lib"><span class="ticon" style="color:var(--bn,#A2845E)">' + MATS_IC + '</span><span class="grow"><span class="ttl">' + esc(t('mat.library')) + '</span></span><svg class="chev" viewBox="0 0 8 13"><path d="M1.5 1.5 6.5 6.5 1.5 11.5"/></svg></button></div>' +
-        (list.length ? '<div class="group matlist">' + list.map((m, i) => '<button class="cell matrow" data-mat="' + i + '"><span class="ticon" style="color:' + rowCol(m.kind) + '">' + rowIc(m.kind) + '</span><span class="grow"><span class="ttl">' + esc(m.kind === 'text' ? t('mat.text') : m.name || t('mat.' + m.kind)) + '</span><span class="st">' +
-          esc(m.kind === 'text' ? t('mat.parts', { n: m.parts }) : [t('mat.' + m.kind), m.sub].filter(Boolean).join(' · ')) + '</span></span>' + '<svg class="chev" viewBox="0 0 8 13"><path d="M1.5 1.5 6.5 6.5 1.5 11.5"/></svg></button>').join('') + '</div><p class="ftr">' + esc(t('mat.hint')) + '</p>'
-          : '<p class="ftr" style="margin-top:18px;text-align:center">' + esc(t('mat.empty')) + '</p>');
-    };
-    sheet(body, (el, sh) => el.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-mat]');
-      if (!b) return;
-      sh.close();
-      if (b.dataset.mat === 'add') { pickMaterial(app, sg.id); return; }
-      if (b.dataset.mat === 'lib') { openTool('notes'); return; }
-      openMaterial(songMaterials(app, sg)[+b.dataset.mat]);
-    }));
-  }
+  // «Материалы» (слово автора 01.12.2026): у песни — последний открытый материал (в нём кнопка со списком всех); ничего нет — страница
+  // «Добавить»; без песни — сразу библиотека нот, табов и MIDI. Аудио и видео — в медиатеке
+  const openMats = () => { const sg = song(); if (!sg) { openTool('notes'); return; } const m = lastMaterial(app, sg); if (m) openMaterial(m); else addMaterialSheet(app, sg.id); };
   // «Ещё»: сверху — лента занятия, как она внизу; под ней все инструменты плитками (тот же вид, что на вкладке «Инструменты»).
   // Удержать плитку и перенести на ленту — закрепить; удержать значок на ленте: перенести в другое место ленты или вниз — убрать
   // (слово автора 30.11.2026). Значок-кнопка на плитке — то же касанием, для тех, кто жест не знает.

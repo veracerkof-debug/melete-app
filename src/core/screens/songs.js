@@ -23,7 +23,7 @@ import { SHARE_IC } from './share.js';
 import { isDesk } from '../../ui/desk.js';
 import { playedStats } from '../setlists.js';
 import { rowKeyHTML, rowColsHTML, previewHTML, textHTML, panelHTML } from './songsdesk.js';
-import { songMaterials } from '../materials.js';
+import { songMaterials, songMedia } from '../materials.js';
 
 const chipHTML = (it, cls, attrs) => '<span class="lchip ' + (cls || '') + '" style="--c:' + it.color + ';--t:' + textColor(it) + '" ' + (attrs || '') + '>' + esc(it.name) + '</span>';
 const diffLabel = (d) => t('diff.' + d);
@@ -124,6 +124,14 @@ function materialsHTML(app, s) {
   }).join('') + '</div>';
 }
 
+// Аудио и видео песни — отдельный блок (слово автора 01.12.2026): записи медиатеки; строка открывает занятие с песней и медиатеку, «+ Добавить» — то же
+function mediaHTML(app, s) {
+  const list = songMedia(app, s);
+  const mb = (r) => ((r.size || (r.blob && r.blob.size) || 0) / 1048576).toFixed(1).replace('.', ',') + ' МБ';
+  return '<div class="hdr2" style="display:flex;justify-content:space-between;align-items:center"><span class="ttl2">' + t('mat.media') + '</span><button class="link b r" data-med-add="' + s.id + '">' + esc(t('mat.mediaAdd')) + '</button></div>' +
+    (list.length ? '<div class="group matlist" data-meds="' + s.id + '">' + list.map((r) => '<button class="cell matrow" data-med-i="' + esc(r.id) + '"><span class="ticon" style="color:var(--pk,#C46C97)">' + MAT_IC.audio + '</span><span class="grow"><span class="ttl">' + esc(r.name || '') + '</span><span class="st">' + (r.video ? t('mat.video') : t('mat.audio')) + ' · ' + mb(r) + '</span></span>' + CHEV + '</button>').join('') + '</div>' : '<p class="ftr" style="margin:6px 4px 0">' + esc(t('mat.mediaEmpty')) + '</p>');
+}
+
 export function songHTML(app, id) {
   if (app.guest) queueMicrotask(() => app.guest.hostAt(id)); // раздача: хозяин открыл песню — гости, что следуют, тоже (guest.js)
   const s = app.store.songById(id);
@@ -142,7 +150,7 @@ export function songHTML(app, id) {
   if (!plain && !short && st.tempo.length >= 2) h += '<div class="card">' + tempoChart(st.tempo, s.targetBpm) + '</div>';
   // Материалы песни — один список (29.11.2026): текст, ноты и табы, MIDI, записи, проекты студии; пусто — блока нет.
   // Строка открывает материал в занятии; удержание строки текста — правка текста на месте
-  if (!isDesk()) h += materialsHTML(app, s);
+  if (!isDesk()) h += materialsHTML(app, s) + mediaHTML(app, s);
   // «Играли: N раз, последний — …» — по событиям календаря (сет-листы), не по занятиям
   const pl = short ? { count: 0 } : playedStats(app.store.state, s.id);
   if (pl.count) h += '<div class="group slplays" style="margin-top:12px"><button class="cell act" data-act="songsets" data-sid="' + s.id + '"><span class="grow">' + t('sl.played') + '</span><span class="l2">' + esc(tn('sl.times', pl.count) + ' · ' + t('sl.last', { d: relDay(pl.last) })) + '</span></button></div>';

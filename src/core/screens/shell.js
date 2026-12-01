@@ -43,7 +43,7 @@ import { deskTodayHTML, deskAct } from './deskhome.js';
 import { isDesk } from '../../ui/desk.js';
 import { pickClick, invertSel } from '../setlists.js';
 import { initSongsDeskKeys } from './songsdesk.js';
-import { pickMaterial } from './matadd.js';
+import { addMaterialSheet, rememberMaterial } from './materials.js';
 
 // Значки меню песни (удержание строки в списке)
 const SM = {
@@ -250,11 +250,15 @@ export function createShell(app, root) {
       const ids = view.sel ? [...view.sel] : [];
       if (ids.length) confirm(t('songs.selDelTitle', { n: ids.length }), t('songs.selDelText'), t('song.delYes')).then((ok) => { if (ok) { ids.forEach((id) => deleteSong(app.store, id)); view.sel = null; render(); } });
     }
-    else if (d.matAdd) pickMaterial(app, d.matAdd);
+    else if (d.matAdd) addMaterialSheet(app, d.matAdd);
+    else if (d.medAdd || d.medI) { // аудио и видео песни: занятие с песней и медиатека (там «Загрузить файлы» и «Выбрать из медиатеки»)
+      const box = e.target.closest('[data-meds]'), sid = d.medAdd || (box && box.dataset.meds) || '';
+      if (sid) { if (!(app.active && app.active.songId === sid)) app.startSession('song', sid); if (app.session) app.session.openMaterial({ kind: 'audio', tool: 'audio', patch: {} }); }
+    }
     else if (d.matI !== undefined) {
       // строка материала: занятие с песней и сразу этот материал в его инструменте
       const box = e.target.closest('[data-mats]'), sg = box ? app.store.songById(box.dataset.mats) : null;
-      if (sg) { const m = songMaterials(app, sg)[+d.matI]; app.startSession('song', sg.id); if (m && app.session) app.session.openMaterial(m); }
+      if (sg) { const m = songMaterials(app, sg)[+d.matI]; rememberMaterial(app, sg.id, m); app.startSession('song', sg.id); if (m && app.session) app.session.openMaterial(m); }
     }
     else if (d.edit) songForm(app, d.edit, (id) => go('library', id));
     else if (d.del) {

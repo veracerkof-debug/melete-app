@@ -69,7 +69,7 @@ const loadLib = () => AT.lib || (AT.lib = import('@coderline/alphatab').catch((e
 // Партия без струн (ноты из студии, фортепиано) в профиле «только табы» не рисуется — для неё нотный стан
 const stringed = (sc) => !sc || sc.tracks.some((tr) => tr.staves.some((x) => x.tuning && x.tuning.length));
 // MIDI и файлы студий: у каждой партии свой стан — гитара и бас табулатурой (строй из MusicXML), остальные нотами
-const prof = (at) => (AT.ed ? at.StaveProfile.Default : isLive() ? liveProf(at) : st().prof === 'both' ? at.StaveProfile.ScoreTab : isDaw(AT.cur) ? at.StaveProfile.Default : stringed(AT.score) ? at.StaveProfile.Tab : at.StaveProfile.Score);
+const prof = (at) => (AT.ed ? at.StaveProfile.Default : isLive() ? liveProf(at) : st().prof === 'both' ? at.StaveProfile.ScoreTab : st().prof === 'score' ? at.StaveProfile.Score : isDaw(AT.cur) ? at.StaveProfile.Default : stringed(AT.score) ? at.StaveProfile.Tab : at.StaveProfile.Score);
 // Партия с игры: ноты и табы вместе (по умолчанию), только ноты или только табы; без струн — ноты
 const isLive = () => !!(AT.cur && AT.cur.fmt === 'live');
 // (стан и таб — флагами партии при загрузке, профиль — «как в файле»)
@@ -483,7 +483,8 @@ function scoreView() {
       : '<span class="sgrow aname" style="text-align:left">' + esc(AT.cur.name) + '</span>') +
     icb('data-x="tzoom" data-d="-1"', I.minus, t('smaller'), 'sm') + icb('data-x="tzoom" data-d="1"', I.plus, t('bigger'), 'sm') +
     (AT.score && big() ? icb('data-x="ted"', I.pen, t('ed.edit'), 'sm') : '') +
-    '<button class="ic txt sm' + (st().prof === 'both' ? ' act' : '') + '" data-x="tprof" aria-pressed="' + (st().prof === 'both') + '" aria-label="' + t('scoreTab') + '">♪+T</button>' +
+    // что показывать (слово автора 01.12.2026: «только табы или только ноты»): табы → ноты → ноты и табы
+    '<button class="ic txt sm' + (st().prof === 'score' || st().prof === 'both' ? ' act' : '') + '" data-x="tprof" aria-label="' + t('profNow', { v: t('prof.' + (st().prof || 'tab')) }) + '">' + ({ tab: 'T', score: '♪', both: '♪+T' }[st().prof || 'tab'] || 'T') + '</button>' +
     (daw && AT.proj && ctx.hasTool('looper') ? '<button class="btn sm" data-x="dstudio">' + t('toStudio') + '</button>' : '') + '</div>' +
     (big() ? barHTML() : '') + '<div class="atwrap" id="atSlot">' + (AT.state === 'loading' ? '<div class="atload">' + ctx.ui.loader('beat', AT.cur.name) + '</div>' : '') + '</div>';
 }
@@ -530,11 +531,15 @@ function textLibHTML(withTitle = true) {
 }
 const dstyle = () => (st().dstyle === 'nash' ? 'nash' : 'roman');
 
-// В песне только текст и аккорды — табов и MIDI нет: переключатель разделов не нужен (слово автора 30.11.2026)
-function textOnly() {
-  const song = curSong();
-  if (!song || st().sec !== 'text' || !String(song.notes || '').trim()) return false;
-  try { return !tabs().some((f) => inSong(f, song.id)) && !daws().some((f) => inSong(f, song.id)); } catch { return false; }
+// Какие разделы есть у песни (слово автора 01.12.2026: в материалах песни — только то, что у неё есть; текст без табов — просто текст).
+// Вне занятия с песней — все три (общая библиотека)
+function availSecs() {
+  const sid = ctx.inPane !== false && ctx.session && ctx.session.songId, song = sid ? ctx.song(sid) : null;
+  if (!song) return ['tabs', 'midi', 'text'];
+  const out = [];
+  try { if (tabs().some((f) => inSong(f, song.id))) out.push('tabs'); if (daws().some((f) => inSong(f, song.id))) out.push('midi'); } catch { /* без списка файлов — все разделы */ return ['tabs', 'midi', 'text']; }
+  if (String(song.notes || '').trim()) out.push('text');
+  return out.length ? out : ['tabs', 'midi', 'text'];
 }
 
 function textBody() {
@@ -586,14 +591,17 @@ function begHtml() {
 
 function html() {
   if (isBeg()) return begHtml();
-  const { t } = ctx, sec = st().sec === 'text' ? 'text' : st().sec === 'midi' ? 'midi' : 'tabs';
+  const { t } = ctx, avail = availSecs(), want = st().sec === 'text' ? 'text' : st().sec === 'midi' ? 'midi' : 'tabs', sec = avail.includes(want) ? want : avail[0];
   if (sec !== 'text' && !big()) {
     return '<div class="comp ' + size + '"><div class="csw"><button class="cswb on txt" data-x="nsec" data-v="text" aria-label="' + t('toText') + '">' + t('tabsShort') + ' ›</button></div>' +
       '<div class="vq l2" style="font-size:13px">' + t('needsRoom') + '</div></div>';
   }
-  const sw = textOnly() ? '' : '<div class="tsw" role="tablist">' + [['tabs', t('sec.tabs')], ['midi', t('sec.midi')], ['text', t('sec.text')]].map(([k, n]) =>
+  const sw = avail.length < 2 ? '' : '<div class="tsw" role="tablist">' + [['tabs', t('sec.tabs')], ['midi', t('sec.midi')], ['text', t('sec.text')]].filter(([k]) => avail.includes(k)).map(([k, n]) =>
     '<button class="tswb' + (k === sec ? ' on' : '') + '" data-x="nsec" data-v="' + k + '" role="tab" aria-selected="' + (k === sec) + '">' + n + '</button>').join('') + '</div>';
-  return '<div class="comp notes-root ' + size + '">' + (big() ? sw : '<div class="csw"><button class="cswb on txt" data-x="nsec" data-v="tabs" aria-label="' + t('toTabs') + '">' + t('textShort') + ' ›</button></div>') +
+  const mid = ctx.inPane !== false && ctx.session && ctx.session.songId, sg = mid ? ctx.song(mid) : null;
+  // верхняя строка: разделы песни (если их больше одного) или её название, справа — «Материалы песни» списком
+  const head = big() && sg ? '<div class="nhead">' + (sw || '<span class="nht">' + esc(sg.title) + '</span>') + icb('data-x="nmats"', I.list, t('matSong'), 'sm') + '</div>' : sw;
+  return '<div class="comp notes-root ' + size + '">' + (big() ? head : '<div class="csw"><button class="cswb on txt" data-x="nsec" data-v="tabs" aria-label="' + t('toTabs') + '">' + t('textShort') + ' ›</button></div>') +
     '<div class="cbody">' + (sec === 'text' ? textBody() : sec === 'midi' ? midiBody() : tabsBody()) + '</div></div>';
 }
 
@@ -847,6 +855,7 @@ function act(a, el) {
     case 'tall': AT.allTabs = true; render(); break;
     case 'ntr': { const s = curSong(); if (s) { updCur({ tr: s.tr + +el.dataset.d }); render(); } break; }
     case 'nlib': libSheet(); break;
+    case 'nmats': { const mid = ctx.session && ctx.session.songId; if (mid && ctx.materials) ctx.materials.sheet(mid); break; }
     case 'nbsec': st().bsec = el.dataset.v; ctx.store.save(); render(); break;
     case 'nbmetro': { const b = +el.dataset.bpm; if (b >= 20) { ctx.audio.metro.setBpm(b); ctx.audio.metro.save(); } ctx.openTool('metro'); break; }
     case 'nbplay': ctx.playSong(el.dataset.id); break;
@@ -877,7 +886,7 @@ function act(a, el) {
     case 'pfull0': pdfFull(false); break;
     case 'ttrack': setTrack(+el.dataset.i); render(); break;
     case 'tzoom': st().scale = Math.max(0.5, Math.min(2, Math.round((scaleOf() + +el.dataset.d * 0.1) * 10) / 10)); ctx.store.save(); restyle(); break;
-    case 'tprof': st().prof = st().prof === 'both' ? 'tab' : 'both'; ctx.store.save(); restyle(); render(); break;
+    case 'tprof': st().prof = { tab: 'score', score: 'both', both: 'tab' }[st().prof || 'tab'] || 'tab'; ctx.store.save(); ctx.ui.toast(t('prof.' + st().prof)); restyle(); render(); break;
     case 'atplay': togglePlay(); break;
     case 'atstop': if (AT.api && ATP.sf) AT.api.stop(); ATP.want = false; break;
     case 'atspd': {

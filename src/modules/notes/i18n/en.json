@@ -8,6 +8,11 @@
   "secIntro": "Intro",
   "secBreak": "Break",
   "secOutro": "Outro",
+  "profNow": "Showing: {v}",
+  "prof.tab": "Tabs only",
+  "prof.score": "Notes only",
+  "prof.both": "Notes and tabs",
+  "matSong": "Song materials",
   "name": "Materials",
   "statusIdle": "Guitar Pro, MusicXML, chords",
   "tabs": [

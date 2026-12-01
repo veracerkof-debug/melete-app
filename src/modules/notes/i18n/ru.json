@@ -8,6 +8,11 @@
   "secIntro": "Вступление",
   "secBreak": "Проигрыш",
   "secOutro": "Концовка",
+  "profNow": "Что показывать: {v}",
+  "prof.tab": "Только табы",
+  "prof.score": "Только ноты",
+  "prof.both": "Ноты и табы",
+  "matSong": "Материалы песни",
   "name": "Материалы",
   "statusIdle": "Guitar Pro, MusicXML, аккорды",
   "tabs": [

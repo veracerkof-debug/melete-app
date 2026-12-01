@@ -124,6 +124,7 @@ export function makeCtx(app, mod) {
     store: moduleStore(app, mod.id),
     audio: app.audio,
     sounding: () => (app.sounding ? app.sounding() : false), // звучит ли что-нибудь сейчас (раскладку на сцене и в пульте меняют только в тишине)
+    materials: { sheet: (songId) => { import('./screens/materials.js').then((m) => m.materialsSheet(app, songId)).catch(() => {}); } }, // список материалов песни из инструмента «Материалы»
     remoteDeck: app.remoteDeck || null, // плеер на другом устройстве (core/remoteplayer.js)
     prefetch: app.prefetch || null, // файл уже на компьютере? (core/prefetch.js)
     output: app.output, // вывод на другое устройство: get/set цели категории, share для движков (core/output.js)

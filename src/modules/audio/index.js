@@ -1116,7 +1116,7 @@ function libHTML() {
       '" data-x="mlf" data-v="' + k + '" aria-pressed="' + (ff === k) + '">' + n + '</button>').join('') + '</div><select class="sortsel" data-mls aria-label="' + t('sort') + '">' +
     [['date', t('s.date')], ['name', t('s.name')], ['dur', t('s.dur')], ['size', t('s.size')]].map(([v, l]) => '<option value="' + v + '"' + (ML.sort === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' + catsHTML(cats);
   // записи MIDI (игра в пианино, глайдере, терменвоксе): касание — открыть инструмент и проиграть
-  const midis = ff === 'songs' || ff === 'this' ? [] : ctx.files.list('midi').filter((x) => !ML.q || foldQ(x.name).includes(foldQ(ML.q))).sort((a, b) => (b.created || 0) - (a.created || 0));
+  const midis = []; // медиатека — только аудио и видео (слово автора 01.12.2026); MIDI — в «Материалах», раздел «MIDI и DAW»
   const midiHTML = midis.length && !sel ? '<div class="mlmh2">MIDI</div><div class="mlist">' + midis.map((x) => {
     const tl = ctx.midi.tool(x.tool), nm = x.name.replace(/\.midi?$/i, '');
     return '<div class="mlrow"><button class="mlmain" data-x="mmplay" data-id="' + x.id + '" aria-label="' + esc(t('playX', { name: nm })) + '"><span class="mlart midi" style="--mc:' + (tl ? tl.color : 'var(--tint)') + '">' + (tl ? tl.icon : ICON) + '</span>' +
