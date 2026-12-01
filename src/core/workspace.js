@@ -11,6 +11,7 @@ export const LMAP = { L1: 'F', L2: 'HH', L12: 'HQ', L21: 'QH', L4: 'QQ' };
 // на месте полоски (snapFracs); четверти и полосы из прежних версий приводятся к двум окнам (normLayout)
 export const LAYOUTS = ['F', 'HH'];
 export const DEFAULT_PANES = ['metro', 'tuner', 'piano', 'drone', 'theory', 'audio', 'notes'];
+export const START_PANES = ['notes', 'metro', 'audio'];
 // Окна старых версий прототипа
 const LEGACY = { circle: 'theory', scales: 'theory' };
 // Бывшие общие окна: в окне остаётся тот инструмент, что был в нём открыт; второй получает своё окно
@@ -49,7 +50,9 @@ export function getWS(device, a, { desk = false } = {}) {
     if (k.startsWith('tool:')) w = { layout: 'F', panes: [a.tool], focus: 0 };
     else {
       const base = device.wsMap.free || device.ws;
-      w = base ? clone(base) : desk ? { layout: 'HH', panes: ['metro', 'notes', ...DEFAULT_PANES.filter((x) => x !== 'metro' && x !== 'notes')], focus: 0 } : { layout: 'F', panes: DEFAULT_PANES.slice(), focus: 0 };
+      // первая раскладка (слово автора 02.12.2026): материалы (текст и аккорды) сверху, метроном ниже, третьим в списке — медиатека; дальше прочие.
+      // Раскладка уже была у человека — берётся она (base): правки не отнимаются
+      w = base ? clone(base) : { layout: 'HH', ratio: 0.6, panes: START_PANES.concat(DEFAULT_PANES.filter((x) => !START_PANES.includes(x))), focus: 0 };
     }
     device.wsMap[k] = w;
   }

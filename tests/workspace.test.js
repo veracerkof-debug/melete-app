@@ -33,7 +33,11 @@ describe('рабочее пространство — действия', () => {
     expect(w.layout).toBe('HH');
     expect(dev.wsMap['song:s1']).toBe(w);
     expect([null, { type: 'free' }, { type: 'tool', tool: 'metro' }].map(wsKey)).toEqual(['free', 'free', 'tool:metro']);
-    expect(getWS({}, null).panes).toEqual(ALL);
+    // первая раскладка (02.12.2026): материалы и метроном — в двух окнах, медиатека — третьей, дальше прочие
+    const first = getWS({}, null);
+    expect(first.layout).toBe('HH');
+    expect(first.panes.slice(0, 3)).toEqual(['notes', 'metro', 'audio']);
+    expect([...first.panes].sort()).toEqual([...ALL].sort());
   });
   it('выключенные инструменты убираются, старые окна переименовываются', () => {
     const w = fixWS(ws('QQ', ['metro', 'circle', 'audio', 'tuner'], 3), ['metro', 'tuner', 'theory', 'audio']);
@@ -119,10 +123,10 @@ describe('рабочее пространство — действия', () => {
 
 import { getWS as getWS2 } from '../src/core/workspace.js';
 describe('раскладка на компьютере', () => {
-  it('первая свободная практика — два окна: метроном и табы', () => {
+  it('первая свободная практика — два окна: материалы и метроном, третья — медиатека', () => {
     const w = getWS2({}, null, { desk: true });
     expect(w.layout).toBe('HH');
-    expect(w.panes.slice(0, 2)).toEqual(['metro', 'notes']);
+    expect(w.panes.slice(0, 3)).toEqual(['notes', 'metro', 'audio']);
   });
   it('сохранённая раскладка не меняется', () => {
     const d = { wsMap: { free: { layout: 'F', panes: ['tuner'], focus: 0 } } };

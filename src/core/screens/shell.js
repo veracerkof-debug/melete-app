@@ -247,6 +247,7 @@ export function createShell(app, root) {
     else if (d.act === 'seldone') { view.sel = null; render(); }
     else if (d.act === 'selsend') { if (view.sel && view.sel.size) shareSheet(app, { songIds: [...view.sel] }); }
     else if (d.act === 'selcat') { if (view.sel && view.sel.size) selCatSheet(app, [...view.sel], () => { view.sel = null; render(); }); }
+    else if (d.act === 'catf') { view.cat = view.cat === d.c ? '' : d.c; view.sel = null; render(); } // таблетка категории; повторное касание — все
     else if (d.act === 'selarch' || d.act === 'selunarch') {
       const ids = view.sel ? [...view.sel] : [], on = d.act === 'selarch', n = archiveSongs(app.store, ids, on);
       log('songs', (on ? 'в архив' : 'из архива') + ': ' + n + ' из ' + ids.length + ' (выбор в списке)');
@@ -435,7 +436,7 @@ export function createShell(app, root) {
     if (k === 'flt') { // фильтр песен: c:<категория> / g:<жанр> / t:<тег>
       const v = e.target.value;
       view.dup = v === 'x:dup'; view.arch = v === 'x:arch'; view.sel = null;
-      view.cat = v.startsWith('c:') ? v.slice(2) : ''; view.genre = v.startsWith('g:') ? v.slice(2) : ''; view.tag = v.startsWith('t:') ? v.slice(2) : '';
+      view.genre = v.startsWith('g:') ? v.slice(2) : ''; view.tag = v.startsWith('t:') ? v.slice(2) : '';
       render(); return;
     }
     view[k] = e.target.value;

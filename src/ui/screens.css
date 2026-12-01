@@ -126,6 +126,10 @@ a.cell{color:inherit;text-decoration:none}
 .lchip.sm{min-height:19px;padding:0 7px;font-size:11px}
 .lchip.big{min-height:34px;font-size:16px;padding:0 16px}
 .lchip.off{background:var(--fill);color:var(--ink)}
+.catrow{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 6px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.catrow::-webkit-scrollbar{display:none}
+.catrow .catp{flex:none;min-height:36px;padding:0 14px;font-size:14px}
+.pickline{margin:12px 2px 0}.pickline .lchip{min-height:34px;padding:0 14px;font-size:14px}
 .lchip.pick:not(.on){background:color-mix(in srgb,var(--c) 14%,var(--cell));color:var(--ink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 45%,transparent)}
 .lchip.off.on{background:var(--ink);color:var(--bg)}
 .lchip.add{font-size:16px;color:var(--tint-text)}

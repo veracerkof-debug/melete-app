@@ -61,17 +61,22 @@ export function libraryHTML(app, view) {
   const dupIds = new Set(); groups.forEach((g) => { if (g.length > 1) g.forEach((x) => dupIds.add(x.id)); });
   const list = view.dup ? list0.filter(({ s }) => dupIds.has(s.id)).sort((a, b) => (nmz(a.s.title) + nmz(a.s.artist)).localeCompare(nmz(b.s.title) + nmz(b.s.artist)) || (a.s.createdAt || 0) - (b.s.createdAt || 0)) : list0;
   // категории, жанры и теги — не полосой над списком, а одним выбором рядом с поиском (экран не перегружен); категория песни — точка у названия
-  const cur = view.arch ? 'x:arch' : view.dup ? 'x:dup' : view.cat ? 'c:' + view.cat : view.genre ? 'g:' + view.genre : view.tag ? 't:' + view.tag : '';
+  const cur = view.arch ? 'x:arch' : view.dup ? 'x:dup' : view.genre ? 'g:' + view.genre : view.tag ? 't:' + view.tag : '';
   const opt = (v, label) => '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(label) + '</option>';
   const grp = (label, items) => items.length ? '<optgroup label="' + esc(label) + '">' + items.join('') + '</optgroup>' : '';
   const fsel = '<select class="sortsel" data-input="flt" aria-label="' + t('songs.filter') + '">' + opt('', t('songs.all')) + (dupIds.size ? opt('x:dup', t('songs.dups') + ' · ' + dupIds.size) : '') + (arch.length ? opt('x:arch', t('songs.arch') + ' · ' + arch.length) : '') +
-    grp(t('libm.cats'), L.cats.map((c) => opt('c:' + c.id, c.name + ' · ' + countInCat(songs, c.id))).concat(countInCat(songs, '') && L.cats.length ? [opt('c:_none', t('songs.noCat') + ' · ' + countInCat(songs, ''))] : [])) +
     grp(t('libm.genres'), usedGenres.map((g) => opt('g:' + g.name, g.name))) +
     grp(t('libm.tags'), usedTags.map((x) => opt('t:' + x.id, '#' + x.name))) + '</select>';
   const slBtn = view.sel instanceof Set ? '' : '<button class="ic sm slbtn" data-act="setlists" aria-label="' + t('sl.title') + '">' + SL_IC + '</button>';
   h += '<div class="srow slsrow"><label class="search"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input type="search" placeholder="' + t('songs.search') + '" aria-label="' + t('songs.searchAria') + '" value="' + esc(view.q) + '" data-input="q"></label>' +
     fsel +
     '<select class="sortsel" data-input="sort" aria-label="' + t('songs.sort') + '">' + SORTS.map((v) => '<option value="' + v + '"' + (view.sort === v ? ' selected' : '') + '>' + t('sort.' + v) + '</option>').join('') + '</select>' + slBtn + '</div>';
+  // категории — таблетками под поиском (слово автора 02.12.2026: церковь, работа, университет, выступление, саморазвитие — на виду, а не в выпадающем списке)
+  const catItems = L.cats.map((c) => ({ id: c.id, name: c.name, color: c.color, n: countInCat(songs, c.id) })).filter((x) => x.n > 0 || view.cat === x.id), nNone = countInCat(songs, '');
+  if (catItems.length && !view.dup) {
+    const pill = (id, label, color, n) => '<button type="button" class="lchip pick catp' + (view.cat === id ? ' on' : '') + '" style="--c:' + (color || 'var(--tint)') + ';--t:' + (color ? textColor(color) : 'var(--on-tint)') + '" data-act="catf" data-c="' + esc(id) + '" aria-pressed="' + (view.cat === id) + '">' + esc(label) + (n != null ? ' · ' + n : '') + '</button>';
+    h += '<div class="catrow" role="group" aria-label="' + esc(t('libm.cats')) + '">' + pill('', t('songs.all'), '', songs.length) + catItems.map((x) => pill(x.id, x.name, x.color, x.n)).join('') + (nNone && L.cats.length ? pill('_none', t('songs.noCat'), '', nNone) : '') + '</div>';
+  }
   // «Выбрать» отдельной кнопкой убрано (слово автора 01.12.2026): удержать песню — выбор; сет-листы — малая кнопка в строке поиска
   if (!list.length) return h + '<div class="empty">' + t('songs.notFound') + '</div>';
   const due = new Set(st.toolsOnly ? [] : dueSongs(songs, app.store.sessions()).map((x) => x.s.id)); // к повторению (review.js)
@@ -269,11 +274,11 @@ export function songForm(app, id, onSaved, actions = []) {
     '<input class="inp num sfbpm" name="currentBpm" type="number" inputmode="numeric" min="20" max="300" placeholder="bpm" aria-label="' + t('form.current') + '" value="' + esc(s.currentBpm ?? '') + '"></div>' +
     '<button type="button" class="cell act center" data-find>' + t('find.web') + '</button></div>' +
     '<div id="finddup"></div><div id="findres"></div>' +
+    '<div class="pickline" role="group" aria-label="' + t('form.cat') + '" id="pk-cats">' + pickHTML(L, 'cats', pick.cats) + '</div>' +
     (id ? '<div class="sfmat" role="group" aria-label="' + t('mat.title') + '">' + sfK.map((k) => '<button type="button" class="sfchip' + (k === sfFirst ? ' on' : '') + '" data-sfm="' + k + '" aria-pressed="' + (k === sfFirst) + '">' + t('form.m.' + k) + '</button>').join('') + '<button type="button" class="sfchip add" data-sfadd>' + t('mat.add') + '</button></div>' : '') +
     '<div class="group sfpanel" data-sfp="text"' + (sfFirst === 'text' ? '' : ' hidden') + '><textarea class="ta sfnotes" name="notes" aria-label="' + t('form.notes') + '" placeholder="Am   F   C   G">' + esc(s.notes || '') + '</textarea></div>' +
     ['tabs', 'audio', 'video'].filter((k) => sfK.includes(k)).map((k) => '<div class="group sfpanel" data-sfp="' + k + '"' + (sfFirst === k ? '' : ' hidden') + '>' + sfFiles[k].map((f, i) => '<button type="button" class="cell act" data-sfo="' + k + ':' + i + '"><span class="grow" style="text-align:left"><span style="display:block">' + esc(f.n) + '</span><span class="l2" style="display:block;font-size:13px">' + esc(f.sub) + '</span></span>' + CHEV + '</button>').join('') + '</div>').join('') +
     '<details class="sfmore"><summary>' + t('form.more') + '</summary><p class="ftr">' + t('find.note') + '</p>' +
-    '<div class="hdr">' + t('form.cat') + '</div><div class="group"><div class="cellcol" id="pk-cats">' + pickHTML(L, 'cats', pick.cats) + '</div></div>' +
     '<div class="hdr">' + t('form.genre') + '</div><div class="group"><div class="cellcol" id="pk-genres">' + pickHTML(L, 'genres', pick.genres) + '</div></div>' +
     '<div class="hdr">' + t('form.tags') + '</div><div class="group"><div class="cellcol" id="pk-tags">' + pickHTML(L, 'tags', pick.tags, true) + '</div></div>' +
     '<div class="hdr">' + t('form.difficulty') + '</div><div class="group"><div class="cellcol">' + seg('difficulty', [1, 2, 3, 4, 5].map((i) => [i, i]), pick.difficulty, t('form.difficulty')) +
