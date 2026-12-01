@@ -53,14 +53,15 @@ test('«перерыв?»: после 50 минут — полоска; «Пер
   expect(errors).toEqual([]);
 });
 
-test('план занятия: пример в «Песнях», выбор при начале, полоса пунктов, разбивка в записи', async ({ page, melete, errors }) => {
+test('план занятия: выбор при начале, полоса пунктов, разбивка в записи', async ({ page, melete, errors }) => {
   await melete.open({ songs: [{ id: 's1', title: 'Песня', createdAt: 1 }] });
-  await melete.tab('library');
-  await melete.click('[data-rtex="guitar"]');
-  await page.waitForSelector('[data-rtsave]');
-  await melete.click('[data-rtsave]'); await page.waitForTimeout(400);
-  await expect(page.locator('.rtrow')).toHaveCount(1);
-  await melete.click('[data-rtgo]');
+  // блок «планы занятия» с экрана «Песни» убран (01.12.2026): план кладём в настройки и запускаем так же, как кнопка плана
+  await page.evaluate(() => {
+    const a = window.__melete, st = a.store.state.settings;
+    st.routines = [{ id: 'r1', title: 'План', items: [1, 2, 3, 4, 5, 6].map((i) => ({ title: 'Пункт ' + i, min: 5 })) }];
+    a.store.settingsChanged();
+    a.startSession('free', null, null, { routine: 'r1' });
+  });
   await page.waitForSelector('#splan', { timeout: 10_000 });
   await expect(page.locator('#splan .spn')).toHaveText('1/6');
   await melete.click('#splan [data-s="pnext"]'); await page.waitForTimeout(300);

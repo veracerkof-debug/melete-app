@@ -210,7 +210,7 @@ test('календарь: кнопка «Сет-листы» и редактор
   await melete.open({ songs });
   await seed(page, [ev('c1', 'Концерт', 0, ['s1', 's2'])]);
   await page.reload(); await page.waitForTimeout(1200);
-  await melete.tab('home'); await page.waitForTimeout(400); await page.click('.htdh'); await page.waitForTimeout(700); // календарь — со своей полосы на главной
+  await page.evaluate(() => window.__melete.go('calendar')); await page.waitForTimeout(700); // календарь — напрямую (на главной новичка «Сегодня» нет; вход с главной проверяет calrow.spec.js)
   await page.click('[data-csets]'); await page.waitForTimeout(600);
   await expect(page.locator('.slh')).toHaveCount(1);
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
