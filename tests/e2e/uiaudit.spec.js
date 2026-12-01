@@ -9,7 +9,7 @@ const RUN = !!process.env.UI_AUDIT;
 const OUT = 'test-results/uiaudit';
 
 const scan = () => {
-  const VW = innerWidth, VH = innerHeight, res = { small: [], off: [], overlap: [], clipped: [], noname: [] };
+  const VW = innerWidth, VH = innerHeight, res = { small: [], off: [], overlap: [], clipped: [], noname: [], misalign: [] };
   const sel = 'button, a[href], [role="button"], [role="tab"], [role="switch"], [data-x], [data-act], [data-open-tool], select, input:not([type="range"]):not([type="hidden"]), .sw';
   const vis = (e) => { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0 || cs.pointerEvents === 'none') return null; const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 ? r : null; };
   const name = (e) => (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].slice(0, 2).map((c) => '.' + c).join('') + (e.dataset.x ? '[x=' + e.dataset.x + ']' : '') + (e.dataset.act ? '[act=' + e.dataset.act + ']' : '') + ' «' + (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24) + '»');
@@ -32,6 +32,21 @@ const scan = () => {
     const w = Math.min(A.right, B.right) - Math.max(A.left, B.left), h = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top);
     if (w > 4 && h > 4 && (w * h) / Math.min(A.width * A.height, B.width * B.height) > 0.3) res.overlap.push(name(a) + ' ⟷ ' + name(b));
   }
+  // неровный ряд (01.12.2026): элементы одного родителя на одной строке, у которых центры по вертикали расходятся больше чем на 3 px
+  // или высоты — больше чем на 8 px (кнопки разной величины и «ступенькой»)
+  const byParent = new Map();
+  for (const e of tops) { if (e.closest('.rk-kb, canvas, .glpad, .pkeys, .keys, .kb')) continue; const p = e.parentElement; if (!p) continue; (byParent.get(p) || byParent.set(p, []).get(p)).push(e); }
+  byParent.forEach((list, p) => {
+    if (list.length < 3) return;
+    const rows = [];
+    list.forEach((e) => { const r = e.getBoundingClientRect(), cy = r.top + r.height / 2; const row = rows.find((q) => Math.abs(q.cy - cy) < 22); if (row) row.items.push({ e, r, cy }); else rows.push({ cy, items: [{ e, r, cy }] }); });
+    rows.forEach((row) => {
+      if (row.items.length < 3) return;
+      const cys = row.items.map((i) => i.cy), hs = row.items.map((i) => i.r.height);
+      const dy = Math.max(...cys) - Math.min(...cys), dh = Math.max(...hs) - Math.min(...hs);
+      if (dy > 3 || dh > 8) res.misalign.push(name(p) + ': ' + row.items.map((i) => name(i.e).split('.').slice(0, 2).join('.') + ' ' + Math.round(i.r.height)).join(' | ') + ' (Δцентр ' + Math.round(dy) + ', Δвысота ' + Math.round(dh) + ')');
+    });
+  });
   for (const k of Object.keys(res)) res[k] = [...new Set(res[k])].slice(0, 25);
   res.vh = VH;
   return res;

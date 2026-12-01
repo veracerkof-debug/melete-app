@@ -1765,6 +1765,8 @@
   "form.key": "Tonallik",
   "an.title": "Yozuv boʻyicha temp va tonallik",
   "an.pick": "Audiofaylni tanlash…",
+  "an.added": "Yozuv qo‘shiq va mediateka’ga qo‘shildi",
+  "an.notSaved": "Yozuv mediatekaga saqlanmadi",
   "an.note": "Tahlil — qurilmada. Natija taxminiy: temp ikki baravar katta yoki kichik, tonallik — qoʻshni boʻlishi mumkin.",
   "an.wait": "Yozuv tahlil qilinmoqda…",
   "an.format": "Bu fayl formati qoʻllab-quvvatlanmaydi.",

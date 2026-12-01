@@ -6,7 +6,6 @@
 .aname{font-weight:600;font-size:14px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .pane .ctrl5{margin-top:4px}
 .pane.quarter .ratev{font-size:16px;min-width:3.4ch}
-.ratev{font-weight:600;font-size:18px;min-width:3.8ch;text-align:center}
 .pane .mcard .ctrl5 .ic{width:clamp(48px,14cqmin,76px);height:clamp(48px,14cqmin,76px)}
 .pane .mcard .ctrl5 .ic.txt{width:auto;min-width:clamp(48px,14cqmin,76px);font-size:clamp(16px,5cqmin,24px);padding:0 14px}
 .pane .mcard .ctrl5 .bigplay{width:clamp(70px,24cqmin,128px);height:clamp(70px,24cqmin,128px)}
@@ -30,15 +29,6 @@
 .pane.strip .wform.s{height:26px}
 .pane.strip .aname{font-size:13px}
 .pane.strip .ratev{font-size:15px;min-width:3.4ch}
-.aempty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:12px}
-.aeico{width:64px;height:64px;border-radius:20px;background:color-mix(in srgb,#A95E72 14%,var(--cell));color:#A95E72;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
-.aeico svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.aeico.sm{width:40px;height:40px;border-radius:10px;margin:0}
-.aeico.sm svg{width:18px;height:18px}
-.aet{font-size:18px;font-weight:700;letter-spacing:-.01em}
-.ael{font-size:14px;color:var(--l2);max-width:300px;line-height:1.4}
-.aeg{width:100%;max-width:340px;margin-top:10px;background:var(--bg)!important}
-.aeg .cell{justify-content:center}
 .afiles{flex:none}
 .mlwrap{flex:1;display:flex;flex-direction:column;min-height:0;margin:-4px -4px -4px}
 .medlib{flex:1;overflow:auto;min-height:0;padding:2px 4px 8px}
@@ -170,3 +160,12 @@
 .medlib .mlhead{min-width:0}
 .medlib .mlsearch{min-width:0;flex:1 1 0}
 .medlib .mlsearch input{width:100%;min-width:0}
+/* Ряд управления плеером (слово автора 01.12.2026: кнопки неровные, не по центру, крупные): группы-капсулы одной высоты, по центру */
+.agrp{display:inline-flex;align-items:center;justify-content:center;gap:0;background:var(--fill);border-radius:999px;padding:2px;flex:none}
+.agrp .ic,.agrp .icb{background:transparent;box-shadow:none}
+.agrp .ic.sm{width:34px;height:34px;min-width:34px;font-size:15px}
+.agrp .ratev{min-width:3.2ch;font-size:15px;padding:0 2px}
+.arow2,.vrate{justify-content:center;align-items:center;gap:8px}
+.arow2>.ic.sm,.vrate>.ic.sm{width:34px;height:34px;min-width:34px}
+.arow2>.ic.sm,.vrate>.ic.sm{width:38px;height:38px;min-width:38px}
+.arow2>.ic.sm.txt{width:auto;min-width:38px;padding:0 12px;font-size:14px}

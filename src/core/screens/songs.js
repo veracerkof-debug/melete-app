@@ -17,7 +17,8 @@ import { scaleOf } from '../library.js';
 import { songEventsHTML } from './calendar.js';
 import { lookup, KEYS, keyName } from '../songinfo.js';
 import { analyzeAudio } from '../songanalyze.js';
-import { fileSongs } from '../files.js';
+import { fileSongs, linkSong } from '../files.js';
+import { log } from '../log.js';
 import { SHARE_IC } from './share.js';
 import { isDesk } from '../../ui/desk.js';
 import { playedStats } from '../setlists.js';
@@ -252,7 +253,7 @@ export function songForm(app, id, onSaved) {
     '<label class="cell"><span>' + t('form.target') + '</span><input class="inp num" name="targetBpm" type="number" inputmode="numeric" min="20" max="300" placeholder="—" value="' + esc(s.targetBpm ?? '') + '"></label>' +
     '<label class="cell"><span class="grow">' + t('form.key') + '</span><select class="inp sel" name="key" aria-label="' + t('form.key') + '"><option value="">—</option>' +
     KEYS.map((k) => '<option value="' + esc(k) + '"' + (s.key === k ? ' selected' : '') + '>' + esc(k) + '</option>').join('') + '</select></label></div>' +
-    // Темп и тональность по записи — на устройстве: привязанные к песне файлы или любой файл (он не сохраняется)
+    // Темп и тональность по записи — на устройстве: привязанные к песне файлы или любой файл (он ещё и ложится в медиатеку и в песню)
     '<div class="hdr">' + t('an.title') + '</div><div class="group">' + songAudio(app, id).map((f) => '<button type="button" class="cell act" data-an="' + esc(f.id) + '"><span class="grow" style="text-align:left">' + esc(f.name) + '</span></button>').join('') +
     '<label class="cell act"><span class="grow">' + t('an.pick') + '</span><input type="file" accept="audio/*" data-anfile hidden></label></div>' +
     '<div id="anres"></div><p class="ftr">' + t('an.note') + '</p>' +
@@ -299,9 +300,28 @@ export function songForm(app, id, onSaved) {
       const weak = (r.tempo && r.tempo.conf < 0.15) || (r.key && r.key.conf < 0.15);
       box('#anres', '<p class="ftr" style="color:var(--ink)">' + (parts.length ? esc(t('an.done', { r: parts.join(' · ') })) + (weak ? ' ' + t('an.weak') : '') : t('an.none')) + '</p>');
     };
-    el.addEventListener('change', (e) => {
+    // Выбранный для анализа файл сразу ложится и в медиатеку, и в эту песню (слово автора 01.12.2026: «я закинул, чтобы она добавилась»);
+    // у новой песни привязка — при сохранении. Тот же файл (имя и размер) в медиатеке уже есть — берётся он, копии не плодятся
+    const added = [];
+    const takeFile = async (file) => {
+      const name = file.name.replace(/\.[^.]+$/, '');
+      let rec = app.files.list('audio').find((r) => !r.stem && r.name === name && (r.size || (r.blob && r.blob.size)) === file.size);
+      const t0 = Date.now(), had = !!rec;
+      if (!rec) {
+        rec = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name, size: file.size, type: file.type, songs: [], created: Date.now(), blob: file, video: /^video\//.test(file.type) };
+        if (!(await app.files.add(rec))) { log('songs', 'файл для анализа не сохранён в медиатеку: ' + file.name + ', ' + file.size + ' байт', 'w'); toast(t('an.notSaved')); return null; }
+      }
+      added.push(rec);
+      if (id) { linkSong(rec, id, true); await app.files.save(rec); }
+      log('songs', 'запись из формы песни: ' + (had ? 'уже в медиатеке' : 'добавлена в медиатеку') + (id ? ', привязана к песне' : ', привяжется при сохранении') + ', ' + file.size + ' байт, ' + (Date.now() - t0) + ' мс');
+      const row = el.querySelector('[data-an="' + rec.id + '"]');
+      if (!row) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cell act'; b.dataset.an = rec.id; b.innerHTML = '<span class="grow" style="text-align:left"></span>'; b.firstChild.textContent = rec.name; const lab = el.querySelector('[data-anfile]'); lab.closest('label').before(b); }
+      toast(t('an.added'));
+      return rec;
+    };
+    el.addEventListener('change', async (e) => {
       const inp = e.target.closest('[data-anfile]');
-      if (inp && inp.files && inp.files[0]) { runAn(inp.files[0]); inp.value = ''; }
+      if (inp && inp.files && inp.files[0]) { const file = inp.files[0]; inp.value = ''; runAn(file); try { await takeFile(file); } catch (err) { log('songs', 'файл из формы песни: ' + (err && err.message), 'w'); } }
     });
     el.addEventListener('click', (e) => {
       if (e.target.closest('[data-find]')) { find(); return; }
@@ -335,6 +355,7 @@ export function songForm(app, id, onSaved) {
         difficulty: pick.difficulty, masteryPct: pct, targetBpm: fd.get('targetBpm'), currentBpm: fd.get('currentBpm'), notes: fd.get('notes'), key: fd.get('key'),
       });
       if (!nid) return;
+      if (!id) { added.forEach((r) => { linkSong(r, nid, true); app.files.save(r); }); } // новая песня: добавленные записи — к ней
       sh.close();
       onSaved(nid);
     });

@@ -1161,13 +1161,13 @@ function controls() {
   const { t } = ctx, ab = AU.b != null ? 'on' : AU.a != null ? 'a' : '';
   return {
     play: '<button class="bigplay" data-x="aplay" id="aplay" aria-label="' + t('playPause') + '">' + (pl().paused ? I.play : I.pause) + '</button>',
-    rate: icb('data-step="arate" data-d="-1"', I.minus, t('slower'), 'sm') + '<button class="ratev num" id="ratev" data-x="arate1" aria-label="' + t('rate1') + '">' + rateTxt() + '</button>' +
-      icb('data-step="arate" data-d="1"', I.plus, t('faster'), 'sm'),
+    rate: '<span class="agrp">' + icb('data-step="arate" data-d="-1"', I.minus, t('slower'), 'sm') + '<button class="ratev num" id="ratev" data-x="arate1" aria-label="' + t('rate1') + '">' + rateTxt() + '</button>' +
+      icb('data-step="arate" data-d="1"', I.plus, t('faster'), 'sm') + '</span>',
     // ступени скорости: касание — поставить, удержание — изменить значение ступени
     rpre: '<span class="rpres" role="group" aria-label="' + t('rpre.title') + '">' + rates().map((r) => '<button class="rpre num' + (Math.abs(r - AU.rate) < 0.001 ? ' act' : '') + '" data-rpre="' + r + '" aria-label="' +
       t('rpre.aria', { p: Math.round(r * 100) }) + '">' + Math.round(r * 100) + '</button>').join('') + '</span>',
     // тональность без изменения скорости: ♭/♯ — полутон, нажатие на значение — шторка (полутоны, центы, сброс)
-    key: '<span class="vrow tight akey">' + icb('data-step="akey" data-d="-1"', '♭', t('key.down'), 'sm txt') + '<button class="ratev num" id="keyv" data-x="akeysheet" aria-label="' + t('key.title') + '">' + keyTxt() + '</button>' +
+    key: '<span class="agrp akey">' + icb('data-step="akey" data-d="-1"', '♭', t('key.down'), 'sm txt') + '<button class="ratev num" id="keyv" data-x="akeysheet" aria-label="' + t('key.title') + '">' + keyTxt() + '</button>' +
       icb('data-step="akey" data-d="1"', '♯', t('key.up'), 'sm txt') + '</span>',
     stems: ctx.jobs ? icb('data-x="astems"', I.stems, t('stems.btn'), 'sm' + (mixActive(AU.cur) ? ' act' : '')) : '',
     // щелчки по долям записи (есть разбор) — кнопка-переключатель

@@ -104,11 +104,13 @@ const MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2
 const MIN = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
 
 // Энергия по 12 высотам (до = 0); кадры уравниваются по громкости
-export function chroma(x, sr = SR) {
-  const out = new Float64Array(12), pcs = new Int8Array(K_N / 2).fill(-1);
+// cents — строй записи (отклонение от ля = 440 Гц, detectTuning): высоты считаются от него, иначе при строе «на четверть тона ниже»
+// звуки одной ноты делятся между соседними (слово автора 01.12.2026: тональность определялась неточно)
+export function chroma(x, sr = SR, cents = 0) {
+  const out = new Float64Array(12), pcs = new Int8Array(K_N / 2).fill(-1), shift = -cents / 100;
   for (let k = 1; k < K_N / 2; k++) {
     const f = (k * sr) / K_N;
-    if (f >= 65 && f <= 2100) pcs[k] = (((Math.round(12 * Math.log2(f / 440)) + 69) % 12) + 12) % 12;
+    if (f >= 65 && f <= 2100) pcs[k] = (((Math.round(12 * Math.log2(f / 440) + shift) + 69) % 12) + 12) % 12;
   }
   const c = new Float64Array(12);
   frames(x, K_N, K_HOP, (mag) => {
@@ -162,7 +164,7 @@ export function keyFromChroma(ch) {
   return { pc: scores[0].pc, minor: scores[0].minor, conf: Math.max(0, Math.min(1, (scores[0].r - scores[1].r) * 5)) };
 }
 
-export const detectKey = (x, sr = SR) => keyFromChroma(chroma(x, sr));
+export const detectKey = (x, sr = SR, cents = 0) => keyFromChroma(chroma(x, sr, cents));
 
 /* ---------- строй: отклонение записи от ля = 440 Гц ---------- */
 
@@ -199,6 +201,6 @@ export function middle(x, sr = SR, maxSec = 75) {
 }
 
 export function analyze(x, sr = SR) {
-  const m = middle(x, sr);
-  return { tempo: detectTempo(m, sr), key: detectKey(m, sr), tuning: detectTuning(m, sr) };
+  const m = middle(x, sr), tuning = detectTuning(m, sr);
+  return { tempo: detectTempo(m, sr), key: detectKey(m, sr, tuning && tuning.conf > 0.3 ? tuning.cents : 0), tuning };
 }

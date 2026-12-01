@@ -202,8 +202,6 @@
 .lvbar2 .bigplay.lvrec{width:52px!important;height:52px!important;min-width:0!important;margin:0;box-shadow:none;flex:none}
 .lvbar2 .bigplay.lvrec svg{width:26px;height:26px}
 /* Разделы песни: цвет по языку (слово автора 30.11.2026) */
-.lsec{display:inline-block;margin:6px 0 2px;padding:1px 10px;border-radius:8px;border-left:3px solid var(--sc);background:color-mix(in srgb,var(--sc) 20%,transparent);color:var(--sc);font-family:system-ui,sans-serif;font-size:.78em;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.5}
-.l-ru{--sc:var(--sec-ru)}.l-en{--sc:var(--sec-en)}.l-uz{--sc:var(--sec-uz)}.l-no{--sc:var(--tint-text,var(--tint))}
 .hlpre mark.s{background:color-mix(in srgb,var(--tint) 14%,transparent);box-shadow:none}
 .secbar{display:flex;flex-direction:column;gap:8px;margin:4px 0 8px}
 .seclang{display:flex;gap:6px}

@@ -58,8 +58,6 @@
 .shchip{min-height:44px;padding:0 14px;border-radius:12px;background:var(--fill);color:var(--ink);font:600 14px var(--font);display:inline-flex;align-items:center;gap:7px}
 .shchip.on{background:var(--tint);color:var(--on-tint)}
 .shchip i{width:12px;height:12px;border-radius:50%;background:var(--pc)}
-.shfield{display:block;width:100%;padding:12px 14px;font:500 16px var(--font);background:transparent;color:var(--ink);border:0;border-radius:0}
-.shfield.area{min-height:110px;resize:vertical;line-height:1.4}
 .shtwo{display:grid;grid-template-columns:1fr 1fr}
 .shcue{display:grid;grid-template-columns:64px 1fr 40px;align-items:center;border-top:1px solid var(--fill)}
 .shcue input{padding:11px 8px;font:500 15px var(--font);background:transparent;color:var(--ink);border:0;width:100%}

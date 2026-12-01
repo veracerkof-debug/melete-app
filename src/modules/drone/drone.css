@@ -62,11 +62,6 @@
 .pane.strip .dstop{width:40px;height:40px}
 @media (prefers-reduced-motion:reduce){.dtile.on,.dkey.on{animation:none}}
 .sgroup{padding:4px 14px}
-.sslider{padding:8px 0}
-.sslider+.sslider{border-top:.5px solid var(--sep)}
-.ssl{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
-.ssl b{font-weight:600;color:var(--tint-text)}
-.sslider .range{width:100%}
 .dsnd{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 /* «Тонкая настройка» — раскрывающийся список под простым: тембр, громкость, созвучие */
 .dfine{margin-top:14px}
@@ -127,7 +122,6 @@
 .dtabbody{min-height:56vh}
 .dscope{display:block;width:100%;height:84px;border-radius:14px;background:var(--fill);margin:0 0 8px;touch-action:none}
 .dstick .gltab{font-size:11px;padding:4px 0}
-.sslider.cell .ssl{gap:8px;flex:none}
 
 /* пэды — до краёв окна (src/ui/bleed.js): панель кнопок остаётся с полями */
 .pane .dwrap.bleed{width:auto}
