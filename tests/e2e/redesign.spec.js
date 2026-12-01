@@ -98,3 +98,21 @@ test('«Материалы» без материалов — страница «
   expect(await page.evaluate(() => window.__melete.files.get('t1').songs)).toEqual(['s9']);
   expect(errors).toEqual([]);
 });
+
+// Разминка перед занятием (01.12.2026): вместо блока планов на экране «Песни»
+test('разминка: на экране песен плана занятия нет; перед занятием — предложение; гамма — теория и метроном', async ({ page, melete, errors }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open({ settings: { warmUp: true }, songs: [{ id: 's1', title: 'Песня', notes: 'Am F', created: Date.now(), createdAt: Date.now(), difficulty: 2 }] });
+  await page.evaluate(() => [...document.querySelectorAll('[data-tab="library"]')][0]?.click());
+  await page.waitForTimeout(500);
+  await expect(page.locator('.rthdr')).toHaveCount(0);
+  await page.locator('button.stile3').first().click(); await page.waitForTimeout(500);
+  await page.locator('[data-play]').first().click(); await page.waitForTimeout(600);
+  await expect(page.locator('#sheetLayer [data-warm]')).toHaveCount(4); // хроматика, гамма, арпеджио, пропустить
+  await page.locator('#sheetLayer [data-warm="scale"]').click(); await page.waitForTimeout(1500);
+  await expect(page.locator('.session .pane[data-group="theory"]')).toHaveCount(1);
+  await expect(page.locator('.session .pane[data-group="metro"]')).toHaveCount(1);
+  await page.screenshot({ path: '/tmp/claude-0/-home-user-Practice-app/170d43f4-2ce7-5781-9585-8e89f18f43db/scratchpad/warm.png' });
+  expect(errors).toEqual([]);
+});

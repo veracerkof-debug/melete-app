@@ -11,6 +11,7 @@ import { log } from '../log.js';
 import { esc, icb, sheet, snav, toast, leave, icons, sw } from '../../ui/index.js';
 import { songMaterials } from '../materials.js';
 import { SESSION_HIDE } from '../groups.js';
+import { warmupOffer, warmEligible } from './warmup.js';
 import { lastMaterial, rememberMaterial, addMaterialSheet } from './materials.js';
 import { isDesk } from '../../ui/desk.js';
 import { fmtDur, fmtClock } from '../format.js';
@@ -140,6 +141,8 @@ export function createSessionScreen(app) {
       log('ses', 'начато другое занятие (' + type + '), прежнее (' + a.type + ') завершено само');
       if (st().toolsOnly) { if (audio.metro.running) audio.metro.stop(); end(); } else autoEnd(Date.now());
     }
+    // разминка перед занятием: предложение (слово автора 01.12.2026); пропуск — занятие как обычно
+    if (warmEligible(st(), type, opts)) { warmupOffer(app, (k) => start(type, songId, tool, { ...opts, warm: k || null })); return; }
     // свободное занятие при планах — «Свободно» или план (план из расписания на это время — первым)
     if (type === 'free' && opts.routine === undefined && !opts.beg && !st().toolsOnly && routinesOf(st()).length) {
       pickRoutine(app, (id) => start(type, songId, tool, { routine: id || null }));
@@ -153,10 +156,23 @@ export function createSessionScreen(app) {
     // новичок: занятие по плану с главной (время 10/20/30/45 и урок), экран «Н2/Н9» (begsess.js)
     if (opts.beg && begUiOn(st(), isDesk())) { app.active.beg = makeBeg(opts.beg.min, opts.beg.lesson); saveActive(app.active); }
     audio.metro.cfg = metroForSession(s, st().metro);
+    if (opts.warm) prepWarm(opts.warm);
     lockWake();
     open();
     if (rt) applyItem();
     lastBanner();
+  }
+
+  // Разминка: хроматика — один метроном; гамма и арпеджио — теория на большей части экрана, метроном на меньшей (слово автора 01.12.2026)
+  function prepWarm(kind) {
+    try {
+      const W = getWS(device, app.active, { desk: isDesk() });
+      if (kind === 'chromatic') setLayout(W, 'F', ['metro']);
+      else { setLayout(W, 'HH', ['theory', 'metro']); W.ratio = 0.78; (app.device.theory ??= {}).sec = kind === 'arp' ? 'chords' : 'scales'; }
+      W.focus = 0;
+      app.saveDevice();
+      log('warm', 'разминка: ' + kind);
+    } catch (e) { log('warm', 'разминка не настроена: ' + (e && e.message), 'w'); }
   }
 
   /* ---------- план занятия (routine.js): полоса пунктов ---------- */
