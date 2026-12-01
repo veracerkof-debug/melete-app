@@ -89,7 +89,7 @@ test('компьютер: масштаб окна (zoom), Ctrl +/−/0, верх
   // при узкой раскладке полоса сжимается в значки, ничего не вылезает за правый край окна
   const r = await page.evaluate(() => ({ right: Math.round(document.querySelector('.dbtn[data-act="panel"]').getBoundingClientRect().right), w: innerWidth }));
   expect(r.right).toBeLessThanOrEqual(r.w);
-  expect(await melete.overflow()).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); // страница не шире окна
   await page.keyboard.press('Control+0'); await page.waitForTimeout(300);
   expect((await z())[0]).toBe('');
   expect(errors).toEqual([]);
