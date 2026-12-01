@@ -785,6 +785,7 @@
   "look.prevHome": "Home",
   "look.prevTools": "Tools",
   "look.sizeHint": "Size of all elements. “Auto” follows the screen: smaller on a small phone, larger on a tablet.",
+  "look.deskKeys": "Ctrl + / Ctrl − — larger and smaller, Ctrl 0 — “Auto”; the same — Ctrl and the mouse wheel.",
   "look.auto": "Auto",
   "look.light": "Light",
   "look.dark": "Dark",

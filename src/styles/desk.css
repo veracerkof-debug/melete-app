@@ -114,10 +114,8 @@ html.desk .hlist .hblk[data-hb="songs"] .slist { grid-template-columns: 1fr; }
 html.desk .hlist .hblk[data-hb="quick"] .hhdr, html.desk .hlist .hblk[data-hb="events"] .hhdr, html.desk .hlist .hblk[data-hb="songs"] .hhdr { margin-top: 0; }
 html.desk .hlist .hblk[data-hb="league"] .gemrow { margin-top: 0; }
 html.desk .hlist:has(.hbedit) { display: block; } /* правка главной — прежним столбцом */
-@media (max-width: 1180px) {
-  html.desk .hlist { grid-template-columns: minmax(0, 1fr); }
-  html.desk .hlist .hblk { grid-column: 1 !important; grid-row: auto !important; }
-}
+html.desk[data-dw="s"] .hlist, html.desk[data-dw="xs"] .hlist { grid-template-columns: minmax(0, 1fr); } /* ширина раскладки (ширина окна / масштаб, settings.js: deskTier), а не окна: @media масштаб не видит */
+html.desk[data-dw="s"] .hlist .hblk, html.desk[data-dw="xs"] .hlist .hblk { grid-column: 1 !important; grid-row: auto !important; }
 /* календарь: месяц помещается в окно */
 html.desk .cday { min-height: 92px; }
 /* компьютер: карточки «Инструментов» своей высоты, не тянутся на весь экран */
@@ -152,3 +150,15 @@ html.desk .deskfind:hover { border-color: var(--l3); }
 html.desk .tvgrp.seg { width: auto; max-width: 360px; margin: 4px 24px 0; }
 html.desk .tvgrp.seg button { padding-inline: 28px; }
 html.desk .stwrap .sttop { justify-content: center; gap: 32px; }
+
+/* главная новичка: свои блоки без data-hb — две колонки потоком (без пустот между рядами), метка «Быстро» не отрывается от плиток */
+html.desk .hlist:has(> .bgnext) { display: block; columns: 2 420px; column-gap: 48px; }
+html.desk .hlist:has(> .bgnext) > * { break-inside: avoid; margin-top: 0; margin-bottom: 14px; }
+html.desk .hlist:has(> .bgnext) > .bgqh { break-after: avoid; margin-bottom: 8px; }
+html.desk .hlist:has(> .bgnext) > .bggrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.desk .bggrid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+/* размер интерфейса на компьютере: масштаб — CSS zoom всего окна; предпросмотр-«телефон» не нужен, кнопка «Авто» рядом со значением */
+html.desk .szprev { display: none; }
+html.desk .szrow { margin-bottom: 4px; }
+html.desk .szrow [data-uisz="auto"] { margin-left: auto; min-height: 36px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: var(--fill); color: var(--ink); font: 600 var(--fs-3) var(--font); cursor: pointer; }

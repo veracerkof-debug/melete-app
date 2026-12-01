@@ -77,3 +77,20 @@ test('новичок — без оболочки', async ({ page, melete, errors
   await expect(page.locator('.dtop')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('компьютер: масштаб окна (zoom), Ctrl +/−/0, верхняя полоса не уходит за край', async ({ page, melete, errors }) => {
+  await open(melete, page);
+  const z = () => page.evaluate(() => [document.documentElement.style.zoom, document.documentElement.getAttribute('data-dw')]);
+  expect((await z())[0]).toBe(''); // авто на 1440 — 100 %
+  await page.keyboard.press('Control+='); await page.waitForTimeout(300);
+  expect((await z())[0]).toBe('1.1');
+  for (let i = 0; i < 5; i++) { await page.keyboard.press('Control+='); await page.waitForTimeout(150); }
+  expect((await z())[0]).toBe('1.6'); expect((await z())[1]).toBe('s'); // 1440 / 1,6 = 900 px раскладки
+  // при узкой раскладке полоса сжимается в значки, ничего не вылезает за правый край окна
+  const r = await page.evaluate(() => ({ right: Math.round(document.querySelector('.dbtn[data-act="panel"]').getBoundingClientRect().right), w: innerWidth }));
+  expect(r.right).toBeLessThanOrEqual(r.w);
+  expect(await melete.overflow()).toEqual([]);
+  await page.keyboard.press('Control+0'); await page.waitForTimeout(300);
+  expect((await z())[0]).toBe('');
+  expect(errors).toEqual([]);
+});

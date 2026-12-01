@@ -78,8 +78,6 @@ html.desk .dstat b { display: block; font-size: var(--fs-8); line-height: 1.15; 
 html.desk .dstat.ok b { color: var(--ok); }
 html.desk .dstat span { font-size: var(--fs-3); color: var(--l2); }
 
-@media (max-width: 1180px) {
-  html.desk .dlib, html.desk .dset { grid-template-columns: minmax(0, 1fr); }
-  html.desk .dprev { position: static; max-height: none; }
-  html.desk .dsrc { display: none; }
-}
+html.desk[data-dw="s"] :is(.dlib, .dset), html.desk[data-dw="xs"] :is(.dlib, .dset) { grid-template-columns: minmax(0, 1fr); }
+html.desk[data-dw="s"] .dprev, html.desk[data-dw="xs"] .dprev { position: static; max-height: none; }
+html.desk[data-dw="s"] .dsrc, html.desk[data-dw="xs"] .dsrc { display: none; }

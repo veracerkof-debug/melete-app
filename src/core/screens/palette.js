@@ -2,12 +2,13 @@
 // действие; ↑↓ и Enter, Esc закрывает. Ctrl 1–9 — разделы по порядку; без модификаторов (когда ничего не открыто и не вводится текст):
 // Пробел на главной — «Свободная практика», буква инструмента (M метроном, T тюнер, P пианино…) — открыть его. Только режим компьютера (html.desk).
 import { t } from '../../i18n/index.js';
-import { esc } from '../../ui/index.js';
+import { esc, toast } from '../../ui/index.js';
 import { moduleById } from '../../modules/index.js';
 import { moduleName } from '../modules.js';
 import { toolsTab } from './tools.js';
 import { isPage } from './common.js';
 import { topTabs } from './deskshell.js';
+import { applyScale, uiScale, scaleMax, SCALE_MIN } from '../settings.js';
 
 // Клавиши инструментов (латиница; в подсказках — заглавной)
 export const TOOL_KEYS = { metro: 'm', tuner: 't', piano: 'p', glider: 'g', drone: 'd', studio: 's', theory: 'h', ear: 'e', beat: 'r', vocal: 'v', notes: 'n', audio: 'l', voice: 'q', timer: 'o', spectrum: 'x', looper: 'u', theremin: 'w' };
@@ -110,9 +111,22 @@ export function initPalette(app) {
   // что-то открыто поверх экрана — клавиши инструментов не трогаем
   const busy = () => !!(document.querySelector('.sheet, .scrim, #panelLayer, .tview, .session, .kpal, .pdffull, .ned, .bwrap.bpure, .szin') || html.classList.contains('arrange'));
   const typing = (t0) => !!t0 && (/^(INPUT|TEXTAREA|SELECT)$/.test(t0.tagName) || t0.isContentEditable);
+  // Масштаб интерфейса компьютера: Ctrl + / Ctrl − / Ctrl 0 и Ctrl + колесо (шаг 10 %, «Авто» — Ctrl 0; то же — Профиль → Оформление → Размер)
+  const zoomBy = (dir) => {
+    const st = app.store.state.settings, cur = uiScale(st);
+    st.uiScale = dir === 0 ? null : Math.round(Math.min(scaleMax(), Math.max(SCALE_MIN, cur + dir * 0.1)) * 100) / 100;
+    applyScale(st); app.store.settingsChanged();
+    const v = Math.round(uiScale(st) * 100) + '%';
+    toast(v);
+  };
   document.addEventListener('keydown', (e) => {
     if (!desk() || e.defaultPrevented || e.isComposing) return;
     const mod = e.ctrlKey || e.metaKey;
+    if (mod && !e.altKey) {
+      if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { e.preventDefault(); zoomBy(1); return; }
+      if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') { e.preventDefault(); zoomBy(-1); return; }
+      if (e.key === '0' || e.code === 'Numpad0') { e.preventDefault(); zoomBy(0); return; }
+    }
     if (mod && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K' || e.code === 'KeyK')) { e.preventDefault(); open(); return; }
     if (mod && !e.altKey && !e.shiftKey && /^[1-9]$/.test(e.key) && !el) {
       const dts = [...document.querySelectorAll('.dtop .dtab[data-go]')], tabs = [...document.querySelectorAll('.tabbar .tab[data-tab]')], b = dts.length ? dts[+e.key - 1] : tabs[+e.key - 1];
@@ -130,4 +144,11 @@ export function initPalette(app) {
     const k = String(e.key || '').toLowerCase(), id = Object.keys(TOOL_KEYS).find((m) => TOOL_KEYS[m] === k);
     if (id && toolsOf().some((x) => x.id === id)) { e.preventDefault(); app.showTool(id); }
   });
+  let wt = 0;
+  document.addEventListener('wheel', (e) => {
+    if (!desk() || !(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    const n = Date.now(); if (n - wt < 120) return; wt = n; // колесо без щелчков-лавины
+    zoomBy(e.deltaY < 0 ? 1 : -1);
+  }, { passive: false });
 }

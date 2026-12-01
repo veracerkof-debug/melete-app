@@ -88,11 +88,19 @@ export const SCALE_MIN = 0.7, SCALE_MAX = 1.4, SCALE_STEP = 0.05;
 // Маленькие телефоны — 80 %, обычные — 90 %, планшеты — 100 %; вручную от 70 до 140 % (Оформление → Размер интерфейса).
 // Ширина раскладки считается по видимой области (без полосы кнопок навигации) и пересчитывается — экран не «едет»
 // 26.11.2026: умолчание — 105 % (так автор смотрит и проверяет все экраны); совсем маленькие экраны — 90 %
-export const autoScale = (short) => (short < 340 ? 0.9 : 1.05);
+export const autoScale = (short) => (deskOn() ? deskAutoScale() : short < 340 ? 0.9 : 1.05);
+// Компьютер (html.desk, слово автора 01.12.2026: «масштабирование обязательно»): метатег viewport там не действует, поэтому масштаб — CSS zoom
+// на корне (Chromium/WebView2, WebKitGTK: раскладка идёт по видимой ширине / масштаб). Авто: обычный экран — 100 %, очень большой — крупнее.
+export const DESK_SCALE_MAX = 2;
+const deskOn = () => typeof document !== 'undefined' && document.documentElement.classList.contains('desk');
+export const deskAutoScale = (w = typeof window !== 'undefined' ? window.innerWidth : 1440) => (w >= 3200 ? 1.5 : w >= 2500 ? 1.25 : 1);
+export const scaleMax = () => (deskOn() ? DESK_SCALE_MAX : SCALE_MAX);
+// ширина раскладки компьютера в CSS-пикселях и ступень: xs < 820, s < 1180, m < 1500, l — шире (CSS: html[data-dw="…"])
+export const deskTier = (w) => (w < 820 ? 'xs' : w < 1180 ? 's' : w < 1500 ? 'm' : 'l');
 export const screenShort = () => (typeof screen !== 'undefined' ? Math.min(screen.width, screen.height) : 390);
 export function uiScale(settings, short = screenShort()) {
   const s = +settings.uiScale;
-  return s >= SCALE_MIN - 1e-9 && s <= SCALE_MAX + 1e-9 ? s : autoScale(short);
+  return s >= SCALE_MIN - 1e-9 && s <= scaleMax() + 1e-9 ? s : autoScale(short);
 }
 // Ширина раскладки при масштабе s: ширина экрана в CSS-пикселях, делённая на s
 export const layoutWidth = (deviceWidth, s) => Math.round(deviceWidth / s);
@@ -101,6 +109,8 @@ export function applyScale(settings) {
   const meta = document.querySelector('meta[name="viewport"]');
   if (!meta) return;
   const s = uiScale(settings);
+  if (deskOn()) return applyDeskScale(settings, s, meta);
+  if (document.documentElement.style.zoom) { document.documentElement.style.zoom = ''; document.documentElement.removeAttribute('data-dw'); }
   // ширина — видимой области (без полосы кнопок навигации; в горизонтальном положении она сбоку), а не всего экрана:
   // иначе раскладка шире окна и «едет»; outerWidth от масштаба страницы не зависит
   const land = matchMedia('(orientation: landscape)').matches, scr = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
@@ -118,8 +128,26 @@ export function applyScale(settings) {
     let rt = 0;
     const again = () => { clearTimeout(rt); rt = setTimeout(() => applyScale(applyScale.last), 200); };
     addEventListener('orientationchange', again);
+    addEventListener('melete:desk', again); // окно стало шире 1024 с мышью — масштаб компьютера
     // панели системы появились или скрылись, окно телефона поменяло размер — ширина заново
     addEventListener('resize', () => { if (Math.abs(uiScale(applyScale.last) - 1) > 1e-3) again(); });
+  }
+}
+
+function applyDeskScale(settings, s, meta) {
+  const de = document.documentElement;
+  if (meta.content !== 'width=device-width, initial-scale=1, viewport-fit=cover') meta.content = 'width=device-width, initial-scale=1, viewport-fit=cover';
+  const z = Math.abs(s - 1) < 1e-3 ? '' : String(+s.toFixed(3));
+  if (de.style.zoom !== z) de.style.zoom = z;
+  de.style.setProperty('--uiscale', s);
+  de.setAttribute('data-dw', deskTier(Math.round(window.innerWidth / s)));
+  applyScale.last = settings;
+  if (!applyDeskScale.bound) {
+    applyDeskScale.bound = true;
+    let rt = 0;
+    const again = () => { clearTimeout(rt); rt = setTimeout(() => applyScale(applyScale.last), 80); };
+    addEventListener('resize', again);
+    addEventListener('melete:desk', again);
   }
 }
 

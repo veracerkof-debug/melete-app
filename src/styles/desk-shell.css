@@ -21,6 +21,8 @@ html.dpro .dtop {
 .dtab:hover, .dbtn:hover { color: var(--ink); background: var(--fill); }
 .dtab[aria-current="page"] { background: color-mix(in srgb, var(--tint) 16%, var(--cell)); color: var(--tint-text); }
 .dsp { flex: 1; }
+.dbtn .di { display: none; }
+.dbtn { display: inline-flex; align-items: center; gap: 8px; }
 .dfind { display: flex; align-items: center; gap: 8px; height: 40px; width: 260px; padding: 0 14px; border: 0; border-radius: var(--r-2); background: var(--fill); color: var(--l2); font: 500 var(--fs-4) var(--font); cursor: pointer; }
 .dfind:hover { background: var(--fill2); }
 .dfind svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; flex: none; }
@@ -103,10 +105,8 @@ button.dch { cursor: pointer; }
 .dclassic { display: block; margin: 22px auto 0; padding: 8px 14px; border: 0; background: transparent; color: var(--l2); font: 500 var(--fs-3) var(--font); cursor: pointer; }
 .dclassic:hover { color: var(--ink); }
 .dclassic.top { margin: 0 0 8px; }
-@media (max-width: 1180px) {
-  .dday { grid-template-columns: minmax(0, 1fr); }
-  .dconts { flex-wrap: wrap; }
-}
+html[data-dw="s"] .dday, html[data-dw="xs"] .dday { grid-template-columns: minmax(0, 1fr); }
+html[data-dw="s"] .dconts, html[data-dw="xs"] .dconts { flex-wrap: wrap; }
 
 /* ---------- рабочая станция: микшер справа ---------- */
 html.dpro .session.dws { grid-template-columns: minmax(0, 1fr) 300px; }
@@ -129,3 +129,26 @@ html.dpro .toast { top: calc(var(--top) + 12px); left: calc(50% + var(--rail) / 
 html.dpro:has(.sheet, .scrim) .toast { top: auto; bottom: 24px; } /* открыто окно — сообщение внизу, не поверх его заголовка */ /* сообщения — под верхней полосой, не поверх вкладок */
 .dfd:not([data-k="master"]) .dtk::after { content: ""; position: absolute; left: 0; right: 0; bottom: 66.67%; height: 1px; background: var(--l3); } /* метка «100 %» (шкала до 150 %) */
 body:has(.session.dws) #mixd { display: none; } /* боковой язычок микшера не нужен: микшер на виду */
+
+/* ---------- ширина раскладки (html[data-dw] — ui: ширина окна / масштаб, settings.js: deskTier): верхняя полоса сжимается, ничего не уходит за край ---------- */
+html.dpro .dtabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+html.dpro .dtabs::-webkit-scrollbar { display: none; }
+html.dpro .dtop { min-width: 0; }
+html.dpro .dtab, html.dpro .dbtn { flex: none; }
+html.dpro[data-dw="m"] .dfind { width: 200px; }
+html.dpro[data-dw="s"] .dtop, html.dpro[data-dw="xs"] .dtop { padding: 0 10px; gap: 2px; }
+html.dpro[data-dw="s"] .dfind, html.dpro[data-dw="xs"] .dfind { width: 40px; padding: 0; justify-content: center; }
+html.dpro[data-dw="s"] .dfind span, html.dpro[data-dw="s"] .dfind kbd, html.dpro[data-dw="xs"] .dfind span, html.dpro[data-dw="xs"] .dfind kbd { display: none; }
+html.dpro[data-dw="s"] .dbtn, html.dpro[data-dw="xs"] .dbtn { padding: 0 10px; min-width: 40px; justify-content: center; }
+html.dpro[data-dw="s"] .dbtn .di, html.dpro[data-dw="xs"] .dbtn .di { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html.dpro[data-dw="s"] .dbtn .dl, html.dpro[data-dw="xs"] .dbtn .dl { display: none; }
+html.dpro[data-dw="s"] .dtab, html.dpro[data-dw="xs"] .dtab { padding: 0 11px; }
+html.dpro[data-dw="s"] .dlogo { margin-right: 6px; }
+html.dpro[data-dw="xs"] .dlogo { display: none; }
+html.dpro[data-dw="s"] .dchip span, html.dpro[data-dw="xs"] .dchip span { display: none; }
+html.dpro[data-dw="s"] .dchip, html.dpro[data-dw="xs"] .dchip { margin: 0 4px; padding: 0 10px; }
+html.dpro[data-dw="xs"] #app > .wrap, html.dpro[data-dw="xs"] main.wrap { padding-inline: 16px; }
+html.dpro[data-dw="s"] #app > .wrap, html.dpro[data-dw="s"] main.wrap { padding-inline: 24px 24px; }
+html.dpro[data-dw="xs"] .dconts { flex-wrap: wrap; }
+html.dpro[data-dw="xs"] .dsg { flex-wrap: wrap; }
+html.dpro[data-dw="xs"] .dtab { font-size: var(--fs-4); padding: 0 8px; }

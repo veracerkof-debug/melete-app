@@ -50,8 +50,10 @@ export function featuresAt(screen, block, tier) {
 }
 
 // Окружение для effTier: компьютер и ширина окна
+// (на компьютере окно мерится в CSS-пикселях раскладки: ширина окна / масштаб html.style.zoom)
+const zoomNow = () => (typeof document !== 'undefined' && parseFloat(document.documentElement.style.zoom)) || 1;
 export const envNow = () => ({
   desk: typeof document !== 'undefined' && document.documentElement.classList.contains('desk'),
-  width: typeof window !== 'undefined' ? window.innerWidth : 0,
-  height: typeof window !== 'undefined' ? window.innerHeight : 0,
+  width: typeof window !== 'undefined' ? Math.round(window.innerWidth / zoomNow()) : 0,
+  height: typeof window !== 'undefined' ? Math.round(window.innerHeight / zoomNow()) : 0,
 });

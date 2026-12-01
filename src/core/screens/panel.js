@@ -22,7 +22,7 @@ import { dayKey, weekday, weekStart } from '../time.js';
 import {
   weekData, weekPlan, streakInfo, heatmap, weeklyTotals, monthSplit, totalTime, byTool, bySong, bySongField, byFreeTag, strictTime,
 } from '../stats.js';
-import { MONO_AVAILABLE, CORE_FEATURES, CHURCH_MODULES, isOn, setFeature, ACCENTS, accentColor, applyTheme, capsOn, applyScale, uiScale, autoScale, screenShort, layoutWidth, SCALE_MIN, SCALE_MAX, SCALE_STEP, visibleTabs, hiddenTabs, editTabs, orderTabs, makeTab, unmakeTab, TABS_MAX, FIXED_TABS } from '../settings.js';
+import { MONO_AVAILABLE, CORE_FEATURES, CHURCH_MODULES, isOn, setFeature, ACCENTS, accentColor, applyTheme, capsOn, applyScale, uiScale, autoScale, screenShort, layoutWidth, SCALE_MIN, scaleMax, SCALE_STEP, visibleTabs, hiddenTabs, editTabs, orderTabs, makeTab, unmakeTab, TABS_MAX, FIXED_TABS } from '../settings.js';
 import { scaleOf } from '../library.js';
 import { demoLeft, addDemo, removeDemo } from '../demo.js';
 import { isBackup } from '../store.js';
@@ -331,11 +331,11 @@ function sizeHTML(app) {
   return '<div class="hdr">' + t('look.size') + '</div><div class="group"><div class="cellcol">' +
     '<div class="szrow"><button class="ic sm" data-uisz="-1" aria-label="' + esc(t('look.smaller')) + '"' + (s <= SCALE_MIN + 1e-6 ? ' disabled' : '') + '>' + IC.minus + '</button>' +
     '<b class="num szval">' + pct + '%</b>' +
-    '<button class="ic sm" data-uisz="1" aria-label="' + esc(t('look.bigger')) + '"' + (s >= SCALE_MAX - 1e-6 ? ' disabled' : '') + '>' + IC.plus + '</button>' +
-    '</div>' +
+    '<button class="ic sm" data-uisz="1" aria-label="' + esc(t('look.bigger')) + '"' + (s >= scaleMax() - 1e-6 ? ' disabled' : '') + '>' + IC.plus + '</button>' +
+    (document.documentElement.classList.contains('desk') ? '<button class="chip" data-uisz="auto">' + t('look.auto') + '</button>' : '') + '</div>' +
     '<div class="szprev" data-szprev="' + dev + '"><figure><div class="szfr"></div><figcaption>' + t('look.prevHome') + '</figcaption></figure>' +
     '<figure><div class="szfr"></div><figcaption>' + t('look.prevTools') + '</figcaption></figure></div></div></div>' +
-    '<p class="ftr">' + t('look.sizeHint') + '</p>';
+    '<p class="ftr">' + t('look.sizeHint') + (document.documentElement.classList.contains('desk') ? ' ' + t('look.deskKeys') : '') + '</p>';
 }
 // Нарисовать предпросмотр: раскладка шириной (ширина экрана / масштаб), уменьшенная до рамки
 function mountSizePreview(app, root) {
@@ -834,7 +834,7 @@ export function createPanel(app, onChange) {
       if ((b = g('[data-lktab]'))) { lookTab = b.dataset.lktab; render(); return; }
       if ((b = g('[data-uisz]'))) {
         const st = app.store.state.settings, v = b.dataset.uisz;
-        st.uiScale = v === 'auto' ? null : Math.round(Math.min(SCALE_MAX, Math.max(SCALE_MIN, uiScale(st) + +v * SCALE_STEP)) * 100) / 100;
+        st.uiScale = v === 'auto' ? null : Math.round(Math.min(scaleMax(), Math.max(SCALE_MIN, uiScale(st) + +v * SCALE_STEP)) * 100) / 100;
         applyScale(st); changed(); return;
       }
       if ((b = g('[data-skin]'))) { const st = app.store.state.settings; st.theme = st.theme === b.dataset.skin ? 'system' : b.dataset.skin; applyTheme(st); changed(); return; }
