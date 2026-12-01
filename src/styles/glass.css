@@ -11,7 +11,7 @@ html[data-glass] {
   --gl-blur: blur(22px) saturate(170%);
   --gl-fill: color-mix(in srgb, var(--cell) 58%, transparent);        /* тело панели */
   --gl-fill-hi: color-mix(in srgb, var(--cell) 72%, transparent);     /* плотнее: шторки и всплывающие окна с текстом */
-  --gl-edge: color-mix(in srgb, #fff 62%, transparent);               /* кромка света сверху */
+  --gl-edge: color-mix(in srgb, white 62%, transparent);               /* кромка света сверху */
   --gl-edge-lo: color-mix(in srgb, var(--ink) 9%, transparent);       /* тень кромки снизу */
   --gl-rim: .5px solid color-mix(in srgb, var(--ink) 11%, transparent);
   --gl-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 16%, transparent);
@@ -20,15 +20,15 @@ html[data-glass] {
   --gl-press: scale(.97);
 }
 html[data-glass][data-theme="dark"], html[data-glass][data-theme="oled"], html[data-glass][data-ownbg="dark"] {
-  --gl-edge: color-mix(in srgb, #fff 24%, transparent);
-  --gl-edge-lo: color-mix(in srgb, #000 40%, transparent);
+  --gl-edge: color-mix(in srgb, white 24%, transparent);
+  --gl-edge-lo: color-mix(in srgb, black 40%, transparent);
   --gl-fill: color-mix(in srgb, var(--cell) 52%, transparent);
   --gl-shadow: 0 12px 34px rgba(0, 0, 0, .5);
 }
 @media (prefers-color-scheme: dark) {
   html[data-glass]:not([data-theme]) {
-    --gl-edge: color-mix(in srgb, #fff 24%, transparent);
-    --gl-edge-lo: color-mix(in srgb, #000 40%, transparent);
+    --gl-edge: color-mix(in srgb, white 24%, transparent);
+    --gl-edge-lo: color-mix(in srgb, black 40%, transparent);
     --gl-fill: color-mix(in srgb, var(--cell) 52%, transparent);
     --gl-shadow: 0 12px 34px rgba(0, 0, 0, .5);
   }
