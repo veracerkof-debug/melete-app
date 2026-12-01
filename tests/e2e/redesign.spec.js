@@ -6,7 +6,7 @@ async function toSong(page, melete) {
   await melete.open({ songs: [song] });
   await page.evaluate(() => [...document.querySelectorAll('[data-tab="library"]')][0]?.click());
   await page.waitForTimeout(500);
-  await page.locator('button.stile3').first().click(); await page.waitForTimeout(500);
+  { const sid = await page.locator('button.stile3').first().getAttribute('data-song'); await page.evaluate((i) => window.__melete.go('library', i), sid); } await page.waitForTimeout(500); // нажатие ведёт в практику, карточка — напрямую
 }
 
 test('экран песни: «Материалы» одним списком; строка открывает занятие с материалом', async ({ page, melete, errors }) => {
@@ -87,7 +87,7 @@ test('«Материалы» без материалов — страница «
   await melete.open({ songs: [{ id: 's9', title: 'Пустая', notes: '', created: Date.now(), createdAt: Date.now(), difficulty: 2 }] });
   await page.evaluate(() => [...document.querySelectorAll('[data-tab="library"]')][0]?.click());
   await page.waitForTimeout(500);
-  await page.locator('button.stile3').first().click(); await page.waitForTimeout(500);
+  { const sid = await page.locator('button.stile3').first().getAttribute('data-song'); await page.evaluate((i) => window.__melete.go('library', i), sid); } await page.waitForTimeout(500); // нажатие ведёт в практику, карточка — напрямую
   await expect(page.locator('.ttl2').nth(1)).toHaveText('Аудио и видео');
   await page.evaluate(() => window.__melete.files.add({ id: 't1', kind: 'tab', name: 'Riff.gp', size: 5, type: 'application/octet-stream', fmt: 'score', songs: [], created: Date.now(), blob: new Blob(['x']) }));
   await page.locator('[data-play]').first().click(); await page.waitForTimeout(1200);
@@ -107,7 +107,7 @@ test('разминка: на экране песен плана занятия �
   await page.evaluate(() => [...document.querySelectorAll('[data-tab="library"]')][0]?.click());
   await page.waitForTimeout(500);
   await expect(page.locator('.rthdr')).toHaveCount(0);
-  await page.locator('button.stile3').first().click(); await page.waitForTimeout(500);
+  { const sid = await page.locator('button.stile3').first().getAttribute('data-song'); await page.evaluate((i) => window.__melete.go('library', i), sid); } await page.waitForTimeout(500); // нажатие ведёт в практику, карточка — напрямую
   await page.locator('[data-play]').first().click(); await page.waitForTimeout(600);
   await expect(page.locator('#sheetLayer [data-warm]')).toHaveCount(5); // хроматика, гамма, секвенции, арпеджио, пропустить
   await page.locator('#sheetLayer [data-warm="seq"]').click(); await page.waitForTimeout(1800);

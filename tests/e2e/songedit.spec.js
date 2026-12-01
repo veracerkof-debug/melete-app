@@ -6,7 +6,8 @@ test('песня: удержание плитки текста и инфо — �
   await melete.open({ songs: [{ id: 'q0', title: 'Альфа', notes: 'Am F C G', created: Date.now() }] });
   await page.evaluate(() => { const b = [...document.querySelectorAll('[data-tab="library"], [data-go="library"]')][0]; b && b.click(); });
   await page.waitForTimeout(600);
-  await page.locator('button.stile3').first().click(); await page.waitForTimeout(500);
+  // нажатие песни на телефоне ведёт в практику (01.12.2026); карточка открывается напрямую
+  await page.evaluate(() => window.__melete.go('library', 'q0')); await page.waitForTimeout(500);
   const hold = async (sel) => { const b = await page.locator(sel).first().boundingBox(); await page.mouse.move(b.x + 40, b.y + 20); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up(); await page.waitForTimeout(300); };
   await hold('[data-edtext]');
   await page.fill('[data-ed-ta]', 'Dm G C');

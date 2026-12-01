@@ -30,7 +30,8 @@ test('телефон: библиотека → выбрать все → «В с
   await shot(page, 'p1-library');
   const b0 = await page.locator('button.stile3').first().boundingBox(); // выбор — удержанием (кнопки «Выбрать» нет, слово автора 01.12.2026)
   await page.mouse.move(b0.x + 40, b0.y + 20); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up();
-  await page.locator('.hmenu button', { hasText: 'Выбрать несколько' }).click(); await page.waitForTimeout(300);
+  await page.locator('.sfmore summary').click(); // телефон: удержание — правка песни, выбор в «Ещё»
+  await page.locator('[data-sfact]', { hasText: 'Выбрать несколько' }).click(); await page.waitForTimeout(300);
   await expect(page.locator('.selbar .selt')).toContainText('1');
   await page.click('[data-act="selall"]'); await page.waitForTimeout(250);
   await expect(page.locator('.selbar .selt')).toContainText('6');

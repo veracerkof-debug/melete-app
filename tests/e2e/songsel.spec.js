@@ -11,7 +11,9 @@ test('песни: выбор нескольких — отметить, выбр
   await expect(page.locator('button.stile3')).toHaveCount(4);
   const b = await page.locator('button.stile3').first().boundingBox();
   await page.mouse.move(b.x + 40, b.y + 20); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up();
-  await page.locator('.hmenu button', { hasText: 'Выбрать несколько' }).click(); await page.waitForTimeout(300);
+  // телефон: удержание открывает правку песни; «Выбрать несколько» — в «Ещё»
+  await page.locator('.sfmore summary').click();
+  await page.locator('[data-sfact]', { hasText: 'Выбрать несколько' }).click(); await page.waitForTimeout(300);
   await expect(page.locator('.selbar .selt')).toContainText('1');
   await page.locator('button.stile3').nth(1).click(); await page.waitForTimeout(200);
   await expect(page.locator('.selbar .selt')).toContainText('2');
