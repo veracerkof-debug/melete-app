@@ -28,8 +28,10 @@ test('телефон: библиотека → выбрать все → «В с
   await expect(page.locator('button.stile3')).toHaveCount(6);
   // выбор — кнопкой, не только удержанием
   await shot(page, 'p1-library');
-  await page.click('[data-act="selmode"]'); await page.waitForTimeout(250);
-  await expect(page.locator('.selbar .selt')).toContainText('0');
+  const b0 = await page.locator('button.stile3').first().boundingBox(); // выбор — удержанием (кнопки «Выбрать» нет, слово автора 01.12.2026)
+  await page.mouse.move(b0.x + 40, b0.y + 20); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up();
+  await page.locator('.hmenu button', { hasText: 'Выбрать несколько' }).click(); await page.waitForTimeout(300);
+  await expect(page.locator('.selbar .selt')).toContainText('1');
   await page.click('[data-act="selall"]'); await page.waitForTimeout(250);
   await expect(page.locator('.selbar .selt')).toContainText('6');
   await page.click('[data-act="selinv"]'); await page.waitForTimeout(250);

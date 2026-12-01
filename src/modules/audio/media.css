@@ -191,3 +191,29 @@
 .chip.mlcat,.mlcats .chip{min-height:40px;align-items:center}
 .mlback{min-height:40px}
 .mlwrap .chip:not(.mlcat){min-width:40px;justify-content:center}
+
+/* видео во весь экран: своё окно, пульт гаснет через 3 с (vfull.js) */
+.vfso{position:fixed;inset:0;z-index:9000;background:black;color:white;touch-action:manipulation;user-select:none}
+.vfsv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.vfsv video{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.vfsc{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;opacity:0;pointer-events:none;transition:opacity .25s;
+  background:linear-gradient(rgb(0 0 0/.6),transparent 22%,transparent 70%,rgb(0 0 0/.7));padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.vfsc.on{opacity:1}
+.vfsc.on *{pointer-events:auto}
+.vfst{display:flex;align-items:center;gap:8px;min-height:44px}
+.vfsn{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vfsm{display:flex;align-items:center;justify-content:center;gap:28px}
+.vfb{width:48px;height:48px;border-radius:50%;border:0;background:rgb(255 255 255/.15);color:white;display:flex;align-items:center;justify-content:center;cursor:pointer;font:inherit}
+.vfb svg{width:26px;height:26px;fill:none;stroke:white;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vfb.big{width:68px;height:68px;background:var(--tint,teal)}
+.vfb.big svg{width:34px;height:34px;fill:white;stroke:none}
+.vfb.sm{width:40px;height:40px}
+.vfb.sm svg{width:20px;height:20px}
+.vfb.txt{width:auto;min-width:52px;padding:0 10px;border-radius:20px;height:40px;font-weight:600}
+.vfsd{display:flex;align-items:center;gap:10px;min-height:48px}
+.vfsbar{position:relative;flex:1;height:36px;display:flex;align-items:center;cursor:pointer;touch-action:none}
+.vfsbar::before{content:"";position:absolute;left:0;right:0;height:4px;border-radius:2px;background:rgb(255 255 255/.25)}
+.vfsbar i{position:absolute;left:0;height:4px;border-radius:2px;background:var(--tint,teal)}
+.vfsbar b{position:absolute;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:white}
+.vfscur,.vfsdur{font-size:13px;min-width:38px;text-align:center}
+.vfsrate{display:flex;align-items:center;gap:4px}

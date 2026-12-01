@@ -27,6 +27,7 @@ import { songMaterials, songMedia } from '../materials.js';
 const chipHTML = (it, cls, attrs) => '<span class="lchip ' + (cls || '') + '" style="--c:' + it.color + ';--t:' + textColor(it) + '" ' + (attrs || '') + '>' + esc(it.name) + '</span>';
 const diffLabel = (d) => t('diff.' + d);
 const TAG_IC = '<svg viewBox="0 0 16 16"><path d="M2.5 3.5h5l6 6-4 4-6-6z" fill="none"/><circle cx="5.3" cy="6.2" r=".9"/></svg>';
+const SL_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11M4 12h11M4 17h7"/><path d="M19 15V6l-3 1"/><circle cx="17.5" cy="16" r="2"/></svg>';
 const ADD_IC = '<svg viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></svg>';
 
 /* ---------- список ---------- */
@@ -64,11 +65,11 @@ export function libraryHTML(app, view) {
     grp(t('libm.cats'), L.cats.map((c) => opt('c:' + c.id, c.name + ' · ' + countInCat(songs, c.id))).concat(countInCat(songs, '') && L.cats.length ? [opt('c:_none', t('songs.noCat') + ' · ' + countInCat(songs, ''))] : [])) +
     grp(t('libm.genres'), usedGenres.map((g) => opt('g:' + g.name, g.name))) +
     grp(t('libm.tags'), usedTags.map((x) => opt('t:' + x.id, '#' + x.name))) + '</select>';
-  h += '<div class="srow"><label class="search"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input type="search" placeholder="' + t('songs.search') + '" aria-label="' + t('songs.searchAria') + '" value="' + esc(view.q) + '" data-input="q"></label>' +
+  const slBtn = view.sel instanceof Set ? '' : '<button class="ic sm slbtn" data-act="setlists" aria-label="' + t('sl.title') + '">' + SL_IC + '</button>';
+  h += '<div class="srow slsrow"><label class="search"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input type="search" placeholder="' + t('songs.search') + '" aria-label="' + t('songs.searchAria') + '" value="' + esc(view.q) + '" data-input="q"></label>' +
     fsel +
-    '<select class="sortsel" data-input="sort" aria-label="' + t('songs.sort') + '">' + SORTS.map((v) => '<option value="' + v + '"' + (view.sort === v ? ' selected' : '') + '>' + t('sort.' + v) + '</option>').join('') + '</select></div>';
-  // строка «Выбрать» и «Сет-листы» (слово автора 29.11.2026): выбор — и кнопкой, не только удержанием; история сет-листов — отсюда же
-  if (!(view.sel instanceof Set)) h += '<div class="slbarlib"><button class="link" data-act="selmode">' + t('songs.selMode') + '</button><button class="link" data-act="setlists">' + t('sl.title') + '</button></div>';
+    '<select class="sortsel" data-input="sort" aria-label="' + t('songs.sort') + '">' + SORTS.map((v) => '<option value="' + v + '"' + (view.sort === v ? ' selected' : '') + '>' + t('sort.' + v) + '</option>').join('') + '</select>' + slBtn + '</div>';
+  // «Выбрать» отдельной кнопкой убрано (слово автора 01.12.2026): удержать песню — выбор; сет-листы — малая кнопка в строке поиска
   if (!list.length) return h + '<div class="empty">' + t('songs.notFound') + '</div>';
   const due = new Set(st.toolsOnly ? [] : dueSongs(songs, app.store.sessions()).map((x) => x.s.id)); // к повторению (review.js)
   // выбор нескольких песен (слово автора 22.11.2026): удержать песню → «Выбрать»; касание отмечает; внизу — действия
@@ -76,7 +77,7 @@ export function libraryHTML(app, view) {
   if (sel) [...sel].forEach((id) => { if (!app.store.songById(id)) sel.delete(id); });
   const allOn = !!sel && list.length > 0 && list.every(({ s }) => sel.has(s.id));
   const dupBar = view.dup && !sel && list.length ? '<div class="selbar"><span class="selt">' + t('songs.dupsHint') + '</span><button class="link b" data-act="dupsel">' + t('songs.dupsPick') + '</button></div>' : '';
-  const selBar = sel ? '<div class="selbar" role="group"><button class="link" data-act="selall">' + t(allOn ? 'songs.selNone' : 'songs.selAll') + '</button><button class="link" data-act="selinv">' + t('songs.selInv') + '</button><b class="selt" aria-live="polite">' + t('songs.selN', { n: sel.size }) + '</b><button class="link b" data-act="seldone">' + t('songs.selDone') + '</button></div>' : '';
+  const selBar = sel ? '<div class="selbar" role="group"><button class="link selallb' + (allOn ? ' on' : '') + '" data-act="selall" role="checkbox" aria-checked="' + allOn + '"><i class="selbox" aria-hidden="true"></i>' + t(allOn ? 'songs.selNone' : 'songs.selAll') + '</button><button class="link" data-act="selinv">' + t('songs.selInv') + '</button><b class="selt" aria-live="polite">' + t('songs.selN', { n: sel.size }) + '</b><button class="link b" data-act="seldone">' + t('songs.selDone') + '</button></div>' : '';
   const selAct = sel ? '<div class="selacts"><button class="cell act slsel" data-act="selset"' + (sel.size ? '' : ' disabled') + '>' + t('songs.toSet') + '</button><button class="cell act" data-act="selsend"' + (sel.size ? '' : ' disabled') + '>' + t('share.title') + '</button><button class="cell act" data-act="selcat"' + (sel.size ? '' : ' disabled') + '>' + t('songs.selCat') + '</button><button class="cell act danger" data-act="seldel"' + (sel.size ? '' : ' disabled') + '>' + t('song.delete') + '</button></div>' : '';
   // компьютер: таблица слева, предпросмотр выбранной песни справа (songsdesk.js, desk-songs.css)
   const dk = isDesk(), prevId = dk && !sel ? (list.some(({ s }) => s.id === view.prev) ? view.prev : list[0].s.id) : '';

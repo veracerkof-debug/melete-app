@@ -15,6 +15,7 @@ export function backStep(app) {
   if (ask) return click('.ask:not(#tosGate):not(.leaving) [data-k="no"]') || (leave(ask, 160), true);
   if (document.getElementById('tosGate')) return false; // соглашение без ответа не закрывается
   if (document.getElementById('onboard')) return click('#onboard [data-obback]') || false;
+  if (click('.vfso [data-x="vfsx"]')) return true; // видео во весь экран
   if (click('.pdffull [data-x="pfull0"]')) return true; // PDF во весь экран
   if (closeTopSheet()) return true;
   if (document.querySelector('.ned:not(.leaving)')) return click('.ned [data-e="close"]'); // редактор нот: «Назад» — выход (правка сохраняется сама)

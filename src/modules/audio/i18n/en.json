@@ -101,6 +101,7 @@
   "stepHint": "Mark an A–B section and speed will rise 5% with each loop",
   "about": "Audio and video, speed, loop, timecodes",
   "fullscreen": "Full screen",
+  "seek": "Seek",
   "marks": "Timecodes",
   "mark": "Mark",
   "markAdd": "Add a mark at the current position",

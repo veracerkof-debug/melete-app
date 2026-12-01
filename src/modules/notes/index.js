@@ -361,6 +361,7 @@ function playerSetup() {
     s.player.enablePlayer = true;
     s.player.enableCursor = true; // свои полосы alphaTab скрыты (notes.css), нужны для перехода по нажатию
     s.player.enableAnimatedBeatCursor = false;
+    s.player.scrollMode = 0; // ScrollMode.Off: прокручиваем сами (follow)
     s.player.enableUserInteraction = true;
     s.player.soundFont = SONIVOX;
     const sc = host && host.querySelector('#atSlot');
@@ -372,7 +373,7 @@ function playerSetup() {
 
 /* ---------- подсветка играемого места (как в Songsterr): полупрозрачная рамка только вокруг цифр удара ---------- */
 
-function hlHide() { AT.beat = null; if (AT.hl) AT.hl.style.opacity = '0'; }
+function hlHide() { AT.beat = null; AT.hy = null; if (AT.hl) AT.hl.style.opacity = '0'; }
 
 function hlPlace(beat, anim) {
   const api = AT.api, lk = api && api.renderer && api.renderer.boundsLookup;
@@ -380,19 +381,15 @@ function hlPlace(beat, anim) {
   AT.beat = beat;
   const all = (lk.findBeats && lk.findBeats(beat)) || [lk.findBeat(beat)].filter(Boolean);
   if (!all.length) return;
-  // с нотами и табом — нижний нотоносец (таб); рамка — по цифрам, у паузы — узкая полоса по высоте такта
+  // с нотами и табом — нижний нотоносец (таб). Рамка (как в Songsterr): скруглённая, на всю высоту строки табулатуры (все струны), по ширине — цифры удара
   const bb = all[all.length - 1], notes = (bb.notes || []).map((n) => n.noteHeadBounds).filter(Boolean);
+  const br = bb.barBounds.realBounds || bb.barBounds.visualBounds;
   let x, y, w, h;
-  if (notes.length) {
-    const x0 = Math.min(...notes.map((r) => r.x)), x1 = Math.max(...notes.map((r) => r.x + r.w));
-    const y0 = Math.min(...notes.map((r) => r.y)), y1 = Math.max(...notes.map((r) => r.y + r.h));
-    const p = 4;
-    x = x0 - p; y = y0 - p; w = Math.max(x1 - x0 + 2 * p, 16); h = y1 - y0 + 2 * p;
-    if (w === 16) x = (x0 + x1) / 2 - 8;
-  } else {
-    const r = bb.barBounds.visualBounds, cx = bb.onNotesX || bb.visualBounds.x + bb.visualBounds.w / 2;
-    x = cx - 3; y = r.y; w = 6; h = r.h;
-  }
+  const cx = notes.length ? (Math.min(...notes.map((r) => r.x)) + Math.max(...notes.map((r) => r.x + r.w))) / 2 : (bb.onNotesX || bb.visualBounds.x + bb.visualBounds.w / 2);
+  const nw = notes.length ? Math.max(...notes.map((r) => r.x + r.w)) - Math.min(...notes.map((r) => r.x)) : 0;
+  w = Math.max(nw + 14, 28);
+  x = cx - w / 2;
+  y = br.y - 6; h = br.h + 12;
   if (!AT.hl || AT.hl.parentNode !== AT.el) {
     AT.hl = document.createElement('i');
     AT.hl.className = 'athl';
@@ -406,6 +403,23 @@ function hlPlace(beat, anim) {
   el.style.opacity = '1';
   el.dataset.y = y;
   el.classList.toggle('play', ATP.playing);
+  AT.hy = y + (AT.el.offsetTop || 0); AT.hh = h; // положение строки в прокручиваемом окне — за ним едет страница
+  if (anim) follow(false);
+}
+
+// Страница едет за играемой строкой. Своя прокрутка листом вручную не мешает: пока человек двигает страницу и ещё 2 с после — не трогаем,
+// потом (если играемая строка ушла из вида) мягко возвращаем к ней. Прокрутка самого alphaTab выключена (scrollMode) — иначе спорят.
+const FOLLOW_IDLE = 2000;
+function follow(force) {
+  const sc = host && host.querySelector('#atSlot');
+  if (!sc || AT.hy == null || !ATP.playing && !force) return;
+  if (!force && Date.now() - (AT.userT || 0) < FOLLOW_IDLE) return;
+  const top = sc.scrollTop, vh = sc.clientHeight, y0 = AT.hy, y1 = AT.hy + (AT.hh || 0);
+  if (y0 >= top + vh * 0.08 && y1 <= top + vh * 0.7 && !force) return; // строка в удобной зоне — не двигаем
+  const to = Math.max(0, Math.round(y0 - vh * 0.25));
+  if (Math.abs(to - top) < 4) return;
+  AT.selfScroll = Date.now();
+  sc.scrollTo({ top: to, behavior: 'smooth' });
 }
 
 function togglePlay() {
@@ -433,14 +447,14 @@ function dawRow(x) {
     '<button class="ic sm" data-x="tdel" data-id="' + x.id + '" aria-label="' + esc(ctx.t('deleteX', { name: x.name })) + '" style="color:var(--red)">' + I.minus + '</button></div>';
 }
 
-function barHTML() {
+function barHTML(extra) {
   const { t } = ctx;
   const note = ATP.err ? '<span class="l2" style="font-size:12px">' + t('playNA') + '</span>' : ATP.want && !ATP.sf ? '<span class="l2" style="font-size:12px">' + t('sfLoadingShort') + '</span>' : '';
   return '<div class="atbar"><button class="bigplay atpl" id="atplay" data-x="atplay" aria-label="' + t('playTab') + '">' + (ATP.playing ? I.pause : I.play) + '</button>' +
     icb('data-x="atstop"', I.stop, t('stop'), 'sm') +
     '<div class="vrow tight">' + icb('data-x="atspd" data-d="-1"', I.minus, t('slower'), 'sm') + '<button class="ratev num" data-x="atspd" data-d="0" aria-label="' + t('speed') + '">' +
     Math.round(ATP.speed * 100) + '%</button>' + icb('data-x="atspd" data-d="1"', I.plus, t('faster'), 'sm') + '</div>' +
-    '<button class="ic txt sm' + (ATP.metro ? ' act' : '') + '" data-x="atmet" aria-pressed="' + ATP.metro + '" aria-label="' + t('metro') + '">' + I.metro + '</button>' + note + '</div>';
+    '<button class="ic txt sm' + (ATP.metro ? ' act' : '') + '" data-x="atmet" aria-pressed="' + ATP.metro + '" aria-label="' + t('metro') + '">' + I.metro + '</button>' + (extra || '') + note + '</div>';
 }
 
 function tabsBody() {
@@ -477,16 +491,17 @@ function tabsBody() {
 // Ноты alphaTab: дорожки фишками, масштаб, вид; у файла из DAW — ещё «В студию»
 function scoreView() {
   const { t } = ctx, tr = AT.score ? AT.score.tracks : [], daw = isDaw(AT.cur);
-  return '<div class="ntools">' + icb('data-x="tlist"', I.list, t(daw ? 'sec.midi' : 'tabFiles'), 'sm') +
+  // слово автора 01.12.2026: у песни один список — «Материалы песни» (в шапке); общего списка файлов рядом нет. Масштаб — щипком и кнопками скорости
+  const sid = big() && ctx.inPane !== false && ctx.session && ctx.session.songId, own = !!(sid && ctx.song(sid));
+  const prof = '<button class="ic txt sm' + (st().prof === 'score' || st().prof === 'both' ? ' act' : '') + '" data-x="tprof" aria-label="' + t('profNow', { v: t('prof.' + (st().prof || 'tab')) }) + '">' + ({ tab: 'T', score: '♪', both: '♪+T' }[st().prof || 'tab'] || 'T') + '</button>';
+  const extra = (AT.score ? icb('data-x="ted"', I.pen, t('ed.edit'), 'sm') : '') + prof;
+  return '<div class="ntools">' + (own ? '' : icb('data-x="tlist"', I.list, t(daw ? 'sec.midi' : 'tabFiles'), 'sm')) +
     (tr.length > 1
       ? '<div class="chips nowrap sgrow">' + tr.map((x, i) => '<button class="chip' + (i === AT.track ? ' on' : '') + '" data-x="ttrack" data-i="' + i + '">' + esc(x.name || t('trackN', { n: i + 1 })) + '</button>').join('') + '</div>'
       : '<span class="sgrow aname" style="text-align:left">' + esc(AT.cur.name) + '</span>') +
-    icb('data-x="tzoom" data-d="-1"', I.minus, t('smaller'), 'sm') + icb('data-x="tzoom" data-d="1"', I.plus, t('bigger'), 'sm') +
-    (AT.score && big() ? icb('data-x="ted"', I.pen, t('ed.edit'), 'sm') : '') +
-    // что показывать (слово автора 01.12.2026: «только табы или только ноты»): табы → ноты → ноты и табы
-    '<button class="ic txt sm' + (st().prof === 'score' || st().prof === 'both' ? ' act' : '') + '" data-x="tprof" aria-label="' + t('profNow', { v: t('prof.' + (st().prof || 'tab')) }) + '">' + ({ tab: 'T', score: '♪', both: '♪+T' }[st().prof || 'tab'] || 'T') + '</button>' +
+    (big() ? '' : icb('data-x="tzoom" data-d="-1"', I.minus, t('smaller'), 'sm') + icb('data-x="tzoom" data-d="1"', I.plus, t('bigger'), 'sm') + prof) +
     (daw && AT.proj && ctx.hasTool('looper') ? '<button class="btn sm" data-x="dstudio">' + t('toStudio') + '</button>' : '') + '</div>' +
-    (big() ? barHTML() : '') + '<div class="atwrap" id="atSlot">' + (AT.state === 'loading' ? '<div class="atload">' + ctx.ui.loader('beat', AT.cur.name) + '</div>' : '') + '</div>';
+    (big() ? barHTML(extra) : '') + '<div class="atwrap" id="atSlot">' + (AT.state === 'loading' ? '<div class="atload">' + ctx.ui.loader('beat', AT.cur.name) + '</div>' : '') + '</div>';
 }
 
 // Раздел «MIDI и DAW»: список файлов .mid и проектов студий; открытый — нотами
@@ -600,7 +615,7 @@ function html() {
     '<button class="tswb' + (k === sec ? ' on' : '') + '" data-x="nsec" data-v="' + k + '" role="tab" aria-selected="' + (k === sec) + '">' + n + '</button>').join('') + '</div>';
   const mid = ctx.inPane !== false && ctx.session && ctx.session.songId, sg = mid ? ctx.song(mid) : null;
   // верхняя строка: разделы песни (если их больше одного) или её название, справа — «Материалы песни» списком
-  const head = big() && sg ? '<div class="nhead">' + (sw || '<span class="nht">' + esc(sg.title) + '</span>') + icb('data-x="nmats"', I.list, t('matSong'), 'sm') + '</div>' : sw;
+  const head = big() && sg ? '<div class="nhead"><span class="nht">' + esc(sg.title) + '</span>' + icb('data-x="nmats"', I.list, t('matSong'), 'sm') + '</div>' + sw : sw;
   return '<div class="comp notes-root ' + size + '">' + (big() ? head : '<div class="csw"><button class="cswb on txt" data-x="nsec" data-v="tabs" aria-label="' + t('toTabs') + '">' + t('textShort') + ' ›</button></div>') +
     '<div class="cbody">' + (sec === 'text' ? textBody() : sec === 'midi' ? midiBody() : tabsBody()) + '</div></div>';
 }
@@ -937,6 +952,11 @@ export default {
       set: (v, live) => { if (live) return; st().scale = v / 10; ctx.store.save(); restyle(); } }));
     offs.push(pinch(host, { min: 11, max: 40, ok: (e) => !!e.target.closest('.lyr'), get: () => st().fs || 15,
       set: (v, live) => { st().fs = v; const l = host.querySelector('.lyr'); if (l) l.style.fontSize = v + 'px'; if (!live) ctx.store.save(); } }));
+    // Рука на странице — слежение за играемым местом ждёт; через 2 с без касаний страница сама возвращается к строке (follow)
+    const touch = (e) => { if (e.target.closest && e.target.closest('.atwrap')) AT.userT = Date.now(); };
+    ['touchstart', 'touchmove', 'wheel', 'pointerdown'].forEach((ev) => { host.addEventListener(ev, touch, { passive: true }); offs.push(() => host && host.removeEventListener(ev, touch)); });
+    const fol = setInterval(() => follow(false), 500);
+    offs.push(() => clearInterval(fol));
     // Громкость табов — шина медиатеки
     offs.push(c.audio.mixer.subscribe(() => { if (AT.api && ATP.sf) AT.api.masterVolume = vol(); }));
     if (!ATP.probed) { ATP.probed = true; c.audio.mixer.probe('notes', () => ATP.playing); } // шина «Табы и ноты»: подсветка в шторке и в уведомлении

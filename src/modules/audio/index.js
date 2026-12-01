@@ -36,6 +36,7 @@ import { isVideo, VIDEO_EXT, addMark, markSpan, nearMark, currentMark } from './
 
 import meta, { ICON } from './meta.js';
 import { createSing } from './sing.js';
+import { openVideoFull } from './vfull.js';
 const I = {
   edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
   show: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
@@ -747,8 +748,6 @@ function ensureEl(c) {
     render();
   });
   // Во весь экран — со стандартными кнопками браузера; пока так, окно не перерисовываем
-  AU.el.addEventListener('fullscreenchange', () => { AU.el.controls = document.fullscreenElement === AU.el; if (!AU.el.controls) render(); });
-  AU.el.addEventListener('webkitendfullscreen', () => render());
   // почему не играет — по делу: файл не лёг в память (сорвалось сохранение), слишком большой для проигрывателя или просто не распознан
   AU.el.addEventListener('error', () => { if (AU.cur && ctx) ctx.ui.toast(ctx.t(cantWhy(AU.cur))); });
   ['play', 'pause', 'ended'].forEach((k) => AU.el.addEventListener(k, PLAY_EV[k]));
@@ -1254,7 +1253,7 @@ function videoHTML(c, name, all, sid) {
 function render() {
   if (!host || !ctx) return;
   // Во весь экран — элемент не трогаем, перерисуем по выходу
-  if (AU.el && document.fullscreenElement === AU.el) return;
+  if (AU.fso && AU.fso.isOpen()) return;
   host.innerHTML = playerHTML();
   place();
   setTimeout(sweepCovers, 1500); // тихий проход: обложки у уже загруженных треков
@@ -1968,9 +1967,14 @@ function act(a, el) {
     case 'asreset': { const all = st().pmix || {}; delete all[AU.cur.id]; mixApply(AU.cur); render(); break; }
     case 'apbt': { const bt = +el.dataset.bt; if (Number.isFinite(bt)) { pl().currentTime = bt; CL.last = -1; uiTick(); } break; }
     case 'afs': {
-      const v = AU.el, rq = v.requestFullscreen || v.webkitRequestFullscreen;
-      if (rq) { v.controls = true; Promise.resolve(rq.call(v)).catch(() => { v.controls = false; }); }
-      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+      if (AU.fso && AU.fso.isOpen()) break;
+      const rate = (r) => { setRate(r); };
+      AU.fso = openVideoFull({
+        el: AU.el, pl, name: AU.cur.name, t: ctx.t, fmt: fmtT, rateTxt, setRate: rate, getRate: () => AU.rate, nextRate,
+        toggle: () => { if (pl().paused) playEl(); else pl().pause(); },
+        seek: (s) => { pl().currentTime = Math.max(0, Math.min(pl().duration || 0, s)); },
+        onClose: () => { AU.fso = null; render(); },
+      });
       break;
     }
   }
