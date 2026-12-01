@@ -13,6 +13,15 @@ const NOTE = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A�
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const CATS = ['spider', 'seq', 'arp'];
 const MINUS = '<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>', PLUS = '<svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg>';
+// Упражнения по уровню (слово автора 01.12.2026): сразу предлагается то, что нужно уровню профиля; прошлый выбор остаётся открытым,
+// остальное — по кнопке «Другие упражнения»
+const LEVELS = ['beginner', 'amateur', 'advanced', 'pro'];
+const PRESETS = {
+  beginner: [{ cat: 'spider', perm: '1234', bpm: 60 }, { cat: 'seq', seq: 'three', type: 'pmin', root: 9, bpm: 60 }, { cat: 'arp', arp: 'up', type: 'major', root: 0, deg: 0, bpm: 60 }],
+  amateur: [{ cat: 'spider', perm: '1324', bpm: 80 }, { cat: 'seq', seq: 'four', type: 'major', root: 0, bpm: 80 }, { cat: 'seq', seq: 'third', type: 'minor', root: 9, bpm: 80 }, { cat: 'arp', arp: 'updown', type: 'major', root: 7, deg: 0, bpm: 80 }],
+  advanced: [{ cat: 'spider', perm: '1423', bpm: 100 }, { cat: 'seq', seq: 'p1324', type: 'dorian', root: 2, bpm: 100 }, { cat: 'arp', arp: 'p1353', type: 'minor', root: 9, deg: 0, sev: true, bpm: 100 }, { cat: 'seq', seq: 'fourth', type: 'harm', root: 9, bpm: 100 }],
+  pro: [{ cat: 'seq', seq: 'p1423', type: 'dorian', root: 2, bpm: 120 }, { cat: 'arp', arp: 'p1325', type: 'minor', root: 9, deg: 0, sev: true, bpm: 140 }, { cat: 'spider', perm: '2143', bpm: 140 }, { cat: 'seq', seq: 'fourth', type: 'harm', root: 4, bpm: 130 }],
+};
 const DX = 30, PAD = 22, LH = 22; // шаг нот, поле слева, расстояние между струнами
 
 let host = null, ctx = null, size = 'full', ev = [], playing = false, gen = 0, cur = -1, timers = [], offBeat = null;
@@ -30,6 +39,21 @@ const posOf = () => (st().pos != null && st().posRoot === root() + ':' + cat() ?
 function lick() {
   const c = cat();
   return buildLick(c, { perm: perm(), id: c === 'seq' ? st().seq : st().arp, root: root(), type: type(), pos: posOf(), deg: st().deg || 0, sev: !!st().sev });
+}
+const lvl = () => (LEVELS.includes(st().lvl) ? st().lvl : ctx.profile && LEVELS.includes(ctx.profile.level) ? ctx.profile.level : 'amateur');
+function presetName(p) {
+  const { t } = ctx, key = NOTE[p.root ?? 0] + ' ' + (p.type ? t('sc.' + p.type).toLowerCase() : '');
+  if (p.cat === 'spider') return t('title.spider', { perm: p.perm.split('').join('-') });
+  if (p.cat === 'seq') return t('title.seq', { key, pat: t('seq.' + p.seq) });
+  return t('title.arp', { key, chord: ROMAN[p.deg || 0] + (p.sev ? '7' : ''), pat: t('arp.' + p.arp) });
+}
+const isOn = (p) => cat() === p.cat && (p.cat === 'spider' ? perm() === p.perm : (p.root === root() && p.type === type() && (p.cat === 'seq' ? seqId() === p.seq : arpId() === p.arp && (st().deg || 0) === (p.deg || 0) && !!st().sev === !!p.sev)));
+function recHTML() {
+  const { t, ui } = ctx, L = lvl();
+  return '<div class="lkrec"><div class="lkrl">' + ui.esc(t('byLevel', { level: t('lvl.' + L) })) + '</div><div class="chips nowrap">' +
+    PRESETS[L].map((p, i) => chip('data-x="preset" data-v="' + i + '"', ui.esc(presetName(p)), isOn(p))).join('') + '</div>' +
+    '<button class="link lkmore" data-x="more" aria-expanded="' + !!st().more + '">' + ui.esc(t(st().more ? 'lessEx' : 'moreEx')) + '</button>' +
+    (st().more ? '<div class="chips nowrap">' + LEVELS.map((k) => chip('data-x="lvl" data-v="' + k + '"', ui.esc(t('lvl.' + k)), k === L)).join('') + '</div>' : '') + '</div>';
 }
 const seqId = () => (SEQS.some((x) => x.id === st().seq) ? st().seq : SEQS[0].id);
 const arpId = () => (ARPS.some((x) => x.id === st().arp) ? st().arp : ARPS[0].id);
@@ -87,7 +111,7 @@ function render() {
     host.innerHTML = '<div class="srow2 lkstrip"><span class="lkname">' + ctx.ui.esc(titleText()) + '</span><span class="lkbpm num">' + bpm() + '</span>' + ctx.ui.icb('data-x="play"', playing ? ctx.ui.icons.stop : ctx.ui.icons.play, t(playing ? 'stop' : 'play'), 'sm') + '</div>';
     return;
   }
-  host.innerHTML = '<div class="lk ' + size + '">' + controls() + '<div class="lkname2">' + ctx.ui.esc(titleText()) + (cat() === 'spider' && big ? '<small>' + ctx.ui.esc(t('fingers')) + '</small>' : '') + '</div><div class="lkscroll" id="lkscroll">' + tabHTML() + '</div>' + transport() + '</div>';
+  host.innerHTML = '<div class="lk ' + size + '">' + recHTML() + (st().more ? controls() : '') + '<div class="lkname2">' + ctx.ui.esc(titleText()) + (cat() === 'spider' && big ? '<small>' + ctx.ui.esc(t('fingers')) + '</small>' : '') + '</div><div class="lkscroll" id="lkscroll">' + tabHTML() + '</div>' + transport() + '</div>';
 }
 
 /* ---------- звук ---------- */
@@ -148,6 +172,14 @@ function onClick(e) {
   if (x === 'play') { if (playing) stop(); else play(); return; }
   if (x === 'tempo') { setTempo(+b.dataset.d); return; }
   if (x === 'sub') { S.sub = { 1: 2, 2: 4, 4: 1 }[sub()]; keep(); return; }
+  if (x === 'more') { S.more = !S.more; keep(); return; }
+  if (x === 'lvl') { S.lvl = v; S.more = true; keep(); return; }
+  if (x === 'preset') {
+    const q = PRESETS[lvl()][+v]; if (!q) return;
+    S.cat = q.cat; if (q.perm) S.perm = q.perm; if (q.seq) S.seq = q.seq; if (q.arp) S.arp = q.arp; if (q.type) S.type = q.type;
+    if (q.root != null) { S.root = q.root; S.pos = null; } S.deg = q.deg || 0; S.sev = !!q.sev;
+    setTempo(q.bpm - bpm()); keep(); return;
+  }
   if (x === 'cat') S.cat = v;
   else if (x === 'perm') S.perm = v;
   else if (x === 'root') { S.root = +v; S.pos = null; }

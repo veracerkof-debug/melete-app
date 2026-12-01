@@ -1186,3 +1186,8 @@ html.lite .gem .gsp,html.lite .mascot .mbob,html.lite .mascot .mblink{animation:
 /* метки в списке — очень мелкие, но читаемые */
 .stile3 .tagrow{margin-top:3px;gap:3px}
 .stile3 .tagrow .lchip.sm{min-height:15px;padding:0 5px;font-size:11px;line-height:15px}
+
+.sfmat{display:flex;gap:6px;overflow:auto;margin:0 12px 8px}
+.sfchip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--sep);background:var(--cell);color:var(--l2);font-size:14px}
+.sfchip.on{color:var(--ink);font-weight:600;border-color:var(--l3)}
+.sfchip.add{border:0;background:var(--fill);color:var(--tint-text);font-weight:600}

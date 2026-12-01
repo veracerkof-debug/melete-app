@@ -43,5 +43,12 @@
   "title.arp": "{key} · {chord} · {pat}",
   "fingers": "1–4 barmoqlar — ketma-ket to‘rt lad",
   "tabAria": "Lik tabulaturasi, nota: {n}",
-  "chord": "{n}-akkord"
+  "chord": "{n}-akkord",
+  "byLevel": "Daraja bo‘yicha: {level}",
+  "moreEx": "Boshqa mashqlar",
+  "lessEx": "Yig‘ish",
+  "lvl.beginner": "Boshlovchi",
+  "lvl.amateur": "O‘rta",
+  "lvl.advanced": "Ilg‘or",
+  "lvl.pro": "Professional"
 }

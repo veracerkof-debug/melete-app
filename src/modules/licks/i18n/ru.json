@@ -43,5 +43,12 @@
   "title.arp": "{key} · {chord} · {pat}",
   "fingers": "Пальцы 1–4 — четыре лада подряд",
   "tabAria": "Табулатура лика, нот: {n}",
-  "chord": "Аккорд {n}"
+  "chord": "Аккорд {n}",
+  "byLevel": "По уровню: {level}",
+  "moreEx": "Другие упражнения",
+  "lessEx": "Свернуть",
+  "lvl.beginner": "Новичок",
+  "lvl.amateur": "Средний",
+  "lvl.advanced": "Продвинутый",
+  "lvl.pro": "Профессионал"
 }

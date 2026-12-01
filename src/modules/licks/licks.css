@@ -25,3 +25,7 @@
 .lkstrip{align-items:center;gap:8px}
 .lkstrip .lkname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .pane.half .lksel .lkroots{display:none}
+
+.lkrec{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.lkrl{font-size:13px;color:var(--l2)}
+.lkmore{align-self:flex-start;min-height:40px}

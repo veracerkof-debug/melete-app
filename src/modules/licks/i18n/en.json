@@ -43,5 +43,12 @@
   "title.arp": "{key} · {chord} · {pat}",
   "fingers": "Fingers 1–4 — four frets in a row",
   "tabAria": "Lick tab, notes: {n}",
-  "chord": "Chord {n}"
+  "chord": "Chord {n}",
+  "byLevel": "For level: {level}",
+  "moreEx": "More exercises",
+  "lessEx": "Collapse",
+  "lvl.beginner": "Beginner",
+  "lvl.amateur": "Intermediate",
+  "lvl.advanced": "Advanced",
+  "lvl.pro": "Professional"
 }

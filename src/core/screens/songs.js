@@ -23,6 +23,7 @@ import { isDesk } from '../../ui/desk.js';
 import { playedStats } from '../setlists.js';
 import { rowKeyHTML, rowColsHTML, previewHTML, textHTML, panelHTML } from './songsdesk.js';
 import { songMaterials, songMedia } from '../materials.js';
+import { openSongMaterial, addMaterialSheet } from './materials.js';
 
 const chipHTML = (it, cls, attrs) => '<span class="lchip ' + (cls || '') + '" style="--c:' + it.color + ';--t:' + textColor(it) + '" ' + (attrs || '') + '>' + esc(it.name) + '</span>';
 const diffLabel = (d) => t('diff.' + d);
@@ -245,6 +246,16 @@ const songAudio = (app, id) => (id && app.files ? app.files.list('audio').filter
 export function songForm(app, id, onSaved, actions = []) {
   const settings = app.store.state.settings, L = ensureLib(app.store.state, t);
   const s = id ? app.store.songById(id) : emptySong(settings);
+  // правка подстраивается под материалы песни (слово автора 01.12.2026): показаны только те, что есть; пусто — сразу текст
+  const mats = id ? songMaterials(app, s) : [], meds = id ? songMedia(app, s) : [];
+  const sfK = [];
+  const hasTabs = mats.filter((m) => m.kind !== 'text'), hasAud = meds.filter((r) => !r.video), hasVid = meds.filter((r) => r.video);
+  if (String(s.notes || '').trim() || !(hasTabs.length || hasAud.length || hasVid.length)) sfK.push('text');
+  if (hasTabs.length) sfK.push('tabs');
+  if (hasAud.length) sfK.push('audio');
+  if (hasVid.length) sfK.push('video');
+  const sfFiles = { tabs: hasTabs.map((m) => ({ n: m.name || t('mat.' + m.kind), sub: [t('mat.' + m.kind), m.sub].filter(Boolean).join(' · '), m })), audio: hasAud.map((r) => ({ n: r.name || '', sub: ((r.size || (r.blob && r.blob.size) || 0) / 1048576).toFixed(1).replace('.', ',') + ' МБ', aud: r })), video: hasVid.map((r) => ({ n: r.name || '', sub: ((r.size || (r.blob && r.blob.size) || 0) / 1048576).toFixed(1).replace('.', ',') + ' МБ', aud: r })) };
+  const sfFirst = sfK[0] || 'text';
   const pick = { difficulty: s.difficulty, cats: s.cat || '', genres: s.genre || '', tags: (s.tags || []).slice() };
   const body = () => '<form id="songForm">' + snav(t(id ? 'form.song' : 'form.new'), { left: '<button type="button" class="link l" data-close>' + t('ui.cancel') + '</button>', right: '<button class="link b r">' + t('ui.done') + '</button>' }) +
     // слово автора 01.12.2026: главное — название, исполнитель, тональность и темп (рядом с исполнителем) и большое поле текста; остальное свёрнуто в «Ещё»
@@ -255,7 +266,9 @@ export function songForm(app, id, onSaved, actions = []) {
     '<input class="inp num sfbpm" name="currentBpm" type="number" inputmode="numeric" min="20" max="300" placeholder="bpm" aria-label="' + t('form.current') + '" value="' + esc(s.currentBpm ?? '') + '"></div>' +
     '<button type="button" class="cell act center" data-find>' + t('find.web') + '</button></div>' +
     '<div id="finddup"></div><div id="findres"></div>' +
-    '<div class="group"><textarea class="ta sfnotes" name="notes" aria-label="' + t('form.notes') + '" placeholder="Am   F   C   G">' + esc(s.notes || '') + '</textarea></div>' +
+    (id ? '<div class="sfmat" role="group" aria-label="' + t('mat.title') + '">' + sfK.map((k) => '<button type="button" class="sfchip' + (k === sfFirst ? ' on' : '') + '" data-sfm="' + k + '" aria-pressed="' + (k === sfFirst) + '">' + t('form.m.' + k) + '</button>').join('') + '<button type="button" class="sfchip add" data-sfadd>' + t('mat.add') + '</button></div>' : '') +
+    '<div class="group sfpanel" data-sfp="text"' + (sfFirst === 'text' ? '' : ' hidden') + '><textarea class="ta sfnotes" name="notes" aria-label="' + t('form.notes') + '" placeholder="Am   F   C   G">' + esc(s.notes || '') + '</textarea></div>' +
+    ['tabs', 'audio', 'video'].filter((k) => sfK.includes(k)).map((k) => '<div class="group sfpanel" data-sfp="' + k + '"' + (sfFirst === k ? '' : ' hidden') + '>' + sfFiles[k].map((f, i) => '<button type="button" class="cell act" data-sfo="' + k + ':' + i + '"><span class="grow" style="text-align:left"><span style="display:block">' + esc(f.n) + '</span><span class="l2" style="display:block;font-size:13px">' + esc(f.sub) + '</span></span>' + CHEV + '</button>').join('') + '</div>').join('') +
     '<details class="sfmore"><summary>' + t('form.more') + '</summary><p class="ftr">' + t('find.note') + '</p>' +
     '<div class="hdr">' + t('form.cat') + '</div><div class="group"><div class="cellcol" id="pk-cats">' + pickHTML(L, 'cats', pick.cats) + '</div></div>' +
     '<div class="hdr">' + t('form.genre') + '</div><div class="group"><div class="cellcol" id="pk-genres">' + pickHTML(L, 'genres', pick.genres) + '</div></div>' +
@@ -343,6 +356,11 @@ export function songForm(app, id, onSaved, actions = []) {
     });
     el.addEventListener('click', (e) => {
       if (e.target.closest('[data-find]')) { find(); return; }
+      const sm = e.target.closest('[data-sfm]');
+      if (sm) { el.querySelectorAll('[data-sfm]').forEach((c) => { c.classList.toggle('on', c === sm); c.setAttribute('aria-pressed', c === sm); }); el.querySelectorAll('[data-sfp]').forEach((p) => { p.hidden = p.dataset.sfp !== sm.dataset.sfm; }); return; }
+      const so = e.target.closest('[data-sfo]');
+      if (so) { const [k, i] = so.dataset.sfo.split(':'), f = sfFiles[k][+i]; if (!f) return; sh.close(); if (f.m) openSongMaterial(app, id, f.m); else { if (!(app.active && app.active.songId === id)) app.startSession('song', id); if (app.session) app.session.openMaterial({ kind: 'audio', tool: 'audio', patch: {} }); } return; }
+      if (e.target.closest('[data-sfadd]')) { sh.close(); addMaterialSheet(app, id); return; }
       const sa = e.target.closest('[data-sfact]');
       if (sa) { const x = actions[+sa.dataset.sfact]; sh.close(); if (x) x.run(); return; }
       const fr = e.target.closest('[data-fr]');

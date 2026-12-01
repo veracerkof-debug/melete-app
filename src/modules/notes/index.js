@@ -525,6 +525,17 @@ function songKey(song) {
   const d = degreesIn(song.notes);
   return d.length ? (tonicIsMinor(d) ? { pc: 9, minor: true, sharp: null, assumed: true } : { pc: 0, minor: false, sharp: null, assumed: true }) : null;
 }
+// Аккорды введены в любой тональности (слово автора 01.12.2026): если у песни указана тональность, текст сам подстраивается под неё.
+// src — тональность, в которой записаны аккорды (по ним), shift — сдвиг к указанной; разные лады (мажор/минор) — не трогаем
+function autoOf(song, key) {
+  if (!key || !key.given) return { src: key, shift: 0 };
+  // сдвигаем только когда аккорды явно записаны в другой тональности: в указанной укладывается не больше половины, в найденной — почти все (осторожно: ошибочный сдвиг хуже его отсутствия)
+  const rk = rankKeys(chordsIn(song.notes)), best = rk[0], g = rk.find((x) => x.pc === key.pc && x.minor === key.minor);
+  if (!best || !g || g.fit / g.n > 0.5 || best.fit / best.n < 0.9 || best.minor !== key.minor || best.pc === key.pc) return { src: key, shift: 0 };
+  const det = best;
+  let d = (key.pc - det.pc + 12) % 12; if (d > 6) d -= 12;
+  return { src: { ...det, given: true }, shift: d };
+}
 const showOf = () => (st().show === 'chords' ? 'chords' : st().show === 'text' ? 'text' : 'all'); // что показывать в практике: всё · только аккорды · только слова
 const viewOf = () => (st().view === 'degrees' ? 'degrees' : st().view === 'both' ? 'both' : 'chords'); // аккорды · ступени · аккорд и ступень вместе
 // Чей текст на экране: выбранный в библиотеке текстов (пока идёт та же сессия) или песни сессии
@@ -574,7 +585,7 @@ function textBody() {
       (viewOf() === 'degrees' ? (dstyle() === 'nash' ? '1 4 5' : 'I IV V') : viewOf() === 'both' ? 'C·I' : 'C F G') + '</button>' : '') + '</div>' +
     '</div>' +
     (song.notes
-      ? '<div class="lyr" style="font-size:' + (st().fs || 15) + 'px">' + lyricsHTML(song.notes, n - capo, key, { view: viewOf(), style: dstyle(), show: showOf() }) + '</div>'
+      ? '<div class="lyr" style="font-size:' + (st().fs || 15) + 'px">' + lyricsHTML(song.notes, n - capo + autoOf(song, key).shift, autoOf(song, key).src, { view: viewOf(), style: dstyle(), show: showOf() }) + '</div>'
       : '<div class="vq l2" style="font-size:14px">' + t('textEmpty') + '<button class="btn sm" data-x="nedit" style="margin-top:8px">' + t('addText') + '</button></div>');
 }
 
@@ -589,7 +600,7 @@ function begChords() {
     card = '<div class="ncard nbcard"><div class="nrow"><div class="ngrow"><b class="nbt">' + esc(cur.title) + '</b><div class="nmut num">' + esc(chordLine(cur.id, cur.bpm)) + '</div></div>' +
       (cur.mastery > 0 ? '<span class="nchip ok">' + t('nb.learned', { n: cur.mastery }) + '</span>' : '') + '</div>' +
       (cur.notes
-        ? '<div class="lyr" style="margin-top:10px;font-size:' + fs + 'px">' + lyricsHTML(cur.notes, n - capo, key, { view: viewOf(), style: dstyle(), show: showOf() }) + '</div>'
+        ? '<div class="lyr" style="margin-top:10px;font-size:' + fs + 'px">' + lyricsHTML(cur.notes, n - capo + autoOf(cur, key).shift, autoOf(cur, key).src, { view: viewOf(), style: dstyle(), show: showOf() }) + '</div>'
         : '<div class="nmut" style="margin-top:10px">' + t('textEmpty') + '</div><button class="nbtn" data-x="nedit" style="margin-top:8px">' + t('addText') + '</button>') + '</div>';
   }
   const rest = all.filter((x) => !cur || x.id !== cur.id);
