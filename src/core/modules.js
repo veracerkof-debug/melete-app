@@ -1,5 +1,7 @@
 // Хозяин модулей: создаёт ctx по контракту (MODULE_SPEC.md), монтирует модуль в окно,
 // учитывает время инструмента, открытого вне сессии.
+import { allKeys, pickKey, addKey, dropKey, cleanKeys } from './songkeys.js';
+import { KEYS } from './songinfo.js';
 import { secStyleOf, setSecStyle, resetSecStyle } from './secstyle.js';
 import { askTakeover } from './micbusy.js';
 import { isDesk } from '../ui/desk.js';
@@ -123,6 +125,7 @@ export function makeCtx(app, mod) {
     lang: getLang,
     num: fmtNum,
     store: moduleStore(app, mod.id),
+    songKeys: { KEYS, all: allKeys, pick: pickKey, add: addKey, drop: dropKey }, // несколько тональностей у песни (core/songkeys.js)
     secStyle: { get: () => secStyleOf(app.store.state.settings), set: (p) => setSecStyle(app, p), reset: () => resetSecStyle(app) }, // вид меток разделов песни — общий для всех песен (core/secstyle.js)
     audio: app.audio,
     sounding: () => (app.sounding ? app.sounding() : false), // звучит ли что-нибудь сейчас (раскладку на сцене и в пульте меняют только в тишине)
@@ -289,7 +292,7 @@ export function makeCtx(app, mod) {
     // (библиотека текстов и аккордов в «Табах и текстах»)
     song(id) {
       const s = id ? app.store.songById(id) : app.active && app.active.songId && app.store.songById(app.active.songId);
-      return s ? { id: s.id, title: s.title, notes: s.notes || '', tr: s.tr || 0, capo: s.capo || 0, key: s.key || null, bpm: Math.round(+s.targetBpm || +s.currentBpm || (s.metro && +s.metro.bpm) || 0) || 0, mastery: Math.round(+s.masteryPct || 0) } : null;
+      return s ? { id: s.id, title: s.title, notes: s.notes || '', tr: s.tr || 0, capo: s.capo || 0, key: s.key || null, keys: cleanKeys(s.keys, s.key || null), bpm: Math.round(+s.targetBpm || +s.currentBpm || (s.metro && +s.metro.bpm) || 0) || 0, mastery: Math.round(+s.masteryPct || 0) } : null;
     },
     // Правка песни (без id — текущей сессии): текст с аккордами (notes), транспонирование (tr), капо (capo) и тональность (key)
     updateSong(patch, id) {
@@ -298,6 +301,7 @@ export function makeCtx(app, mod) {
       if ('notes' in patch) s.notes = String(patch.notes);
       if ('tr' in patch) s.tr = Math.max(-11, Math.min(11, Math.round(+patch.tr || 0)));
       if ('key' in patch) { if (patch.key) s.key = String(patch.key); else delete s.key; } // тональность песни — выбор тоники в «Текст и аккорды»
+      if ('keys' in patch) { const k = cleanKeys(patch.keys, s.key); if (k.length) s.keys = k; else delete s.keys; } // другие сохранённые тональности (core/songkeys.js)
       if ('capo' in patch) { const v = Math.max(0, Math.min(7, Math.round(+patch.capo || 0))); if (v) s.capo = v; else delete s.capo; } // капо: формы аккордов ниже, звучит та же тональность
       s.updatedAt = app.store.now();
       app.store.save();

@@ -86,7 +86,7 @@ export function libraryHTML(app, view) {
     const g = genreOf(L, s.genre), c = catOf(L, s.cat), tags = (s.tags || []).map((id) => tagOf(L, id)).filter(Boolean);
     return '<button class="stile3' + (sel && sel.has(s.id) ? ' sel' : '') + (prevId === s.id ? ' cur' : '') + '" data-song="' + s.id + '"' + (sel ? ' role="checkbox" aria-checked="' + sel.has(s.id) + '"' : '') + ' style="--g:' + (g ? g.color : 'var(--l3)') + '">' + (dk ? rowKeyHTML(s) : '') + '<div class="grow"><div class="ttl">' + (sel ? '<i class="selmk" aria-hidden="true">' + (sel.has(s.id) ? '✓' : '') + '</i>' : '') +
       (c ? '<i class="cdot" style="background:' + c.color + '" title="' + esc(c.name) + '"></i>' : '') + esc(s.title) + '</div><div class="st">' +
-      esc([s.artist, s.key, s.currentBpm ? s.currentBpm + ' bpm' : ''].filter(Boolean).join(' · ') || t('songs.noArtist')) + (due.has(s.id) ? '<span class="rvmark">' + t('rv.mark') + '</span>' : '') + '</div>' +
+      esc([s.artist, [s.key, ...(s.keys || [])].filter(Boolean).join(' / '), s.currentBpm ? s.currentBpm + ' bpm' : ''].filter(Boolean).join(' · ') || t('songs.noArtist')) + (due.has(s.id) ? '<span class="rvmark">' + t('rv.mark') + '</span>' : '') + '</div>' +
       (tags.length ? '<div class="tagrow">' + tags.map((x) => chipHTML(x, 'sm')).join('') + '</div>' : '') +
       '</div>' + (dk ? rowColsHTML(s) : '') + '<div class="val"><div>' + mBadge(getPct(s), st) + '</div>' + (st.toolsOnly ? '' : '<div class="num" style="font-size:12px;margin-top:3px">' + fmtDur(ss.total) + '</div>') + '</div></button>';
   }).join('') + '</div>' + (dk ? '</div>' + (sel ? '' : previewHTML(app.store.songById(prevId))) + '</div>' : '') + selAct;

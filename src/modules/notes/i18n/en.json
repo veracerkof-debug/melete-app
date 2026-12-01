@@ -366,5 +366,9 @@
   "secShape.plain": "Colour",
   "secCaps": "UPPERCASE",
   "secReset": "Restore defaults",
-  "secHint": "Applies to all songs at once."
+  "secHint": "Applies to all songs at once.",
+  "keys.title": "Song keys",
+  "keys.add": "Add a key",
+  "keys.drop": "Remove:",
+  "keys.hint": "Tap to make it the active key: the text adapts. The others are kept for other occasions."
 }

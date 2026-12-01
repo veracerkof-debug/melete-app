@@ -3,6 +3,7 @@ import { forcedText } from './palettes.js';
 import { uid } from './time.js';
 import { songStatsMap } from './stats.js';
 import { parseKey } from './songinfo.js';
+import { cleanKeys } from './songkeys.js';
 
 export const PALETTE = ['#A75750', '#9C7242', '#AE934D', '#5F8568', '#4A8681', '#548591', '#567198',
   '#646493', '#866B9D', '#A95E72', '#A2845E', '#8E8E93', '#3A3A3C', '#F2F2F7'];
@@ -120,7 +121,12 @@ export function saveSong(store, id, f) {
     updatedAt: now,
   };
   if (!data.title) return null;
-  if (id) Object.assign(store.songById(id), data);
+  if (id) {
+    const cur = store.songById(id);
+    Object.assign(cur, data);
+    // другая тональность в форме: список остальных сохраняется, но без действующей
+    if (cur.keys) { const k = cleanKeys(cur.keys, cur.key); if (k.length) cur.keys = k; else delete cur.keys; }
+  }
   else {
     const s = Object.assign({ id: uid(), createdAt: now }, data);
     store.state.songs.push(s);

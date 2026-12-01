@@ -711,11 +711,15 @@ function keySheet() {
   ui.sheet(() => ui.snav(t('tr.key')) + '<p class="ftr" style="margin-top:0">' + esc(t(key.given ? 'tr.fromSong' : key.assumed ? 'tr.fromAssumed' : 'tr.fromChords', { k: keyLabel(key) })) + '</p>' +
     '<div class="group"><div class="cellcol trgrid">' + opts.map((o) => '<button type="button" class="pill num" data-trd="' + o.d + '" aria-pressed="' + (o.d === song.tr) + '">' + esc(o.label) +
       '<small>' + (o.d > 0 ? '+' : '') + o.d + '</small></button>').join('') + '</div></div>' +
-    '<p class="ftr">' + t('tr.hint') + '</p>' + tonicsHTML(song, key) +
+    '<p class="ftr">' + t('tr.hint') + '</p>' + songKeysHTML() + tonicsHTML(song, key) +
     '<div class="hdr">' + t('deg.title') + '</div><div class="group"><div class="cellcol">' +
     ui.seg('nview', [['chords', t('deg.chords')], ['roman', t('deg.roman')], ['nash', t('deg.nash')], ['both', t('deg.both')]], viewOf() === 'chords' ? 'chords' : viewOf() === 'both' ? 'both' : dstyle(), t('deg.title')) + '</div></div>' +
     '<p class="ftr">' + t('deg.hint') + '</p>',
-  (el, sh) => el.addEventListener('click', (e) => {
+  (el, sh) => { el.addEventListener('change', (e) => { const a = e.target.closest('[data-addkey]'); if (!a || !a.value) return; const o = { key: curSong().key, keys: (curSong().keys || []).slice() }; if (ctx.songKeys.add(o, a.value)) { updCur({ keys: o.keys }); sh.update(); } }); el.addEventListener('click', (e) => {
+    const dk = e.target.closest('[data-dropkey]');
+    if (dk) { e.stopPropagation(); const o = { keys: (curSong().keys || []).slice() }; if (ctx.songKeys.drop(o, dk.dataset.dropkey)) { updCur({ keys: o.keys || [] }); sh.update(); } return; }
+    const pk = e.target.closest('[data-pickkey]');
+    if (pk) { const o = { key: curSong().key, keys: (curSong().keys || []).slice() }; if (ctx.songKeys.pick(o, pk.dataset.pickkey)) { updCur({ key: o.key, keys: o.keys, tr: 0 }); sh.close(); render(); ctx.ui.toast(t('tr.tonicSet', { k: o.key })); } return; }
     const tn = e.target.closest('[data-tonic]');
     if (tn) { updCur({ key: tn.dataset.tonic, tr: 0 }); sh.close(); render(); ctx.ui.toast(t('tr.tonicSet', { k: tn.dataset.tonic })); return; }
     const v = e.target.closest('[data-seg="nview"] [data-v]');
@@ -728,7 +732,16 @@ function keySheet() {
     updCur({ tr: +b.dataset.trd });
     sh.close();
     render();
-  }));
+  }); });
+}
+// Тональности песни: действующая и сохранённые для других случаев; касание — выбрать, × — убрать, список — добавить (core/songkeys.js)
+function songKeysHTML() {
+  const { t } = ctx, s = curSong(), all = ctx.songKeys.all(s);
+  if (!s) return '';
+  return '<div class="hdr">' + esc(t('keys.title')) + '</div><div class="group">' + (all.length ? '<div class="cellcol trgrid">' + all.map((k) => '<button type="button" class="pill num" data-pickkey="' + esc(k) + '" aria-pressed="' + (k === s.key) + '">' + esc(k) +
+    '</button>').join('') + '</div>' : '') +
+    (all.length > 1 ? '<div class="cell" style="flex-wrap:wrap;gap:6px"><span class="l2">' + esc(t('keys.drop')) + '</span>' + all.filter((k) => k !== s.key).map((k) => '<button type="button" class="link" data-dropkey="' + esc(k) + '" aria-label="' + esc(t('keys.drop') + ' ' + k) + '">' + esc(k) + ' ✕</button>').join('') + '</div>' : '') +
+    '<label class="cell"><span class="grow">' + esc(t('keys.add')) + '</span><select class="inp sel" data-addkey aria-label="' + esc(t('keys.add')) + '"><option value="">—</option>' + ctx.songKeys.KEYS.filter((k) => !all.includes(k)).map((k) => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('') + '</select></label></div><p class="ftr">' + esc(t('keys.hint')) + '</p>';
 }
 
 // Шторка библиотеки текстов

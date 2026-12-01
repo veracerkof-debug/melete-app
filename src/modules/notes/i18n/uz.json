@@ -365,5 +365,9 @@
   "secShape.plain": "Rang",
   "secCaps": "BOSH HARFLAR",
   "secReset": "Dastlabkisiga qaytarish",
-  "secHint": "Barcha qo‘shiqlarda darhol ishlaydi."
+  "secHint": "Barcha qo‘shiqlarda darhol ishlaydi.",
+  "keys.title": "Qo‘shiq tonalliklari",
+  "keys.add": "Tonallik qo‘shish",
+  "keys.drop": "Olib tashlash:",
+  "keys.hint": "Bosing — joriy tonallik bo‘ladi, matn o‘zi moslashadi. Qolganlari boshqa holatlar uchun saqlanadi."
 }

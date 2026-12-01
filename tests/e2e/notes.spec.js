@@ -90,3 +90,22 @@ test('метки разделов: «⋯» меняет цвет и форму �
   expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--sec-ru'))).toBe('#ff0000');
   expect(errors).toEqual([]);
 });
+
+// Несколько тональностей (слово автора 01.12.2026): выбрать, добавить, убрать — в шторке тональности
+test('тональности песни: выбор из сохранённых меняет действующую, добавление и удаление', async ({ page, melete, errors }) => {
+  const songs = [{ id: 's1', title: 'Песня', key: 'E', keys: ['G'], notes: '[Аккорды]\nE A B E\n\nКУПЛЕТ РУ\nслово\n', created: Date.now() }];
+  await melete.open({ songs, tools: { notes: { sec: 'text', textPick: { id: 's1', sess: null } } } });
+  await melete.free('F', ['notes']);
+  await melete.click('[data-x="nkey"]'); await page.waitForTimeout(400);
+  await page.locator('[data-addkey]').selectOption('Am'); await page.waitForTimeout(300);
+  let st = await page.evaluate(() => JSON.parse(localStorage.getItem('practice.v1')).songs[0]);
+  expect(st.keys).toEqual(['G', 'Am']);
+  await page.click('[data-dropkey="Am"]'); await page.waitForTimeout(300);
+  st = await page.evaluate(() => JSON.parse(localStorage.getItem('practice.v1')).songs[0]);
+  expect(st.keys).toEqual(['G']);
+  await page.click('[data-pickkey="G"]'); await page.waitForTimeout(400);
+  st = await page.evaluate(() => JSON.parse(localStorage.getItem('practice.v1')).songs[0]);
+  expect([st.key, st.keys]).toEqual(['G', ['E']]);
+  expect(errors).toEqual([]);
+});
+
