@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { tidyPeers, tidyOut, isStale, slowDown, validBack, inState, outState, applyAnswer, needDecision, STALE_FAILS, SLOW_MS, DAY } from '../src/core/pairflow.js';
 import { ROLES, PENDING, roleOf, roleAllows, roleToMode, ACCESS } from '../src/core/roles.js';
 import { modeOf } from '../src/core/linkmode.js';
-import { PORT, handleRequest, pair, pcOf, devsOf, refreshMyRole, answerOffer, sendBack, tidyLinks, resetPairGuard, setPairFlow, deviceId, pairBack, forgetOld, oldRec } from '../src/core/sync.js';
+import { PORT, handleRequest, pair, pcOf, devsOf, refreshMyRole, answerOffer, sendBack, tidyLinks, resetPairGuard, setPairFlow, deviceId, pairBack, forgetOld, oldRec, meshClient } from '../src/core/sync.js';
 import { createStore } from '../src/core/store.js';
 
 vi.mock('../src/core/desktop.js', () => ({ isDesktop: () => true })); // компьютер DEV — клиент связи (meshClient), как телефон DEV
@@ -305,6 +305,8 @@ describe('клиент: pair() и ответы', () => {
     const memB = { peers: { kA: { role: 'pending', flow: 2 } } };
     const b = { ips: ['192.168.1.114'], port: 53329, fp: FP, code: '246810', ref: 'r9' };
     const r = await pairBack(b, 'kA', 'Samsung', memB, server(ctxA, FP, 'phone', 'Honor'));
+    // связь «в ответ» — только в канале dev (meshClient); в pre её нет, и это норма (CI гоняет оба канала)
+    if (!meshClient()) { expect(r).toEqual({ ok: false, reason: 'client' }); expect(devsOf()).toHaveLength(0); return; }
     expect(r.ok).toBe(true);
     expect(devsOf()).toHaveLength(1);
     expect(devsOf()[0]).toMatchObject({ name: 'Honor', rev: true, ref: 'r9', myRole: 'pending', fp: FP });

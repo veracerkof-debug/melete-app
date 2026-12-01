@@ -102,8 +102,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Проверка на эмуляторе Android
-        # ВРЕМЕННО (слово автора 01.12.2026): у GitHub не ставится эмулятор (Error reading Zip content) — выпуск не ждёт проверки; вернуть: убрать continue-on-error
-        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
