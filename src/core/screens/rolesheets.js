@@ -35,9 +35,9 @@ export function roleChooserSheet(app, S, key, ctx = {}) {
     const p = peer();
     if (!p) { setTimeout(() => api && api.close(), 0); return snav(''); }
     const kind = kindOf(p.name);
-    const head = snav(t('rp.newTitle', { name: p.name || '—' })) + '<div class="dvsh"><span class="dvic big">' + (kind === 'pc' ? IC.pc : IC.phone) + '</span><div class="dvtx"><span class="dvsub">' + esc(t('rp.newSub', { kind: t('dv.kind.' + kind) })) + '</span></div></div>';
+    const head = snav(t('rp.newTitle2', { name: p.name || '—' })) + '<div class="dvsh"><span class="dvic big">' + (kind === 'pc' ? IC.pc : IC.phone) + '</span><div class="dvtx"><span class="dvsub">' + esc(t('dv.kind.' + kind) + '. ' + t('rp.newSub2')) + '</span></div></div>';
     if (sent) return head + '<div class="dvdone"><span class="dvic big ok">' + IC.ok + '</span><b>' + esc(t('rp.sent', { role: t('role.' + sent) })) + '</b></div><div class="group"><button class="cell act" data-rp="close">' + esc(t('ui.done')) + '</button></div>';
-    return head + '<div class="dvtiles">' + ROLES.map((r) => card('pick', r, t('role.' + r), t('role.' + r + '.sub'))).join('') + '</div>' +
+    return head + '<div class="dvtiles">' + ROLES.map((r) => card('pick', r, t('role.' + r), t('rp.host.' + r, { name: p.name || '—' }))).join('') + '</div>' +
       '<div class="group"><button class="cell act danger" data-rp="decline">' + esc(t('rp.decline')) + '</button></div>';
   };
   const api = sheet(body, (el) => {
@@ -72,7 +72,7 @@ export function offerSheet(app, d, ctx = {}) {
     if (!offer) { setTimeout(() => api && api.close(), 0); return snav(d.name); }
     const change = outState(e) === 'change';
     return snav(t(change ? 'rp.changeTitle' : 'rp.offerTitle', { name: d.name })) +
-      '<div class="dvtiles"><div class="dvtile"><span class="dvic">' + IC.ok + '</span><span class="dvtx"><b>' + esc(t('role.' + offer)) + '</b><span class="dvsub">' + esc(t('role.' + offer + '.sub')) + '</span></span></div></div>' +
+      '<div class="dvtiles"><div class="dvtile"><span class="dvic">' + IC.ok + '</span><span class="dvtx"><b>' + esc(t('role.' + offer)) + '</b><span class="dvsub">' + esc(t('rp.me.' + offer, { name: d.name })) + '</span></span></div></div><p class="dvhint solo">' + esc(t('rp.offerSub2', { name: d.name })) + '</p>' +
       '<div class="group"><button class="cell act" data-rp="accept"' + (busy ? ' disabled' : '') + '>' + esc(t('rp.accept')) + '</button>' +
       '<button class="cell act danger" data-rp="refuse"' + (busy ? ' disabled' : '') + '>' + esc(t('rp.refuse')) + '</button></div>';
   };

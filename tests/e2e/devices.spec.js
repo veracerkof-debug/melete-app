@@ -148,7 +148,7 @@ test('устройства: новое устройство ждёт решен�
   await page.waitForTimeout(2500); // сторож открывает окно
   const sh = page.locator('#sheetLayer .sheet');
   await expect(sh).toContainText('SM-A145F');
-  await expect(sh.locator('[data-rp="pick"]')).toHaveCount(4); // по умолчанию ничего не выбрано
+  await expect(sh.locator('[data-rp="pick"]')).toHaveCount(5); // по умолчанию ничего не выбрано (пять ролей с 30.11.2026)
   await expect(sh.locator('[data-rp="decline"]')).toBeVisible();
   await page.screenshot({ path: 'test-results/devices-chooser.png' });
   await sh.locator('[data-rp="pick"][data-v="control"]').click(); await page.waitForTimeout(400);

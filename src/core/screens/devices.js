@@ -349,12 +349,12 @@ export function deviceSheet(app, ctx, id) {
     // этому устройству там (выдаёт то устройство). У слитой карточки — обе строки
     const theirs = d.kind === 'in' ? d.role : d.peer ? roleOf(d.peer) : '';
     if (theirs) {
-      s += '<div class="group"><div class="cell"><span class="grow">' + esc(t('role.title')) + '<span class="bksub">' + esc(t('role.' + theirs + '.sub')) + '</span></span><span class="val l2" data-dvrole-now="' + theirs + '">' + esc(t('role.' + theirs)) + '</span></div>' +
+      s += '<div class="group"><div class="cell"><span class="grow">' + esc(t('role.herRow', { name: d.name })) + '<span class="bksub">' + esc(ROLES.includes(theirs) ? t('rp.host.' + theirs, { name: d.name }) : t('role.' + theirs + '.sub')) + '</span></span><span class="val l2" data-dvrole-now="' + theirs + '">' + esc(t('role.' + theirs)) + '</span></div>' +
         (d.peer && d.peer.offer ? '<p class="dvhint solo" role="status">' + esc(t('dv.in.offered', { role: t('role.' + d.peer.offer) })) + '</p>' : '') +
-        ROLES.filter((r) => r !== theirs).map((r) => '<button class="cell act" data-dvrole="' + r + '">' + esc(t('role.make.' + r)) + '</button>').join('') + '</div>';
+        ROLES.filter((r) => r !== theirs).map((r) => '<button class="cell act" data-dvrole="' + r + '">' + esc(t('role.makeFor.' + r, { name: d.name })) + '</button>').join('') + '</div>';
     }
-    if (d.out) s += '<div class="group"><div class="cell"><span class="grow">' + esc(t('role.mine')) + '<span class="bksub">' + esc(t('role.' + d.role + '.sub')) + '</span></span><span class="val l2" data-dvrole-now="' + d.role + '">' + esc(t('role.' + d.role)) + '</span></div></div>';
-    if (d.kind !== 'in' && d.role !== 'own') s += '<p class="dvhint solo" role="status">' + esc(t('role.mineHint')) + '</p>';
+    if (d.out) s += '<div class="group"><div class="cell"><span class="grow">' + esc(t('role.myRow', { name: d.name })) + '<span class="bksub">' + esc(ROLES.includes(d.role) ? t('rp.me.' + d.role, { name: d.name }) : t('role.' + d.role + '.sub')) + '</span></span><span class="val l2" data-dvrole-now="' + d.role + '">' + esc(t('role.' + d.role)) + '</span></div></div>';
+    if (d.kind !== 'in' && d.role !== 'own') s += '<p class="dvhint solo" role="status">' + esc(t('role.mineHint2', { name: d.name })) + '</p>';
     const rm = roleToMode(d.role), rows = (rm.sync ? modeRow('sync', d.mode.sync) : '') + (rm.rc ? modeRow('rc', d.mode.rc) : '');
     if (rows) s += '<div class="group">' + rows + '</div>';
     if (d.out) {

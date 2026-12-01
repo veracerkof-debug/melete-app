@@ -488,13 +488,13 @@ function render() {
   host.innerHTML = '<div class="shw' + (edit ? ' editing' : '') + '"><div class="shtop"><div class="shtabs" role="tablist">' +
     PAGES.map((k) => '<button role="tab" data-page="' + k + '" class="' + (S.page === k ? 'on' : '') + '" aria-selected="' + (S.page === k) + '">' + esc(t('page.' + k)) + '</button>').join('') + '</div>' +
     (S.page === 'pads' ? '' : '<button class="shchip shprogb" data-x="progsheet" aria-label="' + esc(t('page.prog')) + '">' + I.list + '<span>' + esc(t('page.prog')) + '</span></button>') +
-    (ctx.output ? ctx.output.btn('shout') : '') + ctx.ui.icb('data-x="layedit"', I.pen, t('lay.edit'), 'plain') + ctx.ui.icb('data-lock', I.lock, t('lock.aria'), 'plain') + ctx.ui.icb('data-x="set"', I.gear, t('settings'), 'plain') + '</div>' + (tm.s ? '<div class="shtmrow"><span class="shtimer' + (tm.over ? ' over' : '') + '" id="shtm">' + esc(tm.s) + '</span></div>' : '') + '<div class="shbody">' + (S.page === 'pads' ? padsHTML() : deskHTML()) + '</div>' +
+    (ctx.outputUi ? ctx.outputUi.btn('shout') : '') + ctx.ui.icb('data-x="layedit"', I.pen, t('lay.edit'), 'plain') + ctx.ui.icb('data-lock', I.lock, t('lock.aria'), 'plain') + ctx.ui.icb('data-x="set"', I.gear, t('settings'), 'plain') + '</div>' + (tm.s ? '<div class="shtmrow"><span class="shtimer' + (tm.over ? ' over' : '') + '" id="shtm">' + esc(tm.s) + '</span></div>' : '') + '<div class="shbody">' + (S.page === 'pads' ? padsHTML() : deskHTML()) + '</div>' +
     (locked ? '<div class="shlock" role="dialog" aria-label="' + esc(t('lock.aria')) + '"><button data-unlock><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>' + esc(t('lock.hold')) + '</span></button></div>' : '') + '</div>';
   const list = host.querySelector('.shlist');
   if (list) sortable(list, '.shnum', 'data-num', (ids) => { const e = cur(); if (!e) return; const by = new Map(e.numbers.map((n) => [n.id, n])); e.numbers = ids.map((i) => by.get(i)).filter(Boolean); e.updatedAt = Date.now(); save(); render(); });
   const pk = host.querySelector('.shpicks');
   if (pk) { const cu = pk.querySelector('.cur'); pk.scrollTop = cu && pkCur !== S.cur ? cu.offsetTop - (pk.clientHeight - cu.offsetHeight) / 2 : pkTop; }
-  if (ctx.output) ctx.output.refresh(host);
+  if (ctx.outputUi) ctx.outputUi.refresh(host);
   if (vsheet) vsheet.api.update(); // открытая шторка «Программа» / «Фон» — в ногу со страницей
   paint();
   clearInterval(meterT); meterT = setInterval(meterPaint, 100);
@@ -1172,7 +1172,7 @@ export default {
     host.addEventListener('change', onChange);
     host.addEventListener('keydown', onKey);
     host.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('[data-duck]')) e.preventDefault(); }); // «Ведущий» держат — системное меню не нужно
-    if (ctx.output) offs.push(ctx.output.bind(host, { cat: 'media' })); // вывод на другое устройство — та же шторка, что в сессии
+    if (ctx.outputUi) offs.push(ctx.outputUi.bind(host, { cat: 'media' })); // вывод на другое устройство — та же шторка, что в сессии
     // раскладка: удержать блок — выше / ниже, мельче / крупнее, скрыть (src/ui/layout.js)
     S.layCtl = bindLayout(host, () => ({ lay: layOf(S.page), ids: S.page === 'pads' ? ['bed', 'drums', 'sounds', 'dock'] : ['event', 'picks', 'wave', 'cues', 'ctl', 'knobs'], name: (id) => t('lay.b.' + id), save, render, t, busy: () => !!(ctx.sounding && ctx.sounding()) }), '.shpad, [data-duck], [data-knob], [data-fader], #shwave, [data-pick], [data-tc], .shbx, input, textarea, [role="slider"]', { gesture: false }); // правка вида — кнопкой «Правка экрана» сверху
     // список выступления: влево — плавно перейти к номеру, вправо по проигранному — вернуть; удержать — настройки номера

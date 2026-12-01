@@ -243,7 +243,7 @@ export function makeCtx(app, mod) {
       tags: () => FREE_TAGS.map((v) => ({ value: v, label: freeTagName(v) })),
     },
     // Вывод на другое устройство (dev; null — нет): btn(cls) → html кнопки «Вывод», bind(root, { cat }) → отписка, refresh(root)
-    output: app.output ? { btn: (cls) => outBtnHTML(app, cls), bind: (root, o) => bindOutput(app, root, o), refresh: (root) => outRefresh(app, root) } : null,
+    outputUi: app.output ? { btn: (cls) => outBtnHTML(app, cls), bind: (root, o) => bindOutput(app, root, o), refresh: (root) => outRefresh(app, root) } : null,
     // Начать занятие по песне (вид «Новичок» в нотах: кнопка «Играть»)
     playSong: (id) => { if (app.startSession && id) app.startSession('song', id); },
     // Открыть другой инструмент (например, пианино с подсветкой гаммы)
