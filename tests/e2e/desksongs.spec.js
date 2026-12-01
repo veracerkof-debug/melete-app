@@ -24,10 +24,11 @@ test('песни: таблица и предпросмотр', async ({ page, me
   expect(await melete.count('.dlib .dprev')).toBe(1);
   expect(await melete.count('.dlib .stile3')).toBe(3);
   await shot(page, 'library3');
-  await page.locator('.dlib .stile3').nth(1).click(); await page.waitForTimeout(300);
+  const tile = page.locator('.dlib .stile3', { hasText: 'Бог верный' }); // порядок по умолчанию — по алфавиту (02.12.2026): ищем по названию, а не по месту
+  await tile.click(); await page.waitForTimeout(300);
   expect(await melete.count('.sdcols')).toBe(0); // одно касание — предпросмотр, не страница
   expect(await page.locator('.dprev h2').innerText()).toContain('Бог верный');
-  await page.locator('.dlib .stile3').nth(1).click(); await page.waitForTimeout(500); // второе — открыть
+  await tile.click(); await page.waitForTimeout(500); // второе — открыть
   expect(await melete.count('.sdcols')).toBe(1);
   await shot(page, 'song3');
   expect(await melete.overflow()).toEqual([]);
