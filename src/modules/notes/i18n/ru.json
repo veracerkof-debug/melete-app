@@ -355,5 +355,17 @@
   "nb.noText": "нет текста",
   "nb.metro": "Метроном {bpm}",
   "nb.metroPlain": "Метроном",
-  "nb.play": "Играть"
+  "nb.play": "Играть",
+  "secStyle": "Вид меток разделов",
+  "secColors": "Цвет по языку",
+  "secNoLang": "Без языка",
+  "secRst": "Сбросить",
+  "secShape": "Форма",
+  "secShape.tag": "Плашка",
+  "secShape.outline": "Контур",
+  "secShape.solid": "Заливка",
+  "secShape.plain": "Цвет",
+  "secCaps": "ЗАГЛАВНЫЕ БУКВЫ",
+  "secReset": "Вернуть как было",
+  "secHint": "Действует сразу во всех песнях."
 }

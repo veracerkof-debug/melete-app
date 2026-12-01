@@ -1,9 +1,9 @@
 // Запросы нейросети на чтение (слово автора 26.11.2026): блок ```melete-query с массивом [{"q":"project"},{"q":"recording","id":"…"}].
 // Приложение само отвечает на них, если подключён свой API (до ROUNDS_MAX кругов, только чтение), а в ручном режиме человек копирует
 // «ответ приложения» и приносит его нейросети. Каждый запрос — через ту же категорию доступа, что и контекст: закрыта — отказ с причиной.
-// Тексты песен не выдаются никогда. Без DOM и сети.
+// Тексты песен выдаются только при открытой категории «Тексты песен»; их можно читать порциями до TEXT_MAX знаков (`all` + `from`). Без DOM и сети.
 import { canRead } from './config.js';
-import { mediaContext, recDetail, songsContext } from './context.js';
+import { mediaContext, recDetail, songsContext, songFacts } from './context.js';
 import { studioContext } from '../../music/studioai.js';
 import { INSTRUMENTS, DRUMS } from '../../music/project.js';
 import { setlistsAnswer } from './eventops.js';
@@ -12,7 +12,7 @@ import { scenesContext } from './sceneops.js';
 import { settingsContext } from './settingsops.js';
 import { mmss } from '../../music/show.js';
 
-export const QUERY_MAX = 6, RESULT_MAX = 14000, TEXT_MAX = 30000, TEXT_IDS = 5, ROUNDS_MAX = 4;
+export const QUERY_MAX = 6, RESULT_MAX = 14000, TEXT_MAX = 90000, TEXT_IDS = 40, ROUNDS_MAX = 12;
 // запрос → категория доступа (null — всегда можно)
 export const QUERY_CAT = { projects: 'studio', project: 'studio', songs: 'songs', song: 'songs', songtext: 'text', recordings: 'media', recording: 'media', instruments: null, diag: 'log', setlists: 'sets', show: 'show', shownumber: 'show', scenes: 'scenes', settings: 'settings' };
 const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -24,13 +24,14 @@ export function cleanQueries(arr) {
     if (!o || typeof o.q !== 'string' || !(o.q in QUERY_CAT)) return null;
     const out = { q: o.q };
     if (typeof o.id === 'string' && o.id.trim()) out.id = o.id.trim().slice(0, 60);
+    if (o.q === 'songtext' && o.all) { out.all = true; const f = Math.floor(+o.from); out.from = f > 0 && f < 1e6 ? f : 1; return out; }
     if (o.q === 'songtext') { out.ids = (Array.isArray(o.ids) ? o.ids : [o.id]).map((v) => String(v == null ? '' : v).trim().slice(0, 60)).filter(Boolean).slice(0, TEXT_IDS); if (!out.ids.length) return null; }
     if (o.q === 'setlists') { const d = /^\d{4}-\d{2}-\d{2}$/; if (d.test(o.from || '')) out.dfrom = o.from; if (d.test(o.to || '')) out.dto = o.to; }
     if (o.q === 'songs') { const f = Math.floor(+o.from); if (f > 0 && f < 1e6) out.from = f; if (typeof o.like === 'string' && o.like.trim()) out.like = o.like.trim().slice(0, 60); }
     return out;
   }).filter(Boolean);
 }
-export const describeQueries = (qs) => (qs || []).map((x) => x.q + (x.id ? ' ' + x.id : '') + (x.ids ? ' ' + x.ids.length : '') + (x.like ? ' «' + x.like + '»' : '') + (x.from ? ' с ' + x.from : ''));
+export const describeQueries = (qs) => (qs || []).map((x) => x.q + (x.id ? ' ' + x.id : '') + (x.ids ? ' ' + x.ids.length : '') + (x.all ? ' все' : '') + (x.like ? ' «' + x.like + '»' : '') + (x.from ? ' с ' + x.from : ''));
 
 // Ответ приложения: текст для модели. data — { songs, recs, used, studio (открытый проект), projects }
 export function answerQueries(qs, data, cfg) {
@@ -40,7 +41,7 @@ export function answerQueries(qs, data, cfg) {
     if (cat && !canRead(cfg, cat)) return head + '\nНЕТ ДОСТУПА: категория «' + cat + '» закрыта человеком в настройках нейросети.';
     try { return head + '\n' + one1(x, data, cfg); } catch { return head + '\nОШИБКА: не удалось собрать ответ.'; }
   });
-  const s = out.join('\n\n'), max = (qs || []).some((x) => x.q === 'songtext') ? TEXT_MAX : RESULT_MAX;
+  const s = out.join('\n\n'), max = (qs || []).some((x) => x.q === 'songtext') ? TEXT_MAX + 3000 : RESULT_MAX;
   return s.length > max ? s.slice(0, max) + '\n… (ответ обрезан: спросите точнее)' : s;
 }
 function one1(x, d, cfg0) {
@@ -63,7 +64,19 @@ function one1(x, d, cfg0) {
   }
   if (x.q === 'songtext') {
     if (!canRead(cfg0, 'songs')) return 'НЕТ ДОСТУПА: нужна ещё и категория «Песни».';
-    return x.ids.map((id) => { const s = songs.find((q) => q.id === id && !q.deleted); return s ? '=== ' + s.id + ' | ' + one(s.title) + ' | ' + one(s.artist) + ' | ' + one(s.key) + ' ===\n' + (s.notes || '(текста нет)') : '=== ' + id + ' ===\nПесни с таким id нет.'; }).join('\n\n');
+    const block = (s) => { const f = songFacts(s); return '=== ' + [s.id, one(s.title), one(s.artist), one(s.key), 'языки: ' + (f.langs.join(',') || '—'), 'аккордов: ' + f.chords].join(' | ') + ' ===\n' + (s.notes || '(текста нет)'); };
+    // порция ограничена по знакам: что не поместилось, названо в конце вместе с готовым запросом продолжения
+    const take = (items, mk) => { const out = []; let used = 0, i = 0; for (; i < items.length; i++) { const b = mk(items[i]); if (out.length && used + b.length > TEXT_MAX) break; out.push(b); used += b.length; } return { text: out.join('\n\n'), done: i }; };
+    if (x.all) {
+      const list = songs.filter((s) => !s.deleted && s.notes), from = x.from || 1, r = take(list.slice(from - 1), block);
+      if (!list.length) return 'Песен с текстом нет.';
+      const end = from - 1 + r.done;
+      return r.text + '\n\n' + (end < list.length ? 'ПРОДОЛЖЕНИЕ: прочитано песен ' + from + '–' + end + ' из ' + list.length + ' (песни без текста в порции не входят). Следующая порция: {"q":"songtext","all":true,"from":' + (end + 1) + '}' : 'ПОСЛЕДНЯЯ ПОРЦИЯ: песен с текстом всего ' + list.length + '.');
+    }
+    const found = x.ids.map((id) => songs.find((q) => q.id === id && !q.deleted) || id);
+    const r = take(found, (v) => (typeof v === 'string' ? '=== ' + v + ' ===\nПесни с таким id нет.' : block(v)));
+    const left = found.slice(r.done).map((v) => (typeof v === 'string' ? v : v.id));
+    return r.text + (left.length ? '\n\nНЕ ПОМЕСТИЛИСЬ (запроси следующим запросом): ' + left.join(', ') : '');
   }
   if (x.q === 'song') {
     const s = songs.find((q) => q.id === x.id && !q.deleted); if (!s) return 'Песни с таким id нет.';

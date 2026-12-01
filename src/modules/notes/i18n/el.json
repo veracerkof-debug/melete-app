@@ -93,5 +93,17 @@
   "live.emptyMidi": "● records from a MIDI keyboard or an app instrument in a neighbouring session window.",
   "live.micDenied": "No microphone access",
   "live.micNA": "Microphone unavailable",
-  "noAudio": "Audio unavailable"
+  "noAudio": "Audio unavailable",
+  "secStyle": "Section label style",
+  "secColors": "Colour by language",
+  "secNoLang": "No language",
+  "secRst": "Reset",
+  "secShape": "Shape",
+  "secShape.tag": "Tag",
+  "secShape.outline": "Outline",
+  "secShape.solid": "Filled",
+  "secShape.plain": "Colour",
+  "secCaps": "UPPERCASE",
+  "secReset": "Restore defaults",
+  "secHint": "Applies to all songs at once."
 }

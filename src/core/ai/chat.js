@@ -16,7 +16,7 @@ const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(
 // sk — ключ хранилища истории этого чата (у каждого чата свой; первый — прежний melete.ai.chat)
 export function createChat({ app, cfg, data, post, storage = globalThis.localStorage, mascot = () => 'Мелета', lang = () => 'ru', now = () => Date.now(), sk = null }) {
   const SK = sk || KEY + '.chat', subs = new Set();
-  let messages = [], busy = false, error = null;
+  let messages = [], busy = false, error = null, reads = 0;
   try { const j = JSON.parse(storage.getItem(SK)); if (Array.isArray(j)) messages = j.slice(-HISTORY_MAX); } catch { /* пусто */ }
   const emit = () => subs.forEach((f) => { try { f(); } catch (e) { (globalThis.reportError || console.error)(e); } });
   const persist = () => {
@@ -45,12 +45,15 @@ export function createChat({ app, cfg, data, post, storage = globalThis.localSto
     if (!ready(c)) return { ok: false, why: 'config' };
     messages.push({ id: uid(), role: 'user', text: t, at: now(), ...(atts.length ? { att: atts.map((a) => ({ name: a.name, kind: a.kind, chars: a.chars || 0 })) } : {}) }); busy = true; error = null; persist(); emit();
     const userId = messages[messages.length - 1].id;
+    reads = 0;
     try {
       // круги: ИИ просит данные (melete-query) — приложение отвечает само (только чтение) и ИИ продолжает; не больше ROUNDS_MAX кругов
       for (let round = 0; ; round++) {
         const ctx = buildContext(c, data()), sys = buildSystem(c, { mascot: mascot(), lang: lang(), now: now() }) + (ctx.text ? '\n\n=== ДАННЫЕ ===\n' + ctx.text : '');
         const past = messages.slice(-TURNS * 2);
-        const hist = past.map((m) => (m.role === 'tool' ? { role: 'user', content: '=== ОТВЕТ ПРИЛОЖЕНИЯ НА ЗАПРОСЫ ===\n' + (m.result || '') }
+        const lastTool = past.reduce((n, m, i) => (m.role === 'tool' ? i : n), -1);
+        // прочитанные порции данных сворачиваются: в истории полностью только последняя, выводы по прежним модель держит в своих заметках
+        const hist = past.map((m, i) => (m.role === 'tool' ? { role: 'user', content: '=== ОТВЕТ ПРИЛОЖЕНИЯ НА ЗАПРОСЫ ===\n' + (i === lastTool ? (m.result || '') : '(порция данных прочитана ранее; её выводы — в твоих заметках выше)') }
           : m.id === userId && atts.length ? { role: m.role, content: m.text + (textBlock(atts) ? '\n\n' + textBlock(atts) : ''), images: imagesOf(atts) }
           : { role: m.role, content: m.text + (m.att && m.att.length ? '\n[вложения были: ' + m.att.map((a) => a.name).join(', ') + ']' : '') }));
         // устойчивость: пустой ответ, перегрузка (429/5xx) и обрыв сети — одна-две повторные попытки с паузой; ошибки ключа и адреса не повторяются
@@ -69,12 +72,15 @@ export function createChat({ app, cfg, data, post, storage = globalThis.localSto
         if (c.auto) for (const p of msg.proposals) if (p.status === 'pending' && AUTO_KINDS.includes(p.kind) && canWrite(c, KIND_CAT[p.kind])) await applyProposal(msg.id, p.id);
         const qp = msg.proposals.filter((p) => p.kind === 'query' && p.status === 'pending');
         if (!qp.length || round >= ROUNDS_MAX) return { ok: true };
+        // промежуточный шаг (запрос данных и ответ приложения) человеку не показывается: он видит один итоговый ответ (слово автора 01.12.2026)
+        if (msg.proposals.every((p) => p.kind === 'query')) msg.step = true;
+        reads++;
         const result = qp.map((p) => { p.status = 'answered'; return answerQueries(p.queries, data(), c); }).join('\n\n');
         messages.push({ id: uid(), role: 'tool', text: qp.flatMap((p) => describeQueries(p.queries)).join(', '), result, at: now() });
         persist(); emit();
       }
     } catch (e) { error = { kind: (e && e.kind) || 'net', message: String((e && e.message) || '').slice(0, 200) }; return { ok: false, why: error.kind }; }
-    finally { busy = false; persist(); emit(); }
+    finally { busy = false; reads = 0; persist(); emit(); }
   }
   // Без своего API (любой чат нейросети): запрос целиком — для копирования; ответ нейросети — вставить, и он разбирается как обычный ответ
   // Ручной режим: запрос данных от нейросети → ответ приложения для копирования (и пометка «передано»)
@@ -96,7 +102,7 @@ export function createChat({ app, cfg, data, post, storage = globalThis.localSto
     return { ok: true, n: ex.proposals.length };
   }
   return {
-    get messages() { return messages; }, get busy() { return busy; }, get error() { return error; },
+    get messages() { return messages; }, get busy() { return busy; }, get reads() { return reads; }, get error() { return error; },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
     preview, sendText, buildPrompt, addReply, answerQuery, apply: applyProposal, reject: rejectProposal, undo: undoProposal,
     clear() { messages = []; error = null; persist(); emit(); },

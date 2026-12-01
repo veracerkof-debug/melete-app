@@ -354,5 +354,17 @@
   "nb.noText": "no text",
   "nb.metro": "Metronome {bpm}",
   "nb.metroPlain": "Metronome",
-  "nb.play": "Play"
+  "nb.play": "Play",
+  "secStyle": "Section label style",
+  "secColors": "Colour by language",
+  "secNoLang": "No language",
+  "secRst": "Reset",
+  "secShape": "Shape",
+  "secShape.tag": "Tag",
+  "secShape.outline": "Outline",
+  "secShape.solid": "Filled",
+  "secShape.plain": "Colour",
+  "secCaps": "UPPERCASE",
+  "secReset": "Restore defaults",
+  "secHint": "Applies to all songs at once."
 }

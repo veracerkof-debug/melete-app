@@ -71,3 +71,22 @@ test('ступени: касание «не распознано» объясн�
   await expect(page.locator('.trkey.guess')).toHaveCount(0); // тональность задана
   expect(errors).toEqual([]);
 });
+
+// Вид меток разделов (слово автора 01.12.2026): «⋯» в правке текста, цвет и форма — сразу и для всех песен; «РУ/УЗ/АНГЕЛ» — языки
+test('метки разделов: «⋯» меняет цвет и форму для всех песен, подписи кириллицей получают язык', async ({ page, melete, errors }) => {
+  const songs = [{ id: 's1', title: 'Песня', notes: 'Куплет РУ\n[Am] слово\nКуплет УЗ\nso\nКуплет АНГЕЛ\nword\n', created: Date.now() }];
+  await melete.open({ songs, tools: { notes: { sec: 'text', textPick: { id: 's1', sess: null } } } });
+  await melete.free('F', ['notes']);
+  await expect(page.locator('.lsec.l-ru')).toHaveCount(1);
+  await expect(page.locator('.lsec.l-uz')).toHaveCount(1);
+  await expect(page.locator('.lsec.l-en')).toHaveCount(1);
+  await melete.click('[data-x="nedit"]'); await page.waitForTimeout(500);
+  await page.click('[data-secset]'); await page.waitForTimeout(400);
+  await page.locator('[data-seccol="ru"]').evaluate((el) => { el.value = '#ff0000'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.click('[data-secshape="outline"]'); await page.waitForTimeout(200);
+  const st = await page.evaluate(() => JSON.parse(localStorage.getItem('practice.v1')).settings.secStyle);
+  expect(st).toEqual({ shape: 'outline', caps: true, colors: { ru: '#ff0000' } });
+  expect(await page.evaluate(() => document.documentElement.getAttribute('data-secshape'))).toBe('outline');
+  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--sec-ru'))).toBe('#ff0000');
+  expect(errors).toEqual([]);
+});

@@ -353,5 +353,17 @@
   "nb.noText": "matn yo‘q",
   "nb.metro": "Metronom {bpm}",
   "nb.metroPlain": "Metronom",
-  "nb.play": "Chalish"
+  "nb.play": "Chalish",
+  "secStyle": "Bo‘lim belgilari ko‘rinishi",
+  "secColors": "Til bo‘yicha rang",
+  "secNoLang": "Tilsiz",
+  "secRst": "Tiklash",
+  "secShape": "Shakl",
+  "secShape.tag": "Plashka",
+  "secShape.outline": "Kontur",
+  "secShape.solid": "To‘ldirilgan",
+  "secShape.plain": "Rang",
+  "secCaps": "BOSH HARFLAR",
+  "secReset": "Dastlabkisiga qaytarish",
+  "secHint": "Barcha qo‘shiqlarda darhol ishlaydi."
 }

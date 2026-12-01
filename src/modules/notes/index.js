@@ -742,6 +742,31 @@ function libSheet() {
 }
 
 // Редактор текста: под набираемым текстом рисуется подсветка — аккорды и ступени яркие, непонятое — красным (src/music/lyrics.js: markupHTML)
+// Вид меток разделов (Куплет 1, Припев РУ…) — общий для всех песен: цвет по языку, форма, регистр. Меняется сразу везде (core/secstyle.js)
+const SEC_SAMPLES = [['Куплет 1', 'no'], ['Припев РУ', 'ru'], ['Куплет EN', 'en'], ['Куплет UZ', 'uz']];
+function secStyleSheet() {
+  const { t, ui } = ctx;
+  const shapes = ['tag', 'outline', 'solid', 'plain'];
+  const colorOf = (l) => { const v = ctx.secStyle.get().colors[l]; if (v) return v; try { const c = getComputedStyle(document.documentElement).getPropertyValue('--sec-' + l).trim(); if (/^#[0-9a-f]{6}$/i.test(c)) return c; } catch { /* */ } return '#8e8e93'; };
+  ui.sheet(() => { const cur = ctx.secStyle.get();
+    return ui.snav(t('secStyle'), { right: '<button class="link b r" data-close>' + t('ui.done') + '</button>' }) +
+      '<div class="group"><div class="cell" style="flex-wrap:wrap;gap:8px">' + SEC_SAMPLES.map(([x, l]) => '<b class="lsec l-' + l + '">' + esc(x) + '</b>').join('') + '</div></div>' +
+      '<div class="hdr">' + esc(t('secColors')) + '</div><div class="group">' + ['ru', 'en', 'uz', 'no'].map((l) =>
+        '<label class="cell"><span class="grow">' + esc(l === 'no' ? t('secNoLang') : l.toUpperCase()) + '</span><input type="color" data-seccol="' + l + '" value="' + colorOf(l) + '" aria-label="' + esc(l === 'no' ? t('secNoLang') : l.toUpperCase()) + '" style="width:44px;height:32px;border:0;background:none;padding:0">' +
+        (cur.colors[l] ? '<button type="button" class="link" data-secrst="' + l + '">' + esc(t('secRst')) + '</button>' : '') + '</label>').join('') + '</div>' +
+      '<div class="hdr">' + esc(t('secShape')) + '</div><div class="group"><div class="cellcol trgrid">' + shapes.map((k) => '<button type="button" class="pill" data-secshape="' + k + '" aria-pressed="' + (cur.shape === k) + '">' + esc(t('secShape.' + k)) + '</button>').join('') + '</div></div>' +
+      '<div class="group"><label class="cell"><span class="grow">' + esc(t('secCaps')) + '</span><input type="checkbox" role="switch" data-seccaps' + (cur.caps ? ' checked' : '') + '></label></div>' +
+      '<div class="group"><button class="cell act center" data-secreset>' + esc(t('secReset')) + '</button></div><p class="ftr">' + esc(t('secHint')) + '</p>';
+  }, (el, sh) => {
+    el.addEventListener('input', (e) => { const c = e.target.closest('[data-seccol]'); if (c) ctx.secStyle.set({ colors: { [c.dataset.seccol]: c.value } }); });
+    el.addEventListener('change', (e) => { if (e.target.closest('[data-seccaps]')) ctx.secStyle.set({ caps: e.target.checked }); else if (e.target.closest('[data-seccol]')) sh.update(); });
+    el.addEventListener('click', (e) => {
+      const sp = e.target.closest('[data-secshape]'); if (sp) { ctx.secStyle.set({ shape: sp.dataset.secshape }); el.querySelectorAll('[data-secshape]').forEach((x) => x.setAttribute('aria-pressed', x === sp)); return; }
+      const rs = e.target.closest('[data-secrst]'); if (rs) { ctx.secStyle.set({ colors: { [rs.dataset.secrst]: null } }); sh.update(); return; }
+      if (e.target.closest('[data-secreset]')) { ctx.secStyle.reset(); sh.update(); }
+    });
+  });
+}
 let secLang = 'RU'; // язык метки раздела при вставке
 function lyricsEdit() {
   const { t, ui } = ctx, song = curSong();
@@ -751,7 +776,7 @@ function lyricsEdit() {
     '<div class="group"><div class="hlbox" style="min-height:calc(52 * var(--vh))"><pre class="hlpre" id="lhl" aria-hidden="true"></pre><textarea class="ta hlta" id="lta" spellcheck="false" aria-label="' + t('sec.text') + '" placeholder="' + esc(t('textPh')) + '">' + esc(song.notes) + '</textarea></div></div>' +
     '<p class="ftr hlbad" id="lbad" hidden></p>' +
     (ck ? '<div class="vrow" style="gap:8px;flex-wrap:wrap;margin:4px 0 8px"><button class="btn sm" data-cv="deg">' + esc(t('ed.toDeg', { k: keyLabel(ck) })) + '</button><button class="btn sm" data-cv="chords">' + esc(t('ed.toChords', { k: keyLabel(ck) })) + '</button></div>' : '') +
-    '<div class="secbar" role="group" aria-label="' + esc(t('secAdd')) + '"><div class="seclang">' + ['RU', 'EN', 'UZ', ''].map((l) => '<button type="button" class="pill l-' + (l.toLowerCase() || 'no') + '" data-slang="' + l + '" aria-pressed="' + (l === secLang) + '">' + (l || '—') + '</button>').join('') + '</div><div class="sectypes">' +
+    '<div class="secbar" role="group" aria-label="' + esc(t('secAdd')) + '"><div class="seclang">' + ['RU', 'EN', 'UZ', ''].map((l) => '<button type="button" class="pill l-' + (l.toLowerCase() || 'no') + '" data-slang="' + l + '" aria-pressed="' + (l === secLang) + '">' + (l || '—') + '</button>').join('') + '<button type="button" class="pill" data-secset aria-label="' + esc(t('secStyle')) + '">⋯</button></div><div class="sectypes">' +
     ['Verse', 'Chorus', 'Refrain', 'Bridge', 'Intro', 'Break', 'Outro'].map((k) => '<button type="button" class="btn sm" data-sec="' + k + '">+ ' + esc(t('sec' + k)) + '</button>').join('') + '</div></div>' +
     '<p class="ftr">' + t('textHint') + '</p>',
   (el, sh) => {
@@ -774,6 +799,7 @@ function lyricsEdit() {
     // Замена записи: до «Сохранить» её можно отменить (кнопка «Отмена»)
     // Раздел песни: [Куплет RU] отдельной строкой; цвет задаёт язык (RU золотой, EN синий, UZ оранжевый)
     el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-secset]')) { secStyleSheet(); return; }
       const lg = e.target.closest('[data-slang]');
       if (lg) { secLang = lg.dataset.slang; el.querySelectorAll('[data-slang]').forEach((x) => x.setAttribute('aria-pressed', x === lg)); return; }
       const sc = e.target.closest('[data-sec]');

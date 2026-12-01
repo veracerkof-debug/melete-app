@@ -1,4 +1,5 @@
 // Настройки ядра: цель недели, дни практики, тема, функции (вкл/выкл).
+import { applySecStyle } from './secstyle.js';
 import { setBare, setMascotGender } from '../i18n/index.js';
 import { setMascotLook } from '../ui/mascot.js';
 import { watchMarks } from '../ui/marks.js';
@@ -172,6 +173,7 @@ export function applyTheme(settings, de = document.documentElement) {
   if (bare) de.setAttribute('data-bare', ''); else de.removeAttribute('data-bare');
   if (typeof document !== 'undefined' && document.body) watchMarks(isMono(settings));
   applyScale(settings);
+  applySecStyle(settings, de);
   // палитра: инструменты и акцент (в «Минимал» — без цвета)
   paintTools(settings);
   // фон темы — чтобы текст акцентом читался на нём (светлая, «Бумага», тёмная, OLED, «система», свой фон)

@@ -1,5 +1,6 @@
 // Хозяин модулей: создаёт ctx по контракту (MODULE_SPEC.md), монтирует модуль в окно,
 // учитывает время инструмента, открытого вне сессии.
+import { secStyleOf, setSecStyle, resetSecStyle } from './secstyle.js';
 import { askTakeover } from './micbusy.js';
 import { isDesk } from '../ui/desk.js';
 import { keyLabel } from './qwerty.js';
@@ -122,6 +123,7 @@ export function makeCtx(app, mod) {
     lang: getLang,
     num: fmtNum,
     store: moduleStore(app, mod.id),
+    secStyle: { get: () => secStyleOf(app.store.state.settings), set: (p) => setSecStyle(app, p), reset: () => resetSecStyle(app) }, // вид меток разделов песни — общий для всех песен (core/secstyle.js)
     audio: app.audio,
     sounding: () => (app.sounding ? app.sounding() : false), // звучит ли что-нибудь сейчас (раскладку на сцене и в пульте меняют только в тишине)
     materials: { sheet: (songId) => { import('./screens/materials.js').then((m) => m.materialsSheet(app, songId)).catch(() => {}); } }, // список материалов песни из инструмента «Материалы»

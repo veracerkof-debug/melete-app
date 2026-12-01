@@ -3278,6 +3278,7 @@
   "ai.studio.manual": "Ulanmagan",
   "ai.studio.manualSub": "So‘rov va javob — nusxalash orqali",
   "ai.prop.query": "Neyrotarmoq ma’lumot so‘raydi",
+  "ai.reading": "Ma’lumot o‘qilmoqda… {n}-qadam",
   "ai.st.answered": "ma’lumot yuborildi",
   "ai.studio.qcopy": "Ilova javobini nusxalash",
   "ai.studio.qcopied": "Ilova javobi nusxalandi. Uni neyrotarmoq chatiga qo‘yish kerak.",

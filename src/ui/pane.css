@@ -165,4 +165,9 @@
 .shfield{display:block;width:100%;padding:12px 14px;font:500 16px var(--font);background:transparent;color:var(--ink);border:0;border-radius:0}
 .shfield.area{min-height:110px;resize:vertical;line-height:1.4}
 .lsec{display:inline-block;margin:6px 0 2px;padding:1px 10px;border-radius:8px;border-left:3px solid var(--sc);background:color-mix(in srgb,var(--sc) 20%,transparent);color:var(--sc);font-family:system-ui,sans-serif;font-size:.78em;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.5}
-.l-ru{--sc:var(--sec-ru)}.l-en{--sc:var(--sec-en)}.l-uz{--sc:var(--sec-uz)}.l-no{--sc:var(--tint-text,var(--tint))}
+.l-ru{--sc:var(--sec-ru);--sc-on:var(--sec-on-ru)}.l-en{--sc:var(--sec-en);--sc-on:var(--sec-on-en)}.l-uz{--sc:var(--sec-uz);--sc-on:var(--sec-on-uz)}.l-no{--sc:var(--sec-no,var(--tint-text,var(--tint)));--sc-on:var(--sec-on-no,var(--on-tint))}
+/* вид меток разделов — настройка автора (core/secstyle.js): контур, заливка, просто цвет; регистр */
+html[data-secshape="outline"] .lsec{background:transparent;border:1.5px solid var(--sc);padding:0 9px}
+html[data-secshape="solid"] .lsec{background:var(--sc);color:var(--sc-on);border-left-color:transparent}
+html[data-secshape="plain"] .lsec{background:none;border:0;padding:1px 0;border-radius:0}
+html[data-seccaps="off"] .lsec{text-transform:none;letter-spacing:.02em}

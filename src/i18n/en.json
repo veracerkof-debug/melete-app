@@ -3318,6 +3318,7 @@
   "ai.studio.manual": "Not connected",
   "ai.studio.manualSub": "Request and answer via copy and paste",
   "ai.prop.query": "The AI asks for data",
+  "ai.reading": "Reading data… step {n}",
   "ai.st.answered": "data sent",
   "ai.studio.qcopy": "Copy the app’s answer",
   "ai.studio.qcopied": "The app’s answer is copied. It should be pasted into the AI chat.",

@@ -4,6 +4,7 @@
    приглушённые (settings.js: CALM). */
 :root {
   --sec-ru: #B8890B; --sec-en: #2F6FDE; --sec-uz: #E8620C; /* разделы песни по языку */
+  --sec-on-ru: #1A1200; --sec-on-en: #FFFFFF; --sec-on-uz: #1A0A00; /* текст на залитой метке */
   --c-tech: #D98E1F; --c-ear: #7B6BD0; --c-read: #C25B7E; /* виды занятий в кольцах недели: техника, слух и ритм, чтение (песни — --tint) */
   --bg: #F3F2EE; --cell: #FFFFFF; --ink: #161514; --l2: #5A5750; --l3: #C6C3BC;
   --sep: rgba(60,55,45,.15); --fill: rgba(120,115,105,.17); --fill2: rgba(120,115,105,.26);

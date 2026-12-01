@@ -6,6 +6,7 @@ import { scenesContext, SCENE_PROMPT } from './sceneops.js';
 import { TRASH_PROMPT } from './trashops.js';
 import { settingsContext, SETTINGS_PROMPT } from './settingsops.js';
 import { labelText } from '../../music/chordedit.js';
+import { chordsIn, degreesIn, secOf } from '../../music/lyrics.js';
 import { studioContext, STUDIO_PROMPT } from '../../music/studioai.js';
 import { planContext, PLAN_PROMPT } from './planops.js';
 import { eventsContext, EVENT_PROMPT } from './eventops.js';
@@ -40,7 +41,7 @@ export function buildSystem(cfg, { mascot = 'Мелета', lang = 'ru', now = D
     wset ? SETTINGS_PROMPT : canRead(cfg, 'settings') ? 'Настройки приложения (данные ниже) открыты только для чтения: советуй словами, блоков не предлагай.' : '',
     ws ? STUDIO_PROMPT : canRead(cfg, 'studio') ? 'Студия (проект ниже) открыта только для чтения: советуй партии словами и числами, не предлагай блоков.' : '',
     (canRead(cfg, 'songs') || canRead(cfg, 'media') || canRead(cfg, 'studio') || canRead(cfg, 'log') || canRead(cfg, 'sets') || canRead(cfg, 'show') || canRead(cfg, 'scenes') || canRead(cfg, 'settings')) ? [
-      '6) Запросы данных (только чтение): блок ```melete-query с массивом [{"q":"project"},{"q":"projects"},{"q":"recordings"},{"q":"recording","id":"<id записи>"},{"q":"songs"},{"q":"song","id":"<id песни>"},{"q":"instruments"},{"q":"diag"}]. Приложение ответит данными (темп, тональность, аккорды записи по времени, содержимое проекта, список звуков) — используй, когда в данных ниже не хватает подробностей. Не больше ' + 6 + ' запросов за раз; закрытая категория вернёт отказ — скажи об этом человеку. ' + (canRead(cfg, 'text') ? 'Тексты и аккорды песен: {"q":"songtext","ids":["<id>",…]} — не больше 5 песен за запрос; список песен постранично: {"q":"songs","from":401} и отбор {"q":"songs","like":"часть названия или исполнителя"}. Много песен — работай порциями и в каждой порции не более 100 правок notes в одном блоке melete-ops.' : 'Тексты песен не выдаются.'),
+      '6) Запросы данных (только чтение): блок ```melete-query с массивом [{"q":"project"},{"q":"projects"},{"q":"recordings"},{"q":"recording","id":"<id записи>"},{"q":"songs"},{"q":"song","id":"<id песни>"},{"q":"instruments"},{"q":"diag"}]. Приложение ответит данными (темп, тональность, аккорды записи по времени, содержимое проекта, список звуков) — используй, когда в данных ниже не хватает подробностей. Не больше ' + 6 + ' запросов за раз; закрытая категория вернёт отказ — скажи об этом человеку. ' + (canRead(cfg, 'text') ? 'В списке песен уже есть число аккордов в тексте и языки разделов (теги ru/en/uz): на вопросы «где нет аккордов», «на каких языках» отвечай по списку, тексты не читая. Тексты и аккорды: {"q":"songtext","ids":["<id>",…до 40]} или все песни с текстом порциями: {"q":"songtext","all":true} (в конце порции приложение даёт готовый запрос продолжения). Язык раздела — отдельный тег (RU/EN/UZ в названии раздела), в шапке песни он тоже указан. Список песен постранично: {"q":"songs","from":401} и отбор {"q":"songs","like":"часть названия или исполнителя"}. Читая много песен, не пиши человеку промежуточных сообщений: он их не видит, видит только последний ответ без запроса. После каждой порции коротко запиши для себя выводы («Порция 1: без аккордов — id1, id2…»): прочитанные порции из истории удаляются, остаются только твои заметки. Прочитав всё, дай ОДИН цельный ответ. Правок notes — не более 100 в одном блоке melete-ops.' : 'Тексты песен не выдаются.'),
       canRead(cfg, 'log') ? 'Самодиагностика: если человек спрашивает, почему приложение тормозит, виснет, не подключается или чат отвечает медленно, СНАЧАЛА запроси {"q":"diag"} — приложение вернёт находки по устройству за 7 дней (звук, подвисания, ошибки, память), замеры запросов к тебе (время, размер, причины отказов), итог проверки связи и журнал. Назови главную причину простыми словами и одно-два действия; не гадай без этих данных; ничего не меняй сама.' : '',
     canRead(cfg, 'sets') ? 'Сет-листы за период (история до 180 дней, с заметками, каподастром и длительностью пунктов): {"q":"setlists","from":"ГГГГ-ММ-ДД","to":"ГГГГ-ММ-ДД"}.' : '',
     canRead(cfg, 'show') ? 'Пульт: {"q":"show"} — выступления, номера, тайм-коды; {"q":"shownumber","id":"<id номера>"} — подробно один номер (подсказки и программа по времени).' : '',
@@ -54,10 +55,25 @@ export function buildSystem(cfg, { mascot = 'Мелета', lang = 'ru', now = D
 }
 
 const one = (v) => String(v == null ? '' : v).replace(/[\r\n|]+/g, ' ').trim();
+// Что есть в тексте песни: языки разделов (теги RU/EN/UZ из названий разделов) и число аккордов — чтобы нейросеть отвечала по списку, не читая тексты
+const factCache = new Map();
+export function songFacts(s) {
+  const n = String((s && s.notes) || '');
+  if (!n) return { langs: [], chords: 0 };
+  let f = factCache.get(n);
+  if (!f) {
+    const langs = new Set();
+    for (const line of n.split('\n')) { const x = secOf(line); if (x && x.lang) langs.add(x.lang); }
+    f = { langs: [...langs], chords: chordsIn(n).length + degreesIn(n).length };
+    if (factCache.size > 1500) factCache.clear();
+    factCache.set(n, f);
+  }
+  return f;
+}
 export function songsContext(songs, max = LIMITS.songs) {
   const list = songs.filter((s) => !s.deleted), shown = list.slice(0, max);
-  const head = 'ПЕСНИ (' + list.length + (list.length > shown.length ? ', показаны первые ' + shown.length : '') + '). Строка: id | название | исполнитель | тональность | жанр | темп цель/сейчас | есть текст';
-  return head + '\n' + shown.map((s) => [s.id, one(s.title), one(s.artist), one(s.key), one(s.genre), (s.targetBpm || '') + '/' + (s.currentBpm || ''), s.notes ? 'да' : 'нет'].join(' | ')).join('\n');
+  const head = 'ПЕСНИ (' + list.length + (list.length > shown.length ? ', показаны первые ' + shown.length : '') + '). Строка: id | название | исполнитель | тональность | жанр | темп цель/сейчас | есть текст | аккордов в тексте | языки разделов';
+  return head + '\n' + shown.map((s) => { const f = songFacts(s); return [s.id, one(s.title), one(s.artist), one(s.key), one(s.genre), (s.targetBpm || '') + '/' + (s.currentBpm || ''), s.notes ? 'да' : 'нет', s.notes ? f.chords : '—', f.langs.join(',') || '—'].join(' | '); }).join('\n');
 }
 // Записи медиатеки: список последних (id, название, песни, длина, тональность, темп) и подробно — одна, которую слушали последней
 // (аккорды, сильные доли, части-метки). Звука и текста песен здесь нет — только то, что разобрал компьютер и отметил человек.
