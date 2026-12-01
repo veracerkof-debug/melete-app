@@ -89,7 +89,7 @@ test('повторение репертуара: выученная песня, 
   await expect(page.locator('[data-hb="review"]')).toContainText('Выученная');
   await expect(page.locator('[data-hb="review"]')).not.toContainText('Учу');
   await melete.tab('library');
-  await expect(page.locator('.rvmark')).toHaveCount(1);
+  await expect(page.locator('.rvchip')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
