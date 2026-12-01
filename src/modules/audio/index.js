@@ -1755,6 +1755,7 @@ async function onFile(e) {
   const sid = dropSong || curSong(), ids = [];
   dropSong = null;
   let lost = false, first = null;
+  ctx.log('добавление файлов: ' + fs.length + ' шт. (' + fs.map((f) => f.name + ', ' + (f.type || '?') + ', ' + f.size + ' байт').join('; ').slice(0, 300) + '), к песне: ' + (sid || 'нет') + ', папка медиатеки: ' + ML.cat);
   for (const f of fs) {
     if (!/^(audio|video)\//.test(f.type) && !VIDEO_EXT.test(f.name) && !/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac)$/i.test(f.name)) continue;
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), p = await probe(f);
@@ -1762,12 +1763,13 @@ async function onFile(e) {
       video: p ? p.video : /^video\//.test(f.type) || VIDEO_EXT.test(f.name) };
     if (p && p.dur) rec.dur = p.dur;
     if (ML.cat !== 'all' && ctx.folders.list().some((fd) => fd.id === ML.cat)) rec.folder = ML.cat; // добавили в открытую свою папку — туда и ляжет
-    if (!(await ctx.files.add(rec))) lost = true;
+    if (!(await ctx.files.add(rec))) { lost = true; ctx.log('файл не сохранён: ' + f.name, 'w'); }
     else ensureCover(rec).then((ok) => { if (ok) render(); }); // обложка — по тегам файла, не задерживает загрузку
     ids.push(id);
     first = first || rec;
   }
-  if (!first) { ctx.ui.toast(ctx.t('notMedia')); return; }
+  if (!first) { ctx.log('среди выбранных нет аудио и видео (' + fs.length + ' шт.)', 'w'); ctx.ui.toast(ctx.t('notMedia')); return; }
+  ctx.log('добавлено файлов: ' + ids.length + (lost ? ', часть не сохранена' : '') + (sid ? ', привязаны к песне' : ''));
   if (lost) ctx.ui.toast(ctx.t('notSaved'));
   else if (ids.length > 1) ctx.ui.toast(ctx.t('addedN', { files: ctx.tn('files', ids.length) }));
   if (!AU.cur || ids.length === 1 || sid) load(first);

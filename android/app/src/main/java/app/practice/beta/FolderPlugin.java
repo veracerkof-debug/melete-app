@@ -248,13 +248,32 @@ public class FolderPlugin extends Plugin {
             String path = call.getString("path", "");
             String id = resolve(t, path, true, call.getString("mime", "application/octet-stream"));
             boolean append = Boolean.TRUE.equals(call.getBoolean("append", false));
+            Long offArg = call.getLong("offset");
             byte[] bytes = Base64.decode(call.getString("data", ""), Base64.DEFAULT);
-            try (ParcelFileDescriptor pfd = cr().openFileDescriptor(docUri(t, id), append ? "wa" : "wt");
-                 FileOutputStream out = new FileOutputStream(pfd.getFileDescriptor())) {
-                out.write(bytes);
+            long size;
+            // Дописывание — «rw» и явное место (offset): режим «wa» некоторые провайдеры (Downloads, SD) не соблюдают, и каждая следующая
+            // часть ложилась в начало файла — большой файл выходил обрезанным до одной части (768 КБ). Первая часть — «wt» (с начала, файл обрезается)
+            try { size = writeAt(t, id, append ? "rw" : "wt", append ? (offArg != null ? offArg : -1L) : 0L, bytes); }
+            catch (Exception first) {
+                if (!append) throw first;
+                size = writeAt(t, id, "wa", -2L, bytes); // провайдер не открывает «rw» — как раньше; размер проверит страница
             }
-            call.resolve();
+            JSObject r = new JSObject();
+            r.put("size", size);
+            call.resolve(r);
         } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    // Записать bytes в файл id: at >= 0 — с этого места, -1 — в конец, -2 — как открыт (режим «wa»); → размер файла после записи
+    private long writeAt(Uri t, String id, String mode, long at, byte[] bytes) throws Exception {
+        try (ParcelFileDescriptor pfd = cr().openFileDescriptor(docUri(t, id), mode);
+             FileOutputStream out = new FileOutputStream(pfd.getFileDescriptor())) {
+            FileChannel ch = out.getChannel();
+            if (at >= 0) ch.position(at); else if (at == -1) ch.position(ch.size());
+            ByteBuffer bb = ByteBuffer.wrap(bytes);
+            while (bb.hasRemaining()) ch.write(bb);
+            return ch.size();
+        }
     }
 
     @PluginMethod

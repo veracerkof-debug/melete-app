@@ -72,7 +72,7 @@ export const nativeDriver = Folder ? {
   list: async (dir) => (await Folder.list({ dir })).items || [],
   mkdirs: (dir) => Folder.mkdirs({ dir }),
   read: async (path, offset, length) => { const r = await Folder.read({ path, offset, length }); return { data: unb64(r.data || ''), size: r.size }; },
-  write: (path, u8, append, mime) => Folder.write({ path, data: b64(u8), append, mime }),
+  write: (path, u8, append, mime, offset) => Folder.write({ path, data: b64(u8), append, mime, offset }),
   remove: (path) => Folder.remove({ path }),
 } : isDesktop() ? desktopDriver : null;
 
@@ -103,7 +103,13 @@ export async function writeAll(drv, path, data, mime) {
   const blob = data instanceof Blob ? data : new Blob([data]);
   if (!blob.size) { await drv.write(path, new Uint8Array(0), false, mime); return; }
   for (let off = 0; off < blob.size; off += CHUNK) {
-    await drv.write(path, new Uint8Array(await blob.slice(off, off + CHUNK).arrayBuffer()), off > 0, mime);
+    const part = new Uint8Array(await blob.slice(off, off + CHUNK).arrayBuffer());
+    const r = await drv.write(path, part, off > 0, mime, off);
+    // провайдер папки обязан вернуть размер файла: не сошёлся — запись обрезана; битую копию убираем, а не оставляем «похожей» на файл
+    if (r && typeof r.size === 'number' && r.size !== off + part.length) {
+      try { await drv.remove(path); } catch { /* уже нет */ }
+      throw new Error('запись в папку обрезана: ' + path + ' — ' + r.size + ' из ' + (off + part.length) + ' байт');
+    }
   }
 }
 
@@ -160,17 +166,26 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
     if (r.gone) continue;
     if (mem.files[r.id] && (!api.removeFile || at(mem.files[r.id]))) continue; // на месте; нет файла, а удаление придержано — выгрузится заново
     const d = dirOfRec(r), fn = safeName(fileNameOf(r)), same = (ls[d] || []).find((x) => x.name === fn && x.size === (r.size || r.blob.size));
-    const name = same ? same.name : freeName(fn, taken(d)), path = d + '/' + name;
-    if (!same) { await writeAll(drv, path, r.blob, r.type || mimeOf(name)); (ls[d] ||= []).push({ name, size: r.blob.size, mtime: now }); out.wrote++; }
+    // обрезанная прошлой сборкой копия нашего же файла (ровно одна часть, 768 КБ, а файл больше) — перезаписать, а не плодить «(1)»
+    const cut = !same && r.blob.size > CHUNK && (ls[d] || []).find((x) => x.name === fn && x.size === CHUNK);
+    const name = same ? same.name : cut ? cut.name : freeName(fn, taken(d)), path = d + '/' + name;
+    if (!same) {
+      await writeAll(drv, path, r.blob, r.type || mimeOf(name));
+      if (cut) cut.size = r.blob.size; else (ls[d] ||= []).push({ name, size: r.blob.size, mtime: now });
+      out.wrote++;
+      if (cut) out.healed = (out.healed || 0) + 1;
+    }
     mem.files[r.id] = path; mem.seen[path] = r.blob.size;
   }
 
+  const bigNames = new Set(recs.filter((r) => !r.gone && r.blob.size > CHUNK).map((r) => safeName(fileNameOf(r))));
   // 3. Новые файлы в папке → приложение. Из корня — ещё и раскладываются по подпапкам
   const mapped = new Set(Object.values(mem.files));
   for (const d of ['', DIRS.media, DIRS.tabs, DIRS.pdf]) {
     for (const f of ls[d] || []) {
       const kind = kindOfName(f.name), path = (d ? d + '/' : '') + f.name;
       if (!kind || kind === 'lyrics' || mapped.has(path)) continue;
+      if (f.size === CHUNK && bigNames.has(f.name)) continue; // обрезанная копия нашего файла — в медиатеку не берём (перезапишется полной)
       if (no('skipName', f.name)) { try { await drv.remove(path); out.cleaned++; } catch { /* уже нет */ } delete mem.seen[path]; continue; }
       if (d && mem.seen[path] === f.size) continue;
       const rec = known.has(f.name + '|' + f.size) ? null : { name: f.name, size: f.size, type: mimeOf(f.name), kind: kind === 'media' ? 'audio' : 'tab', ...(kind === 'pdf' ? { fmt: 'pdf' } : kind === 'tabs' ? { fmt: 'score' } : {}), songs: [], created: now };
