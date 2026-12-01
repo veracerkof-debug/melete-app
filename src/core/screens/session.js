@@ -163,12 +163,15 @@ export function createSessionScreen(app) {
     lastBanner();
   }
 
-  // Разминка: хроматика — один метроном; гамма и арпеджио — теория на большей части экрана, метроном на меньшей (слово автора 01.12.2026)
+  // Разминка (слово автора 01.12.2026): упражнение на большей части экрана, метроном на меньшей. Хроматика («паук»), секвенции и арпеджио —
+  // модуль «Лики»; гамма — теория
   function prepWarm(kind) {
     try {
       const W = getWS(device, app.active, { desk: isDesk() });
-      if (kind === 'chromatic') setLayout(W, 'F', ['metro']);
-      else { setLayout(W, 'HH', ['theory', 'metro']); W.ratio = 0.78; (app.device.theory ??= {}).sec = kind === 'arp' ? 'chords' : 'scales'; }
+      setLayout(W, 'HH', [kind === 'scale' ? 'theory' : 'licks', 'metro']);
+      W.ratio = 0.78;
+      if (kind === 'scale') (app.device.theory ??= {}).sec = 'scales';
+      else (app.device.licks ??= {}).cat = kind === 'chromatic' ? 'spider' : kind;
       W.focus = 0;
       app.saveDevice();
       log('warm', 'разминка: ' + kind);

@@ -109,10 +109,14 @@ test('разминка: на экране песен плана занятия �
   await expect(page.locator('.rthdr')).toHaveCount(0);
   await page.locator('button.stile3').first().click(); await page.waitForTimeout(500);
   await page.locator('[data-play]').first().click(); await page.waitForTimeout(600);
-  await expect(page.locator('#sheetLayer [data-warm]')).toHaveCount(4); // хроматика, гамма, арпеджио, пропустить
-  await page.locator('#sheetLayer [data-warm="scale"]').click(); await page.waitForTimeout(1500);
-  await expect(page.locator('.session .pane[data-group="theory"]')).toHaveCount(1);
+  await expect(page.locator('#sheetLayer [data-warm]')).toHaveCount(5); // хроматика, гамма, секвенции, арпеджио, пропустить
+  await page.locator('#sheetLayer [data-warm="seq"]').click(); await page.waitForTimeout(1800);
+  await expect(page.locator('.session .pane[data-group="licks"]')).toHaveCount(1);
+  await expect(page.locator('.session .pane[data-group="licks"] .lkn').first()).toBeVisible();
   await expect(page.locator('.session .pane[data-group="metro"]')).toHaveCount(1);
-  await page.screenshot({ path: '/tmp/claude-0/-home-user-Practice-app/170d43f4-2ce7-5781-9585-8e89f18f43db/scratchpad/warm.png' });
+  await page.locator('#lkplay').click(); await page.waitForTimeout(1500); // лик играет: бегущая отметка на одной ноте
+  await expect(page.locator('.lkn.on')).toHaveCount(1);
+  await page.locator('#lkplay').click(); await page.waitForTimeout(300);
+  await expect(page.locator('.lkn.on')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

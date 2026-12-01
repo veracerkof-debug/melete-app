@@ -1,0 +1,27 @@
+/* Лики: только сам лик — табулатура с бегущей отметкой; управление одной компактной полосой */
+.lk{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.lkcats{display:flex;gap:2px;background:var(--fill);border-radius:12px;padding:2px;flex:none}
+.lkcat{flex:1;min-height:36px;border-radius:10px;font-size:14px;font-weight:600;color:var(--l2)}
+.lkcat.on{background:var(--cell);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.lksel{display:flex;flex-direction:column;gap:6px;flex:none}
+.lksel .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.lksel .chip{flex:none;min-height:34px;padding:0 12px}
+.lkpos{display:flex;align-items:center;justify-content:center;gap:6px;flex:none}
+.lkposv{min-width:7ch;text-align:center;font-weight:600;font-size:14px}
+.lkpos .ic.sm{width:34px;height:34px;min-width:34px}
+.lkname2{flex:none;text-align:center;font-weight:700;font-size:17px}
+.lkname2 small{display:block;font-weight:500;font-size:12px;color:var(--l2)}
+.lkscroll{flex:1;min-height:90px;overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;scrollbar-width:none;background:var(--cell);border-radius:14px;padding:6px 0}
+.lktab{flex:none}
+.lkstr{stroke:var(--l3);stroke-width:1}
+.lkn rect{fill:var(--cell)}
+.lkn text{font:600 13px var(--font);fill:var(--ink)}
+.lkn.on rect{fill:var(--tint)}
+.lkn.on text{fill:var(--on-tint)}
+.lkf{font:500 10px var(--font);fill:var(--l2)}
+.lktr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
+.lktr .lkplay{width:64px;height:64px}
+.lkbpm{min-width:3.2ch;text-align:center;font-weight:700;font-size:16px}
+.lkstrip{align-items:center;gap:8px}
+.lkstrip .lkname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.pane.half .lksel .lkroots{display:none}
