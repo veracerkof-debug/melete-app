@@ -103,7 +103,7 @@ test('сравнение дублей: две записи песни — А/Б,
     await F.add({ id: 'r2', name: 'Сейчас.wav', type: 'audio/wav', songs: ['s1'], created: Date.now(), blob: wav(0.5) });
   });
   await melete.tab('library');
-  await melete.click('[data-song="s1"]');
+  await page.evaluate(() => window.__melete.go('library', 's1')); await page.waitForTimeout(500); // нажатие песни ведёт в практику, карточка — напрямую
   await melete.click('[data-act="compare"]');
   await page.waitForSelector('.cmpk[data-ab="A"]');
   await melete.click('[data-cp]'); await page.waitForTimeout(400);

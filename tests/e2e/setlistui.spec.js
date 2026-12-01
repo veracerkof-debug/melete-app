@@ -196,7 +196,7 @@ test('телефон: история — поиск по песне, копия 
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   // карточка песни: «Играли: N раз» — прошедшие события (h1, h2), не цель и не будущие
-  await page.locator('button.stile3', { hasText: 'Бог верный' }).click(); await page.waitForTimeout(600);
+  { const sid = await page.locator('button.stile3', { hasText: 'Бог верный' }).getAttribute('data-song'); await page.evaluate((i) => window.__melete.go('library', i), sid); } await page.waitForTimeout(600); // карточка — напрямую
   await expect(page.locator('.slplays')).toContainText('2 раза');
   await shot(page, 'h3-song');
   await page.click('[data-act="songsets"]'); await page.waitForTimeout(600);
