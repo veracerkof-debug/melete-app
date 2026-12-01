@@ -228,7 +228,7 @@ export function createShell(app, root) {
     else if (d.play) app.startSession('song', d.play);
     else if (d.song && view.sel instanceof Set) { pickClick(view, shownIds(), d.song, e.shiftKey); render(); } // выбор нескольких песен (Shift — диапазон)
     else if (d.song && isDesk() && (e.ctrlKey || e.metaKey) && view.tab === 'library' && !view.song) { view.sel = new Set([d.song]); view.selAnchor = d.song; render(); } // компьютер: Ctrl+клик начинает выбор
-    else if (d.song) { if (isDesk() && view.tab === 'library' && !view.song && view.prev !== d.song) { view.prev = d.song; render(); } else go('library', d.song); } // компьютер: касание — предпросмотр, второе — открыть
+    else if (d.song) { if (isDesk() && view.tab === 'library' && !view.song && view.prev !== d.song) { view.prev = d.song; render(); } else { if (app.prefetch) app.prefetch.request([d.song], { reason: 'open', urgent: true }); go('library', d.song); } } // компьютер: касание — предпросмотр, второе — открыть; песня открыта — её файлы на компьютер вне очереди
     else if (d.dsk === 'open') go('library', d.sid);
     else if (d.act === 'selall') { const L = listSongs(app.store.songs(), app.store.sessions(), ensureLib(app.store.state, t), view, getLang()).list; const on = L.length && L.every(({ s }) => view.sel.has(s.id)); L.forEach(({ s }) => { if (on) view.sel.delete(s.id); else view.sel.add(s.id); }); render(); }
     else if (d.act === 'dupsel') { // «Выбрать лишние»: в каждой группе остаётся песня, где больше занятий (при равенстве — старшая)

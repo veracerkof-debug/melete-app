@@ -1017,12 +1017,12 @@ export function createSyncClient(app, { H = http, now = () => Date.now() } = {})
   function fast() { if (hotNow()) pollRoles().catch(() => {}); }
   async function tick() {
     pollRoles().catch(() => {});
-    if (busy || !syncAuto() || !quiet()) return; // «только Пульт»: фоновой синхронизации нет
+    if (busy || !syncAuto() || !quiet() || (app.prefetch && app.prefetch.busy)) return; // «только Пульт»: фоновой синхронизации нет
     // по очереди: за один проход — одно устройство, самое давнее из тех, кому пора (остальные — на следующих проходах)
     const due = targets().filter((x) => now() - slot(x.id).lastTry >= interval(x.id, x.e)).sort((a, b) => slot(a.id).lastTry - slot(b.id).lastTry)[0];
     if (!due) return;
     // не вышло — повторится позже (реже); первая неудача подряд — в журнал, чтобы отчёт показал причину
-    try { await run(() => {}, { auto: true, stop: () => !quiet(), ...(due.id ? { dev: due.id } : {}) }); } catch (e) { if (slot(due.id).fails === 1) log('sync', 'фоновая синхронизация' + (due.id ? ' с устройством' : '') + ' не удалась: ' + (e.reason || e.message || e), 'w'); }
+    try { await run(() => {}, { auto: true, stop: () => !quiet() || !!(app.prefetch && app.prefetch.urgent()), ...(due.id ? { dev: due.id } : {}) }); } catch (e) { if (slot(due.id).fails === 1) log('sync', 'фоновая синхронизация' + (due.id ? ' с устройством' : '') + ' не удалась: ' + (e.reason || e.message || e), 'w'); }
   }
   return {
     waits, run, tick, quiet, pollRoles,

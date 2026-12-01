@@ -31,6 +31,12 @@ export async function deviceInfo(app) {
   out.push('Язык: ' + (['ru', 'uz', 'en'].includes(s.lang) ? s.lang : 'системный') + ', тема: ' + (s.theme || 'system'));
   const off = Object.keys(s.off || {}).filter((k) => s.off[k]);
   if (off.length) out.push('Выключено: ' + off.join(', '));
+  // канал событий с компьютером: из чего складывается задержка (rtt — круг туда-обратно, буфер — запас на дрожание, опоздавшие — события, не успевшие к сроку)
+  try {
+    const li = app.linkInfo && app.linkInfo();
+    if (li) out.push('Канал с компьютером: ' + li.state + ', круг ' + Math.round(li.rtt || 0) + ' мс, дрожание ' + Math.round(li.jitter || 0) + ' мс, буфер ' + Math.round(li.buffer || 0) + ' мс, опоздавших событий ' + (li.late || 0) + ' из ' + (li.total || 0) + ', потерь пингов ' + (li.lost || 0) + ' из ' + (li.sent || 0) + ', обрывов ' + (li.drops || 0) + (li.why ? ' (последняя причина: ' + li.why + ')' : '') + ', разброс часов ' + Math.round(li.clockSpread || 0) + ' мс');
+    else if (app.output && app.output.get && ['sound', 'click', 'media'].some((c) => app.output.get(c) !== 'local')) out.push('Канал с компьютером: не открыт, а вывод выбран не на этом устройстве — звук идёт у себя');
+  } catch { /* без строки о канале */ }
   out.push('Записей о занятиях: ' + app.store.allSessions().length + ', песен: ' + app.store.songs().length);
   if (app.files && !app.files.noDb) {
     const by = (kind) => app.files.list(kind);

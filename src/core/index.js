@@ -58,6 +58,7 @@ import { packsApi } from './screens/packs.js';
 import { createAutoStems } from './autostems.js';
 import { createMidi } from './midi.js';
 import { createSyncServer, createSyncClient, pcOf, devsOf } from './sync.js';
+import { createPrefetch } from './prefetch.js';
 import { createDriveClient } from './gdrive.js';
 import { SHOWCASE } from './platform.js';
 import { createGuestServer } from './guest.js';
@@ -332,6 +333,8 @@ export function boot(root) {
     // канал событий (linkhub) → слой вывода: телефон — свой исходящий канал, компьютер — первый принятый
     const CATS_OUT = ['sound', 'click', 'media', 'control'];
     const curLink = () => linkNow() || acceptedLinks().find((l) => l.state === 'open') || null;
+    // сводка по каналу для отчёта о проблеме (report.js): задержка, буфер, опоздавшие события, обрывы
+    app.linkInfo = () => { const l = curLink(); if (!l) return null; const i = l.info(), j = i.jitter || {}; return { state: i.state, rtt: i.rtt, jitter: j.jitter, buffer: j.buffer, late: j.late, total: j.total, lost: i.lost, sent: i.sent, drops: i.drops, why: i.why, clockSpread: i.clockSpread }; };
     let attached = null;
     const sync = () => { const l = curLink(); if (l === attached) return; attached = l; app.output.attach(l ? linkTransport(l) : null); };
     subscribeLink(sync);
@@ -370,7 +373,7 @@ export function boot(root) {
   const sti = store.state.settings, wantIcon = ICON_BY_MASCOT[mascotOf(sti)];
   if (!sti.appIconOwn && (sti.appIcon !== wantIcon || sti.iconSync !== 1)) { sti.iconSync = 1; setAppIcon(sti, wantIcon).then(() => store.settingsChanged()); }
   webIcon(iconOf(sti));
-  app.startSession = (type, songId, tool, opts) => session.start(type, songId, tool, opts);
+  app.startSession = (type, songId, tool, opts) => { if (songId && app.prefetch) app.prefetch.request([songId], { reason: 'start', urgent: true }); return session.start(type, songId, tool, opts); };
   // Язык и вид поменялись (Оформление, доступ к «Минимал»): строки и стили — на месте, без перезапуска и без ухода с экрана
   // Новое задание от учителя (classroom.js): плашка в приложении и уведомление; касание ведёт на главную с «Домашкой»
   app.notifyNew = (n, text) => {
@@ -458,6 +461,10 @@ export function boot(root) {
   if (app.mesh.avail && app.mesh.wasOn()) app.mesh.start().catch(() => {});
   // телефон: фоновая синхронизация и «Считать на компьютере» (sync.js); компьютер сам — сервер
   app.syncCli = createSyncClient(app);
+  // приоритетная отправка файлов песни на компьютер: начато занятие, открыта песня, скоро (prefetch.js)
+  app.prefetch = createPrefetch(app);
+  setInterval(() => { try { app.prefetch.soon(); } catch { /* необязательно */ } }, 3 * 60e3);
+  setTimeout(() => { try { app.prefetch.soon(); } catch { /* необязательно */ } }, 45e3);
   import('./screens/rolesheets.js').then((m) => { app.roleWatch = m.watchRoles(app, { render: () => { try { app.render && app.render(); } catch { /* */ } } }); }).catch(() => {}); // окна ролей после подключения (выбор прав, предложение)
   app.syncCli.start(); // и на компьютере: у него могут быть «Мои устройства» (фон идёт по всем, кому разрешена синхронизация)
   // синхронизация своих устройств через Google Диск (gdrive.js): автоматически, без блокировки; без входа и без сети ничего не делает
