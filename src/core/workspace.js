@@ -49,9 +49,9 @@ export function getWS(device, a, { desk = false } = {}) {
   if (!w) {
     if (k.startsWith('tool:')) w = { layout: 'F', panes: [a.tool], focus: 0 };
     else {
-      const base = device.wsMap.free || device.ws;
-      // первая раскладка (слово автора 02.12.2026): материалы (текст и аккорды) сверху, метроном ниже, третьим в списке — медиатека; дальше прочие.
-      // Раскладка уже была у человека — берётся она (base): правки не отнимаются
+      // занятие с песней всегда открывается с набором (слово автора 02.12.2026): материалы — текст и аккорды — и метроном в двух окнах, медиатека рядом
+      // (в ленте и третьей в списке); раскладка свободной практики к песням не переносится. Свободная практика и прочее — своя раскладка человека, если была
+      const base = k.startsWith('song:') ? null : device.wsMap.free || device.ws;
       w = base ? clone(base) : { layout: 'HH', ratio: 0.6, panes: START_PANES.concat(DEFAULT_PANES.filter((x) => !START_PANES.includes(x))), focus: 0 };
     }
     device.wsMap[k] = w;

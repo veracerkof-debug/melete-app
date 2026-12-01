@@ -134,7 +134,20 @@ export function createSessionScreen(app) {
   addEventListener('melete:modloaded', () => rotCheck()); // модуль окна догрузился (src/modules/index.js) — поворот мог появиться
 
   /* ---------- старт ---------- */
+  // Однократно (слово автора 02.12.2026): у кого сохранилась старая лента без медиатеки и старые раскладки песен (с тюнером впереди), умолчания не доходили —
+  // лента возвращается к «метроном, материалы, медиатека, диктофон», раскладки песен — к «материалы + метроном»
+  function sessionDefaultsOnce() {
+    const s = st();
+    if (s.sesDefV >= 1) return;
+    s.sesDefV = 1;
+    s.dockPins = DEFAULT_PINS.slice();
+    const m = app.device.wsMap || {};
+    const n = Object.keys(m).filter((k) => k.startsWith('song:')).map((k) => { delete m[k]; return k; }).length;
+    store.save(); app.saveDevice();
+    log('ses', 'умолчания занятия с песней применены: лента ' + DEFAULT_PINS.join(', ') + ', раскладок песен сброшено ' + n);
+  }
   function start(type, songId = null, tool = null, opts = {}) {
+    sessionDefaultsOnce();
     const a = app.active;
     if (a) {
       if (isSameActive(a, type, songId, tool)) { open(); return; }

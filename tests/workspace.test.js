@@ -30,7 +30,10 @@ describe('рабочее пространство — действия', () => {
   it('новая сессия берёт раскладку свободной практики; ключи сессий', () => {
     const dev = { wsMap: { free: { layout: 'L2', panes: ['piano', 'metro'], focus: 0 } } };
     const w = getWS(dev, { type: 'song', songId: 's1' });
+    // занятие с песней открывается с набором (02.12.2026), раскладка свободной практики к нему не переносится
     expect(w.layout).toBe('HH');
+    expect(w.panes.slice(0, 3)).toEqual(['notes', 'metro', 'audio']);
+    expect(getWS(dev, null).panes.slice(0, 2)).toEqual(['piano', 'metro']); // свободная практика — своя раскладка
     expect(dev.wsMap['song:s1']).toBe(w);
     expect([null, { type: 'free' }, { type: 'tool', tool: 'metro' }].map(wsKey)).toEqual(['free', 'free', 'tool:metro']);
     // первая раскладка (02.12.2026): материалы и метроном — в двух окнах, медиатека — третьей, дальше прочие
