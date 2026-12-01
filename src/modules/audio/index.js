@@ -31,6 +31,7 @@ import { voice } from '../../audio/metronome.js';
 import { fmtDur } from '../../core/format.js';
 import { DEV } from '../../core/variants.js';
 import { WEB } from '../../core/platform.js';
+import { brokenCopies } from '../../core/brokencopies.js';
 import { isVideo, VIDEO_EXT, addMark, markSpan, nearMark, currentMark } from './marks.js';
 
 import meta, { ICON } from './meta.js';
@@ -1099,7 +1100,9 @@ function libHTML() {
   const all = tracks(), tot = all.reduce((s, x) => s + (x.size || 0), 0), totd = all.reduce((s, x) => s + (x.dur || 0), 0), sel = ML.sel;
   if (sel) [...sel].forEach((id) => { if (!ctx.files.get(id)) sel.delete(id); });
   const allOn = sel && list.length && list.every((x) => sel.has(x.id));
-  let h = '<div class="medlib"><div class="mlhead">' + (sel
+  const broken = sel ? [] : brokenCopies(ctx.files.list('audio'));
+  const bn = broken.length ? '<div class="group"><button class="cell act" data-x="mlbroken">' + esc(t('brokenBanner', { n: broken.length })) + '</button></div>' : '';
+  let h = '<div class="medlib">' + bn + '<div class="mlhead">' + (sel
     ? '<button class="link mlsall" data-x="mlsall">' + t(allOn ? 'selNone' : 'selAll') + '</button><b class="mlselt" aria-live="polite">' + t('selN', { n: sel.size }) + '</b><button class="link b" data-x="mlseloff">' + t('done') + '</button>'
     : '<label class="mlsearch">' + I.search + '<input type="search" data-mlq placeholder="' + t('search') + '" aria-label="' + t('search') + '" value="' + esc(ML.q) + '"></label>' +
       (all.length ? '<button class="link mlselon" data-x="mlselon">' + t('select') + '</button>' : '') + icb('data-x="aadd"', I.plus, t('addFile'), 'sm') + (DEV && ctx.hasTool('show') ? icb('data-x="ashow"', I.show, t('showBtn'), 'sm') : '')) + '</div>' +
@@ -1440,7 +1443,8 @@ function trackSheet() {
 function pickSheet(sid) {
   const { t, ui } = ctx;
   const body = () => {
-    const rest = tracks().filter((x) => !inSong(x, sid));
+    const cut = new Set(brokenCopies(ctx.files.list('audio')).map((x) => x.id)); // обрезанные копии в выборе не показываются
+    const rest = tracks().filter((x) => !inSong(x, sid) && !cut.has(x.id));
     return ui.snav(t('fromLib'), { left: '<button class="ic sm plain" data-back aria-label="' + t('back') + '">' + ui.icons.back + '</button>', right: '<span></span>' }) + '<div class="group">' +
       (rest.length ? rest.map((x) => trackRow(x, sid, 'pick')).join('') : '<div class="cell l2">' + t('allInSong') + '</div>') + '</div>';
   };
@@ -1451,6 +1455,7 @@ function pickSheet(sid) {
     const x = ctx.files.get(p.dataset.tp);
     linkSong(x, sid, true);
     ctx.files.save(x);
+    ctx.log('к песне добавлена запись из медиатеки: ' + (x.size || (x.blob && x.blob.size) || 0) + ' байт, песня ' + sid);
     ui.toast(t('addedToSong'));
     sh.update();
     render();
@@ -1708,6 +1713,18 @@ function selSongsSheet() {
   }), { onClose: () => render() });
 }
 
+// Обрезанные копии (core/brokencopies.js): убрать все сразу, после подтверждения
+async function removeBroken() {
+  const { t, ui } = ctx, xs = brokenCopies(ctx.files.list('audio'));
+  if (!xs.length || !(await ui.confirm(t('brokenTitle', { n: xs.length }), t('brokenText'), t('delete')))) return;
+  const t0 = Date.now();
+  for (const x of xs) {
+    if (AU.cur && AU.cur.id === x.id) { pl().pause(); AU.cur = null; }
+    await removeWithStems(x.id);
+  }
+  ctx.log('убраны обрезанные копии: ' + xs.length + ' за ' + (Date.now() - t0) + ' мс');
+  render();
+}
 async function removeSelected() {
   const { t, ui, tn } = ctx, xs = [...ML.sel].map((id) => ctx.files.get(id)).filter(Boolean);
   if (!xs.length || !(await ui.confirm(t('delSelTitle', { files: tn('files', xs.length) }), t('delText'), t('delete')))) return;
@@ -1896,6 +1913,7 @@ function act(a, el) {
       render();
       break;
     }
+    case 'mlbroken': removeBroken(); break;
     case 'mlsong': if (ML.sel && ML.sel.size) selSongsSheet(); break;
     case 'mldel': if (ML.sel && ML.sel.size) removeSelected(); break;
     case 'mlsend': if (ML.sel && ML.sel.size) pickFormat([...ML.sel].map((id) => ctx.files.get(id)).filter(Boolean), (list) => shareMany(list)); break;

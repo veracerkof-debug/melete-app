@@ -6,6 +6,7 @@
 // Файлы, положенные в папку (в любую подпапку или прямо в корень), приложение подхватывает: из корня — раскладывает.
 // Правка текста песни в файле — переносится в песню, правка в приложении — в файл. Удаление файла из папки ничего
 // в приложении не удаляет. Логика без DOM; ввод-вывод — через драйвер (нативный или тестовый).
+import { baseName } from './brokencopies.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { isDesktop, desktopDriver, desktopSourceDriver } from './desktop.js';
 
@@ -178,14 +179,14 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
     mem.files[r.id] = path; mem.seen[path] = r.blob.size;
   }
 
-  const bigNames = new Set(recs.filter((r) => !r.gone && r.blob.size > CHUNK).map((r) => safeName(fileNameOf(r))));
+  const bigNames = new Set(recs.filter((r) => !r.gone && r.blob.size > CHUNK).map((r) => baseName(safeName(fileNameOf(r)))));
   // 3. Новые файлы в папке → приложение. Из корня — ещё и раскладываются по подпапкам
   const mapped = new Set(Object.values(mem.files));
   for (const d of ['', DIRS.media, DIRS.tabs, DIRS.pdf]) {
     for (const f of ls[d] || []) {
       const kind = kindOfName(f.name), path = (d ? d + '/' : '') + f.name;
       if (!kind || kind === 'lyrics' || mapped.has(path)) continue;
-      if (f.size === CHUNK && bigNames.has(f.name)) continue; // обрезанная копия нашего файла — в медиатеку не берём (перезапишется полной)
+      if (f.size === CHUNK && bigNames.has(baseName(f.name))) continue; // обрезанная копия нашего файла — в медиатеку не берём (перезапишется полной)
       if (no('skipName', f.name)) { try { await drv.remove(path); out.cleaned++; } catch { /* уже нет */ } delete mem.seen[path]; continue; }
       if (d && mem.seen[path] === f.size) continue;
       const rec = known.has(f.name + '|' + f.size) ? null : { name: f.name, size: f.size, type: mimeOf(f.name), kind: kind === 'media' ? 'audio' : 'tab', ...(kind === 'pdf' ? { fmt: 'pdf' } : kind === 'tabs' ? { fmt: 'score' } : {}), songs: [], created: now };
