@@ -143,7 +143,7 @@ export function markupHTML(txt) {
 }
 
 // view: 'chords' — аккордами в тональности со сдвигом n; 'degrees' — ступенями; 'both' — аккорд и под ним ступень (учить, привыкать).
-export function lyricsHTML(txt, n, key = null, { view = 'chords', style = 'roman' } = {}) {
+export function lyricsHTML(txt, n, key = null, { view = 'chords', style = 'roman', show = 'all' } = {}) {
   txt = fixGlyphs(txt);
   const numbers = !letterChords(txt);
   const asDeg = (x) => (style === 'nash' ? degreeToNash(x) : degreeToRoman(x));
@@ -164,13 +164,23 @@ export function lyricsHTML(txt, n, key = null, { view = 'chords', style = 'roman
     return '<b class="chd both">' + esc(tr(c)) + (x ? '<i>' + esc(asDeg(x)) + '</i>' : '') + '</b>';
   };
   const bad = (c) => '<b class="chd bad" role="button" tabindex="0" data-bad="' + esc(c) + '">' + esc(c) + '</b>';
+  // show: 'all' — аккорды и слова; 'chords' — только аккорды; 'text' — только слова (кнопка в практике)
+  const only = (line) => {
+    const cs = [...line.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]);
+    if (show === 'text') return esc(line.replace(/\[[^\]]*\]/g, '').replace(/\s+$/, '').replace(/^\s+/, ''));
+    return cs.map((c) => (tokOf(c, numbers) ? b(c) : esc(c))).join('  ');
+  };
   return txt.split('\n').map((line) => {
     const sec = secOf(line, numbers);
     if (sec) return secHTML(sec);
-    if (isLine(line, numbers) || isLooseLine(line, numbers)) return line.replace(/\S+/g, (t) => (tokOf(t, numbers) ? b(t) : kindOf(t, numbers) === 'bad' ? bad(t) : esc(t)));
+    const isCh = isLine(line, numbers) || isLooseLine(line, numbers);
+    if (show === 'text' && isCh) return null;
+    if (show === 'chords' && !isCh && !mixedChordLine(line, numbers) && !/\[[^\]]+\]/.test(line)) return null;
+    if (show !== 'all' && !isCh && /\[[^\]]+\]/.test(line)) return only(line);
+    if (isCh) return line.replace(/\S+/g, (t) => (tokOf(t, numbers) ? b(t) : kindOf(t, numbers) === 'bad' ? bad(t) : esc(t)));
     if (mixedChordLine(line, numbers)) return line.split(/(\[[^\]]*\])/).map((seg) => (seg.startsWith('[') ? (tokOf(seg.slice(1, -1), numbers) ? b(seg.slice(1, -1)) : kindOf(seg.slice(1, -1), numbers) === 'bad' ? bad(seg.slice(1, -1)) : esc(seg)) : seg.replace(/\S+/g, (t) => (tokOf(t, numbers) ? b(t) : esc(t))))).join('');
     return esc(line).replace(/\[([^\]]+)\]/g, (m, c) => (tokOf(c, numbers) ? b(c) : kindOf(c, numbers) === 'bad' ? bad(c) : m));
-  }).join('\n');
+  }).filter((x) => x !== null).join('\n');
 }
 
 // Замена записи насовсем (кнопка в редакторе текста): to = 'deg' — буквенные аккорды → римские цифры в тональности key;

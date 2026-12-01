@@ -85,7 +85,7 @@ export function libraryHTML(app, view) {
     const g = genreOf(L, s.genre), c = catOf(L, s.cat), tags = (s.tags || []).map((id) => tagOf(L, id)).filter(Boolean);
     return '<button class="stile3' + (sel && sel.has(s.id) ? ' sel' : '') + (prevId === s.id ? ' cur' : '') + '" data-song="' + s.id + '"' + (sel ? ' role="checkbox" aria-checked="' + sel.has(s.id) + '"' : '') + ' style="--g:' + (g ? g.color : 'var(--l3)') + '">' + (dk ? rowKeyHTML(s) : '') + '<div class="grow"><div class="ttl">' + (sel ? '<i class="selmk" aria-hidden="true">' + (sel.has(s.id) ? '✓' : '') + '</i>' : '') +
       (c ? '<i class="cdot" style="background:' + c.color + '" title="' + esc(c.name) + '"></i>' : '') + esc(s.title) + '</div><div class="st">' +
-      esc([s.artist, g ? g.name : s.genre].filter(Boolean).join(' · ') || t('songs.noArtist')) + (due.has(s.id) ? '<span class="rvmark">' + t('rv.mark') + '</span>' : '') + '</div>' +
+      esc([s.artist, s.key, s.currentBpm ? s.currentBpm + ' bpm' : ''].filter(Boolean).join(' · ') || t('songs.noArtist')) + (due.has(s.id) ? '<span class="rvmark">' + t('rv.mark') + '</span>' : '') + '</div>' +
       (tags.length ? '<div class="tagrow">' + tags.map((x) => chipHTML(x, 'sm')).join('') + '</div>' : '') +
       '</div>' + (dk ? rowColsHTML(s) : '') + '<div class="val"><div>' + mBadge(getPct(s), st) + '</div>' + (st.toolsOnly ? '' : '<div class="num" style="font-size:12px;margin-top:3px">' + fmtDur(ss.total) + '</div>') + '</div></button>';
   }).join('') + '</div>' + (dk ? '</div>' + (sel ? '' : previewHTML(app.store.songById(prevId))) + '</div>' : '') + selAct;
@@ -242,30 +242,34 @@ function pickHTML(L, kind, sel, multi) {
 const songAudio = (app, id) => (id && app.files ? app.files.list('audio').filter((r) => fileSongs(r).includes(id) && r.blob) : []);
 
 // onSaved(id) — после сохранения (открыть карточку)
-export function songForm(app, id, onSaved) {
+export function songForm(app, id, onSaved, actions = []) {
   const settings = app.store.state.settings, L = ensureLib(app.store.state, t);
   const s = id ? app.store.songById(id) : emptySong(settings);
   const pick = { difficulty: s.difficulty, cats: s.cat || '', genres: s.genre || '', tags: (s.tags || []).slice() };
   const body = () => '<form id="songForm">' + snav(t(id ? 'form.song' : 'form.new'), { left: '<button type="button" class="link l" data-close>' + t('ui.cancel') + '</button>', right: '<button class="link b r">' + t('ui.done') + '</button>' }) +
-    '<div class="group"><label class="cell"><input class="inp left" name="title" required placeholder="' + t('form.title') + '" aria-label="' + t('form.title') + '" value="' + esc(s.title) + '"></label>' +
-    '<label class="cell"><input class="inp left" name="artist" placeholder="' + t('form.artist') + '" aria-label="' + t('form.artist') + '" value="' + esc(s.artist) + '"></label>' +
+    // слово автора 01.12.2026: главное — название, исполнитель, тональность и темп (рядом с исполнителем) и большое поле текста; остальное свёрнуто в «Ещё»
+    '<div class="group"><label class="cell"><input class="inp left sfttl" name="title" required placeholder="' + t('form.title') + '" aria-label="' + t('form.title') + '" value="' + esc(s.title) + '"></label>' +
+    '<div class="cell sfrow"><input class="inp left" name="artist" placeholder="' + t('form.artist') + '" aria-label="' + t('form.artist') + '" value="' + esc(s.artist) + '">' +
+    '<select class="inp sel sfkey" name="key" aria-label="' + t('form.key') + '"><option value="">' + t('form.key') + '</option>' +
+    KEYS.map((k) => '<option value="' + esc(k) + '"' + (s.key === k ? ' selected' : '') + '>' + esc(k) + '</option>').join('') + '</select>' +
+    '<input class="inp num sfbpm" name="currentBpm" type="number" inputmode="numeric" min="20" max="300" placeholder="bpm" aria-label="' + t('form.current') + '" value="' + esc(s.currentBpm ?? '') + '"></div>' +
     '<button type="button" class="cell act center" data-find>' + t('find.web') + '</button></div>' +
-    '<div id="finddup"></div><div id="findres"></div><p class="ftr">' + t('find.note') + '</p>' +
+    '<div id="finddup"></div><div id="findres"></div>' +
+    '<div class="group"><textarea class="ta sfnotes" name="notes" aria-label="' + t('form.notes') + '" placeholder="Am   F   C   G">' + esc(s.notes || '') + '</textarea></div>' +
+    '<details class="sfmore"><summary>' + t('form.more') + '</summary><p class="ftr">' + t('find.note') + '</p>' +
     '<div class="hdr">' + t('form.cat') + '</div><div class="group"><div class="cellcol" id="pk-cats">' + pickHTML(L, 'cats', pick.cats) + '</div></div>' +
     '<div class="hdr">' + t('form.genre') + '</div><div class="group"><div class="cellcol" id="pk-genres">' + pickHTML(L, 'genres', pick.genres) + '</div></div>' +
     '<div class="hdr">' + t('form.tags') + '</div><div class="group"><div class="cellcol" id="pk-tags">' + pickHTML(L, 'tags', pick.tags, true) + '</div></div>' +
     '<div class="hdr">' + t('form.difficulty') + '</div><div class="group"><div class="cellcol">' + seg('difficulty', [1, 2, 3, 4, 5].map((i) => [i, i]), pick.difficulty, t('form.difficulty')) +
     '<div class="segcap" data-keep data-hint="difficulty">' + diffLabel(pick.difficulty) + '</div></div></div>' +
     '<div class="hdr">' + t('mastery.title') + '</div><div class="group"><div class="cellcol">' + mInput(getPct(s), settings) + '</div></div>' +
-    '<div class="hdr">' + t('form.tempo') + '</div><div class="group"><label class="cell"><span>' + t('form.current') + '</span><input class="inp num" name="currentBpm" type="number" inputmode="numeric" min="20" max="300" placeholder="—" value="' + esc(s.currentBpm ?? '') + '"></label>' +
-    '<label class="cell"><span>' + t('form.target') + '</span><input class="inp num" name="targetBpm" type="number" inputmode="numeric" min="20" max="300" placeholder="—" value="' + esc(s.targetBpm ?? '') + '"></label>' +
-    '<label class="cell"><span class="grow">' + t('form.key') + '</span><select class="inp sel" name="key" aria-label="' + t('form.key') + '"><option value="">—</option>' +
-    KEYS.map((k) => '<option value="' + esc(k) + '"' + (s.key === k ? ' selected' : '') + '>' + esc(k) + '</option>').join('') + '</select></label></div>' +
+    '<div class="hdr">' + t('form.target') + '</div><div class="group"><label class="cell"><span>' + t('form.target') + '</span><input class="inp num" name="targetBpm" type="number" inputmode="numeric" min="20" max="300" placeholder="—" value="' + esc(s.targetBpm ?? '') + '"></label></div>' +
     // Темп и тональность по записи — на устройстве: привязанные к песне файлы или любой файл (он ещё и ложится в медиатеку и в песню)
     '<div class="hdr">' + t('an.title') + '</div><div class="group">' + songAudio(app, id).map((f) => '<button type="button" class="cell act" data-an="' + esc(f.id) + '"><span class="grow" style="text-align:left">' + esc(f.name) + '</span></button>').join('') +
     '<label class="cell act"><span class="grow">' + t('an.pick') + '</span><input type="file" accept="audio/*" data-anfile hidden></label></div>' +
     '<div id="anres"></div><p class="ftr">' + t('an.note') + '</p>' +
-    '<div class="hdr">' + t('form.notes') + '</div><div class="group"><textarea class="ta" name="notes" aria-label="' + t('form.notes') + '" placeholder="Am   F   C   G">' + esc(s.notes || '') + '</textarea></div></form>';
+    (actions.length ? '<div class="group">' + actions.map((x, i) => '<button type="button" class="cell act' + (x.danger ? ' danger' : '') + '" data-sfact="' + i + '">' + esc(x.label) + '</button>').join('') + '</div>' : '') +
+    '</details></form>';
   sheet(body, (el, sh) => {
     const f = el.querySelector('#songForm'), readM = bindM(el, settings);
     const rePk = (k) => { const x = el.querySelector('#pk-' + k); if (x) x.innerHTML = pickHTML(ensureLib(app.store.state, t), k, pick[k], k === 'tags'); };
@@ -339,6 +343,8 @@ export function songForm(app, id, onSaved) {
     });
     el.addEventListener('click', (e) => {
       if (e.target.closest('[data-find]')) { find(); return; }
+      const sa = e.target.closest('[data-sfact]');
+      if (sa) { const x = actions[+sa.dataset.sfact]; sh.close(); if (x) x.run(); return; }
       const fr = e.target.closest('[data-fr]');
       if (fr) { takeFound(found[+fr.dataset.fr]); return; }
       const an = e.target.closest('[data-an]');

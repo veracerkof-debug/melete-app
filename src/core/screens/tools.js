@@ -15,7 +15,7 @@ import { spread, NOSPREAD } from '../../ui/gestures.js';
 import { bareScope } from '../../i18n/index.js';
 import { toolsBeginnerHTML } from './begtools.js';
 import { isAbsorbed, groupMembers, toolLabel, repOf, RARE_TOOLS } from '../groups.js';
-import { ribbonDrag } from '../../ui/ribbon.js';
+import { onHold } from '../../ui/hold.js';
 import { quickList, QUICK_MAX, toolHoldMenu } from './home.js';
 
 const NOSPREAD_IDS = ['piano', 'glider']; // двумя пальцами там играют — окном управляют кнопки
@@ -38,7 +38,7 @@ export function toolsTab(st) {
 export const pageCard = (id) => ({ id, page: true, icon: TAB_ICONS[id], name: pageName(id), color: 'var(--tint)' });
 export function setToolsTab(st, T) { st.toolsTab = { order: T.order.slice(), off: [...T.off] }; }
 function renderToolsNow(app, root) {
-  const st = app.store.state.settings, T = toolsTab(st), qIds = quickList(st), list = T.shown.filter((id) => !qIds.includes(id)).map((id) => (isPage(id) ? pageCard(id) : moduleById(id))); // Библия — своя вкладка; то, что на ленте главной, здесь не повторяется (слово автора 30.11.2026)
+  const st = app.store.state.settings, T = toolsTab(st), qIds = quickList(st), list = [...T.shown.filter((id) => !qIds.includes(id)), ...qIds.filter((id) => T.shown.includes(id))].map((id) => (isPage(id) ? pageCard(id) : moduleById(id))); // Библия — своя вкладка; то, что на ленте главной, здесь не повторяется (слово автора 30.11.2026)
   // режим правки (arrange.js): у карточки — «+», вниз вкладкой
   const arr = document.documentElement.classList.contains('arrange') && st.uiStyle !== 'mono';
   const badge = (id) => (arr ? '<i class="arrb in" data-arr="in:' + id + '" role="button" tabindex="0" aria-label="' + esc(t('hold.makeTab')) + '">+</i>' +
@@ -50,9 +50,7 @@ function renderToolsNow(app, root) {
     return;
   }
   // лента главной: те же значки, что на главной; переносить — удержать и повести (ui/ribbon.js)
-  const slot = (id) => { const m = moduleById(id), nm = toolLabel(st, m); return '<div class="mrslot" role="button" tabindex="0" data-rs="' + id + '" data-open-tool="' + id + '" style="--c:' + m.color + '" aria-label="' + esc(nm) + '">' + m.icon + '<span class="tl">' + esc(nm) + '</span></div>'; };
-  const rib = '<div class="mrlab">' + esc(t('tools.ribbon')) + '</div><div class="mrib" data-rib>' + qIds.map(slot).join('') + Array.from({ length: Math.max(0, QUICK_MAX - qIds.length) }, () => '<div class="mrslot void" aria-hidden="true"></div>').join('') + '</div>';
-  root.innerHTML = '<h1 class="vh">' + t('tools.title') + '</h1>' + (arr ? '' : rib) + '<div class="tgrid tgtop" style="--rows:' + Math.max(1, Math.ceil(list.length / 3)) + '">' + list.map((m) => {
+  root.innerHTML = '<h1 class="vh">' + t('tools.title') + '</h1>' + '<div class="tgrid tgtop" style="--rows:' + Math.max(1, Math.ceil(list.length / 3)) + '">' + list.map((m) => {
     if (m.page) return '<button class="tcard2 tpage" data-open-tool="' + m.id + '" style="--c:var(--tint);--on:var(--on-tint)">' + badge(m.id) + '<span class="tci2">' + m.icon + '</span><span class="tcb"><span class="tcn2">' + esc(m.name) + '</span><span class="tcs2"></span></span></button>';
     let s2 = '';
     if (st.uiStyle !== 'mono' && !NO_STATUS.includes(m.id)) { try { s2 = m.status ? m.status(makeCtx(app, m)) : ''; } catch { /* статус необязателен */ } } // «Минимал» — без строк состояния
@@ -65,11 +63,8 @@ function renderToolsNow(app, root) {
   if (st.uiStyle !== 'mono') idleStatus(app, root, list.filter((m) => !m.page && !m.loaded && !heavyStub(m) && !NO_STATUS.includes(m.id)));
   if (!arr && !RIB.has(root)) {
     RIB.add(root);
-    ribbonDrag(root, { tile: '.tcard2[data-mg]', pins: () => quickList(app.store.state.settings), max: QUICK_MAX, min: 0,
-      commit: (next) => { app.store.state.settings.quick = next; app.store.settingsChanged(); },
-      done: () => renderTools(app, root),
-      still: (b) => toolHoldMenu(app, b, () => renderTools(app, root), (id) => openToolView(app, id, () => renderTools(app, root))),
-      say: (k, g) => { if (k === 'full') ui.toast(t('quick.max', { max: QUICK_MAX })); else if (k === 'out') ui.toast(t('tools.ribOut', { name: moduleName(moduleById(g)) })); } });
+    // удержание плитки — меню (закрепить на главной и др.); сама лента закреплённых живёт только на главной
+    onHold(root, '.tcard2[data-mg]', (b) => toolHoldMenu(app, b, () => renderTools(app, root), (id) => openToolView(app, id, () => renderTools(app, root))));
   }
   root.onclick = (e) => {
     const b = e.target.closest('[data-open-tool]');

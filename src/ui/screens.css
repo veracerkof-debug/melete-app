@@ -1172,3 +1172,17 @@ html.lite .gem .gsp,html.lite .mascot .mbob,html.lite .mascot .mblink{animation:
 .hlist > .hblk + .hblk{margin-top:14px}
 /* «Инструменты»: над сеткой — лента главной (ui/ribbon.js), сетка ниже и короче */
 .mrib + .tgrid{min-height:calc(calc(100 * var(--dvh)) - 390px);margin-top:12px}
+
+/* Форма песни (слово автора 01.12.2026): название, исполнитель + тональность + темп в одной строке, текст крупно, остальное свёрнуто */
+.sfttl{font-size:20px;font-weight:700}
+.sfrow{display:flex;align-items:center;gap:8px}
+.sfrow .inp.left{flex:1;min-width:0}
+.sfkey{width:auto;max-width:92px;flex:none}
+.sfbpm{width:64px;flex:none;text-align:center}
+.sfnotes{min-height:calc(46 * var(--dvh))}
+.sfmore>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 16px;color:var(--l2);font-size:15px}
+.sfmore>summary::-webkit-details-marker{display:none}
+.sfmore[open]>summary{color:var(--tint-text)}
+/* метки в списке — очень мелкие, но читаемые */
+.stile3 .tagrow{margin-top:3px;gap:3px}
+.stile3 .tagrow .lchip.sm{min-height:15px;padding:0 5px;font-size:11px;line-height:15px}

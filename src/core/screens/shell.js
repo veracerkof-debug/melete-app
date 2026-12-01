@@ -228,7 +228,7 @@ export function createShell(app, root) {
     else if (d.play) app.startSession('song', d.play);
     else if (d.song && view.sel instanceof Set) { pickClick(view, shownIds(), d.song, e.shiftKey); render(); } // выбор нескольких песен (Shift — диапазон)
     else if (d.song && isDesk() && (e.ctrlKey || e.metaKey) && view.tab === 'library' && !view.song) { view.sel = new Set([d.song]); view.selAnchor = d.song; render(); } // компьютер: Ctrl+клик начинает выбор
-    else if (d.song) { if (isDesk() && view.tab === 'library' && !view.song && view.prev !== d.song) { view.prev = d.song; render(); } else { if (app.prefetch) app.prefetch.request([d.song], { reason: 'open', urgent: true }); go('library', d.song); } } // компьютер: касание — предпросмотр, второе — открыть; песня открыта — её файлы на компьютер вне очереди
+    else if (d.song) { if (isDesk() && view.tab === 'library' && !view.song && view.prev !== d.song) { view.prev = d.song; render(); } else { if (app.prefetch) app.prefetch.request([d.song], { reason: 'open', urgent: true }); if (isDesk()) go('library', d.song); else app.startSession('song', d.song); } } // телефон: нажатие — сразу практика (слово автора 01.12.2026), карточки-страницы нет; компьютер: касание — предпросмотр, второе — открыть; песня открыта — её файлы на компьютер вне очереди
     else if (d.dsk === 'open') go('library', d.sid);
     else if (d.act === 'selall') { const L = listSongs(app.store.songs(), app.store.sessions(), ensureLib(app.store.state, t), view, getLang()).list; const on = L.length && L.every(({ s }) => view.sel.has(s.id)); L.forEach(({ s }) => { if (on) view.sel.delete(s.id); else view.sel.add(s.id); }); render(); }
     else if (d.act === 'dupsel') { // «Выбрать лишние»: в каждой группе остаётся песня, где больше занятий (при равенстве — старшая)
@@ -346,13 +346,16 @@ export function createShell(app, root) {
   onHold(root, 'button.stile3[data-song]', (b) => {
     const id = b.dataset.song, s = app.store.songById(id);
     if (!s) return;
-    holdMenu(b, [
+    const items = [
       { icon: SM.edit, label: t('songs.sel'), run: () => { view.sel = new Set([id]); render(); } },
       { icon: SM.play, label: t('song.play'), run: () => app.startSession('song', id) },
-      { icon: SM.edit, label: t('song.edit'), run: () => songForm(app, id, (nid) => go('library', nid)) },
+      { icon: SM.edit, label: t('song.edit'), run: () => songForm(app, id, () => render()) },
       { icon: SM.share, label: t('share.title'), run: () => shareSheet(app, { songIds: [id] }) },
       { icon: SM.del, label: t('song.delete'), danger: true, run: () => confirm(t('song.delTitle', { title: s.title }), t('song.delText'), t('song.delYes')).then((ok) => { if (ok) { deleteSong(app.store, id); render(); } }) },
-    ], s.title);
+    ];
+    // телефон: удержание сразу открывает правку; выбор, отправка и удаление — внутри («Ещё»)
+    if (!isDesk()) { songForm(app, id, () => render(), items.filter((x) => x.icon !== SM.play && x.label !== t('song.edit')).map((x) => ({ label: x.label, danger: x.danger, run: x.run }))); return; }
+    holdMenu(b, items, s.title);
   });
   // Карточка песни: удержание плитки текста или инфо — правка на месте (✓ сохранить, ✕ отмена)
   onHold(root, '[data-edtext], [data-edinfo]', (el) => {

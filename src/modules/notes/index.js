@@ -525,6 +525,7 @@ function songKey(song) {
   const d = degreesIn(song.notes);
   return d.length ? (tonicIsMinor(d) ? { pc: 9, minor: true, sharp: null, assumed: true } : { pc: 0, minor: false, sharp: null, assumed: true }) : null;
 }
+const showOf = () => (st().show === 'chords' ? 'chords' : st().show === 'text' ? 'text' : 'all'); // что показывать в практике: всё · только аккорды · только слова
 const viewOf = () => (st().view === 'degrees' ? 'degrees' : st().view === 'both' ? 'both' : 'chords'); // аккорды · ступени · аккорд и ступень вместе
 // Чей текст на экране: выбранный в библиотеке текстов (пока идёт та же сессия) или песни сессии
 function textId() {
@@ -566,12 +567,14 @@ function textBody() {
   const keyBtn = key ? '<button class="trkey num' + (key.given ? '' : ' guess') + '" data-x="nkey" aria-label="' + esc(t('tr.pick')) + '"' + (key.given ? '' : ' title="' + esc(t('tr.guess')) + '"') + '>' + (key.given ? '' : '≈ ') + esc(keyLabel(key)) + (n ? ' → <b>' + esc(keyLabel(shiftKey(key, n))) + '</b>' : '') + '</button>' : '';
   return '<div class="ntools">' + icb('data-x="nlib"', I.list, t('lib.title'), 'sm') + '<span class="sgrow aname" style="text-align:left">' + esc(song.title) + '</span>' + (big() ? '<div class="vrow tight">' + icb('data-x="nfs" data-d="-1"', 'A−', t('smaller'), 'sm txt') + icb('data-x="nfs" data-d="1"', 'A+', t('bigger'), 'sm txt') + icb('data-x="nedit"', I.pen, t('editText'), 'sm') + '</div>' : '') + '</div><div class="ntools nctl"><div class="vrow tight">' + icb('data-x="ntr" data-d="-1"', I.minus, t('trDown'), 'sm') + '<span class="num trv">' + (n > 0 ? '+' : '') + n + '</span>' +
     icb('data-x="ntr" data-d="1"', I.plus, t('trUp'), 'sm') + keyBtn + capoBtn +
+    // маленькая кнопка показа: всё → только аккорды → только слова
+    '<button class="trview" data-x="nshow" aria-label="' + esc(t(showOf() === 'all' ? 'show.toChords' : showOf() === 'chords' ? 'show.toText' : 'show.toAll')) + '">' + (showOf() === 'all' ? 'Аа♪' : showOf() === 'chords' ? '♪' : 'Аа') + '</button>' +
     // вид: аккорды или ступени (римские цифры / нэшвиллская запись — в выборе тональности)
     (key ? '<button class="trview" data-x="nview" aria-pressed="' + (viewOf() !== 'chords') + '" aria-label="' + esc(t(viewOf() === 'chords' ? 'deg.toDegrees' : viewOf() === 'degrees' ? 'deg.toBoth' : 'deg.toChords')) + '">' +
       (viewOf() === 'degrees' ? (dstyle() === 'nash' ? '1 4 5' : 'I IV V') : viewOf() === 'both' ? 'C·I' : 'C F G') + '</button>' : '') + '</div>' +
     '</div>' +
     (song.notes
-      ? '<div class="lyr" style="font-size:' + (st().fs || 15) + 'px">' + lyricsHTML(song.notes, n - capo, key, { view: viewOf(), style: dstyle() }) + '</div>'
+      ? '<div class="lyr" style="font-size:' + (st().fs || 15) + 'px">' + lyricsHTML(song.notes, n - capo, key, { view: viewOf(), style: dstyle(), show: showOf() }) + '</div>'
       : '<div class="vq l2" style="font-size:14px">' + t('textEmpty') + '<button class="btn sm" data-x="nedit" style="margin-top:8px">' + t('addText') + '</button></div>');
 }
 
@@ -586,7 +589,7 @@ function begChords() {
     card = '<div class="ncard nbcard"><div class="nrow"><div class="ngrow"><b class="nbt">' + esc(cur.title) + '</b><div class="nmut num">' + esc(chordLine(cur.id, cur.bpm)) + '</div></div>' +
       (cur.mastery > 0 ? '<span class="nchip ok">' + t('nb.learned', { n: cur.mastery }) + '</span>' : '') + '</div>' +
       (cur.notes
-        ? '<div class="lyr" style="margin-top:10px;font-size:' + fs + 'px">' + lyricsHTML(cur.notes, n - capo, key, { view: viewOf(), style: dstyle() }) + '</div>'
+        ? '<div class="lyr" style="margin-top:10px;font-size:' + fs + 'px">' + lyricsHTML(cur.notes, n - capo, key, { view: viewOf(), style: dstyle(), show: showOf() }) + '</div>'
         : '<div class="nmut" style="margin-top:10px">' + t('textEmpty') + '</div><button class="nbtn" data-x="nedit" style="margin-top:8px">' + t('addText') + '</button>') + '</div>';
   }
   const rest = all.filter((x) => !cur || x.id !== cur.id);
@@ -879,6 +882,7 @@ function act(a, el) {
     case 'nedit': lyricsEdit(); break;
     case 'nkey': keySheet(); break;
     case 'ncapo': capoSheet(); break;
+    case 'nshow': st().show = showOf() === 'all' ? 'chords' : showOf() === 'chords' ? 'text' : 'all'; ctx.store.save(); render(); break;
     case 'nview': st().view = viewOf() === 'chords' ? 'degrees' : viewOf() === 'degrees' ? 'both' : 'chords'; ctx.store.save(); render(); break;
     case 'tadd': addFile(); break;
     case 'topen': if (x) openTab(x); break;
