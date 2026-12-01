@@ -59,6 +59,7 @@ import { createAutoStems } from './autostems.js';
 import { createMidi } from './midi.js';
 import { createSyncServer, createSyncClient, pcOf, devsOf } from './sync.js';
 import { createPrefetch } from './prefetch.js';
+import { installRemotePlayer } from './remoteplayer.js';
 import { createDriveClient } from './gdrive.js';
 import { SHOWCASE } from './platform.js';
 import { createGuestServer } from './guest.js';
@@ -361,6 +362,7 @@ export function boot(root) {
     setInterval(ensureLink, 20000); // канал оборвался или устройство появилось позже — открывается снова сам (тихо: журнал только при смене причины)
     app.output.ping = async () => { const l = curLink(); if (!l) return { ok: false, rtt: null }; try { return { ok: true, rtt: await l.ping() }; } catch { return { ok: false, rtt: null }; } };
   }
+  if (DEV) app.remoteDeck = installRemotePlayer(app); // плеер медиатеки на другом устройстве: команды, а не звук (remoteplayer.js)
   if (DEV) extendOutput(app.output, app); // кандидаты, выбор устройства, «всё на…», проверка связи для шторки (слой — core/output.js)
   // Признаки занятия: касания, звук, микрофон — и проверки бездействия сессии и секундомера
   activity = app.activity = createActivity(app, { soundingAudio });

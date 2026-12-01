@@ -198,7 +198,7 @@ async function applyPitch() {
   if (AU.engOn) { if (AU.eng.lite) { if ((p || c) && !liteTold) { liteTold = true; ctx.ui.toast(ctx.t('key.lite')); } return; } AU.eng.setPitch(p, c, formantOn()); return; }
   if (!AU.shift && !p && !c) return; // пока сдвига не было — звук идёт напрямую, без Web Audio
   if (!ctx.audio.unlock()) return;
-  const dest = ctx.audio.bus('media');
+  const dest = mediaDest();
   if (!AU.shift) { AU.shift = await pitchShifter(AU.el, dest); AU.el.volume = 1; } // громкость — у шины медиатеки
   try { if (dest.context.state !== 'running') await dest.context.resume(); } catch { /* по жесту */ }
   await AU.shift.set(p, c, { formant: formantOn() });
@@ -588,10 +588,71 @@ function holder() {
 const park = () => { if (AU.el && AU.el.parentNode !== holder()) holder().appendChild(AU.el); };
 
 // Одни обработчики на элемент и на движок
+
+/* ---------- плеер на компьютере (слово автора 01.12.2026) ----------
+   Выбран вывод «Компьютер»/«Оба» для медиа: компьютер играет тот же файл сам по командам (старт с места, пауза, перемотка, темп,
+   тональность — core/remoteplayer.js), а свой плеер на телефоне идёт для экрана (волна, A–B, аккорды), но тихо. Звук телефона
+   глушится только когда файл уже подтверждённо на компьютере (core/prefetch.js) — иначе играет телефон, и файл уходит вне очереди.
+   Дорожки (стемы) на компьютер не передаются: играет исходная запись. */
+const RM = { gate: null, sent: null, timer: 0, muted: false, ensuring: '', failId: '', told: false };
+// Вход шины медиатеки у плеера телефона: узел-шлюз создаётся один раз, глушится только его громкость (плавно)
+function mediaDest() {
+  const bus = ctx.audio.bus('media');
+  if (!bus) return bus;
+  if (!RM.gate || RM.gate.context !== bus.context) { RM.gate = bus.context.createGain(); RM.gate.gain.value = RM.muted ? 0 : 1; RM.gate.connect(bus); }
+  return RM.gate;
+}
+const remoteMode = () => (ctx && ctx.output && ctx.remoteDeck ? ctx.output.effective('media') : 'local');
+function localMute(on) {
+  if (RM.muted === on) return;
+  RM.muted = on;
+  if (RM.gate) RM.gate.gain.setTargetAtTime(on ? 0 : 1, RM.gate.context.currentTime, 0.03);
+  try { if (AU.el) AU.el.muted = on; } catch { /* */ }
+  ctx.log('плеер: свой звук ' + (on ? 'выключен — играет компьютер' : 'включён'));
+}
+function remoteSync() {
+  if (!ctx) return;
+  try {
+    const t = AU.cur, dk = ctx.remoteDeck, mode = remoteMode(), sent = RM.sent;
+    const playing = !!t && !!AU.el && !pl().paused;
+    const want = playing && mode !== 'local' && !!dk && !isVideo(t);
+    if (!want) {
+      if (sent && sent.playing) { try { dk && dk.stop(0.15); } catch (e) { ctx.logErr(e); } RM.sent = { ...sent, playing: false }; ctx.log('плеер на компьютере: остановлен'); }
+      localMute(false);
+      if (!playing && !(RM.sent && RM.sent.playing)) { clearInterval(RM.timer); RM.timer = 0; }
+      return;
+    }
+    if (!RM.timer) RM.timer = setInterval(remoteSync, 300);
+    if (!ctx.prefetch || !ctx.prefetch.has(t.id)) { // файла на компьютере ещё нет (или не подтверждён): играет телефон, файл уходит срочно
+      localMute(false);
+      if (ctx.prefetch && RM.failId !== t.id && RM.ensuring !== t.id) {
+        RM.ensuring = t.id;
+        ctx.prefetch.ensure(t.id).then((ok) => { RM.ensuring = ''; if (!ok) RM.failId = t.id; remoteSync(); });
+      }
+      return;
+    }
+    const cur = pl().currentTime || 0, rate = AU.rate || 1, p = pitchOf(t)[0] || 0, now = performance.now();
+    if (!sent || !sent.playing || sent.id !== t.id) {
+      const lead = mode === 'remote' && ctx.output.delay ? ctx.output.delay() : 0;
+      dk.start({ file: t.id, from: cur + lead, tempo: rate, shift: p, level: 100 });
+      RM.sent = { id: t.id, playing: true, t0: cur + lead, at: now, rate, shift: p };
+      ctx.log('плеер на компьютере: старт ' + t.id + ' с ' + cur.toFixed(1) + ' с, темп ' + rate + ', сдвиг ' + p + ', режим ' + mode);
+      if (mixActive(t) && !RM.told) { RM.told = true; ctx.log('плеер на компьютере: дорожки не передаются — играет исходная запись', 'w'); }
+    } else {
+      const k = RM.sent;
+      let exp = k.t0 + ((now - k.at) / 1000) * k.rate;
+      if (rate !== k.rate) { dk.setTempo(rate); k.t0 = exp; k.at = now; k.rate = rate; exp = k.t0; }
+      if (p !== k.shift) { dk.setShift(p); k.shift = p; }
+      if (Math.abs(exp - cur) > 0.3) { dk.seek(cur); k.t0 = cur; k.at = now; ctx.log('плеер на компьютере: перемотка на ' + cur.toFixed(1) + ' с'); }
+    }
+    localMute(mode === 'remote');
+  } catch (e) { ctx.logErr(e); localMute(false); } // что бы ни случилось — свой звук возвращается
+}
+
 const PLAY_EV = {
-  play: () => { loopStart(); if (document.querySelector('.mlist') && !document.activeElement?.hasAttribute?.('data-mlq')) render(); },
-  pause: () => { if (document.querySelector('.mlist') && !document.activeElement?.hasAttribute?.('data-mlq')) render(); },
-  ended: () => { if (host && host.querySelector('#vdisc') && !AU.loop) { try { pl().currentTime = 0; } catch { /* ignore */ } } },
+  play: () => { loopStart(); remoteSync(); if (document.querySelector('.mlist') && !document.activeElement?.hasAttribute?.('data-mlq')) render(); },
+  pause: () => { remoteSync(); if (document.querySelector('.mlist') && !document.activeElement?.hasAttribute?.('data-mlq')) render(); },
+  ended: () => { remoteSync(); if (host && host.querySelector('#vdisc') && !AU.loop) { try { pl().currentTime = 0; } catch { /* ignore */ } } },
 };
 // Движок звука: создаётся один раз, когда есть контекст (после первого жеста); запись t загружается в него.
 // Не вышло (нет AudioWorklet, не раскодировалось) — запись идёт элементом
@@ -602,7 +663,7 @@ async function engineLoad(t) {
     // на одной шине и гонка загрузок — на телефоне кончалась тишиной)
     if (!AU.eng) {
       AU.engP ??= (async () => {
-        const dest = ctx.audio.bus('media');
+        const dest = mediaDest();
         const wire = (eng) => {
           ['play', 'pause', 'ended'].forEach((k) => eng.addEventListener(k, PLAY_EV[k]));
           eng.addEventListener('loadedmetadata', () => { const x = AU.cur; if (x && !x.dur && eng.duration) { x.dur = eng.duration; ctx.files.save(x); } render(); });
@@ -793,7 +854,7 @@ function soundCheck(t) {
   if (!SC.an) { const tp = ctx.audio.tap(); if (!tp) { ctx.log('играет ' + t.id + ': контекста звука нет', 'w'); return; } SC.an = tp.ctx.createAnalyser(); SC.an.fftSize = 2048; SC.an.smoothingTimeConstant = 0; SC.buf = new Float32Array(2048); tp.into(SC.an); }
   setTimeout(() => {
     try {
-      if (AU.cur !== t || pl().paused) return;
+      if (AU.cur !== t || pl().paused || RM.muted) return; // RM.muted: звук нарочно на компьютере
       const tp = ctx.audio.tap(); if (!tp) return;
       SC.an.getFloatTimeDomainData(SC.buf);
       let e = 0, bad = 0; for (const v of SC.buf) { if (!Number.isFinite(v)) bad++; e += v * v; }
@@ -1200,6 +1261,7 @@ function place() {
 
 function uiTick() {
   if (!host || !AU.cur) return;
+  remoteSync();
   SING.tick();
   const q = (s) => host.querySelector(s), d = pl().duration;
   const mp = q('#mlprog');
@@ -2009,6 +2071,7 @@ export default {
     offs.push(c.files.subscribe(() => { if (!document.activeElement?.hasAttribute?.('data-mlq')) render(); }));
     if (c.jobs) offs.push(c.jobs.subscribe((j) => { if (!j) render(); }));
     c.files.ready.then(render);
+    if (c.output && c.output.subscribe) offs.push(c.output.subscribe(() => remoteSync()));
     uiTimer = setInterval(uiTick, 200);
   },
   resize(sz) { size = sz; render(); },

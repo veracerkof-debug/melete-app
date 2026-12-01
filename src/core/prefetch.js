@@ -50,6 +50,24 @@ export function createPrefetch(app, { H = http, now = () => Date.now() } = {}) {
     } while (off < meta.size);
   }
 
+  // Файл на компьютере: проверить (GET /meta, 404 — нет) и при необходимости отправить → 'have' | 'sent'; сбой — исключение
+  const pending = new Map();
+  function ensureOne(pc, rec) {
+    if (now() - (known.get(rec.id) || 0) < KNOWN_MS) return Promise.resolve('have');
+    if (pending.has(rec.id)) return pending.get(rec.id);
+    const p = (async () => {
+      let there = true;
+      try { await H('GET', pc.addr + '/melete/v1/meta?id=' + encodeURIComponent(rec.id) + '&auto=1', { key: pc.key, timeout: 8000 }); }
+      catch (e) { if (e && e.status === 404) there = false; else throw e; }
+      if (there) { known.set(rec.id, now()); return 'have'; }
+      await send(pc, rec);
+      known.set(rec.id, now());
+      return 'sent';
+    })().finally(() => pending.delete(rec.id));
+    pending.set(rec.id, p);
+    return p;
+  }
+
   async function job(j) {
     const pc = target(), t0 = now();
     if (!pc) { log('prefetch', 'пропущено (' + j.reason + '): компьютер не подключён или не принимает файлы'); return; }
@@ -60,14 +78,8 @@ export function createPrefetch(app, { H = http, now = () => Date.now() } = {}) {
     for (const rec of plan) {
       if (!j.urgent && !quiet()) { cut = 'появился звук'; break; }
       if (!j.urgent && bytes + rec.blob.size > SOON_MAX) { cut = 'предел ' + (SOON_MAX >> 20) + ' МБ'; break; }
-      if (now() - (known.get(rec.id) || 0) < KNOWN_MS) { have++; continue; }
       try {
-        let there = true;
-        try { await H('GET', pc.addr + '/melete/v1/meta?id=' + encodeURIComponent(rec.id) + '&auto=1', { key: pc.key, timeout: 8000 }); }
-        catch (e) { if (e && e.status === 404) there = false; else throw e; }
-        if (there) { known.set(rec.id, now()); have++; continue; }
-        await send(pc, rec);
-        known.set(rec.id, now()); sent++; bytes += rec.blob.size;
+        if (await ensureOne(pc, rec) === 'sent') { sent++; bytes += rec.blob.size; } else have++;
       } catch (e) {
         failUntil = now() + FAIL_MS;
         log('prefetch', 'не отправлено (' + j.reason + '): ' + (rec.name || rec.id) + ' — ' + (e.reason || e.status || e.message), 'w');
@@ -107,6 +119,15 @@ export function createPrefetch(app, { H = http, now = () => Date.now() } = {}) {
       let goal = '';
       try { const g = goalOf(app.store.state.settings, app.store.songs()); goal = g && g.id ? g.id : ''; } catch { /* без цели */ }
       return this.request(soonSongs(app.store.sessions(), goal), { reason: 'soon' });
+    },
+    // файл уже подтверждённо на компьютере (плеер: пока нет — не глушить свой звук)
+    has: (id) => now() - (known.get(id) || 0) < KNOWN_MS,
+    // убедиться, что файл на компьютере (при необходимости — отправить вне очереди) → true / false
+    async ensure(id) {
+      const pc = target(), rec = app.files && app.files.get(id);
+      if (!pc || !rec || !rec.blob) return false;
+      try { const r = await ensureOne(pc, rec); if (r === 'sent') log('prefetch', 'для плеера отправлено: ' + (rec.name || id) + ' (' + (rec.blob.size / 1048576).toFixed(1) + ' МБ)'); return true; }
+      catch (e) { log('prefetch', 'для плеера не отправлено: ' + (rec.name || id) + ' — ' + (e.reason || e.status || e.message), 'w'); return false; }
     },
     get busy() { return running; },
     urgent: () => urgentN > 0 || queue.some((q) => q.urgent),
