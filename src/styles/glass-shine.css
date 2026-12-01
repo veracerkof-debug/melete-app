@@ -1,0 +1,66 @@
+/* «Жидкое стекло» — блеск, переливы и выделения (после замечаний автора 01.12.2026 по скриншотам: экраны просвечивали друг сквозь друга,
+   выбранное не выделялось, стекла мало). Только при html[data-glass]. Грузится последним: перекрывает glass-*.css.
+   Приёмы: переливающаяся кромка и блик — градиентами (размытие на гладком фоне ничего не даёт, поэтому на списках оно не нужно);
+   живёт только на малых панелях (вкладки, плашка, выбранное) и по нажатию; на слабом телефоне и при «уменьшить движение» — статично. */
+html[data-glass] {
+  --gl-aurora:
+    radial-gradient(75% 55% at 12% 6%, color-mix(in srgb, var(--g1) 34%, transparent), transparent 70%),
+    radial-gradient(70% 55% at 92% 30%, color-mix(in srgb, var(--g2) 28%, transparent), transparent 72%),
+    radial-gradient(80% 60% at 30% 98%, color-mix(in srgb, var(--g3) 30%, transparent), transparent 72%),
+    var(--bg);
+  /* переливающийся оттенок поверх стекла: три цвета палитры по диагонали */
+  --gl-irid: linear-gradient(125deg, color-mix(in srgb, var(--g1) 24%, transparent) 0%, color-mix(in srgb, var(--g2) 18%, transparent) 38%, color-mix(in srgb, var(--g3) 24%, transparent) 70%, color-mix(in srgb, var(--g1) 14%, transparent) 100%);
+  /* блик: узкая светлая полоса наискосок */
+  --gl-sheen: linear-gradient(112deg, transparent 22%, color-mix(in srgb, white 38%, transparent) 38%, color-mix(in srgb, white 8%, transparent) 52%, transparent 66%);
+  --gl-fill: color-mix(in srgb, var(--cell) 46%, transparent);
+  --gl-fill-hi: color-mix(in srgb, var(--cell) 66%, transparent);
+}
+html[data-glass][data-theme="dark"], html[data-glass][data-theme="oled"], html[data-glass][data-ownbg="dark"] {
+  --gl-sheen: linear-gradient(112deg, transparent 22%, color-mix(in srgb, white 16%, transparent) 38%, color-mix(in srgb, white 4%, transparent) 52%, transparent 66%);
+}
+html[data-glass] body { background: var(--gl-aurora); background-attachment: fixed; }
+
+/* экраны поверх других — НЕпрозрачные (то, что под ними, не просвечивает), но с тем же фоном-авророй */
+html[data-glass] :is(.panel, .panel.bgp-on, .tview, .selbar, .selacts, .szfr, .szin) {
+  background: var(--gl-aurora); background-attachment: fixed;
+}
+html[data-glass] .selbar, html[data-glass] .selacts { background: var(--gl-fill-hi); }
+
+/* списки, карточки, плитки: стекло из градиентов — оттенок палитры, перелив, блик, светлая кромка */
+html[data-glass] :is(.group, .card, .hcard, .plan, .tcard2, .scard) {
+  background: var(--gl-sheen), var(--gl-irid), var(--gl-fill);
+  background-size: 220% 100%, 100% 100%, 100% 100%; background-position: 0 0, 0 0, 0 0;
+  border: .5px solid color-mix(in srgb, white 34%, color-mix(in srgb, var(--ink) 10%, transparent));
+  box-shadow: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo), inset 0 0 22px color-mix(in srgb, white 10%, transparent), 0 6px 18px color-mix(in srgb, var(--ink) 9%, transparent);
+}
+html[data-glass] .tcard2 { background: var(--gl-sheen), var(--gl-irid), linear-gradient(180deg, color-mix(in srgb, var(--g1) 22%, transparent), transparent 80%), var(--gl-fill); background-size: 220% 100%, 100% 100%, 100% 100%, 100% 100%; }
+html[data-glass] .sheet :is(.group, .card, .plan) { background: var(--gl-sheen), var(--gl-fill); background-size: 220% 100%, 100% 100%; box-shadow: inset 0 1px 0 var(--gl-edge), 0 3px 10px color-mix(in srgb, var(--ink) 6%, transparent); }
+
+/* панели с размытием: перелив и блик поверх прежней заливки */
+html[data-glass] :is(.tabbar, .minibar, .sheet, .alert, .toast, .kpalc, .hintpop) {
+  background-image: var(--gl-sheen), var(--gl-irid), linear-gradient(180deg, var(--gl-glow), transparent 70%);
+  background-size: 220% 100%, 100% 100%, 100% 100%; background-position: 0 0, 0 0, 0 0;
+  background-color: var(--gl-fill-hi);
+  border: .5px solid color-mix(in srgb, white 40%, color-mix(in srgb, var(--ink) 8%, transparent));
+}
+
+/* выбранное — заметно: оттенок палитры, кромка, свет внутри */
+html[data-glass] :is(.tab[aria-current="page"], .seg button[aria-pressed="true"], .pli.on, [role="tab"][aria-selected="true"], .chip.on, .opt.on, .sel, .on.tcard2) {
+  background: linear-gradient(180deg, color-mix(in srgb, white 28%, transparent), transparent 60%), color-mix(in srgb, var(--tint) 34%, var(--cell));
+  color: var(--tint-text); font-weight: 650;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 70%, transparent), 0 0 0 1.5px color-mix(in srgb, var(--tint) 55%, transparent), 0 4px 14px color-mix(in srgb, var(--tint) 28%, transparent);
+}
+html[data-glass] .tab[aria-current="page"] { background-size: 100% 100%; }
+html[data-glass] .tab[aria-current="page"] :is(svg, .ico, .tl) { color: var(--tint-text); }
+html[data-glass] .pill[aria-pressed="true"] { background: color-mix(in srgb, var(--tint) 80%, var(--ink)); color: var(--on-tint); box-shadow: inset 0 1px 0 color-mix(in srgb, white 40%, transparent), 0 4px 12px color-mix(in srgb, var(--tint) 30%, transparent); }
+
+/* живой перелив: блик медленно скользит по вкладкам и плашке (две малые панели); по нажатию — быстрый проход по плитке */
+@keyframes gl-sheen { from { background-position: 120% 0, 0 0, 0 0; } to { background-position: -60% 0, 0 0, 0 0; } }
+@keyframes gl-sweep { from { background-position: 140% 0, 0 0, 0 0, 0 0; } to { background-position: -40% 0, 0 0, 0 0, 0 0; } }
+html[data-glass] :is(.tabbar, .minibar) { animation: gl-sheen 9s linear infinite; }
+html[data-glass] :is(.tcard2, .scard, .card, .hcard):active { animation: gl-sweep .6s var(--e-out, ease-out); }
+html[data-glass] .tab[aria-current="page"] { animation: none; }
+
+html.lite[data-glass] :is(.tabbar, .minibar, .tcard2, .scard, .card, .hcard) { animation: none; }
+html.lite[data-glass] :is(.panel, .tview, .szfr, .szin) { background: var(--gl-aurora); }
+@media (prefers-reduced-motion: reduce) { html[data-glass] * { animation: none !important; } }
