@@ -35,7 +35,7 @@ html[data-glass] input[type="range"]::-webkit-slider-runnable-track {
   box-shadow: inset 0 1px 3px color-mix(in srgb, black 24%, transparent);
 }
 html[data-glass] input[type="range"][style*="--p"]::-webkit-slider-runnable-track {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--tint) 85%, transparent) var(--p), transparent var(--p)), var(--gl-rt);
+  background: linear-gradient(90deg, var(--tint) var(--p), transparent var(--p)), var(--gl-rt);
 }
 html[data-glass] input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: var(--gl-rt); box-shadow: inset 0 1px 3px color-mix(in srgb, black 24%, transparent); }
 html[data-glass] input[type="range"]::-moz-range-progress { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--tint) 85%, transparent); }

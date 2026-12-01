@@ -185,7 +185,8 @@ function guard() {
       last = t;
       if (t - t0 < 3000) { requestAnimationFrame(tick); return; }
       const s = frames.slice().sort((a, b) => a - b), med = s[s.length >> 1] || 0;
-      if (med > 24) stop('медиана кадра ' + med.toFixed(1) + ' мс');
+      const ref = s[Math.floor(s.length * 0.1)] || 16.7; // самые быстрые кадры ≈ частота экрана: на 30 Гц (экономия) порог выше, откат не срабатывает ложно
+      if (med > Math.max(24, ref * 1.6)) stop('медиана кадра ' + med.toFixed(1) + ' мс');
       else if (long >= 3) stop('длинных кадров > 100 мс: ' + long);
       else stop('');
     };
@@ -224,4 +225,4 @@ function watch() {
   try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retintAll); } catch { /* старый WebView */ }
   check();
 }
-if (html) { if (doc.body) watch(); else doc.addEventListener('DOMContentLoaded', watch, { once: true }); }
+if (html) { if (doc.body) watch(); else if (typeof doc.addEventListener === 'function') doc.addEventListener('DOMContentLoaded', watch, { once: true }); }

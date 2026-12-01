@@ -55,7 +55,7 @@ function on() {
 }
 function sync() { document.documentElement.hasAttribute('data-glass') ? on() : off(); }
 
-if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function' && typeof MutationObserver !== 'undefined' && document.documentElement) {
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-glass'] });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync); else sync();
 }
