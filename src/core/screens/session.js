@@ -20,7 +20,7 @@ import { getPct, ensureLib } from '../library.js';
 import { isOn } from '../settings.js';
 import {
   createActive, isSameActive, elapsed, togglePause, touch, summarize, buildRecord, lastNext, breakDue, breakMin, BREAK_LATER, BREAK_LEN,
-  metroForSession, commitSession, saveActive, FREE_TAGS, trackMode,
+  metroForSession, commitSession, saveActive, FREE_TAGS, trackMode, lastActivity,
 } from '../session.js';
 import {
   getWS, fixWS, settle, tooSmall, fits, lsizes, lpos, halves, snapFracs, snapTo, stripH, setLayout, closePane, swapHalves, assign, swapPanes, dropTool, addPane, sizeOf, clampFrac, visible,
@@ -140,7 +140,7 @@ export function createSessionScreen(app) {
       if (isSameActive(a, type, songId, tool)) { open(); return; }
       // человек сам начал другое занятие (слово автора 29.11.2026) — прежнее заканчивается само и сохраняется (кроме совсем короткого)
       log('ses', 'начато другое занятие (' + type + '), прежнее (' + a.type + ') завершено само');
-      if (st().toolsOnly) { if (audio.metro.running) audio.metro.stop(); end(); } else autoEnd(Date.now());
+      if (st().toolsOnly) { if (audio.metro.running) audio.metro.stop(); end(); } else autoEnd(endFor(a), { quiet: true });
     }
     // разминка перед занятием: предложение (слово автора 01.12.2026); пропуск — занятие как обычно
     if (warmEligible(st(), type, opts)) {
@@ -926,7 +926,12 @@ export function createSessionScreen(app) {
   }
 
   // Завершение по бездействию без ответа: сессия сохраняется сама, время — до последнего действия
-  function autoEnd(endAt) {
+  // Занятие, с экрана которого человек ушёл, молча ждёт: пока ничего не звучит, оно не показывается, а время кончается на последнем действии
+  // в нём (слово автора 02.12.2026: ушёл в другое — прежнее просто закончилось, без «галочки»). Идёт звук или экран открыт — время до сейчас
+  const detached = () => !isDesk() && !layer;
+  function endFor(a) { return detached() && !app.sounding() ? Math.max(lastActivity(a), a.startedAt) : Date.now(); }
+  function endQuiet(why = '') { const a = app.active; if (!a || a.type === 'tool' || a.ending) return false; log('ses', 'занятие завершено тихо' + (why ? ': ' + why : '')); autoEnd(endFor(a), { quiet: true }); return true; }
+  function autoEnd(endAt, { quiet = false } = {}) {
     const a = app.active;
     if (!a) return;
     if (audio.metro.running) audio.metro.stop();
@@ -935,7 +940,7 @@ export function createSessionScreen(app) {
     if (!sum.short) { const rec = buildRecord(a, { dur: sum.dur, best: sum.best, quiet: sum.quiet, endAt }); planInto(rec, a); commitSession(store, rec); }
     app.pomodoro.reset();
     end();
-    if (!sum.short) toast(t('idle.ended', { d: fmtDur(sum.dur) })); // короче минуты — молча
+    if (!sum.short && !quiet) toast(t('idle.ended', { d: fmtDur(sum.dur) })); // короче минуты и «тихо» — молча
   }
 
   // разбивка по пунктам плана — в запись занятия (одно занятие, пункты внутри)
@@ -1141,5 +1146,5 @@ export function createSessionScreen(app) {
   document.addEventListener('pointercancel', endDrag, true);
 
   ensureLib(store.state, t);
-  return { start, resume, open, hide, finish, autoEnd, openMaterial, get isOpen() { return !!layer; } };
+  return { start, resume, open, hide, finish, autoEnd, endQuiet, detached, openMaterial, get isOpen() { return !!layer; } };
 }

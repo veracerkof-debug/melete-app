@@ -239,7 +239,7 @@ function homeMonoHTML(app) {
   }
   P.reading = readingCard(app, true);
   P.study = studyCard(app);
-  P.start = '<button class="mcta" data-act="free"><i class="bareic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></i><span>' + t(plain ? (app.active ? 'home.wsResume' : 'home.ws') : app.active ? 'home.resume' : 'home.start') + '</span></button>';
+  P.start = '<button class="mcta" data-act="free"><i class="bareic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></i><span>' + t(plain ? (app.active && app.sounding() ? 'home.wsResume' : 'home.ws') : app.active && app.sounding() ? 'home.resume' : 'home.start') + '</span></button>';
   // всё приложение — значками на одной странице, без подписей (решение автора 28.10.2026): календарь, студия, Библия,
   // все инструменты; порядок — удержать и перенести (settings.monoGrid), название — в подсказке и для чтения с экрана
   P.quick = '<div class="mtools mall">' + monoItems(st).map((id) => {
@@ -331,11 +331,12 @@ export function homeHTML(app) {
   // Главная кнопка — свободная практика (слово автора 25.11.2026); есть цель на сегодня и она не сыграна — «Начать «название»», рядом
   // маленькая «Свободно»; рядом всегда «Сцена». Отдельной полосы «Сцена» нет
   const PL = '<i class="bareic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></i>';
-  const goalGo = !plain && dayGoal && !dayDone && !app.active;
-  const warmNow = !plain && !app.active && !!warmPending(st); // идёт занятие, разогрев ещё не предлагали: вместо «Свободной практики» — «Разогрев»
+  const live = !!app.active && !!app.sounding(); // занятие на виду — только пока что-то звучит; свёрнутое молчит
+  const goalGo = !plain && dayGoal && !dayDone && !live;
+  const warmNow = !plain && !live && !!warmPending(st); // идёт занятие, разогрев ещё не предлагали: вместо «Свободной практики» — «Разогрев»
   P.start = '<div class="hstart">' + (goalGo
     ? '<button class="hcta" data-play="' + dayGoal.id + '">' + PL + '<span>' + esc(t('home.startSong', { title: dayGoal.title })) + '</span></button><button class="hfree" data-act="free">' + esc(t(warmNow ? 'home.warm' : 'home.freeSmall')) + '</button>'
-    : '<button class="hcta" data-act="free">' + PL + '<span>' + t(plain ? (app.active ? 'home.wsResume' : 'home.ws') : app.active ? 'home.resume' : warmNow ? 'home.warm' : 'home.freeStart') + '</span></button>') +
+    : '<button class="hcta" data-act="free">' + PL + '<span>' + t(plain ? (live ? 'home.wsResume' : 'home.ws') : live ? 'home.resume' : warmNow ? 'home.warm' : 'home.freeStart') + '</span></button>') +
     '<button class="hstage" data-act="stage">' + STAGE_IC + '<span>' + t('stage.btn') + '</span></button></div>';
   const q = quickList(st);
   // Быстрый доступ — только значки, без заголовка и «Изменить» (слово автора 25.11.2026); правка — удержанием значка (toolHoldMenu)

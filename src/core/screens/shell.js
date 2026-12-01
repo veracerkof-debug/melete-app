@@ -163,7 +163,7 @@ export function createShell(app, root) {
   mini.addEventListener('click', () => { if (app.session) app.session.open(); });
   root.appendChild(mini);
   const miniTick = () => {
-    const a = app.active, show = !!(a && a.type !== 'tool' && app.session && !app.session.isOpen && !document.documentElement.classList.contains('desk'));
+    const a = app.active, show = !!(a && a.type !== 'tool' && app.session && !app.session.isOpen && !document.documentElement.classList.contains('desk') && app.sounding()); // ничего не звучит — занятие молча ждёт и ничего не показывает (02.12.2026)
     if (mini.hidden === show) mini.hidden = !show;
     document.documentElement.classList.toggle('hasmini', show);
     if (!show) return;

@@ -39,6 +39,9 @@ test('занятие с песней: лента по умолчанию — м�
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   // свернуть — над вкладками полоса возврата
   await melete.click('[data-s="hide"]'); await page.waitForTimeout(1500);
+  // ничего не звучит — свёрнутое занятие молчит и ничего не показывает (02.12.2026); звучит (метроном, пэды) — полоса возврата есть
+  await expect(page.locator('.minibar')).toBeHidden();
+  await page.evaluate(() => { window.__melete.sounding = () => true; }); await page.waitForTimeout(1500);
   await expect(page.locator('.minibar')).toBeVisible();
   await page.locator('.minibar').click(); await page.waitForTimeout(700);
   await expect(page.locator('.session')).toBeVisible();

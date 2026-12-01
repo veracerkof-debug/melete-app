@@ -107,6 +107,8 @@ const EXPAND = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20
 export const openToolView = (app, id, onClose) => bareScope(() => openToolViewNow(app, id, onClose));
 function openToolViewNow(app, id, onClose) {
   const mod = moduleById(id), name = moduleName(mod);
+  // зашёл в отдельный инструмент (слово автора 02.12.2026) — прежнее занятие с песней просто закончилось: без «галочки», короче минуты не записывается
+  if (app.active && app.active.type !== 'tool' && app.session && !app.session.isOpen && app.session.endQuiet) app.session.endQuiet('открыт инструмент ' + id);
   // полный экран (manifest.pure): кнопка — рядом с «?», выход — «Назад», Esc
   // кнопка «Полный экран» — только у пианино и глайдера (там щипок занят игрой); у остальных — жест «развести два пальца»
   const pureBtn = NEEDS_FULL_BTN.has(mod.id) ? ui.icb('data-tv="pure"', EXPAND, t('tools.pure'), 'sm' + (mod.immersive ? ' tvpure' : '')) : '';
