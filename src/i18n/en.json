@@ -1798,6 +1798,7 @@
   "form.key": "Key",
   "an.title": "Tempo and key from a recording",
   "an.pick": "Choose an audio file…",
+  "an.alt": "Or {k}",
   "an.added": "Recording added to the song and to the library",
   "an.notSaved": "The recording could not be saved to the library",
   "an.note": "Analysis runs on the device. The result is approximate: tempo may be doubled or halved, the key a neighbouring one.",

@@ -289,16 +289,22 @@ export function songForm(app, id, onSaved) {
       dup();
       toast(t('find.filled'));
     };
-    const runAn = async (blob) => {
+    const runAn = async (blob, rec = null) => {
       box('#anres', '<p class="ftr">' + t('an.wait') + '</p>');
       let r;
       try { r = await analyzeAudio(blob); }
       catch (err) { box('#anres', ''); toast(t(err.reason === 'format' ? 'an.format' : 'an.fail')); return; }
       const parts = [];
       if (r.tempo) { const bpm = Math.round(r.tempo.bpm); f.elements.targetBpm.value = bpm; parts.push('≈ ' + bpm + ' bpm'); }
+      // запись уже разобрана в медиатеке (модель и аккорды) — берём тональность оттуда: она точнее быстрого разбора здесь
+      let alt = r.key && r.key.alt ? r.key.alt : null;
+      if (rec && rec.ana && rec.ana.pc != null) { r.key = { pc: rec.ana.pc, minor: !!rec.ana.minor, conf: rec.ana.conf == null ? 0.5 : rec.ana.conf }; alt = rec.ana.alt || alt; }
       if (r.key) { const k = keyName(r.key.pc, r.key.minor); f.elements.key.value = k; parts.push(k); }
       const weak = (r.tempo && r.tempo.conf < 0.15) || (r.key && r.key.conf < 0.15);
-      box('#anres', '<p class="ftr" style="color:var(--ink)">' + (parts.length ? esc(t('an.done', { r: parts.join(' · ') })) + (weak ? ' ' + t('an.weak') : '') : t('an.none')) + '</p>');
+      const altName = alt && r.key && (alt.pc !== r.key.pc || !!alt.minor !== !!r.key.minor) ? keyName(alt.pc, alt.minor) : '';
+      box('#anres', '<p class="ftr" style="color:var(--ink)">' + (parts.length ? esc(t('an.done', { r: parts.join(' · ') })) + (weak ? ' ' + t('an.weak') : '') : t('an.none')) + '</p>' +
+        (altName ? '<button type="button" class="link" data-analt="' + esc(altName) + '">' + esc(t('an.alt', { k: altName })) + '</button>' : ''));
+      log('songs', 'анализ для формы песни: ' + parts.join(' · ') + (altName ? ', запасная ' + altName : '') + (rec && rec.ana ? ' (разбор из медиатеки)' : ' (быстрый разбор)'));
     };
     // Выбранный для анализа файл сразу ложится и в медиатеку, и в эту песню (слово автора 01.12.2026: «я закинул, чтобы она добавилась»);
     // у новой песни привязка — при сохранении. Тот же файл (имя и размер) в медиатеке уже есть — берётся он, копии не плодятся
@@ -328,7 +334,9 @@ export function songForm(app, id, onSaved) {
       const fr = e.target.closest('[data-fr]');
       if (fr) { takeFound(found[+fr.dataset.fr]); return; }
       const an = e.target.closest('[data-an]');
-      if (an) { const rec = app.files.get(an.dataset.an); if (rec && rec.blob) runAn(rec.blob); return; }
+      if (an) { const rec = app.files.get(an.dataset.an); if (rec && rec.blob) runAn(rec.blob, rec); return; }
+      const ak = e.target.closest('[data-analt]');
+      if (ak) { f.elements.key.value = ak.dataset.analt; ak.remove(); return; }
       const pv = e.target.closest('[data-pv]'), pn = e.target.closest('[data-pnew]'), dv = e.target.closest('[data-seg="difficulty"] [data-v]');
       if (pn) {
         const k = pn.dataset.pnew;

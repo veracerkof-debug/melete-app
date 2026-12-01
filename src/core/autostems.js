@@ -82,6 +82,16 @@ const hqOf = (r) => desk && (autoHq(settings()) || !!(r.want && r.want.hq && aut
         ana = analyzeMir(r.blob, { what: desk ? ['key', 'beats', 'chords'] : ['key', 'beats'] });
         const a = await ana.promise;
         r.ana = { pc: a.key.pc, minor: a.key.minor, conf: a.key.conf, cents: a.key.cents ?? null, bpm: a.beats.bpm || null, bpb: a.beats.beatsPerBar || null, beats: a.beats.beats, downbeats: a.beats.downbeats, ...(a.chords ? { chords: a.chords } : {}), v: ANA_V, at: Date.now() };
+        // тональность — по нескольким признакам (music/keyfuse.js): модель и аккорды голосуют вместе; запасная — в ana.alt
+        try {
+          const { fuseKeys, keyProbsFromModel, keyProbsFromChords } = await import('../music/keyfuse.js');
+          const cp = a.chords ? keyProbsFromChords(a.chords) : null, f = fuseKeys([{ p: keyProbsFromModel(a.key), w: 1 }, ...(cp ? [{ p: cp, w: 1.5 }] : [])]);
+          if (f) {
+            if (cp && (f.pc !== r.ana.pc || f.minor !== r.ana.minor)) log('auto', 'тональность уточнена по аккордам: модель ' + a.key.pc + (a.key.minor ? 'm' : '') + ' → ' + f.pc + (f.minor ? 'm' : '') + ' · ' + String(r.name || r.id).slice(0, 40));
+            if (cp) { r.ana.pc = f.pc; r.ana.minor = f.minor; r.ana.conf = f.conf; }
+            r.ana.alt = { pc: f.alt.pc, minor: f.alt.minor };
+          }
+        } catch (e) { log('auto', 'тональность по аккордам не посчитана: ' + (e && e.message), 'w'); }
       } else {
         const { analyzeAudio } = await import('./songanalyze.js');
         const a = await analyzeAudio(r.blob);

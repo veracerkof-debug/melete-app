@@ -96,6 +96,9 @@ export function detectTempo(x, sr = SR, { min = 60, max = 200 } = {}) {
   return { bpm: Math.round(((fps * 60) / L) * 10) / 10, conf };
 }
 
+import { fuseKeys, keyProbsFromScores, keyProbsFromBass } from './keyfuse.js';
+export const BASS_W = 0.4; // вес баса при голосовании
+
 /* ---------- тональность ---------- */
 
 const K_N = 4096, K_HOP = 2048;
@@ -106,11 +109,11 @@ const MIN = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.
 // Энергия по 12 высотам (до = 0); кадры уравниваются по громкости
 // cents — строй записи (отклонение от ля = 440 Гц, detectTuning): высоты считаются от него, иначе при строе «на четверть тона ниже»
 // звуки одной ноты делятся между соседними (слово автора 01.12.2026: тональность определялась неточно)
-export function chroma(x, sr = SR, cents = 0) {
+export function chroma(x, sr = SR, cents = 0, { fmin = 65, fmax = 2100 } = {}) {
   const out = new Float64Array(12), pcs = new Int8Array(K_N / 2).fill(-1), shift = -cents / 100;
   for (let k = 1; k < K_N / 2; k++) {
     const f = (k * sr) / K_N;
-    if (f >= 65 && f <= 2100) pcs[k] = (((Math.round(12 * Math.log2(f / 440) + shift) + 69) % 12) + 12) % 12;
+    if (f >= fmin && f <= fmax) pcs[k] = (((Math.round(12 * Math.log2(f / 440) + shift) + 69) % 12) + 12) % 12;
   }
   const c = new Float64Array(12);
   frames(x, K_N, K_HOP, (mag) => {
@@ -151,6 +154,16 @@ const pearson = (a, b) => {
   for (let i = 0; i < n; i++) { num += (a[i] - ma) * (b[i] - mb); da += (a[i] - ma) ** 2; db += (b[i] - mb) ** 2; }
   return da && db ? num / Math.sqrt(da * db) : 0;
 };
+
+// Корреляции хромы с профилями всех 24 тональностей (0…11 — мажорные от до, 12…23 — минорные)
+export function keyScores(ch) {
+  const out = new Array(24).fill(0);
+  for (let pc = 0; pc < 12; pc++) {
+    const rot = (p) => Array.from({ length: 12 }, (_, i) => p[(i - pc + 12) % 12]);
+    out[pc] = pearson(ch, rot(MAJ)); out[pc + 12] = pearson(ch, rot(MIN));
+  }
+  return out;
+}
 
 // По хроме: { pc (тоника, до = 0), minor, conf — отрыв от следующей тональности }
 export function keyFromChroma(ch) {
@@ -200,7 +213,13 @@ export function middle(x, sr = SR, maxSec = 75) {
   return x.subarray(s, s + n);
 }
 
+// Тональность: хрома с учётом строя и бас голосуют вместе (music/keyfuse.js); alt — запасная (частая путаница — относительная и квинта)
+export function detectKeyFused(x, sr = SR, cents = 0) {
+  const full = chroma(x, sr, cents), bass = chroma(x, sr, cents, { fmin: 65, fmax: 330 });
+  const f = fuseKeys([{ p: keyProbsFromScores(keyScores(full)), w: 1 }, { p: keyProbsFromBass(Array.from(bass)), w: BASS_W }]);
+  return f ? { pc: f.pc, minor: f.minor, conf: f.conf, alt: f.alt } : null;
+}
 export function analyze(x, sr = SR) {
   const m = middle(x, sr), tuning = detectTuning(m, sr);
-  return { tempo: detectTempo(m, sr), key: detectKey(m, sr, tuning && tuning.conf > 0.3 ? tuning.cents : 0), tuning };
+  return { tempo: detectTempo(m, sr), key: detectKeyFused(m, sr, tuning && tuning.conf > 0.3 ? tuning.cents : 0), tuning };
 }
