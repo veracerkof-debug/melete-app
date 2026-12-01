@@ -22,6 +22,12 @@ import './styles/glass-shell.css';
 import './styles/glass-session.css';
 import './styles/glass-tools.css';
 import './styles/glass-shine.css';
+import './styles/glass-lens.css';
+import './styles/glass-touch.css';
+import './styles/glass-controls.css';
+import './ui/liquidglass.js';
+import './ui/glasstouch.js';
+import './ui/glasscontrols.js';
 
 // Слабый телефон (≤ 4 ГБ памяти): без размытия под панелями и без вечного вращения камня — меньше работы видеочипу (подвисания кадров до 2–3 с в отчёте 28.11.2026)
 try { if (navigator.deviceMemory && navigator.deviceMemory <= 4) document.documentElement.classList.add('lite'); } catch { /* */ }
