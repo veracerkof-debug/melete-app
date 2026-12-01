@@ -1,5 +1,5 @@
 /* Меню по долгому нажатию и перестановка строк (src/ui/hold.js) */
-.hmenu{position:fixed;z-index:120;min-width:200px;max-width:min(300px,calc(100vw - 16px));background:var(--cell);color:var(--ink);border-radius:14px;padding:6px;box-shadow:0 12px 40px rgba(0,0,0,.28);animation:hmin .16s ease-out}
+.hmenu{position:fixed;z-index:120;min-width:200px;max-width:min(300px,calc(calc(100 * var(--vw)) - 16px));background:var(--cell);color:var(--ink);border-radius:14px;padding:6px;box-shadow:0 12px 40px rgba(0,0,0,.28);animation:hmin .16s ease-out}
 .hmt{font-size:13px;color:var(--l2);padding:6px 10px 4px}
 .hmenu button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 10px;border-radius:10px;font-size:16px;text-align:left;color:inherit}
 .hmenu button:active,.hmenu button:focus-visible{background:var(--fill,rgba(127,127,127,.14))}

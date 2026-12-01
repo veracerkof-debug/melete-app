@@ -37,6 +37,6 @@ button { background: none; border: 0; cursor: pointer; }
 /* аккорды строкой над словами (chordsAbove): моноширинный шрифт держит аккорд над своим слогом; длинная строка — прокрутка вбок, не перенос */
 .gtext { margin: 0 -16px; padding: 0 16px; white-space: pre; overflow-x: auto; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace; font-size: var(--fs, 18px); line-height: 1.45; }
 .gtext .chd { color: var(--tint-text); font-weight: 700; }
-.gcenter { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 16px; text-align: center; color: var(--l2); }
+.gcenter { min-height: calc(100 * var(--dvh)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 16px; text-align: center; color: var(--l2); }
 .gcenter .gsearch { max-width: 360px; margin: 0; }
 .gbtn { min-height: 50px; padding: 0 28px; border-radius: 14px; background: var(--tint); color: var(--on-tint); font-weight: 600; }

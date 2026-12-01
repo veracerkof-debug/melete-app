@@ -647,7 +647,7 @@ function pasteSheet() {
   const { t, ui } = ctx;
   ui.sheet(() => ui.snav(t('pasteTab'), { left: '<button class="link l" data-close>' + t('cancel') + '</button>', right: '<button class="link b r" id="tpok">' + t('pasteOpen') + '</button>' }) +
     '<div class="group"><input class="inp left" id="tpname" maxlength="60" placeholder="' + esc(t('pasteName')) + '" aria-label="' + esc(t('pasteName')) + '" style="width:100%;padding:10px 12px;border:0;background:transparent">' +
-    '<textarea class="ta" id="tpta" style="min-height:48vh;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;white-space:pre" aria-label="' + esc(t('pasteTab')) + '" placeholder="' + esc('e|--3--5--|\nB|--0-----|\nG|--------|\nD|--------|\nA|--------|\nE|--------|') + '"></textarea></div><p class="ftr">' + esc(t('pasteHint')) + '</p>',
+    '<textarea class="ta" id="tpta" style="min-height:calc(48 * var(--vh));font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;white-space:pre" aria-label="' + esc(t('pasteTab')) + '" placeholder="' + esc('e|--3--5--|\nB|--0-----|\nG|--------|\nD|--------|\nA|--------|\nE|--------|') + '"></textarea></div><p class="ftr">' + esc(t('pasteHint')) + '</p>',
   (el, sh) => el.querySelector('#tpok').addEventListener('click', async () => {
     const text = el.querySelector('#tpta').value, name = el.querySelector('#tpname').value.trim() || t('pasteName');
     if (!text.trim()) return;
@@ -734,7 +734,7 @@ function lyricsEdit() {
   if (!song) return;
   const ck = songKey(song); // тональность песни (заданная, по аккордам или по ступеням) — для замены записи
   ui.sheet(() => ui.snav(t('sec.text'), { left: '<button class="link l" data-close>' + t('cancel') + '</button>', right: '<button class="link b r" id="lsave">' + t('save') + '</button>' }) +
-    '<div class="group"><div class="hlbox" style="min-height:52vh"><pre class="hlpre" id="lhl" aria-hidden="true"></pre><textarea class="ta hlta" id="lta" spellcheck="false" aria-label="' + t('sec.text') + '" placeholder="' + esc(t('textPh')) + '">' + esc(song.notes) + '</textarea></div></div>' +
+    '<div class="group"><div class="hlbox" style="min-height:calc(52 * var(--vh))"><pre class="hlpre" id="lhl" aria-hidden="true"></pre><textarea class="ta hlta" id="lta" spellcheck="false" aria-label="' + t('sec.text') + '" placeholder="' + esc(t('textPh')) + '">' + esc(song.notes) + '</textarea></div></div>' +
     '<p class="ftr hlbad" id="lbad" hidden></p>' +
     (ck ? '<div class="vrow" style="gap:8px;flex-wrap:wrap;margin:4px 0 8px"><button class="btn sm" data-cv="deg">' + esc(t('ed.toDeg', { k: keyLabel(ck) })) + '</button><button class="btn sm" data-cv="chords">' + esc(t('ed.toChords', { k: keyLabel(ck) })) + '</button></div>' : '') +
     '<div class="secbar" role="group" aria-label="' + esc(t('secAdd')) + '"><div class="seclang">' + ['RU', 'EN', 'UZ', ''].map((l) => '<button type="button" class="pill l-' + (l.toLowerCase() || 'no') + '" data-slang="' + l + '" aria-pressed="' + (l === secLang) + '">' + (l || '—') + '</button>').join('') + '</div><div class="sectypes">' +

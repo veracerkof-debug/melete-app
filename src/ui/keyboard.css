@@ -10,9 +10,9 @@
 .kb .w.hl::before{bottom:26px}
 .kb .b.hl::before{bottom:10px}
 .kb .hl.root::before{opacity:1;width:11px;height:11px}
-.kb{height:min(220px,34vh)}
-.kb{height:min(240px,36vh)}
-.kb{height:clamp(130px,25vh,200px)}
+.kb{height:min(220px,calc(34 * var(--vh)))}
+.kb{height:min(240px,calc(36 * var(--vh)))}
+.kb{height:clamp(130px,calc(25 * var(--vh)),200px)}
 .kb .w.held{background:color-mix(in srgb,var(--tint) 45%,#fff)!important}
 .kb .b.held{background:var(--tint)!important}
 /* подпись клавиши компьютера (режим компьютера, ui/desk.js): внизу клавиши, не мешает нажатию */

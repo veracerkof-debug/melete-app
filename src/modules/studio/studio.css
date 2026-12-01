@@ -94,12 +94,12 @@
 .sthead .strec{color:var(--l2)}
 .stkb{flex:none;display:flex;align-items:stretch;gap:4px;padding:2px 0}
 .stkb .kbwrap{flex:1;min-width:0;overflow:hidden;padding:0}
-.stkb .kb{height:clamp(84px,16vh,120px);min-width:0}
+.stkb .kb{height:clamp(84px,calc(16 * var(--vh)),120px);min-width:0}
 .stkb .w{font-size:9px;padding-bottom:4px}
 .stoct{width:28px;flex:none;border-radius:8px;background:var(--fill);color:var(--l2);font-size:18px;font-weight:700}
 .stoct[disabled]{opacity:.3}
 .stpads{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:2px 0}
-.stpad{height:clamp(56px,11vh,80px);border-radius:12px;background:color-mix(in srgb,var(--c) 22%,var(--fill));color:var(--ink);font-weight:700;font-size:13px;transition:transform .08s}
+.stpad{height:clamp(56px,calc(11 * var(--vh)),80px);border-radius:12px;background:color-mix(in srgb,var(--c) 22%,var(--fill));color:var(--ink);font-weight:700;font-size:13px;transition:transform .08s}
 .stpad.down{background:var(--c);color:#fff;transform:scale(.96)}
 /* микшер студии: полоски дорожек */
 .smix{flex:1;min-height:0;overflow:auto;scrollbar-width:none;border-radius:14px;background:var(--cell);padding:10px 8px}
@@ -213,7 +213,7 @@
 
 /* полоса транспорта: шесть главных значков, остальное — меню «⋯» (слово автора 26.11.2026) */
 .sttop{position:relative}
-.stmore{position:absolute;right:0;bottom:calc(100% + 6px);z-index:30;min-width:208px;width:max-content;max-width:min(300px,calc(100vw - 24px));padding:6px;border-radius:16px;background:var(--bg);box-shadow:0 8px 30px rgba(0,0,0,.22);border:.5px solid var(--sep);display:flex;flex-direction:column}
+.stmore{position:absolute;right:0;bottom:calc(100% + 6px);z-index:30;min-width:208px;width:max-content;max-width:min(300px,calc(calc(100 * var(--vw)) - 24px));padding:6px;border-radius:16px;background:var(--bg);box-shadow:0 8px 30px rgba(0,0,0,.22);border:.5px solid var(--sep);display:flex;flex-direction:column}
 .stmore[hidden]{display:none}
 .stmi{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border-radius:10px;font-size:15px;text-align:left;color:var(--ink)}
 .stmi svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

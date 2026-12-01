@@ -141,7 +141,7 @@
 .mono-home .mslbl { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--l2); font-weight: 600; }
 .mono-home .msval { font-size: 30px; font-weight: 250; letter-spacing: -.02em; line-height: 1.05; }
 .stonefull { display: flex; justify-content: center; margin: 4px 0 10px; }
-.stonefull canvas { width: min(88vw, 60vh, 520px); height: min(88vw, 60vh, 520px); cursor: grab; touch-action: none; }
+.stonefull canvas { width: min(calc(88 * var(--vw)), calc(60 * var(--vh)), 520px); height: min(calc(88 * var(--vw)), calc(60 * var(--vh)), 520px); cursor: grab; touch-action: none; }
 .stseg { margin: 0 auto; max-width: 320px; }
 .mono-home .mhd { display: flex; align-items: center; justify-content: space-between; margin: 34px 2px 10px; }
 .mono-home .mhd h2 { font-size: 18px; font-weight: 300; text-transform: uppercase; letter-spacing: .2em; margin: 0; }

@@ -11,8 +11,8 @@
 .beat.lit[data-l="0"] i{background:none;border-color:var(--tint)}
 .beat.grp{margin-left:8px}
 .barct{font-size:13px;color:var(--l2);text-align:center;min-height:18px;margin-top:10px}
-.bpm{font-size:clamp(56px,11vh,104px)}
-.beats{height:clamp(52px,11vh,110px);margin:8px 0 4px}
+.bpm{font-size:clamp(56px,calc(11 * var(--vh)),104px)}
+.beats{height:clamp(52px,calc(11 * var(--vh)),110px);margin:8px 0 4px}
 .beat{max-width:none}
 .beat i{transform-origin:bottom;transition:background .08s}
 .beat.lit i{animation:bpop .18s ease-out}

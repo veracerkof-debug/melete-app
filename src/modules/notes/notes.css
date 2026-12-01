@@ -10,7 +10,7 @@
 .hlbox{position:relative;display:block}
 .hlpre,.hlta{margin:0;padding:12px 14px;box-sizing:border-box;width:100%;font:15px/1.55 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:0;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;border:0;tab-size:4}
 .hlpre{position:absolute;inset:0;overflow:hidden;color:transparent;pointer-events:none}
-.hlta{position:relative;display:block;background:transparent;color:var(--ink);resize:none;overflow:hidden;min-height:52vh;outline:none}
+.hlta{position:relative;display:block;background:transparent;color:var(--ink);resize:none;overflow:hidden;min-height:calc(52 * var(--vh));outline:none}
 .hlpre mark{border-radius:5px;color:transparent;background:color-mix(in srgb,var(--tint) 26%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--tint) 40%,transparent)}
 .hlpre mark.x{background:color-mix(in srgb,var(--red) 22%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--red) 55%,transparent)}
 .hlbad{color:var(--red)}
@@ -66,7 +66,7 @@
 /* Партия с игры (live.js): стан на всё окно, управление — одной полосой снизу */
 .lvwrap{display:flex;flex-direction:column;min-height:0;flex:1}
 .pane .lvwrap .atwrap{flex:1;min-height:0}
-.lvempty{flex:1;display:flex;align-items:center;justify-content:center;min-height:40vh;padding:24px;text-align:center;color:var(--l2);font-size:15px;line-height:1.45}
+.lvempty{flex:1;display:flex;align-items:center;justify-content:center;min-height:calc(40 * var(--vh));padding:24px;text-align:center;color:var(--l2);font-size:15px;line-height:1.45}
 .lvempty p{max-width:30em}
 .lvbar2{display:flex;align-items:center;gap:6px;padding:8px 2px 2px;flex-wrap:wrap}
 .lvbar2 .vrow.tight{gap:2px;background:var(--fill);border-radius:12px;padding:2px}
@@ -169,7 +169,7 @@
 .nedpos{position:absolute;left:10px;bottom:calc(var(--edock,230px) + 8px + env(safe-area-inset-bottom,0px));padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--cell) 90%,transparent);color:var(--l2);font-size:12px;pointer-events:none;box-shadow:0 1px 6px rgba(0,0,0,.12);z-index:2}
 .edcur{position:absolute;z-index:3;pointer-events:none;border-radius:7px;background:color-mix(in srgb,var(--tint) 22%,transparent);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--tint) 65%,transparent)}
 .edbar{position:absolute;z-index:2;pointer-events:none;background:color-mix(in srgb,var(--tint) 18%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tint) 55%,transparent);border-radius:4px}
-.neddock{flex:none;display:flex;flex-direction:column;gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));border-top:.5px solid var(--sep);background:var(--bg);max-height:46vh;overflow:auto}
+.neddock{flex:none;display:flex;flex-direction:column;gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));border-top:.5px solid var(--sep);background:var(--bg);max-height:calc(46 * var(--vh));overflow:auto}
 .neddock.hid{padding-top:2px;padding-bottom:calc(2px + env(safe-area-inset-bottom,0px))}
 .edrow{display:flex;gap:3px;flex:none}
 .edrow>.edb{flex:1;min-width:0;height:42px;border-radius:12px;background:var(--cell)}
@@ -196,7 +196,7 @@
 .pane .ned{position:fixed}
 @media (orientation:landscape) and (max-height:480px){
   .nedtop{min-height:42px}.edb.ico{height:36px}
-  .neddock{max-height:58vh}
+  .neddock{max-height:calc(58 * var(--vh))}
 }
 /* запись — обычная круглая кнопка в ряду (слово автора 26.11.2026: не больше экрана табов) */
 .lvbar2 .bigplay.lvrec{width:52px!important;height:52px!important;min-width:0!important;margin:0;box-shadow:none;flex:none}

@@ -152,3 +152,11 @@ html.dpro[data-dw="s"] #app > .wrap, html.dpro[data-dw="s"] main.wrap { padding-
 html.dpro[data-dw="xs"] .dconts { flex-wrap: wrap; }
 html.dpro[data-dw="xs"] .dsg { flex-wrap: wrap; }
 html.dpro[data-dw="xs"] .dtab { font-size: var(--fs-4); padding: 0 8px; }
+
+/* рабочая станция: микшер уже, когда раскладка узкая (масштаб или окно) — окнам инструментов остаётся место */
+html.dpro[data-dw="s"] .session.dws { grid-template-columns: minmax(0, 1fr) 236px; }
+html.dpro[data-dw="xs"] .session.dws { grid-template-columns: minmax(0, 1fr) 190px; }
+html.dpro[data-dw="s"] .dmix, html.dpro[data-dw="xs"] .dmix { padding: 10px; gap: 8px; }
+html.dpro[data-dw="s"] .dtk, html.dpro[data-dw="xs"] .dtk { width: 24px; }
+html.dpro[data-dw="xs"] .dfaders { gap: 4px; }
+html.dpro[data-dw="xs"] .dsgw button { font-size: var(--fs-2); }

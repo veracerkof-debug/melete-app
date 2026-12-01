@@ -21,9 +21,9 @@
 .sgbig{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:1.6em;font-weight:700;gap:8px}
 .sgbig small{font-size:.5em;font-weight:400;color:color-mix(in srgb,var(--ink) 60%,transparent)}
 .sgchips{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px}
-.sgchip{min-height:40px;padding:0 14px;border-radius:20px;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:15px;font-weight:600;color:color-mix(in srgb,var(--ink) 70%,transparent);max-width:60vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sgchip{min-height:40px;padding:0 14px;border-radius:20px;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:15px;font-weight:600;color:color-mix(in srgb,var(--ink) 70%,transparent);max-width:calc(60 * var(--vw));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sgchip.on{background:var(--tint);color:var(--on-tint)}
-.sgnext{margin-left:auto;font-size:14px;color:color-mix(in srgb,var(--ink) 55%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50vw}
+.sgnext{margin-left:auto;font-size:14px;color:color-mix(in srgb,var(--ink) 55%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(50 * var(--vw))}
 .sgbar{flex:none;display:flex;gap:10px;padding:6px 12px 14px}
 .sgbtn{flex:1;min-height:72px;border-radius:20px;background:color-mix(in srgb,var(--ink) 8%,transparent);display:grid;place-items:center}
 .sgbtn svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}

@@ -76,7 +76,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .recmeter i.open{background:var(--tint)}
 .recmeter s{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:var(--ink);opacity:.6}
 /* инструкция к инструменту (src/core/help.js) */
-.ask .alert.helpcard{width:min(440px,100%);max-width:none;max-height:calc(100vh - 48px);display:flex;flex-direction:column}
+.ask .alert.helpcard{width:min(440px,100%);max-width:none;max-height:calc(calc(100 * var(--vh)) - 48px);display:flex;flex-direction:column}
 .helpcard .ab{overflow:auto}
 .alert.helpcard .abtns{grid-template-columns:1fr}
 .helpcard .abtns button{flex:1;width:100%;text-align:center;justify-content:center}

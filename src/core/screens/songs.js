@@ -186,7 +186,7 @@ export function editTextInline(app, el, id, done) {
   el.dataset.editing = '1';
   el.style.display = 'block';
   el.removeAttribute('data-edtext'); // пока правим — повторное удержание (выделение текста) ничего не открывает
-  el.innerHTML = editBar() + '<textarea class="ta" data-ed-ta aria-label="' + esc(t('form.notes')) + '" placeholder="Am   F   C   G" style="width:100%;min-height:50vh;box-sizing:border-box">' + esc(s.notes || '') + '</textarea>';
+  el.innerHTML = editBar() + '<textarea class="ta" data-ed-ta aria-label="' + esc(t('form.notes')) + '" placeholder="Am   F   C   G" style="width:100%;min-height:calc(50 * var(--vh));box-sizing:border-box">' + esc(s.notes || '') + '</textarea>';
   const ta = el.querySelector('[data-ed-ta]');
   ta.focus({ preventScroll: false });
   const save = () => { patchSong(app, id, { notes: ta.value }); toast(t('ui.done')); done(); };

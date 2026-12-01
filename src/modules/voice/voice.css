@@ -80,7 +80,7 @@
 .voice .vc-btn.done{color:var(--tint-text)}
 .voice .vc-btn:disabled{opacity:.4}
 /* мини-окно: компактный спектр */
-.voice .vc-mon.mini .vc-spec,.voice.big .vc-top .vc-spec{height:clamp(70px,16vh,150px)}
+.voice .vc-mon.mini .vc-spec,.voice.big .vc-top .vc-spec{height:clamp(70px,calc(16 * var(--vh)),150px)}
 .voice .vc-monh .ic.on{background:var(--tint);color:var(--on-tint)}
 .voice .vc-monh .ic:disabled{opacity:.35}
 .voice .vc-off{margin:8px 0 0;font-size:13px;text-align:center}
@@ -147,7 +147,7 @@
 .voice .vc-mk.flash{animation:vc-flash .35s ease-out}
 @keyframes vc-flash{40%{transform:scale(1.16)}}
 .voice.big .vc-take{flex:1;min-height:0;overflow:auto;padding:8px 10px 0}
-.voice.big .vc-take .vc-wave{height:clamp(110px,32vh,260px)}
+.voice.big .vc-take .vc-wave{height:clamp(110px,calc(32 * var(--vh)),260px)}
 .voice .vc-bot{gap:6px;justify-content:space-between}
 /* шторки диктофона (вне окна модуля) */
 .vcd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:4px 0 12px}

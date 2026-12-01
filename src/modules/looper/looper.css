@@ -101,8 +101,8 @@
 .lprowcv{flex:1;min-width:0;height:100%;min-height:30px;border-radius:8px;background:var(--fill);pointer-events:none}
 .lprvol{flex:none;width:clamp(48px,14cqw,100px);accent-color:var(--c)}
 .lpwrap.parts.quarter .lprn,.lpwrap.parts.quarter .lprvol{display:none}
-.sheet:has(.lpped){height:min(92dvh,760px)}
-.lpped{flex:1;min-height:0;display:flex;flex-direction:column;height:calc(min(92dvh,760px) - 40px)}
+.sheet:has(.lpped){height:min(calc(92 * var(--dvh)),760px)}
+.lpped{flex:1;min-height:0;display:flex;flex-direction:column;height:calc(min(calc(92 * var(--dvh)),760px) - 40px)}
 .lpped>.stwrap{flex:1;min-height:0}
 @media (prefers-reduced-motion:reduce){.lprow.pend{animation:none;background:color-mix(in srgb,var(--c) 18%,var(--cell))}}
 
@@ -131,7 +131,7 @@
 .lprdot.rec{box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 25%,transparent)}
 @keyframes lpblink{to{opacity:.25}}
 .lpthint{margin:0 0 8px}
-.lptool{position:relative;height:min(52vh,460px);min-height:260px;container-type:size;display:flex;flex-direction:column}
+.lptool{position:relative;height:min(calc(52 * var(--vh)),460px);min-height:260px;container-type:size;display:flex;flex-direction:column}
 /* Маленькое окно (data-fit, слово автора 14.11.2026): одна большая кнопка «запись / петля / слой»; петли, панель и
    подсказка — в окне побольше */
 .pane[data-fit="1"] .lpwrap .lphint,.pane[data-fit="2"] .lpwrap .lphint,
