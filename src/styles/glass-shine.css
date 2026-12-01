@@ -95,7 +95,9 @@ html[data-glass] {
   /* вторичный текст (--l2) на стекле: ближе к основному цвету, иначе серый тонет в подсвеченном фоне; в tokens.css не меняется */
 }
 /* дубль [data-glass] поднимает вес правила выше темы (:root[data-theme=…] в tokens.css) */
-html[data-glass][data-glass] { --l2: color-mix(in srgb, var(--ink) 74%, var(--bg)); }
+html[data-glass][data-glass] { --l2: color-mix(in srgb, var(--ink) 84%, var(--bg)); }
+html[data-glass][data-glass][data-theme="dark"], html[data-glass][data-glass][data-theme="oled"], html[data-glass][data-glass][data-ownbg="dark"] { --l2: color-mix(in srgb, var(--ink) 74%, var(--bg)); }
+@media (prefers-color-scheme: dark) { html[data-glass][data-glass]:not([data-theme]) { --l2: color-mix(in srgb, var(--ink) 74%, var(--bg)); } }
 html[data-glass][data-theme="dark"], html[data-glass][data-theme="oled"], html[data-glass][data-ownbg="dark"] {
   --gl-sheen: linear-gradient(112deg, transparent 22%, color-mix(in srgb, white 8%, transparent) 38%, color-mix(in srgb, white 2%, transparent) 52%, transparent 66%);
   --gl-irid: linear-gradient(125deg, color-mix(in srgb, var(--g1) 10%, transparent) 0%, color-mix(in srgb, var(--g2) 8%, transparent) 38%, color-mix(in srgb, var(--g3) 10%, transparent) 70%, color-mix(in srgb, var(--g1) 6%, transparent) 100%);
@@ -111,13 +113,17 @@ html[data-glass][data-theme="dark"], html[data-glass][data-theme="oled"], html[d
   }
 }
 /* подсказки полей: на стекле они были цветом линий (--l3) — почти невидимы */
-html[data-glass] :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--ink) 62%, transparent); opacity: 1; }
+html[data-glass] :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--ink) 70%, transparent); opacity: 1; }
 /* кнопка «Готово» в шапке занятия: общее правило шапки красило её фоном-стеклом, а значок — цветом на акценте */
 html[data-glass] .session .shd .ic.sm.done { background: linear-gradient(180deg, color-mix(in srgb, white 38%, transparent) 0%, transparent 52%), var(--tint); color: var(--on-tint); }
 /* вкладки: подпись вкладки темнее/светлее; выбранная — на слабом оттенке и тёмным/светлым цветом, а не цветом акцента на акценте */
 html[data-glass] .tab { color: color-mix(in srgb, var(--ink) 72%, var(--bg)); }
-html[data-glass] .tab[aria-current="page"] { background: color-mix(in srgb, var(--tint) 16%, var(--cell)); color: color-mix(in srgb, var(--tint-text) 55%, var(--ink)); }
-html[data-glass] .tab[aria-current="page"] :is(svg, .ico, .tl) { color: color-mix(in srgb, var(--tint-text) 55%, var(--ink)); }
+html[data-glass] .tab[aria-current="page"] { background: color-mix(in srgb, var(--tint) 16%, var(--cell)); color: color-mix(in srgb, var(--tint-text) 42%, var(--ink)); }
+html[data-glass] .tab[aria-current="page"] :is(svg, .ico, .tl) { color: color-mix(in srgb, var(--tint-text) 42%, var(--ink)); }
+/* выбранный пункт (сегмент, вкладка-чип, строка выбора): текст акцента смешан с цветом текста темы — на слабом оттенке читается в любой палитре */
+html[data-glass] :is(.seg button[aria-pressed="true"], [role="tab"][aria-selected="true"], .chip.on, .opt.on, .pli.on, .sel) { color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); }
+html[data-glass] .seg.glp > button[aria-pressed="true"] { color: color-mix(in srgb, var(--tint-text) 30%, var(--ink)); }
+html[data-glass] .session .sdock .tb[aria-selected="true"] { color: color-mix(in srgb, var(--tint-text) 45%, var(--ink)); }
 /* выбранное на тёмных темах: белый блик светлил подложку под светлым текстом акцента — блик слабее */
 html[data-glass][data-theme="dark"] :is(.tab[aria-current="page"], .seg button[aria-pressed="true"], .pli.on, [role="tab"][aria-selected="true"], .chip.on, .opt.on, .sel, .on.tcard2),
 html[data-glass][data-theme="oled"] :is(.tab[aria-current="page"], .seg button[aria-pressed="true"], .pli.on, [role="tab"][aria-selected="true"], .chip.on, .opt.on, .sel, .on.tcard2) {
@@ -134,7 +140,7 @@ html[data-glass][data-theme="oled"] :is(.group, .card, .hcard, .plan, .tcard2, .
   box-shadow: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo), 0 6px 18px color-mix(in srgb, var(--ink) 9%, transparent);
 }
 /* ссылки-подписи (Готово, «Выбрать произведение ›») на фоне-авроре: цвет акцента темнее/светлее по теме */
-html[data-glass] :is(.link, .hcgo, .navrow button) { color: color-mix(in srgb, var(--tint-text) 62%, var(--ink)); }
+html[data-glass] :is(.link, .hcgo, .navrow button, .group button.cell.center) { color: color-mix(in srgb, var(--tint-text) 62%, var(--ink)); }
 /* кнопки-значки в шапках (песни: «добавить», «поделиться», «ещё»): цель касания ≥ 40 px (правило 7 CLAUDE.md) */
 html[data-glass] .addbtn { min-width: 40px; min-height: 40px; }
 /* фокус клавиатуры в полях ввода на стекле: рамка акцентом (поле лежит в стеклянной ячейке, без неё фокус не виден) */
