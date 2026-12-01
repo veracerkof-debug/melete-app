@@ -3417,6 +3417,7 @@
   "ai.cat.scenes.sub": "Scenes, scenarios and output profiles: rename, build a scenario, switch on, delete",
   "ai.cat.settings": "App settings",
   "ai.cat.settings.sub": "Safe ones only: theme, weekly goal, reminders, church mode. Keys, sync and device audio are unavailable",
+  "ai.prop.trash": "Proposal: move recordings to trash",
   "ai.prop.scene": "Suggestion: scenes and scenarios",
   "ai.prop.settings": "Suggestion: app settings",
   "ai.pre.read": "Read only",

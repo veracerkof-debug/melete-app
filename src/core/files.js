@@ -54,8 +54,36 @@ export function createFiles({ indexedDB = globalThis.indexedDB, onWriteFail = ()
       .catch((e) => { files.noDb = true; onError('open', e, null); }),
 
     // kind: 'audio' | 'tab' | 'bible' (модули Библии MyBible) | 'midi' | 'daw'; у аудио в старых записях вида нет
-    list: (kind) => all.filter((r) => (kind === 'tab' || kind === 'bible' || kind === 'midi' || kind === 'daw' ? r.kind === kind : !r.kind || r.kind === 'audio')),
-    get: (id) => all.find((r) => r.id === id),
+    list: (kind) => all.filter((r) => !r.trash && (kind === 'tab' || kind === 'bible' || kind === 'midi' || kind === 'daw' ? r.kind === kind : !r.kind || r.kind === 'audio')),
+    get: (id) => all.find((r) => r.id === id && !r.trash),
+    // Корзина (слово автора 01.12.2026): удалённое человеком хранится неделю и возвращается; запись остаётся в базе с меткой trash,
+    // из списков, синхронизации и зеркала папки она пропадает. by — запись, с которой удалили (дорожки и форматы уходят и возвращаются вместе)
+    trashed: () => all.filter((r) => r.trash).sort((a, b) => b.trash.at - a.trash.at),
+    async trash(ids, by = null, at = Date.now()) {
+      const list = [].concat(ids), n = [];
+      for (const id of list) {
+        const r = all.find((x) => x.id === id && !x.trash);
+        if (!r) continue;
+        r.trash = { at, by: by || (list.length === 1 ? id : null) };
+        n.push(r);
+      }
+      emit();
+      for (const r of n) await tx('readwrite', (st) => st.put(clean(r))).catch((e) => onError('save', e, r));
+      return n.length;
+    },
+    async restore(ids) {
+      const list = [].concat(ids), n = [];
+      for (const id of list) { const r = all.find((x) => x.id === id && x.trash); if (r) { delete r.trash; n.push(r); } }
+      emit();
+      for (const r of n) await tx('readwrite', (st) => st.put(clean(r))).catch((e) => onError('save', e, r));
+      return n.length;
+    },
+    // Насовсем: заданные записи из корзины или всё, что пролежало дольше maxAge мс
+    async purge({ ids = null, maxAge = null, now = Date.now() } = {}) {
+      const dead = all.filter((r) => r.trash && ((ids && ids.includes(r.id)) || (!ids && (maxAge == null || now - r.trash.at >= maxAge))));
+      for (const r of dead) await files.remove(r.id);
+      return dead.length;
+    },
 
     async add(rec) {
       // тот же id уже есть (повтор после сбоя, восстановленная запись) — заменить, а не дублировать: иначе get(id)
@@ -78,7 +106,7 @@ export function createFiles({ indexedDB = globalThis.indexedDB, onWriteFail = ()
     // Сохранить изменения записи (имя, привязки к песням, волна)
     save(rec) { emit(); return tx('readwrite', (st) => st.put(clean(rec))).catch((e) => { if (isQuota(e)) onWriteFail(e, rec); else onError('save', e, rec); }); },
     remove(id) {
-      const i = all.findIndex((r) => r.id === id);
+      const i = all.findIndex((r) => r.id === id); // насовсем (для корзины — trash)
       if (i >= 0) all.splice(i, 1);
       emit();
       return tx('readwrite', (st) => st.delete(id)).catch((e) => onError('remove', e, { id }));

@@ -416,6 +416,7 @@ export function boot(root) {
   // после возврата из копии — файлы демо-набора, которые добавила проверка, убрать (если набора не было)
   if (restored && !store.state.settings.demo) removeDemoFiles(app).catch(() => {});
   // копии демо, вернувшиеся из папки или с другого устройства, — убрать (и из папки)
+  app.files.ready.then(() => app.files.purge({ maxAge: 7 * 86400e3 })).then((n) => { if (n) log('files', 'корзина: насовсем убрано (старше недели) — ' + n); }).catch(() => {}); // корзина хранит неделю
   app.files.ready.then(() => loadAllLangs()).then(() => cleanDemoCopies(app, CORE_DICTS)).then((n) => { if (n) { log('demo', 'убраны копии демо: ' + n); if (app.render) app.render(); } }).catch(() => {});
   createMixerDrawer(app);
   // Играет, но не слышно (микшер, громкость устройства) — уведомление внизу

@@ -3,6 +3,7 @@
 import { canRead, canWrite } from './config.js';
 import { showContext, SHOW_PROMPT } from './showops.js';
 import { scenesContext, SCENE_PROMPT } from './sceneops.js';
+import { TRASH_PROMPT } from './trashops.js';
 import { settingsContext, SETTINGS_PROMPT } from './settingsops.js';
 import { labelText } from '../../music/chordedit.js';
 import { studioContext, STUDIO_PROMPT } from '../../music/studioai.js';
@@ -23,7 +24,7 @@ export function buildSystem(cfg, { mascot = 'Мелета', lang = 'ru', now = D
     w ? [
       'Ты можешь ПРЕДЛАГАТЬ изменения; применяет их человек кнопкой «Применить». Формат — отдельные блоки кода:',
       '1) Новые или обновлённые песни: блок ```melete-json с файлом {"format":"melete","v":1,"songs":[{"title","artist","genre","key" (C, Am, F♯m…),"targetBpm" (20–400),"notes" (текст с аккордами над словами),"ref" (необязательно)}]}. Подробности формата — в файле docs/ai-format.',
-      '2) Правки существующих песен: блок ```melete-ops с массивом [{"op":"set","ref":"<id песни из списка ниже>","fields":{"genre":"…","key":"…","targetBpm":90,"artist":"…","title":"…","notes":"…"}}]. Допустимые поля: title, artist, genre, key, targetBpm, notes, capo. Другие операции (удаление, слияние) не поддерживаются — предложи их словами.',
+      '2) Правки существующих песен: блок ```melete-ops с массивом [{"op":"set","ref":"<id песни из списка ниже>","fields":{"genre":"…","key":"…","targetBpm":90,"artist":"…","title":"…","notes":"…"}}]. Допустимые поля: title, artist, genre, key, targetBpm, notes, capo. Другие операции с песнями (удаление, слияние) не поддерживаются — предложи их словами; записи медиатеки убираются блоком из пункта 11 (если он есть ниже).',
       'Одно предложение — один блок; перед блоком коротко объясни, что он меняет. Не обещай, что изменение уже сделано.',
     ].join('\n') : (wm || ws || wsets || wshow || wscn || wset || canWrite(cfg, 'plan')) ? '' : 'Изменять данные ты не можешь (доступ только на чтение): предлагай словами, что поправить.',
     wm ? [
@@ -31,6 +32,7 @@ export function buildSystem(cfg, { mascot = 'Мелета', lang = 'ru', now = D
       'Ты НЕ слышишь звук: опирайся только на аккорды, доли, тональность, название и исполнителя из данных. В аккордах правь лишь то, в чём уверен по гармонии (пропуски, явные промахи: аккорд вне тональности без причины); сомнительное объясни словами и попроси проверить на слух. Части ставь на сильные доли из данных; названия: Вступление, Куплет, Припев, Бридж, Проигрыш, Кода — с номером при повторах. Время — только внутри длины записи; текст песни не нужен и не выдавай.',
     ].join('\n') : '',
     wm ? ANA_PROMPT : '',
+    wm ? TRASH_PROMPT : '',
     wshow ? SHOW_PROMPT : canRead(cfg, 'show') ? 'Пульт выступления (данные ниже) открыт только для чтения: советуй словами, блоков не предлагай.' : '',
     canWrite(cfg, 'plan') ? PLAN_PROMPT : canRead(cfg, 'plan') ? 'Расписание (данные ниже) открыто только для чтения: предлагай время словами, блоков не предлагай.' : '',
     wsets ? EVENT_PROMPT : canRead(cfg, 'sets') ? 'События и сет-листы (данные ниже) открыты только для чтения: предлагай состав словами, блоков не предлагай.' : '',
