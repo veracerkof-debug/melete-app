@@ -16,7 +16,7 @@
 
 // Что переносится: оформление, язык, цели, вкладки и главная, метроном, пресеты, свои сборники, статистика модулей
 export const SYNC_SETTINGS = Object.freeze([
-  'theme', 'accent', 'palette', 'ownMain', 'ownBg', 'uiStyle', 'monoBare', 'monoGrid', 'monoLang', 'mascot', 'iconCaps', 'onText',
+  'theme', 'accent', 'palette', 'ownMain', 'ownBg', 'uiStyle', 'monoBare', 'monoGrid', 'monoLang', 'mascot', 'iconCaps', 'glass', 'onText',
   'calmView', 'calmSec', 'solidView', 'secStyle', 'showClock', 'lang', 'church', 'toolsOnly', 'off',
   'tabs', 'tabsOff', 'tabMods', 'dockOrder', 'toolsTab', 'quick', 'home',
   'goalMin', 'days', 'todayGoal', 'begMin', 'breakMin', 'remind', 'scale', 'trackMode', 'autoTrack',

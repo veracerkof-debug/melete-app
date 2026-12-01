@@ -3500,6 +3500,8 @@
   "panel.search": "Search settings",
   "caps.title": "Labels under icons",
   "caps.hint": "A short word under each icon in the metronome, looper and drone. Off by default for pros.",
+  "glass.title": "Liquid glass",
+  "glass.hint": "Floating panels with blur and edge light over a soft background in the chosen palette colors. Without blur on low-end phones.",
   "hb.first": "First session",
   "first.eyebrow": "First session",
   "first.title": "Where shall we start?",

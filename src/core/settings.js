@@ -154,6 +154,16 @@ function applyDeskScale(settings, s, meta) {
 
 const BG_KEYS = ['--bg', '--cell', '--ink', '--l2', '--l3', '--sep', '--fill', '--fill2', '--bar'];
 // Подписи под значками (разбор 27.11.2026): по умолчанию есть, а у «Профи» выключены; свой выбор сильнее
+// «Жидкое стекло» (settings.glass, по умолчанию выключено; не в «Минимале»): парящие панели с размытием и светом по кромке над мягким
+// фоном из цветов выбранной палитры. Три цвета фона — акцент и два оттенка той же палитры (--g1..--g3, styles/glass.css).
+export const glassOn = (settings) => !!(settings && settings.glass) && !isMono(settings);
+function applyGlass(settings, de) {
+  if (!glassOn(settings)) { de.removeAttribute('data-glass'); ['--g1', '--g2', '--g3'].forEach((k) => de.style.removeProperty(k)); return; }
+  de.setAttribute('data-glass', '');
+  const a = ACCENT_HUE[settings.accent] || 'orange', i = Math.max(0, HUES_ORDER.indexOf(a)), n = HUES_ORDER.length;
+  [a, HUES_ORDER[(i + 3) % n], HUES_ORDER[(i + 9) % n]].forEach((h, k) => de.style.setProperty('--g' + (k + 1), hueColor(settings, h)));
+}
+const HUES_ORDER = ['orange', 'red', 'pink', 'purple', 'indigo', 'blue', 'cyan', 'teal', 'mint', 'green', 'yellow', 'brown'];
 export const capsOn = (settings) => (settings.iconCaps == null ? !(settings.profile && settings.profile.level === 'pro') : !!settings.iconCaps);
 export function applyTheme(settings, de = document.documentElement) {
   dropMono(settings);
@@ -164,6 +174,7 @@ export function applyTheme(settings, de = document.documentElement) {
   else de.setAttribute('data-theme', t);
   if (isMono(settings)) de.setAttribute('data-style', 'mono');
   else de.removeAttribute('data-style');
+  applyGlass(settings, de);
   if (capsOn(settings)) de.removeAttribute('data-caps'); else de.setAttribute('data-caps', 'off');
   // Маскот: Мелета или Мелетий — строки (i18n) и лицо (ui/mascot.js)
   setMascotGender(mascotOf(settings)); setMascotLook(mascotOf(settings));

@@ -1,0 +1,59 @@
+/* «Жидкое стекло» (settings.glass, по умолчанию выключено; слово автора 01.12.2026). Работает только при html[data-glass]
+   (settings.js: applyGlass) — без него этот файл ничего не меняет. Не в «Минимале».
+   Идея: панели управления парят над рабочей поверхностью, не отнимая места, — размытие, мягкий свет по кромке (сверху ярче,
+   снизу темнее), лёгкая подсветка и упругое нажатие. Под стеклом — мягкий статичный фон из трёх цветов выбранной палитры
+   (--g1..--g3). Рабочие поверхности (клавиши, ноты, шкалы, спектр, списки с текстом) остаются без стекла: там важен контраст.
+   Слабый телефон (html.lite) и «уменьшить движение» — без размытия и анимации, плоская панель того же цвета.
+   Правила для стекла: размытие — только на панелях ≤ ~1/3 экрана и не больше 3 одновременно на экране; никаких вечных анимаций;
+   текст на стекле — тот же контраст, что без него (панель не прозрачнее 55 %). Файлы поверхностей: glass-shell.css (оболочка),
+   glass-session.css (занятие), glass-tools.css (инструменты). */
+html[data-glass] {
+  --gl-blur: blur(22px) saturate(170%);
+  --gl-fill: color-mix(in srgb, var(--cell) 58%, transparent);        /* тело панели */
+  --gl-fill-hi: color-mix(in srgb, var(--cell) 72%, transparent);     /* плотнее: шторки и всплывающие окна с текстом */
+  --gl-edge: color-mix(in srgb, #fff 62%, transparent);               /* кромка света сверху */
+  --gl-edge-lo: color-mix(in srgb, var(--ink) 9%, transparent);       /* тень кромки снизу */
+  --gl-rim: .5px solid color-mix(in srgb, var(--ink) 11%, transparent);
+  --gl-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 16%, transparent);
+  --gl-glow: color-mix(in srgb, var(--g1) 22%, transparent);          /* лёгкий оттенок палитры на стекле */
+  --gl-r: 20px;
+  --gl-press: scale(.97);
+}
+html[data-glass][data-theme="dark"], html[data-glass][data-theme="oled"], html[data-glass][data-ownbg="dark"] {
+  --gl-edge: color-mix(in srgb, #fff 24%, transparent);
+  --gl-edge-lo: color-mix(in srgb, #000 40%, transparent);
+  --gl-fill: color-mix(in srgb, var(--cell) 52%, transparent);
+  --gl-shadow: 0 12px 34px rgba(0, 0, 0, .5);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-glass]:not([data-theme]) {
+    --gl-edge: color-mix(in srgb, #fff 24%, transparent);
+    --gl-edge-lo: color-mix(in srgb, #000 40%, transparent);
+    --gl-fill: color-mix(in srgb, var(--cell) 52%, transparent);
+    --gl-shadow: 0 12px 34px rgba(0, 0, 0, .5);
+  }
+}
+
+/* Общая панель-стекло: класс .gl или «примесь» через переменные (поверхности подключают нужные селекторы в своих файлах) */
+html[data-glass] .gl {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gl-glow) 100%, transparent), transparent 70%), var(--gl-fill);
+  -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
+  border: var(--gl-rim);
+  box-shadow: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo), var(--gl-shadow);
+  border-radius: var(--gl-r);
+}
+
+/* Фон под стеклом: три мягких пятна палитры на фоне темы. Статичный, на корне — один слой на всё приложение. */
+html[data-glass] body {
+  background:
+    radial-gradient(75% 55% at 12% 6%, color-mix(in srgb, var(--g1) 34%, transparent), transparent 70%),
+    radial-gradient(70% 55% at 92% 30%, color-mix(in srgb, var(--g2) 28%, transparent), transparent 72%),
+    radial-gradient(80% 60% at 30% 98%, color-mix(in srgb, var(--g3) 30%, transparent), transparent 72%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* Слабый телефон и «уменьшить движение»: стекло без размытия — плотная плоская панель того же вида */
+html.lite[data-glass] .gl, html.lite[data-glass] [data-gl] { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--cell); }
+@media (prefers-reduced-motion: reduce) { html[data-glass] * { transition-duration: .01ms !important; } }
+
