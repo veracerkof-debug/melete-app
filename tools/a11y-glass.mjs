@@ -6,6 +6,7 @@
 //   node tools/a11y-glass.mjs report /tmp/a11y-*.json        # сводка: таблица худших мест, стекло против обычного вида
 //
 // run: --themes=light,dark,paper,oled  --palettes=classic,bright,pastel,neon,jewel  --glass=on,off  --accents=orange
+//      --emulate=reduced-transparency:reduce,contrast:more (системные настройки доступности)
 //      --screens=shell,modules   --mod-palettes=classic,neon (палитры, для которых гонять окна инструментов; остальным — только оболочку)
 //      --modules=metro,tuner,piano,drone,glider,theory   --url=http://localhost:5189   --shots=<папка> (скриншоты худших мест)
 // Контраст: текст скрывается (color: transparent), снимается экран, под каждым словом берутся пиксели фона (сетка точек),
@@ -47,12 +48,20 @@ const COLLECT = () => {
     return p.join(' > ');
   };
   const inView = (r) => r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < W && r.top < H;
+  // элемент виден целиком: в центре и у четырёх углов поверх него нет чужого (панель, шторка, вкладки)
   const topOk = (el, r) => {
-    const x = Math.min(W - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(H - 1, Math.max(0, r.top + r.height / 2));
-    const t = document.elementFromPoint(x, y);
-    return !t || el.contains(t) || t.contains(el);
+    const pts = [[0.5, 0.5], [0.08, 0.15], [0.92, 0.15], [0.08, 0.85], [0.92, 0.85]];
+    return pts.every(([fx, fy]) => {
+      const x = r.left + r.width * fx, y = r.top + r.height * fy;
+      if (x < 0 || y < 0 || x >= W || y >= H) return true;
+      const t = document.elementFromPoint(x, y);
+      return !t || el.contains(t) || t.contains(el);
+    });
   };
-  const rgba = (c) => { const m = c.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m.length > 3 ? m[3] : 1]; };
+  // цвета бывают rgb(), color(srgb …) и color-mix(): приводим любой к [r, g, b, a] через холст 1x1
+  const cv1 = document.createElement('canvas'); cv1.width = cv1.height = 1;
+  const cx1 = cv1.getContext('2d', { willReadFrequently: true });
+  const rgba = (c) => { cx1.clearRect(0, 0, 1, 1); cx1.fillStyle = '#000'; cx1.fillStyle = c; cx1.fillRect(0, 0, 1, 1); const d = cx1.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
   // текст
   const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = tw.nextNode(); n; n = tw.nextNode()) {
@@ -60,6 +69,7 @@ const COLLECT = () => {
     const el = n.parentElement;
     if (!el || /^(SCRIPT|STYLE|NOSCRIPT|OPTION)$/.test(el.tagName)) continue;
     const op = visible(el); if (op < 0.05) continue;
+    const dt = el.closest('details:not([open])'); if (dt && el.closest('summary') !== dt.querySelector(':scope > summary')) continue; // содержимое закрытого «Ещё»
     const rg = document.createRange(); rg.selectNodeContents(n);
     const r = rg.getBoundingClientRect();
     if (!inView(r) || !topOk(el, r)) continue;
@@ -164,6 +174,7 @@ async function contrastOf(page, col) {
         return ratio(lum(R, G, B), lum(r, g, b));
       }).sort((p, q) => p - q);
       const p5 = rs[Math.floor(rs.length * 0.05)];
+      if (opt.dbg && it.t.startsWith(opt.dbg)) console.error('DBG', it.t, 'цвет', it.c, 'op', it.op, 'rect', it.r, 'px', JSON.stringify(px[i].slice(0, 6)), 'ratio', rs.slice(0, 5));
       return { kind: it.kind, s: it.s, t: it.t, ratio: +p5.toFixed(2), need: it.large ? 3 : 4.5, fs: it.fs, dis: it.dis, r: it.r };
     });
   });
@@ -185,6 +196,13 @@ async function measure(page, melete, screen, combo, res, doFocus) {
   res.stats.push({ ...key, texts: col.texts.length, targets: col.targets.length });
 }
 
+async function launch() {
+  for (let i = 1; ; i++) {
+    try { return await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined }); }
+    catch (e) { if (i >= 4) throw e; await new Promise((r) => setTimeout(r, 2000 * i)); }
+  }
+}
+
 async function run() {
   const url = opt.url || 'http://localhost:5189';
   const themes = list('themes', ['light', 'dark', 'paper', 'oled']);
@@ -200,10 +218,15 @@ async function run() {
     // сервер разработки перезагружает страницу, когда рядом правят файлы: сорвавшуюся комбинацию гоним заново (до 3 раз)
     for (let attempt = 1; attempt <= 3; attempt++) {
       const n0 = res.length, s0 = res.stats.length;
-      const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
+      const browser = await launch();
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: url, deviceScaleFactor: 1 });
       const page = await ctx.newPage();
       page.on('pageerror', () => {});
+      // системные настройки доступности: --emulate=reduced-transparency:reduce,contrast:more (через CDP; проверка режима «Плотный»)
+      if (opt.emulate) {
+        const cdp = await ctx.newCDPSession(page);
+        await cdp.send('Emulation.setEmulatedMedia', { features: opt.emulate.split(',').map((x) => { const [k, v] = x.split(':'); return { name: 'prefers-' + k, value: v }; }) });
+      }
       const h = helpers(page);
       const settings = { glass: glass === 'on', theme, palette, accent };
       let failed = null;
