@@ -33,3 +33,5 @@ export function dropKey(s, k) {
   if (!s.keys.length) delete s.keys;
   return true;
 }
+// Для показа и помощника: все тональности песни одной строкой «G·Em·A» (действующая первой); пусто — тональности нет
+export const keysText = (s, sep = '·') => allKeys(s).join(sep);

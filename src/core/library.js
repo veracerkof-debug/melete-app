@@ -196,6 +196,11 @@ export function listSongs(songs, sessions, L, f = {}, locale = 'ru') {
 // Число песен в категории ('' — без категории)
 export const countInCat = (songs, id) => songs.filter((s) => (s.cat || '') === id).length;
 
+// Песня в архиве? (признак song.archived). Активные песни для выборов (поиск, календарь, рутины): архивные скрыты,
+// кроме тех, что уже выбраны (keep — id), чтобы выбранное не пропадало из правки. Статистику и историю не затрагивает.
+export const isArchived = (s) => !!(s && s.archived);
+export const activeSongs = (songs, keep) => { const k = new Set(keep || []); return (songs || []).filter((s) => !isArchived(s) || k.has(s.id)); };
+
 // В архив / из архива (слово автора 01.12.2026: старые и неактуальные песни). Песня остаётся целой — меняется только признак;
 // без права на ошибку: данные не трогаются, вернуть можно одним нажатием. → сколько песен изменено
 export function archiveSongs(store, ids, on = true) {

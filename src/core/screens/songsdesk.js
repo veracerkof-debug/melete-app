@@ -6,6 +6,7 @@ import { t } from '../../i18n/index.js';
 import { esc } from '../../ui/index.js';
 import { chordsIn, lyricsHTML } from '../../music/lyrics.js';
 import { keyLabel } from '../../music/transpose.js';
+import { allKeys } from '../songkeys.js';
 import { songKey } from '../stage.js';
 import { isDesk } from '../../ui/desk.js';
 
@@ -13,7 +14,7 @@ export const songBpm = (s) => +s.currentBpm || +s.targetBpm || (s.metro && +s.me
 export const hasChords = (s) => chordsIn(s.notes || '').length > 0;
 // Тональность песни для показа: записанная, иначе по аккордам; '' — неизвестна
 export function keyText(s) {
-  if (s.key) return String(s.key);
+  if (s.key) return allKeys(s).join('·'); // несколько тональностей — «G·Em·A», действующая первой
   const k = songKey(s);
   return k && !k.assumed ? keyLabel(k) : '';
 }
@@ -62,7 +63,7 @@ export function panelHTML(app, s, files = []) {
   return '<div class="dpanel">' +
     it(t('dsk.key'), (esc(key) || '–') + esc(cap)) +
     it(t('dsk.tempo2'), (bpm || '—') + (s.targetBpm && s.targetBpm !== bpm ? ' → ' + s.targetBpm : '')) +
-    it(t('dsk.pad'), key ? esc(key) : '—') +
+    it(t('dsk.pad'), key ? esc(key.split('·')[0]) : '—') +
     it(t('dsk.metro'), s.metro && s.metro.num ? s.metro.num + '/' + (s.metro.den || 4) : '4/4') +
     '<div class="dpr col"><span class="dprl">' + esc(t('dsk.rec')) + '</span><span class="dprm">' + rec + '</span></div>' +
     '<p class="dskeys"><span class="dkb">Пробел</span> ' + esc(t('dsk.kPlay')) + ' · <span class="dkb">E</span> ' + esc(t('dsk.kEdit')) + ' · <span class="dkb">Esc</span> ' + esc(t('dsk.kBack')) + '</p></div>';

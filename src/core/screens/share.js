@@ -1,5 +1,6 @@
 // Обмен с командой: «Отправить» (песни, их табы и ноты, по желанию записи; сет-лист репетиции) и «Принять» файл .melete.
 // Логика и формат — src/core/share.js; отправка — системное «Поделиться» (Android) или «Поделиться»/сохранение (веб).
+import { keysText } from '../songkeys.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { t, tn, getLang } from '../../i18n/index.js';
 import { esc, sheet, snav, toast, seg } from '../../ui/index.js';
@@ -111,7 +112,7 @@ export function shareSheet(app, { songIds = [], ev = null, all = false } = {}) {
     (ev ? '<div class="hdr">' + t('share.setlist') + '</div><div class="group"><label class="cell">' + chk('data-sho="set"', o.set) + '<span class="grow"><span>' + esc(ev.title || t('cal.kind.rehearsal')) + '</span><span class="st l2" style="display:block;font-size:12.5px">' + esc(when(ev.start) + (ev.place ? ' · ' + ev.place : '')) + '</span></span></label></div>' : '') +
     '<div class="hdr">' + tn('share.songs', on.size) + (all && list.length > 1 ? ' · <button class="link" data-sh="allsel" style="min-height:0;font-size:inherit">' + t(on.size === list.length ? 'share.none' : 'share.all') + '</button>' : '') + '</div>' +
     (list.length ? '<div class="group">' + list.map((s, i) => '<label class="cell">' + chk('data-shs="' + s.id + '"', on.has(s.id)) + '<span class="grow"><span>' + (ev ? (i + 1) + '. ' : '') + esc(s.title) + '</span><span class="st l2" style="display:block;font-size:12.5px">' +
-      esc([s.artist, s.key, s.targetBpm ? s.targetBpm + ' BPM' : '', s.notes ? t('share.hasText') : ''].filter(Boolean).join(' · ')) + '</span></span></label>').join('') + '</div>' : '<p class="ftr">' + t('share.empty') + '</p>') +
+      esc([s.artist, keysText(s), s.targetBpm ? s.targetBpm + ' BPM' : '', s.notes ? t('share.hasText') : ''].filter(Boolean).join(' · ')) + '</span></span></label>').join('') + '</div>' : '<p class="ftr">' + t('share.empty') + '</p>') +
     '<div class="hdr">' + t('share.with') + '</div><div class="group"><label class="cell">' + chk('data-sho="tabs"', o.tabs) + '<span class="grow">' + t('share.tabs') + '</span></label>' +
     '<label class="cell">' + chk('data-sho="audio"', o.audio) + '<span class="grow">' + t('share.audio') + '</span></label>' +
     '<div class="cell"><span class="grow l2" data-shsize>…</span></div></div>' +

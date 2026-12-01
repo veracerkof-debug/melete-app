@@ -13,7 +13,8 @@ import { t } from '../../i18n/index.js';
 import { esc, sheet, snav, sw, toast, confirm, icons } from '../../ui/index.js';
 import { lyricsHTML } from '../../music/lyrics.js';
 import { keyLabel, shiftKey, parseNote } from '../../music/transpose.js';
-import { itemOf, setItem, setSongs, tracksOf, barSec, resumeOk, chordsAbove, TR_MAX, capoClamp, WORK, workEvent, toggleWorkSong, tapTempo } from '../stage.js';
+import { itemOf, keysLine, pickPatch, setItem, setSongs, tracksOf, barSec, resumeOk, chordsAbove, TR_MAX, capoClamp, WORK, workEvent, toggleWorkSong, tapTempo } from '../stage.js';
+import { keyChips } from './keychips.js';
 import { getContext } from '../../audio/context.js';
 import { normalizeArp, STYLES as ARP_STYLES, RATES as ARP_RATES } from '../../audio/arp.js';
 import { createShowPads } from '../../audio/showpads.js';
@@ -64,16 +65,16 @@ const safe = (what, fn) => { try { return fn(); } catch (e) { logErr('stage', e)
 // песни; «Все в одной тональности» — сдвиг `tr` каждой песни к тональности первой (обратимо: вторым нажатием сдвиги снимаются)
 export const SAME_TR = (ev, songs, files) => {
   const its = songs.map((s) => itemOf(ev, s, files)), tgt = its[0] && its[0].key;
-  return { its, tgt, on: its.length > 1 && its.every((x) => !x.srcKey || x.tr === 0) === false };
+  return { its, tgt, on: its.length > 1 && its.every((x) => !x.baseKey || x.trUser === 0) === false };
 };
 export function sameKey(ev, songs, files, undo) {
   const { its, tgt } = SAME_TR(ev, songs, files);
   if (!tgt) return;
   its.forEach((x) => {
-    if (!x.srcKey) return;
+    if (!x.baseKey) return;
     if (undo) { setItem(ev, x.songId, { tr: 0 }); return; }
-    if (x.srcKey.minor !== tgt.minor) return; // другой лад не трогаем: тональность мажора и минора не сводится сдвигом
-    const d = ((tgt.pc - x.srcKey.pc + 18) % 12) - 6;
+    if (x.baseKey.minor !== tgt.minor) return; // другой лад не трогаем: тональность мажора и минора не сводится сдвигом
+    const d = ((tgt.pc - x.baseKey.pc + 18) % 12) - 6; // от тональности пункта (выбранной или основной)
     setItem(ev, x.songId, { tr: d });
   });
 }
@@ -97,7 +98,8 @@ export function itemSheet(app, evId, songId, back) {
       row(t('stage.click'), sw('sg:click', it.click, t('stage.click'))) +
       row(t('stage.count'), sw('sg:count', it.count, t('stage.count')), t('stage.countSub')) + '</div>' +
       '<div class="hdr">' + esc(t('stage.keyHdr')) + '</div><div class="group">' +
-      row(t('stage.tr'), step('tr', (it.tr > 0 ? '+' : '') + it.tr, t('stage.tr')), it.key ? keyLabel(it.key) : t('stage.noKey')) +
+      (it.keys.length > 1 ? '<div class="cellcol"><div class="pickrow" role="group" aria-label="' + esc(t('stage.keyOf')) + '">' + keyChips(it, 'data-sgkp') + '</div></div>' : '') +
+      row(t('stage.tr'), step('tr', (it.trUser > 0 ? '+' : '') + it.trUser, t('stage.tr')), it.key ? keyLabel(it.key) : t('stage.noKey')) +
       row(t('stage.capo'), step('capo', it.capo || '0', t('stage.capo')), it.capo && it.key ? t('stage.capoSub', { k: keyLabel(shiftKey(it.key, -it.capo)) }) : t('stage.capoHint')) +
       (it.key ? row(t('stage.pad'), sw('sg:pad', it.pad, t('stage.pad')), t('stage.padSub', { key: keyLabel(it.key) })) : '') + '</div>' +
       '<div class="hdr">' + esc(t('stage.track')) + '</div><div class="group">' +
@@ -125,9 +127,10 @@ export function itemSheet(app, evId, songId, back) {
         if (b.dataset.sgst === 'bpm') save({ bpm: (it.bpm || 90) + d * (e.shiftKey ? 10 : 1) });
         else if (b.dataset.sgst === 'capo') save({ capo: capoClamp(it.capo + d) });
         else if (b.dataset.sgst === 'dur') save({ dur: Math.max(0, it.dur + d * (e.shiftKey ? 60 : 15)) });
-        else save({ tr: Math.max(-TR_MAX, Math.min(TR_MAX, it.tr + d)) });
+        else save({ tr: Math.max(-TR_MAX, Math.min(TR_MAX, it.trUser + d)) });
         sh.update();
-      } else if ((b = e.target.closest('[data-sgtr]'))) { save({ track: b.dataset.sgtr }); sh.update(); }
+      } else if ((b = e.target.closest('[data-sgkp]'))) { save(pickPatch(s, b.dataset.sgkp)); sh.update(); }
+      else if ((b = e.target.closest('[data-sgtr]'))) { save({ track: b.dataset.sgtr }); sh.update(); }
     });
   }, { onClose: back });
 }
@@ -714,7 +717,7 @@ export function openStage(app, evId, i = 0) {
   const isBig = (id) => { const k = bigTier(id); return k === 'l' || k === 'xl'; };
   const elapsed = () => (S.track ? S.track.currentTime || 0 : S.playing ? Math.max(0, (performance.now() - S.startedAt) / 1000) : 0);
   const songBpms = () => { const ev = evOf(app, evId), L = list(); if (!ev) return []; const o = [...L.slice(S.i), ...L.slice(0, S.i)]; return o.map((sg) => ({ title: sg.title, bpm: Math.round(itemOf(ev, sg, audioFiles(app)).bpm || 0) })).filter((x) => x.bpm > 0); };
-  const nextMeta = () => { const ev = evOf(app, evId), sg = list()[S.i + 1]; if (!ev || !sg) return ''; const ii = itemOf(ev, sg, audioFiles(app)); return [ii.key ? keyLabel(ii.key) + (ii.capo ? ' c' + ii.capo : '') : '', ii.bpm ? ii.bpm + ' bpm' : '', ii.note || ''].filter(Boolean).join(' · '); };
+  const nextMeta = () => { const ev = evOf(app, evId), sg = list()[S.i + 1]; if (!ev || !sg) return ''; const ii = itemOf(ev, sg, audioFiles(app)); return [ii.key ? keysLine(ii) + (ii.capo ? ' c' + ii.capo : '') : '', ii.bpm ? ii.bpm + ' bpm' : '', ii.note || ''].filter(Boolean).join(' · '); };
   const bc = { app, audio, S, t, esc, tier: bigTier, render: () => render(), safe, toast, setBpm: (v) => setBpm(v), goTo: (j) => { if (j >= 0 && j < list().length) goTo(j); }, item, list, curBpm, fmtDur, elapsed, songBpms, nextMeta,
     mixVal: (k) => mixVal(k), knobVal: (k) => knobVal(k), knobSet: (k, v) => knobSet(k, v), mixSet: () => mixSet(), mixApply: (k) => mixApply(k), sset, saveDrums: () => saveDrums(), droneOn: () => droneOn() };
   const render = () => {
@@ -736,7 +739,7 @@ export function openStage(app, evId, i = 0) {
         '<div class="sgtext" style="font-size:' + S.fs + 'px">' + (it.text && s.notes ? (it.scroll ? '<i class="sgprog" aria-hidden="true"><i></i></i>' : '') + '<div class="lyr">' + lyricsHTML(chordsAbove(s.notes), it.tr - it.capo, it.srcKey) + '</div>' :
           '<div class="sgbig">' + esc(s.title) + (s.artist ? '<small>' + esc(s.artist) + '</small>' : '') + '</div>') + '</div>') +
       (free || S.view === 'list' ? '' : '<div class="sgsongs" role="list" aria-label="' + esc(t('stage.list')) + '">' + L.map((sg, j) => { const ii = evObj ? itemOf(evObj, sg, audioFiles(app)) : null;
-        const meta = ii ? [ii.key ? keyLabel(ii.key) + (ii.capo ? ' c' + ii.capo : '') : '', ii.bpm ? ii.bpm + ' bpm' : '', ii.note || ''].filter(Boolean).join(' · ') : '';
+        const meta = ii ? [ii.key ? keysLine(ii) + (ii.capo ? ' c' + ii.capo : '') : '', ii.bpm ? ii.bpm + ' bpm' : '', ii.note || ''].filter(Boolean).join(' · ') : '';
         return '<button class="sgsong' + (j === S.i ? ' cur' : '') + '" role="listitem" data-sgreel="' + j + '"' + (j === S.i ? ' aria-current="true"' : '') + '><i class="num">' + (j + 1) + '</i><span class="sgst"><b>' + esc(sg.title) + '</b>' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</span></button>'; }).join('') + '</div>') +
       '</div>' + BG.mainBig(bc, I) },
       { id: 'seek', html: (it && it.track ? '<div class="sgseek" data-sgseek role="slider" aria-label="' + esc(t('stage.seek')) + '"><i style="width:' + (S.track && S.track.duration > 0 ? Math.round((S.track.currentTime / S.track.duration) * 1000) / 10 : 0) + '%"></i>' + BG.seekTicks(bc) + '<span class="sgtime num">' + (S.track && S.track.duration > 0 ? fmtDur(S.track.currentTime) + ' / ' + fmtDur(S.track.duration) : '') + '</span></div>' : '') + BG.seekBig(bc) },

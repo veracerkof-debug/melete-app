@@ -6,6 +6,7 @@ import { t, tn } from '../../i18n/index.js';
 import { esc, sheet, snav, toast, confirm } from '../../ui/index.js';
 import { modules } from '../../modules/index.js';
 import { moduleName } from '../modules.js';
+import { activeSongs } from '../library.js';
 import { routinesOf, routineById, saveRoutine, removeRoutine, totalMin, example, slotRoutine } from '../routine.js';
 import { familiesFor, VARIANTS, templateMin } from '../routinetemplates.js';
 
@@ -59,7 +60,7 @@ export function templatesSheet(app, render) {
 export function routineEditor(app, id, done) {
   const st = app.store.state.settings, src = id ? routineById(st, id) : null;
   const d = src ? JSON.parse(JSON.stringify(src)) : { title: '', items: [{ title: '', min: 10 }] };
-  const songs = app.store.songs().slice().sort((a, b) => a.title.localeCompare(b.title));
+  const songs = activeSongs(app.store.songs(), d.items.map((x) => x.songId)).slice().sort((a, b) => a.title.localeCompare(b.title));
   const opt = (v, label, cur) => '<option value="' + esc(v) + '"' + (v === (cur || '') ? ' selected' : '') + '>' + esc(label) + '</option>';
   const row = (x, i) => '<div class="group rtitem" data-i="' + i + '"><div class="cell"><span class="rtn num">' + (i + 1) + '</span><input class="inp grow" data-f="title" maxlength="60" value="' + esc(x.title || '') + '" placeholder="' + esc(t('rt.itemPh')) + '" aria-label="' + esc(t('rt.itemPh')) + '">' +
     '<input class="inp num rtmin" data-f="min" type="number" inputmode="numeric" min="1" max="180" value="' + x.min + '" aria-label="' + esc(t('rt.min')) + '"><span class="l2">' + t('rt.minShort') + '</span></div>' +

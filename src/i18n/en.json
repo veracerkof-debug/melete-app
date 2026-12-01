@@ -2312,6 +2312,7 @@
   "stage.keyHdr": "Key and pad",
   "stage.tr": "Transpose",
   "stage.noKey": "key unknown — set it in the song",
+  "stage.keyOf": "Song key",
   "stage.pad": "Pad",
   "stage.padSub": "in {key}, flows smoothly into the next song",
   "stage.track": "Backing track",

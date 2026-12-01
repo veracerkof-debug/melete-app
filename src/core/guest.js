@@ -6,7 +6,7 @@
 // Лидер один — хозяин; ведение можно передать гостю и забрать. Ведущий открывает песню — у всех, кто «следует», она
 // открывается сама (поток — guest_live в Rust, долгий опрос). Личное (занятия, статистика, профиль, календарь) не раздаётся.
 import { liveEvents } from './calendar.js';
-import { songKey } from './stage.js';
+import { songKey, trOf } from './stage.js';
 import { fileSongs } from './files.js';
 import { keyLabel } from '../music/transpose.js';
 import { log } from './log.js';
@@ -74,7 +74,7 @@ export async function handleGuest(ctx, req) {
   if (req.path === '/g/v1/songs') return { status: 200, json: { songs: songs.map((s) => songCard(s, app.files, cfg)) } };
   if (req.path === '/g/v1/set') {
     const ev = cfg.scope === 'set' ? liveEvents(st).find((e) => e.id === cfg.set) : null;
-    return { status: 200, json: ev ? { id: ev.id, title: ev.title || '', items: songs.map((s) => ({ id: s.id, tr: +(((ev.stage || {})[s.id] || {}).tr) || 0, capo: +(((ev.stage || {})[s.id] || {}).capo) || 0 })) } : null };
+    return { status: 200, json: ev ? { id: ev.id, title: ev.title || '', items: songs.map((s) => ({ id: s.id, tr: trOf(ev, s), capo: +(((ev.stage || {})[s.id] || {}).capo) || 0 })) } : null };
   }
   if (req.path === '/g/v1/song') {
     const s = songs.find((x) => x.id === q.id);

@@ -2,7 +2,9 @@
 // массив правок: создать событие с песнями, поменять состав и порядок сет-листа, сдвинуть тональность или темп песни в сет-листе,
 // перенести или убрать событие. Применяет человек (карточка предложения), всё обратимо (undo). Без DOM.
 import { liveEvents, newEvent, saveEvent } from '../calendar.js';
-import { setItem, TR_MAX, CAPO_MAX } from '../stage.js';
+import { setItem, pickPatch, pickedKey, TR_MAX, CAPO_MAX } from '../stage.js';
+import { allKeys } from '../songkeys.js';
+import { parseKey } from '../songinfo.js';
 
 let evSrc = () => [];
 export const setEventsSource = (fn) => { evSrc = fn; }; // откуда карточка берёт названия событий (index.js)
@@ -22,6 +24,12 @@ const strMap = (v, n) => {
   const o = {}; for (const [k, x] of Object.entries(v)) if (typeof x === 'string' || typeof x === 'number') o[k] = str(x, n);
   return Object.keys(o).length ? o : undefined;
 };
+// выбранная тональность пункта: { "<id песни>": "G" } — только допустимые названия (применяется, если она есть у песни)
+const keyMap = (v) => {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const o = {}; for (const [k, x] of Object.entries(v)) if (typeof x === 'string' && parseKey(x.trim())) o[k] = x.trim();
+  return Object.keys(o).length ? o : undefined;
+};
 // флаги пункта: { "<id песни>": { click, count, pad, scroll, text } } — только булевы
 export const FLAGS = ['click', 'count', 'pad', 'scroll', 'text'];
 const flagMap = (v) => {
@@ -36,7 +44,7 @@ const startOf = (date, time) => { const [y, m, d] = date.split('-').map(Number),
 export function cleanEventOp(o) {
   if (!o || typeof o !== 'object') return null;
   const base = { songs: idList(o.songs), add: idList(o.add), remove: idList(o.remove), tr: numMap(o.tr, -TR_MAX, TR_MAX), bpm: numMap(o.bpm, 20, 400),
-    capo: numMap(o.capo, 0, CAPO_MAX), idur: numMap(o.itemDur, 0, 3600), inote: strMap(o.itemNote, 300), flags: flagMap(o.flags) };
+    capo: numMap(o.capo, 0, CAPO_MAX), pkey: keyMap(o.itemKey), idur: numMap(o.itemDur, 0, 3600), inote: strMap(o.itemNote, 300), flags: flagMap(o.flags) };
   if (o.op === 'event') {
     if (!dateRe.test(o.date || '')) return null;
     return { op: 'event', title: str(o.title, 80), date: o.date, time: timeRe.test(o.time || '') ? o.time : '10:00', dur: Math.max(10, Math.min(600, Math.round(+o.dur) || 90)),
@@ -87,6 +95,7 @@ export function applyEventOps(store, ops, now = Date.now()) {
     if (o.idur) for (const [id, v] of Object.entries(o.idur)) if (ev.songs.includes(id)) setItem(ev, id, { dur: v });
     if (o.inote) for (const [id, v] of Object.entries(o.inote)) if (ev.songs.includes(id)) setItem(ev, id, { note: v });
     if (o.flags) for (const [id, v] of Object.entries(o.flags)) if (ev.songs.includes(id)) setItem(ev, id, v);
+    if (o.pkey) for (const [id, v] of Object.entries(o.pkey)) { const sg = (state.songs || []).find((x) => x.id === id); if (ev.songs.includes(id) && sg && allKeys(sg).includes(v)) setItem(ev, id, pickPatch(sg, v)); }
   };
   for (const o of ops) {
     if (o.op === 'event') {
@@ -146,7 +155,7 @@ export function describeEvents(ops, state) {
     if (o.op === 'setlist') return evName(o.ref) + ': ' + [o.songs ? 'сет-лист — ' + o.songs.length + ' песен' : '', o.add ? '+ ' + o.add.map(title).join(', ') : '', o.remove ? '− ' + o.remove.map(title).join(', ') : '',
       o.tr ? 'тональность: ' + Object.entries(o.tr).map(([id, v]) => title(id) + ' ' + (v > 0 ? '+' : '') + v).join(', ') : '', o.bpm ? 'темп: ' + Object.entries(o.bpm).map(([id, v]) => title(id) + ' ' + v).join(', ') : '',
       o.capo ? 'капо: ' + Object.entries(o.capo).map(([id, v]) => title(id) + ' ' + v).join(', ') : '', o.idur ? 'длительность: ' + Object.entries(o.idur).map(([id, v]) => title(id) + ' ' + v + ' с').join(', ') : '',
-      o.inote ? 'заметки: ' + Object.keys(o.inote).map(title).join(', ') : '', o.flags ? 'клик/отсчёт/пэд: ' + Object.keys(o.flags).map(title).join(', ') : ''].filter(Boolean).join('; ');
+      o.inote ? 'заметки: ' + Object.keys(o.inote).map(title).join(', ') : '', o.pkey ? 'тональность песни: ' + Object.entries(o.pkey).map(([id, v]) => title(id) + ' ' + v).join(', ') : '', o.flags ? 'клик/отсчёт/пэд: ' + Object.keys(o.flags).map(title).join(', ') : ''].filter(Boolean).join('; ');
     if (o.op === 'eventedit') return evName(o.ref) + ' → ' + [o.title != null ? 'название «' + o.title + '»' : '', o.date ? o.date : '', o.time ? o.time : '', o.place != null ? 'место ' + o.place : '', o.kind ? 'тип ' + o.kind : '', o.dur ? o.dur + ' мин' : ''].filter(Boolean).join(', ');
     if (o.op === 'copy') return '⧉ ' + evName(o.ref) + ' → ' + (o.title || '') + ' ' + o.date + (o.time ? ' ' + o.time : '');
     return '− ' + evName(o.ref);
@@ -159,7 +168,8 @@ const one = (v) => String(v == null ? '' : v).replace(/[\r\n|]+/g, ' ').trim();
 // Пункт сет-листа: название [id] (сдвиг, темп, капо, длительность, заметка — что задано)
 function itemText(e, id, songs) {
   const s = songs.get(id), o = (e.stage || {})[id] || {};
-  const extra = [o.tr ? (o.tr > 0 ? '+' : '') + o.tr : '', o.bpm ? o.bpm + ' bpm' : '', o.capo ? 'капо ' + o.capo : '', o.dur ? o.dur + ' с' : '', o.note ? '«' + one(o.note).slice(0, 80) + '»' : ''].filter(Boolean).join(', ');
+  const pk = s ? pickedKey(o, s) : '', ks = s ? allKeys(s) : [];
+  const extra = [ks.length > 1 ? 'тональности ' + ks.join('·') + (pk ? ', играем ' + pk : '') : '', o.tr ? (o.tr > 0 ? '+' : '') + o.tr : '', o.bpm ? o.bpm + ' bpm' : '', o.capo ? 'капо ' + o.capo : '', o.dur ? o.dur + ' с' : '', o.note ? '«' + one(o.note).slice(0, 80) + '»' : ''].filter(Boolean).join(', ');
   return (s ? one(s.title) : '?' + id) + ' [' + id + ']' + (extra ? ' (' + extra + ')' : '');
 }
 export function eventsContext(state, now = Date.now()) {
@@ -185,7 +195,7 @@ export const EVENT_PROMPT = [
   '{"op":"event","title":"Служение","date":"ГГГГ-ММ-ДД","time":"10:00","dur":90,"kind":"concert","songs":["<id>","<id>"],"tr":{"<id>":-2},"bpm":{"<id>":72},"place":"","note":""} — новое событие с сет-листом (kind: rehearsal репетиция, lesson урок, concert выступление/служение, recording запись); songs — порядок песен; tr — сдвиг тональности в полутонах; bpm — темп песни в сет-листе.',
   '{"op":"setlist","ref":"<id события>","songs":[…]} — задать состав и порядок; вместо songs можно "add":[…] и "remove":[…]; tr и bpm — как выше.',
   '{"op":"eventedit","ref":"<id события>","title":"…","date":"ГГГГ-ММ-ДД","time":"ЧЧ:ММ","place":"…","note":"…"} — перенести или переименовать; {"op":"eventdel","ref":"<id события>"} — убрать событие.',
-  'Подробнее о пунктах сет-листа (в любой правке с песнями; ключи — id песен): "capo":{"<id>":0–7} каподастр, "itemDur":{"<id>":секунд} длительность пункта, "itemNote":{"<id>":"заметка"}, "flags":{"<id>":{"click":true,"count":false,"pad":true,"scroll":true,"text":true}} — клик, отсчёт такта, пэд, автопрокрутка, показ текста. У eventedit: ещё "kind" и "dur" (минуты).',
+  'Подробнее о пунктах сет-листа (в любой правке с песнями; ключи — id песен): "capo":{"<id>":0–7} каподастр, "itemDur":{"<id>":секунд} длительность пункта, "itemNote":{"<id>":"заметка"}, "itemKey":{"<id>":"G"} (какую из тональностей песни играем в этом пункте; только из списка тональностей песни в данных, первая в списке — основная), "flags":{"<id>":{"click":true,"count":false,"pad":true,"scroll":true,"text":true}} — клик, отсчёт такта, пэд, автопрокрутка, показ текста. У eventedit: ещё "kind" и "dur" (минуты).',
   '{"op":"copy","ref":"<id события>","date":"ГГГГ-ММ-ДД","time":"ЧЧ:ММ","title":"…"} — копия сет-листа на другой день (песни и настройки пунктов те же); историю сет-листов за полгода можно запросить: {"q":"setlists","from":"ГГГГ-ММ-ДД","to":"ГГГГ-ММ-ДД"}.',
   'Сет-лист — это событие с песнями: когда просят «составь сет-лист», создай событие (op event) с песнями, не списком в тексте. Дату бери из просьбы; нет даты — спроси одним вопросом. Не обещай, что уже сделано: применяет человек.',
 ].join('\n');

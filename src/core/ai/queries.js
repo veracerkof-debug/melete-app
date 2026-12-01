@@ -3,6 +3,7 @@
 // «ответ приложения» и приносит его нейросети. Каждый запрос — через ту же категорию доступа, что и контекст: закрыта — отказ с причиной.
 // Тексты песен выдаются только при открытой категории «Тексты песен»; их можно читать порциями до TEXT_MAX знаков (`all` + `from`). Без DOM и сети.
 import { canRead } from './config.js';
+import { keysText } from '../songkeys.js';
 import { mediaContext, recDetail, songsContext, songFacts } from './context.js';
 import { studioContext } from '../../music/studioai.js';
 import { INSTRUMENTS, DRUMS } from '../../music/project.js';
@@ -64,7 +65,7 @@ function one1(x, d, cfg0) {
   }
   if (x.q === 'songtext') {
     if (!canRead(cfg0, 'songs')) return 'НЕТ ДОСТУПА: нужна ещё и категория «Песни».';
-    const block = (s) => { const f = songFacts(s); return '=== ' + [s.id, one(s.title), one(s.artist), one(s.key), 'языки: ' + (f.langs.join(',') || '—'), 'аккордов: ' + f.chords].join(' | ') + ' ===\n' + (s.notes || '(текста нет)'); };
+    const block = (s) => { const f = songFacts(s); return '=== ' + [s.id, one(s.title), one(s.artist), one(keysText(s, ' / ')), 'языки: ' + (f.langs.join(',') || '—'), 'аккордов: ' + f.chords].join(' | ') + ' ===\n' + (s.notes || '(текста нет)'); };
     // порция ограничена по знакам: что не поместилось, названо в конце вместе с готовым запросом продолжения
     const take = (items, mk) => { const out = []; let used = 0, i = 0; for (; i < items.length; i++) { const b = mk(items[i]); if (out.length && used + b.length > TEXT_MAX) break; out.push(b); used += b.length; } return { text: out.join('\n\n'), done: i }; };
     if (x.all) {
@@ -80,7 +81,7 @@ function one1(x, d, cfg0) {
   }
   if (x.q === 'song') {
     const s = songs.find((q) => q.id === x.id && !q.deleted); if (!s) return 'Песни с таким id нет.';
-    return [s.id, one(s.title), one(s.artist), one(s.genre), one(s.key), 'темп цель ' + (s.targetBpm || '—') + ', сейчас ' + (s.currentBpm || '—'), 'каподастр ' + (s.capo || 0), s.notes ? 'текст есть (не выдаётся)' : 'текста нет'].join(' | ');
+    return [s.id, one(s.title), one(s.artist), one(s.genre), one(keysText(s, ' / ')), 'темп цель ' + (s.targetBpm || '—') + ', сейчас ' + (s.currentBpm || '—'), 'каподастр ' + (s.capo || 0), s.notes ? 'текст есть (не выдаётся)' : 'текста нет'].join(' | ');
   }
   if (x.q === 'recordings') return mediaContext(recs, d.used || {}, songs);
   if (x.q === 'recording') { const r = recs.find((q) => q.id === x.id); return r ? recDetail(r) : 'Записи с таким id нет.'; }

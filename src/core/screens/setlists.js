@@ -6,7 +6,8 @@ import { esc, sheet, snav, toast, confirm } from '../../ui/index.js';
 import { dragSort } from '../../ui/hold.js';
 import { isDesk } from '../../ui/desk.js';
 import { ensureCal, liveEvents, newEvent, saveEvent, kindOf } from '../calendar.js';
-import { itemOf, setItem, TR_MAX, WORK, workEvent } from '../stage.js';
+import { itemOf, keysLine, pickPatch, setItem, TR_MAX, WORK, workEvent } from '../stage.js';
+import { keyChips } from './keychips.js';
 import { keyLabel } from '../../music/transpose.js';
 import { dayKey, pad2 } from '../time.js';
 import * as SL from '../setlists.js';
@@ -71,8 +72,8 @@ export function setlistEditor(app, evId = null, opts = {}) {
   };
   const rowHTML = (s, i, e, n) => {
     const it = itemOf(e, s, audioFiles(app)), open = S.open === s.id;
-    const sub = [it.key ? keyLabel(it.key) : '', it.bpm ? it.bpm + ' bpm' : '', it.dur ? fmtDur(it.dur) : '', it.note].filter(Boolean).join(' · ');
-    const panel = open ? '<div class="slx">' + line(t('stage.tr'), stp('tr', (it.tr > 0 ? '+' : '') + it.tr, t('stage.tr'), !it.srcKey), it.key ? keyLabel(it.key) : t('stage.noKey')) +
+    const sub = [keysLine(it), it.bpm ? it.bpm + ' bpm' : '', it.dur ? fmtDur(it.dur) : '', it.note].filter(Boolean).join(' · ');
+    const panel = open ? '<div class="slx">' + (it.keys.length > 1 ? '<div class="slcell"><div class="pickrow" role="group" aria-label="' + esc(t('stage.keyOf')) + '">' + keyChips(it, 'data-slkp') + '</div></div>' : '') + line(t('stage.tr'), stp('tr', (it.trUser > 0 ? '+' : '') + it.trUser, t('stage.tr'), !it.srcKey), it.key ? keyLabel(it.key) : t('stage.noKey')) +
       line(t('stage.bpm'), stp('bpm', it.bpm || '—', t('stage.bpm'))) + line(t('stage.dur'), stp('dur', fmtDur(it.dur), t('stage.dur'))) +
       '<label class="slcell"><input class="inp left" data-slnote maxlength="300" placeholder="' + esc(t('stage.notePh')) + '" aria-label="' + esc(t('stage.noteHdr')) + '" value="' + esc(it.note) + '"></label>' +
       '<div class="slacts"><button type="button" class="btn" data-slmv="-1"' + (i ? '' : ' disabled') + ' aria-label="' + esc(t('stage.up')) + '">' + IC.up + '</button>' +
@@ -170,8 +171,12 @@ export function setlistEditor(app, evId = null, opts = {}) {
         const it = itemOf(e, s, audioFiles(app)), d = +b.dataset.d, big = ev2.shiftKey;
         if (b.dataset.slst === 'bpm') setItem(e, s.id, { bpm: (it.bpm || 90) + d * (big ? 10 : 1) });
         else if (b.dataset.slst === 'dur') setItem(e, s.id, { dur: Math.max(0, it.dur + d * (big ? 60 : 15)) });
-        else setItem(e, s.id, { tr: Math.max(-TR_MAX, Math.min(TR_MAX, it.tr + d)) });
+        else setItem(e, s.id, { tr: Math.max(-TR_MAX, Math.min(TR_MAX, it.trUser + d)) });
         save(); sh.update(); return;
+      }
+      if ((b = g('[data-slkp]'))) {
+        const s = store.songById(S.open); if (!s) return;
+        setItem(e, s.id, pickPatch(s, b.dataset.slkp)); save(); sh.update(); return;
       }
       if ((b = g('[data-slmv]'))) {
         flush();

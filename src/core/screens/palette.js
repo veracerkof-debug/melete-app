@@ -7,6 +7,7 @@ import { moduleById } from '../../modules/index.js';
 import { moduleName } from '../modules.js';
 import { toolsTab } from './tools.js';
 import { isPage } from './common.js';
+import { activeSongs } from '../library.js';
 import { topTabs } from './deskshell.js';
 import { applyScale, uiScale, scaleMax, SCALE_MIN } from '../settings.js';
 
@@ -61,7 +62,7 @@ export function initPalette(app) {
     if (html.classList.contains('dpro')) out.push({ g: 'act', label: t('desk.work.title'), run: () => import('./deskwork.js').then((m) => m.openStation(app)) });
     tabsOf().forEach(([k, name], i) => out.push({ g: 'go', label: name, hint: 'Ctrl ' + (i + 1), run: () => app.go(k) }));
     toolsOf().forEach((x) => out.push({ g: 'tool', label: x.name, hint: TOOL_KEYS[x.id] ? TOOL_KEYS[x.id].toUpperCase() : '', run: () => app.showTool(x.id) }));
-    (app.store.songs() || []).forEach((s) => out.push({ g: 'song', label: s.title || '', sub: [s.artist, s.key].filter(Boolean).join(' · '), find: (s.title || '') + ' ' + (s.artist || ''), run: () => app.go('library', s.id) }));
+    activeSongs(app.store.songs() || []).forEach((s) => out.push({ g: 'song', label: s.title || '', sub: [s.artist, s.key].filter(Boolean).join(' · '), find: (s.title || '') + ' ' + (s.artist || ''), run: () => app.go('library', s.id) }));
     return out;
   };
   const GROUPS = ['act', 'go', 'tool', 'song'];

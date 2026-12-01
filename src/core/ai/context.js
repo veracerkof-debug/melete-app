@@ -1,6 +1,7 @@
 // Что модель знает: общая инструкция и данные только из открытых человеком категорий (песни, статистика, журнал).
 // Всё — текстом, сжато и с пределами; размер виден человеку до отправки (screens/aichat.js). Без DOM и сети.
 import { canRead, canWrite } from './config.js';
+import { keysText } from '../songkeys.js';
 import { showContext, SHOW_PROMPT } from './showops.js';
 import { scenesContext, SCENE_PROMPT } from './sceneops.js';
 import { TRASH_PROMPT } from './trashops.js';
@@ -72,8 +73,8 @@ export function songFacts(s) {
 }
 export function songsContext(songs, max = LIMITS.songs) {
   const list = songs.filter((s) => !s.deleted && !s.archived), shown = list.slice(0, max); // архивные песни помощнику не показываются
-  const head = 'ПЕСНИ (' + list.length + (list.length > shown.length ? ', показаны первые ' + shown.length : '') + '). Строка: id | название | исполнитель | тональность | жанр | темп цель/сейчас | есть текст | аккордов в тексте | языки разделов';
-  return head + '\n' + shown.map((s) => { const f = songFacts(s); return [s.id, one(s.title), one(s.artist), one(s.key), one(s.genre), (s.targetBpm || '') + '/' + (s.currentBpm || ''), s.notes ? 'да' : 'нет', s.notes ? f.chords : '—', f.langs.join(',') || '—'].join(' | '); }).join('\n');
+  const head = 'ПЕСНИ (' + list.length + (list.length > shown.length ? ', показаны первые ' + shown.length : '') + '). Строка: id | название | исполнитель | тональность (если несколько — через /, первая действующая) | жанр | темп цель/сейчас | есть текст | аккордов в тексте | языки разделов';
+  return head + '\n' + shown.map((s) => { const f = songFacts(s); return [s.id, one(s.title), one(s.artist), one(keysText(s, ' / ')), one(s.genre), (s.targetBpm || '') + '/' + (s.currentBpm || ''), s.notes ? 'да' : 'нет', s.notes ? f.chords : '—', f.langs.join(',') || '—'].join(' | '); }).join('\n');
 }
 // Записи медиатеки: список последних (id, название, песни, длина, тональность, темп) и подробно — одна, которую слушали последней
 // (аккорды, сильные доли, части-метки). Звука и текста песен здесь нет — только то, что разобрал компьютер и отметил человек.

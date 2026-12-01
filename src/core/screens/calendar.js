@@ -9,7 +9,7 @@ import { t, tn, bareNow, withText } from '../../i18n/index.js';
 import { esc, sheet, snav, toast, confirm, seg, sw, icb, icons } from '../../ui/index.js';
 import { fmtDur } from '../format.js';
 import { DAY, dayStart, dayKey, weekStart, monthStart, weekday, pad2, uid } from '../time.js';
-import { PALETTE, autoText } from '../library.js';
+import { PALETTE, autoText, activeSongs } from '../library.js';
 import {
   ensureCal, liveEvents, kindOf, colorOf, occurrences, onDay, layoutDay, upcoming, newEvent, saveEvent, deleteEvent,
   skipOccurrence, toggleDone, isDone, toICS, REPEATS, REMIND_MIN,
@@ -343,7 +343,7 @@ export function eventForm(app, ex, opts = {}, after = () => {}) {
   f.songs ||= [];
   const kchip = (k) => '<button type="button" class="lchip pick ck' + (f.kind === k.id ? ' on' : '') + '" data-ck="' + k.id + '" aria-pressed="' + (f.kind === k.id) + '" style="--c:' + k.color + ';--t:' + autoText(k.color) + '">' + esc(k.name) + '</button>';
   const body = () => {
-    const songs = app.store.songs(), k = kindOf(c, f.kind), r = f.repeat || 'none';
+    const songs = activeSongs(app.store.songs(), f.songs), k = kindOf(c, f.kind), r = f.repeat || 'none';
     const dt = (n, ts) => '<input type="date" class="cin" name="' + n + 'd" value="' + dVal(ts) + '" aria-label="' + t('cal.' + n + 'Date') + '">' + (f.allDay ? '' : '<input type="time" class="cin" name="' + n + 't" value="' + hm(ts) + '" aria-label="' + t('cal.' + n + 'Time') + '">');
     return '<form id="evf">' + snav(t(ex ? 'cal.event' : 'cal.new'), { left: '<button type="button" class="link l" data-close>' + t('ui.cancel') + '</button>', right: '<button class="link b r">' + t('ui.done') + '</button>' }) +
       '<div class="group"><label class="cell"><input class="inp left" name="title" maxlength="80" placeholder="' + esc(k ? k.name : t('cal.titlePh')) + '" aria-label="' + t('cal.titlePh') + '" value="' + esc(f.title) + '"></label></div>' +

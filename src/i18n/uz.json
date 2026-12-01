@@ -2274,6 +2274,7 @@
   "stage.keyHdr": "Tonallik va ped",
   "stage.tr": "Tonallikni surish",
   "stage.noKey": "tonallik nomaʼlum — uni qoʻshiqda koʻrsating",
+  "stage.keyOf": "Qoʻshiq tonalligi",
   "stage.pad": "Ped",
   "stage.padSub": "{key} tonalligida, keyingi qoʻshiqqa silliq oʻtadi",
   "stage.track": "Minus",

@@ -35,3 +35,14 @@ describe('архив песен', () => {
     expect(a).toContain('Новая'); expect(a).not.toContain('Старая');
   });
 });
+
+import { isArchived, activeSongs } from '../src/core/library.js';
+describe('activeSongs для выборов', () => {
+  const l = [{ id: 'a' }, { id: 'b', archived: true }, { id: 'c', archived: true }];
+  it('архивные скрыты, выбранные остаются', () => {
+    expect(isArchived(l[1])).toBe(true); expect(isArchived(l[0])).toBe(false); expect(isArchived(null)).toBe(false);
+    expect(activeSongs(l).map((s) => s.id)).toEqual(['a']);
+    expect(activeSongs(l, ['c']).map((s) => s.id)).toEqual(['a', 'c']);
+    expect(activeSongs(null)).toEqual([]);
+  });
+});
