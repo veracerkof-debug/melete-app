@@ -6,7 +6,7 @@
 // Откат по кадрам ступенчатый: сначала снимаются малые, потом всё (с записью в журнал).
 // Включается атрибутом html[data-lg] (ставит applyGlass в core/settings.js); при просадке кадров снимает его сам.
 import { log } from '../core/log.js';
-import { relevantRecords, lruCache, frameLimit, deviceClass, weakReason, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, lgKey, normStrength, strengthParams, BIG_AREA } from './glassutil.js';
+import { relevantRecords, lruCache, frameLimit, deviceClass, weakReason, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, foldAt, fresnelAt, bodyFor, milkFor, mapScale, lgKey, normStrength, strengthParams, BIG_AREA } from './glassutil.js';
 
 // Панели (крупное, приоритет по порядку) и малые цели (кнопки, значки, плитки). Строки списков не преломляем (listLike).
 const BIG_SEL = ['.tabbar', '.minibar', '.sdock', '.toast', '.kpalc', '.alert', '.lybi', '.glov', '.mkdock'];
@@ -72,9 +72,10 @@ export function setRefract(on) {
 }
 
 // ---------- карты ----------
-// Профиль как у папок Honor (docs/glass/05-references.md): у кромки фон берётся из глубины A·(1−t)^p (t — доля фаски от кромки),
-// ход выборки s(d) = d + A·(1−t)^p немонотонен (s' < 0 у самой кромки), поэтому полоса складывается и зеркально переворачивается — «сгиб».
-const FOLD = (t, p) => Math.pow(1 - t, p);
+// «Преломление 4: по лаборатории» (docs/glass/lab/README.md): карта смещения = сгиб кромки A·(1−t)^γ + линза ТЕЛА (смещение к центру
+// 0.075·r по всему телу: фон под элементом чуть увеличен). Карта света: линия 1.5 px, Френель (1−t)^2.6 (кромка ярче), внутренняя тень
+// ≈ 1.3 фаски по тёмной стороне и молочность интерьера (тёплая белая заливка 7 %). Карты считаются в 2× (devicePixelRatio ≥ 1.5),
+// кромка сглажена (покрытие по расстоянию до края) и 8-битная карта смещения «раструшена» — без ступенек на больших радиусах.
 function sdRound(px, py, w, h, r) {
   const qx = Math.abs(px - w / 2) - (w / 2 - r), qy = Math.abs(py - h / 2) - (h / 2 - r);
   const ox = Math.max(qx, 0), oy = Math.max(qy, 0);
@@ -84,33 +85,41 @@ function sdRound(px, py, w, h, r) {
   else if (qx > qy) { gx = Math.sign(px - w / 2); gy = 0; } else { gx = 0; gy = Math.sign(py - h / 2); }
   return { dist, gx, gy };
 }
-// Две карты: смещение (R,G; нейтраль 128) и свет кромки: тонкая яркая полоска 1–1.5 px у самого края (ярче сверху-слева), слабая тёмная
-// с противоположной стороны и лёгкая молочная подсветка по ширине фаски. Свет — из верхнего левого угла.
 const LX = -0.6, LY = -0.8;
-function makeMaps(w, h, radius, bezel, peak, sp, frost) {
-  const mk = () => { const c = doc.createElement('canvas'); c.width = w; c.height = h; return c; };
+const dither = (x, y) => { const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return n - Math.floor(n) - 0.5; }; // ±0.5 уровня
+// w, h, radius, bezel — в CSS px; S — масштаб карты; peak — A в px (уже с учётом силы/матового); body — k линзы тела (доля от r)
+function makeMaps(w, h, radius, bezel, peak, sp, frost, S, body, milk) {
+  const W = Math.round(w * S), H = Math.round(h * S), r = radius * S, bz = bezel * S, A = peak * S, kb = body;
+  const maxD = A + kb * Math.hypot(W / 2, H / 2) + 1e-6;
+  const mk = () => { const c = doc.createElement('canvas'); c.width = W; c.height = H; return c; };
   const cd = mk(), cs = mk();
-  const id = cd.getContext('2d').createImageData(w, h), is = cs.getContext('2d').createImageData(w, h);
-  const lineK = frost ? 0 : 1, washK = frost ? 0.4 : 1;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const o = (y * w + x) * 4;
-    const { dist, gx, gy } = sdRound(x + 0.5, y + 0.5, w, h, radius);
-    let r = 128, g = 128, a = 0, v = 255;
-    const depth = -dist;
-    if (depth > 0 && depth < bezel) {
-      const t = depth / bezel, m = FOLD(t, sp.gamma);
-      r = 128 - gx * m * 127; g = 128 - gy * m * 127;
-      const k = gx * LX + gy * LY, kp = Math.max(k, 0);
-      const e = (depth - 0.8) / 0.75, line = Math.exp(-e * e) * Math.min(1, depth / 0.5);   // линия ≈ 1.5 px, у края не обрезана
-      const wash = 0.2 * washK * Math.pow(1 - t, 2) * (0.55 + 0.9 * kp);
-      if (k > 0) a = 255 * Math.min(1, lineK * line * (0.3 + 0.7 * k) * 0.95 + wash);
-      else { const dk = lineK * line * -k * 0.3; if (dk > wash * 0.5) { v = 0; a = 255 * dk; } else a = 255 * wash * 0.6; }
-    }
-    id.data[o] = r; id.data[o + 1] = g; id.data[o + 2] = 128; id.data[o + 3] = 255;
-    is.data[o] = v; is.data[o + 1] = v; is.data[o + 2] = v; is.data[o + 3] = Math.min(255, a);
+  const id = cd.getContext('2d').createImageData(W, H), is = cs.getContext('2d').createImageData(W, H);
+  const lineK = frost ? 0 : 1, washK = frost ? 0.4 : 1, shadowEnd = bz * 1.3;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const o = (y * W + x) * 4;
+    const { dist, gx, gy } = sdRound(x + 0.5, y + 0.5, W, H, r);
+    const depth = -dist, cov = Math.max(0, Math.min(1, depth / (0.9 * S) + 0.5)); // покрытие края (антиалиас)
+    let vx = -(x + 0.5 - W / 2) * kb, vy = -(y + 0.5 - H / 2) * kb; // линза тела: к центру
+    let cr = 255, cg = 252, cb = 246, a = milk * 255 * (1.2 - 0.4 * ((x / W + y / H) / 2)); // молочность: теплее, чуть светлее к верхнему левому
+    if (depth > 0 && depth < bz) {
+      const t = depth / bz, m = foldAt(t, sp.gamma) * A; vx -= gx * m; vy -= gy * m;
+      const k = gx * LX + gy * LY, kp = Math.max(k, 0), kn = Math.max(-k, 0);
+      const e1 = (depth / S - 1.0) / 0.8, line = Math.exp(-e1 * e1) * lineK * cov;   // тонкая яркая линия ≈ 1.5 px
+      const fres = fresnelAt(t) * washK;                                              // Френель: чем ближе к краю, тем светлее
+      const wide = 0.3 * fres * (0.35 + 0.9 * kp) + 0.12 * fres * kn;
+      const lit = Math.min(1, line * (0.25 + 0.75 * kp) + line * 0.35 * kn + wide);
+      const sh = 0.3 * kn * Math.pow(Math.max(0, 1 - depth / shadowEnd), 1.4) * Math.min(1, depth / (1.5 * S));
+      if (sh > lit * 0.6) { cr = cg = cb = 10; a = 255 * sh; } else a = 255 * (1 - (1 - a / 255) * (1 - lit));
+    } else if (depth >= bz && depth < shadowEnd) { // хвост внутренней тени
+      const kn = Math.max(-(gx * LX + gy * LY), 0), sh = 0.3 * kn * Math.pow(Math.max(0, 1 - depth / shadowEnd), 1.4);
+      if (sh > 0) { cr = cg = cb = 10; a = 255 * sh; }
+    } else if (depth <= 0) { a = 0; vx = vy = 0; }
+    const dz = dither(x, y);
+    id.data[o] = Math.max(0, Math.min(255, 128 + vx / maxD * 127 + dz)); id.data[o + 1] = Math.max(0, Math.min(255, 128 + vy / maxD * 127 + dz)); id.data[o + 2] = 128; id.data[o + 3] = 255;
+    is.data[o] = cr; is.data[o + 1] = cg; is.data[o + 2] = cb; is.data[o + 3] = Math.min(255, a);
   }
   cd.getContext('2d').putImageData(id, 0, 0); cs.getContext('2d').putImageData(is, 0, 0);
-  return { disp: cd.toDataURL(), spec: cs.toDataURL(), scale: peak * 2 };
+  return { disp: cd.toDataURL(), spec: cs.toDataURL(), scale: 2 * maxD / S };
 }
 
 // ---------- фильтры (кэш по ключу) ----------
@@ -136,13 +145,13 @@ function filterFor(w, h, r, big, ca) {
   if (e) return e;
   const bezel = bezelFor(w, h, big, strength), peak = peakFor(bezel, big, strength) * (fr ? 0.5 : 1);
   const t0 = performance.now();
-  const m = makeMaps(w, h, r, bezel, peak, strengthParams(strength), fr);
+  const m = makeMaps(w, h, r, bezel, peak, strengthParams(strength), fr, mapScale(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1), bodyFor(big, strength, fr), milkFor(fr));
   const id = 'lg-' + key;
   const host = container();
   const dm = (sc, res) => `<feDisplacementMap in="SourceGraphic" in2="d" scale="${sc.toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="${res}"/>`;
   const ch = (res, mx) => `<feColorMatrix in="${res}0" type="matrix" values="${mx}" result="${res}"/>`;
   const refr = ca // хроматическая аберрация: три смещения с чуть разной силой, каналы склеиваются обратно (дороже в 3 раза)
-    ? dm(m.scale * 0.94, 'r0') + dm(m.scale, 'g0') + dm(m.scale * 1.08, 'b0') +
+    ? dm(m.scale * 0.92, 'r0') + dm(m.scale, 'g0') + dm(m.scale * 1.12, 'b0') +
       ch('r', '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0') + ch('g', '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0') + ch('b', '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0') +
       '<feComposite in="r" in2="g" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="rg"/><feComposite in="rg" in2="b" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="refr"/>'
     : dm(m.scale, 'refr');

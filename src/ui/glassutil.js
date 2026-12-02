@@ -120,10 +120,14 @@ export function alphaOf(c) {
 // spec — множитель бликов кромки. soft — слабее, strong — по умолчанию.
 export const REF_STRENGTHS = ['soft', 'normal', 'strong'];
 export const normStrength = (v) => (REF_STRENGTHS.includes(v) ? v : 'strong');
+// «Преломление 4: по лаборатории» (02.12.2026, docs/glass/lab/README.md): кромка A·(1−t)^gamma, A = peak × фаска (strong: 2.0 у крупных, 1.6 у малых),
+// фаска = min(26 | 18, 0.42 × меньшая сторона) на strong; линза тела — смещение к центру body·0.075·r по всему телу; milk — молочность
+// интерьера (белая заливка, доля альфы, в «Прозрачном» 7 %), fres — доля Френеля. Все числа масштабируются силой.
+export const BODY_K = 0.075, MILK = 0.07, FRESNEL_P = 2.6;
 const SP = {
-  soft:   { small: [6, 9, 0.16],   big: [10, 14, 0.09], peakS: 0.55, peakB: 0.6,  spec: 0.7, gamma: 3 },
-  normal: { small: [7, 10, 0.18],  big: [12, 17, 0.1],  peakS: 0.9,  peakB: 1.0,  spec: 0.85, gamma: 2.6 },
-  strong: { small: [8, 12, 0.2],   big: [14, 20, 0.11], peakS: 1.6,  peakB: 2.0,  spec: 1,    gamma: 2 },
+  soft:   { small: [6, 10, 0.3],   big: [8, 16, 0.3],   peakS: 0.7, peakB: 0.7, spec: 0.7,  gamma: 2.6, body: 0.4 },
+  normal: { small: [7, 14, 0.36],  big: [10, 21, 0.36], peakS: 1.2, peakB: 1.3, spec: 0.85, gamma: 2.4, body: 0.7 },
+  strong: { small: [8, 18, 0.42],  big: [10, 26, 0.42], peakS: 1.6, peakB: 2.0, spec: 1,    gamma: 2.2, body: 1 },
 };
 export const strengthParams = (s) => SP[normStrength(s)];
 // Размер фаски (px) и сила смещения на краю. big — панель или крупное
@@ -133,4 +137,13 @@ export function bezelFor(w, h, big, s = 'strong') {
   return Math.max(4, Math.min(b, Math.floor(m / 2) - 1));
 }
 export const peakFor = (bezel, big, s = 'strong') => { const p = strengthParams(s); return Math.round(bezel * (big ? p.peakB : p.peakS) * 10) / 10; };
+// Профили (чистые): сгиб кромки (t — глубина в долях фаски), Френель (кромка ярче), линза тела (доля от 0.075·r)
+export const foldAt = (t, gamma) => Math.pow(Math.max(0, 1 - t), gamma);
+export const fresnelAt = (t) => Math.pow(Math.max(0, 1 - t), FRESNEL_P);
+// Линза тела: сила × (малые мягче: на r < 32 «пузырь»), «Матовое» — вполовину (размытие 24 px её всё равно прячет)
+export const bodyFor = (big, s = 'strong', frost = false) => BODY_K * strengthParams(s).body * (big ? 1 : 0.7) * (frost ? 0.6 : 1);
+// Молочность центра: «Прозрачное» — белая заливка 7 %, «Матовое» — 4 % (там и так 24 px размытия и своя заливка)
+export const milkFor = (frost = false) => (frost ? 0.04 : MILK);
+// Масштаб карт: 2× на экранах с плотностью ≥ 1.5 (без ступенек на радиусах), иначе 1×
+export const mapScale = (dpr = 1) => (dpr >= 1.5 ? 2 : 1);
 export const lgKey = (w, h, r, big, ca, s = 'strong', frost = false) => w + 'x' + h + 'r' + r + (big ? 'B' : 's') + (ca ? 'c' : '') + { soft: 'w', normal: 'n', strong: 'g' }[normStrength(s)] + (frost ? 'f' : '');

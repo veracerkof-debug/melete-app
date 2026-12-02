@@ -1,6 +1,6 @@
 // «Жидкое стекло»: чистые помощники (src/ui/glassutil.js) — фильтр записей наблюдателя, один вызов в кадр, кэш карт
 import { describe, it, expect } from 'vitest';
-import { isDecor, hitsSelector, relevantRecords, frameOnce, lruCache, frameLimit, deviceClass, weakReason, REF_STRENGTHS, normStrength, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, lgKey } from '../src/ui/glassutil.js';
+import { isDecor, hitsSelector, relevantRecords, frameOnce, lruCache, frameLimit, deviceClass, weakReason, REF_STRENGTHS, normStrength, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, foldAt, fresnelAt, bodyFor, milkFor, mapScale, lgKey } from '../src/ui/glassutil.js';
 
 // Лёгкая подделка элемента: класс, потомки, matches по простым селекторам «.a,.b»
 const el = (cls = '', kids = []) => {
@@ -146,15 +146,25 @@ describe('преломление 2: класс устройства и бюдж�
     expect(alphaOf('rgba(0, 0, 0, 0.3)')).toBe(0.3); expect(alphaOf('rgb(1, 2, 3)')).toBe(1); expect(alphaOf('transparent')).toBe(0);
     expect(alphaOf('color(srgb 0.4 0.6 0.6 / 0.298)')).toBeCloseTo(0.298); expect(alphaOf('color(srgb 1 1 1 / 50%)')).toBe(0.5);
   });
-  it('bezelFor / peakFor (Honor 02.12): strong — малые 8–12, крупные 14–20, не больше половины стороны; soft — уже', () => {
-    expect(bezelFor(44, 44, false)).toBe(9); expect(bezelFor(120, 120, false)).toBe(12); expect(bezelFor(24, 24, false)).toBe(8);
-    expect(bezelFor(370, 52, true)).toBe(14); expect(bezelFor(350, 100, true)).toBe(14); expect(bezelFor(340, 180, true)).toBe(20);
+  it('bezelFor / peakFor (лаборатория 02.12): strong — малые до 18, крупные до 26 (0.42 стороны), не больше половины стороны; soft — уже', () => {
+    expect(bezelFor(44, 44, false)).toBe(18); expect(bezelFor(120, 120, false)).toBe(18); expect(bezelFor(24, 24, false)).toBe(10);
+    expect(bezelFor(370, 52, true)).toBe(22); expect(bezelFor(350, 100, true)).toBe(26); expect(bezelFor(340, 180, true)).toBe(26);
     expect(bezelFor(24, 24, true)).toBeLessThanOrEqual(11);
-    expect(bezelFor(370, 52, true, 'soft')).toBe(10); expect(bezelFor(340, 180, true, 'soft')).toBe(14); expect(bezelFor(44, 44, false, 'soft')).toBe(7);
+    expect(bezelFor(370, 52, true, 'soft')).toBe(16); expect(bezelFor(340, 180, true, 'soft')).toBe(16); expect(bezelFor(44, 44, false, 'soft')).toBe(10);
     expect(peakFor(16, true)).toBeGreaterThan(peakFor(16, false));
-    expect(peakFor(16, true, 'strong')).toBeGreaterThan(1.8 * peakFor(16, true, 'soft'));
+    expect(peakFor(26, true, 'strong')).toBe(52); // A = 2.0 × фаска на strong
+    expect(peakFor(16, true, 'strong')).toBeGreaterThan(2.5 * peakFor(16, true, 'soft'));
     expect(peakFor(16, true, 'normal')).toBeGreaterThan(peakFor(16, true, 'soft')); expect(peakFor(16, true, 'strong')).toBeGreaterThan(peakFor(16, true, 'normal'));
     expect(peakFor(20, true, 'strong')).toBeGreaterThan(20); // пик больше фаски: ход выборки у кромки не монотонен — «сгиб» как у Honor
+  });
+  it('профили лаборатории: сгиб (1−t)^γ, Френель (1−t)^2.6, линза тела 0.075 по силе, молочность, масштаб карт', () => {
+    expect(foldAt(0, 2.2)).toBe(1); expect(foldAt(1, 2.2)).toBe(0); expect(foldAt(0.5, 2.2)).toBeCloseTo(Math.pow(0.5, 2.2));
+    expect(foldAt(1.4, 2)).toBe(0);
+    expect(fresnelAt(0)).toBe(1); expect(fresnelAt(0.5)).toBeCloseTo(Math.pow(0.5, 2.6)); expect(fresnelAt(0.2)).toBeGreaterThan(fresnelAt(0.6));
+    expect(bodyFor(true, 'strong')).toBeCloseTo(0.075); expect(bodyFor(true, 'soft')).toBeLessThan(bodyFor(true, 'normal')); expect(bodyFor(true, 'normal')).toBeLessThan(bodyFor(true, 'strong'));
+    expect(bodyFor(false, 'strong')).toBeLessThan(bodyFor(true, 'strong')); expect(bodyFor(true, 'strong', true)).toBeLessThan(bodyFor(true, 'strong', false));
+    expect(milkFor(false)).toBeGreaterThanOrEqual(0.06); expect(milkFor(false)).toBeLessThanOrEqual(0.08); expect(milkFor(true)).toBeLessThan(milkFor(false));
+    expect(mapScale(1)).toBe(1); expect(mapScale(2)).toBe(2); expect(mapScale(3)).toBe(2); expect(mapScale(1.5)).toBe(2);
   });
   it('сила: три ступени, неизвестное — strong; ключ фильтра различает силу', () => {
     expect(REF_STRENGTHS).toEqual(['soft', 'normal', 'strong']); expect(normStrength(undefined)).toBe('strong'); expect(normStrength('x')).toBe('strong'); expect(normStrength('soft')).toBe('soft');

@@ -6,9 +6,14 @@ html[data-glass][data-lg] [data-lg-on] {
   -webkit-backdrop-filter: var(--gl-lg-blur) var(--lg-f);
   backdrop-filter: var(--gl-lg-blur) var(--lg-f);
 }
+/* «Прозрачное» (02.12, по лаборатории): интерьер чуть мутнее и насыщеннее — blur 2 px, saturate 1.2 (белая заливка 7 % запечена в карте света фильтра, liquidglass.js) */
+html[data-glass][data-lg]:not([data-gmode="frost"]) [data-lg-on] {
+  -webkit-backdrop-filter: blur(2px) saturate(1.2) var(--lg-f);
+  backdrop-filter: blur(2px) saturate(1.2) var(--lg-f);
+}
 /* «Матовое»: у малых целей (кнопки, плитки, значки; до 10 на экране) размытие 12 px вместо 24 — на глаз то же, кадры дешевле */
 html[data-glass][data-lg][data-gmode="frost"] [data-lg-on][data-lg-sm] {
   -webkit-backdrop-filter: blur(12px) saturate(1.3) var(--lg-f);
   backdrop-filter: blur(12px) saturate(1.3) var(--lg-f);
 }
-html.lite[data-glass] [data-lg-on] { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.lite[data-glass][data-lg] [data-lg-on], html.lite[data-glass] [data-lg-on] { -webkit-backdrop-filter: none; backdrop-filter: none; }
