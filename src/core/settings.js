@@ -175,12 +175,15 @@ export function applyTheme(settings, de = document.documentElement) {
   dropMono(settings);
   applyTheme.last = [settings, de];
   if (!applyTheme.bound && typeof matchMedia === 'function') { applyTheme.bound = true; try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(...applyTheme.last)); } catch { /* старый WebView */ } }
-  const t = settings.theme;
-  if (t === 'system' || !THEMES.includes(t)) de.removeAttribute('data-theme');
-  else de.setAttribute('data-theme', t);
   if (isMono(settings)) de.setAttribute('data-style', 'mono');
   else de.removeAttribute('data-style');
   applyGlass(settings, de);
+  // Обои задают схему: тёмные — тёмная, светлые — светлая, что бы ни было выбрано (settings.theme не меняется; без обоев — как выбрано)
+  const wt = glassOn(settings) ? effTheme(settings, de.hasAttribute('data-wall') ? de.getAttribute('data-wall-lum') : null) : null;
+  const t = wt || settings.theme;
+  if (wt) de.setAttribute('data-theme', wt);
+  else if (t === 'system' || !THEMES.includes(t)) de.removeAttribute('data-theme');
+  else de.setAttribute('data-theme', t);
   if (capsOn(settings)) de.removeAttribute('data-caps'); else de.setAttribute('data-caps', 'off');
   // Маскот: Мелета или Мелетий — строки (i18n) и лицо (ui/mascot.js)
   setMascotGender(mascotOf(settings)); setMascotLook(mascotOf(settings));
@@ -194,14 +197,14 @@ export function applyTheme(settings, de = document.documentElement) {
   // палитра: инструменты и акцент (в «Минимал» — без цвета)
   paintTools(settings);
   // фон темы — чтобы текст акцентом читался на нём (светлая, «Бумага», тёмная, OLED, «система», свой фон)
-  const sysDark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches, bgv0 = bgVars(settings.ownBg);
+  const sysDark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches, bgv0 = wt ? null : bgVars(settings.ownBg);
   const tk = bgv0 ? (bgv0.dark ? 'dark' : 'light') : t === 'dark' || t === 'oled' || t === 'paper' ? t : (t === 'light' ? 'light' : sysDark ? 'dark' : 'light');
   const surf = bgv0 ? [bgv0.vars['--bg'], bgv0.vars['--cell']] : SURFACES[tk];
   const vars = isMono(settings) ? null : accentVars(settings, { dark: tk === 'dark' || tk === 'oled', surfaces: surf }), keys = ['--tint', '--tint-text', '--on-tint', '--red'];
   keys.forEach((k) => { if (!vars || !(k in vars)) de.style.removeProperty(k); });
   if (vars) Object.entries(vars).forEach(([k, v]) => de.style.setProperty(k, v));
   // свой фон (settings.ownBg): все цвета поверхности — из него; тёмный фон — тёмная схема (не в «Минимале»)
-  const bv = isMono(settings) ? null : bgVars(settings.ownBg);
+  const bv = isMono(settings) || wt ? null : bgVars(settings.ownBg);
   BG_KEYS.forEach((k) => de.style.removeProperty(k));
   if (bv) { Object.entries(bv.vars).forEach(([k, v]) => de.style.setProperty(k, v)); de.style.colorScheme = bv.dark ? 'dark' : 'light'; de.setAttribute('data-ownbg', bv.dark ? 'dark' : 'light'); }
   else { de.style.removeProperty('color-scheme'); de.removeAttribute('data-ownbg'); }

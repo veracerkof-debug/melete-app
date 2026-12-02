@@ -3,20 +3,22 @@
 // (большой и личный). В localStorage лежит только маленькая метка `melete.wall` ({lum}) — по ней видно, что обои есть, не открывая базу:
 // без обоев и без стекла приложение не делает здесь ничего (нулевая цена).
 // Вид (контракт со стилями glass*.css): html[data-wall], --gl-wall: url(blob:…), --gl-wall-dim (0..1), --gl-wall-blur (px),
-// data-gmode="clear|frost", data-wall-lum="dark|light".
+// data-gmode="clear|frost", data-wall-lum="dark|light", data-wall-busy (пёстрые обои).
 import { log } from './log.js';
 
 export const WALL_KEY = 'melete.wall', WALL_DB = 'melete.wall', WALL_STORE = 'wall', WALL_ID = 'img';
 export const WALL_MAX = 1440, WALL_Q = 0.82, WALL_SRC_MAX = 60 * 1024 * 1024; // исходник больше 60 МБ не берём
 export const DIM_DEF = 28, DIM_MAX = 60, BLUR_DEF = 0, BLUR_MAX = 24;
+export const BUSY_SD = 0.22, BUSY_DIM_PLUS = 10; // пёстрые обои (разброс яркости выше порога): затемнение по умолчанию на 10 пунктов выше
 
 /* ---------- чистые функции ---------- */
 
 const clampN = (v, lo, hi, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : def; };
 // Настройки стекла → то, что идёт в стили
-export function normGlass(s) {
+// busy — обои пёстрые: умолчание затемнения выше (если человек не менял ползунок)
+export function normGlass(s, busy) {
   s = s || {};
-  return { mode: s.glassMode === 'frost' ? 'frost' : 'clear', dim: clampN(s.glassWallDim, 0, DIM_MAX, DIM_DEF), blur: clampN(s.glassWallBlur, 0, BLUR_MAX, BLUR_DEF) };
+  return { mode: s.glassMode === 'frost' ? 'frost' : 'clear', dim: clampN(s.glassWallDim, 0, DIM_MAX, Math.min(DIM_MAX, DIM_DEF + (busy ? BUSY_DIM_PLUS : 0))), blur: clampN(s.glassWallBlur, 0, BLUR_MAX, BLUR_DEF) };
 }
 // Размер после уменьшения: длинная сторона не больше max, меньше max — не увеличиваем
 export function fitSize(w, h, max = WALL_MAX) {
@@ -31,16 +33,30 @@ export function meanLum(data) {
   return n ? sum / n : 0.5;
 }
 export const lumKind = (lum) => (lum < 0.5 ? 'dark' : 'light');
+// Разброс яркости (стандартное отклонение, 0..~0.5) по тем же данным
+export function lumSpread(data) {
+  let sum = 0, sq = 0, n = 0;
+  for (let i = 0; i + 3 < data.length; i += 4) { const a = data[i + 3] / 255, l = (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255 * a + (1 - a) * 0.5; sum += l; sq += l * l; n++; }
+  if (!n) return 0;
+  const m = sum / n; return Math.sqrt(Math.max(0, sq / n - m * m));
+}
+export const isBusy = (sd) => typeof sd === 'number' && sd >= BUSY_SD;
+// Эффективная тема при обоях: тёмные обои — тёмная схема, светлые — светлая, что бы ни было выбрано (настройка theme не меняется).
+// Без обоев, без стекла, в «Минимале» — null (работает выбранная тема).
+export function effTheme(settings, wallKind) {
+  if (!settings || !settings.glass || settings.style === 'mono' || settings.uiStyle === 'mono') return null;
+  return wallKind === 'dark' || wallKind === 'light' ? wallKind : null;
+}
 
 /* ---------- состояние ---------- */
 
-const W = { url: null, lum: null, loading: false, loaded: false };
+const W = { url: null, lum: null, sd: null, loading: false, loaded: false };
 const flagRead = () => { try { const r = localStorage.getItem(WALL_KEY); return r ? JSON.parse(r) || {} : null; } catch { return null; } };
 const flagWrite = (v) => { try { if (v) localStorage.setItem(WALL_KEY, JSON.stringify(v)); else localStorage.removeItem(WALL_KEY); } catch { /* метка необязательна: обои просто не поднимутся при запуске */ } };
 export const wallFlag = () => !!flagRead();
-export const wallState = () => ({ url: W.url, lum: W.lum, has: !!W.url, flag: wallFlag(), loading: W.loading });
+export const wallState = () => ({ url: W.url, lum: W.lum, busy: isBusy(W.sd == null ? (flagRead() || {}).sd : W.sd), has: !!W.url, flag: wallFlag(), loading: W.loading });
 
-function release() { if (W.url) { try { URL.revokeObjectURL(W.url); } catch { /* уже */ } } W.url = null; W.lum = null; }
+function release() { if (W.url) { try { URL.revokeObjectURL(W.url); } catch { /* уже */ } } W.url = null; W.lum = null; W.sd = null; }
 
 /* ---------- IndexedDB (открывается только когда нужно) ---------- */
 
@@ -78,7 +94,7 @@ export function wallEnsure(done) {
     const t0 = Date.now();
     dbDo('readonly', (st) => st.get(WALL_ID)).then((rec) => {
       if (!rec || !rec.blob) { flagWrite(null); log('wall', 'метка обоев есть, а картинки в базе нет — метка снята'); return; }
-      W.url = URL.createObjectURL(rec.blob); W.lum = typeof rec.lum === 'number' ? rec.lum : null;
+      W.url = URL.createObjectURL(rec.blob); W.lum = typeof rec.lum === 'number' ? rec.lum : null; W.sd = typeof rec.sd === 'number' ? rec.sd : null;
       log('wall', 'обои подняты: ' + Math.round(rec.blob.size / 1024) + ' КБ, ' + (Date.now() - t0) + ' мс');
     }).catch((e) => log('wall', 'обои не прочитались из хранилища — обычный фон: ' + errName(e), 'w'))
       .finally(() => { W.loading = false; W.loaded = true; try { if (done) done(); } catch { /* */ } });
@@ -92,7 +108,7 @@ export function wallDrop() { if (W.url) { release(); W.loaded = false; } }
 /* ---------- применение к html (зовёт settings.js: applyGlass) ---------- */
 
 export function wallApply(settings, de, redo) {
-  const g = normGlass(settings);
+  const sd = W.url ? (W.sd == null ? (flagRead() || {}).sd : W.sd) : null, g = normGlass(settings, isBusy(sd));
   de.setAttribute('data-gmode', g.mode);
   de.style.setProperty('--gl-wall-dim', String(g.dim / 100));
   de.style.setProperty('--gl-wall-blur', g.blur + 'px');
@@ -101,13 +117,14 @@ export function wallApply(settings, de, redo) {
     de.style.setProperty('--gl-wall', 'url("' + W.url + '")');
     const lum = W.lum == null ? (flagRead() || {}).lum : W.lum;
     if (typeof lum === 'number') de.setAttribute('data-wall-lum', lumKind(lum)); else de.removeAttribute('data-wall-lum');
+    if (isBusy(sd)) de.setAttribute('data-wall-busy', ''); else de.removeAttribute('data-wall-busy');
   } else {
-    de.removeAttribute('data-wall'); de.removeAttribute('data-wall-lum'); de.style.removeProperty('--gl-wall');
+    de.removeAttribute('data-wall'); de.removeAttribute('data-wall-lum'); de.removeAttribute('data-wall-busy'); de.style.removeProperty('--gl-wall');
     wallEnsure(redo);
   }
 }
 export function wallStrip(de) {
-  ['data-wall', 'data-wall-lum', 'data-gmode'].forEach((a) => de.removeAttribute(a));
+  ['data-wall', 'data-wall-lum', 'data-wall-busy', 'data-gmode'].forEach((a) => de.removeAttribute(a));
   ['--gl-wall', '--gl-wall-dim', '--gl-wall-blur'].forEach((k) => de.style.removeProperty(k));
   wallDrop();
 }
@@ -152,11 +169,11 @@ export async function wallProcess(file) {
     cx.drawImage(bmp || im, 0, 0, sz.w, sz.h);
     const sm = document.createElement('canvas'); sm.width = 16; sm.height = 16;
     const sx = sm.getContext('2d', { willReadFrequently: true }); sx.drawImage(cv, 0, 0, 16, 16);
-    const lum = meanLum(sx.getImageData(0, 0, 16, 16).data);
+    const px = sx.getImageData(0, 0, 16, 16).data, lum = meanLum(px), sd = lumSpread(px);
     const blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', WALL_Q));
     if (!blob) throw Object.assign(new Error('JPEG не получился'), { code: 'encode' });
-    log('wall', 'обои обработаны: ' + (file.type || '?') + ' ' + im.naturalWidth + '×' + im.naturalHeight + ' ' + Math.round(file.size / 1024) + ' КБ → ' + sz.w + '×' + sz.h + ' ' + Math.round(blob.size / 1024) + ' КБ, яркость ' + lum.toFixed(2) + ', ' + (Date.now() - t0) + ' мс');
-    return { blob, lum, w: sz.w, h: sz.h };
+    log('wall', 'обои обработаны: ' + (file.type || '?') + ' ' + im.naturalWidth + '×' + im.naturalHeight + ' ' + Math.round(file.size / 1024) + ' КБ → ' + sz.w + '×' + sz.h + ' ' + Math.round(blob.size / 1024) + ' КБ, яркость ' + lum.toFixed(2) + ', разброс ' + sd.toFixed(2) + ', ' + (Date.now() - t0) + ' мс');
+    return { blob, lum, sd, w: sz.w, h: sz.h };
   } finally { if (bmp && bmp.close) bmp.close(); URL.revokeObjectURL(u); }
 }
 
@@ -164,10 +181,10 @@ export async function wallProcess(file) {
 export async function wallSet(file) {
   let p;
   try { p = await wallProcess(file); } catch (e) { const why = e && e.code ? e.code : 'read'; log('wall', 'обои не обработаны (' + why + '): ' + errName(e) + (file ? ', ' + (file.type || '?') + ' ' + Math.round((file.size || 0) / 1024) + ' КБ' : ''), 'w'); return { ok: false, why }; }
-  try { await dbDo('readwrite', (st) => st.put({ blob: p.blob, lum: p.lum, w: p.w, h: p.h, t: Date.now() }, WALL_ID)); }
+  try { await dbDo('readwrite', (st) => st.put({ blob: p.blob, lum: p.lum, sd: p.sd, w: p.w, h: p.h, t: Date.now() }, WALL_ID)); }
   catch (e) { const why = isQuotaErr(e) ? 'quota' : 'disk'; log('wall', 'обои не записались в хранилище (' + why + '): ' + errName(e), 'w'); return { ok: false, why }; }
-  flagWrite({ lum: p.lum });
-  release(); W.url = URL.createObjectURL(p.blob); W.lum = p.lum; W.loaded = true;
+  flagWrite({ lum: p.lum, sd: p.sd });
+  release(); W.url = URL.createObjectURL(p.blob); W.lum = p.lum; W.sd = p.sd; W.loaded = true;
   return { ok: true };
 }
 
