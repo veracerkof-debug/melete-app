@@ -255,6 +255,14 @@ async function run() {
           await h.click('[data-act="panel"]'); await page.waitForTimeout(500); await measure(page, h, 'settings', combo, res, doFocus);
           if (opt.shots && glass === 'on') await page.screenshot({ path: `${opt.shots}/${theme}-${palette}-${accent}-settings.png` });
         }
+        if (screens.includes('sheets')) { // шторки «Сообщить о проблеме» и «Обновления» (нужен сервер разработки: window.__melete)
+          for (const [id, mod, fn] of [['report', 'report', 'reportSheet'], ['updates', 'update', 'updateSheet']]) {
+            await page.evaluate(async ([m, f]) => (await import('/src/core/screens/' + m + '.js'))[f](window.__melete), [mod, fn]);
+            await page.waitForTimeout(700); await measure(page, h, 'sheet:' + id, combo, res, false);
+            if (opt.shots && glass === 'on') await page.screenshot({ path: `${opt.shots}/${theme}-${id}.png` });
+            await page.evaluate(() => document.querySelectorAll('.scrim,.ask').forEach((e) => e.remove())); await page.waitForTimeout(300);
+          }
+        }
         if (screens.includes('modules') && modPal.includes(palette)) {
           for (const id of mods) {
             await h.free('F', [id]); await measure(page, h, id === mods[0] ? 'session:' + id : 'tool:' + id, combo, res, false);

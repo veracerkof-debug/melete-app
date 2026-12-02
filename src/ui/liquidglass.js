@@ -9,19 +9,20 @@
 // Включается html[data-lg] (settings.js: applyGlass). Ошибки и числа — в журнал `glass`.
 import { log } from '../core/log.js';
 import { relevantRecords, lruCache, normStrength, deviceClass, weakReason } from './glassutil.js';
-import { bakeRing, bevelFor, foldFor, ringKey } from './ringmath.js';
+import { bakeRing, bevelFor, foldFor, ringKey, dimKey, quantPos } from './ringmath.js';
+import { ringGet, ringPut, ringStoreInfo } from './ringstore.js';
 
 const SEL = ['.tabbar', '.minibar', '.sdock', '.toast', '.kpalc', '.alert', '.lybi', '.hintpop', '.sheet', '.hcourse', '.hfirst', '.hcard', '.card', '.group', '.plan', '.tcard2', '.stile3', '.scard',
   '.btn', '.pill', '.addbtn', '.round', '.icbtn', '.ic', '.icopt', '.bpick', '.btr', '.bmark', '.bseln', '.avatar', '.seg', '.chip', '.opt', '.hfb'];
 const NEST = ['.tabbar', '.minibar', '.sdock', '.sheet', '.alert', '.kpalc', '.toast', '.hintpop', '.lybi', '.hcourse', '.hfirst', '.hcard', '.card', '.group', '.plan', '.tcard2', '.stile3', '.scard', '.seg'];
 const q = SEL.join(','), qNest = NEST.join(',');
-const MAX = 36, CACHE_MAX = 110, MAX_AREA = 420000, PAD = 24, REST = 130, INFLIGHT = 2, SLICE_MS = 3, TIMEOUT = 15000;
+const MAX = 36, CACHE_MAX = 200, MAX_AREA = 420000, PAD = 24, REST = 130, INFLIGHT = 1, PACE = 60, PER_FRAME = 4, SLICE_MS = 3, TIMEOUT = 15000;
 const doc = typeof document !== 'undefined' ? document : null;
 const html = doc && doc.documentElement;
 
 let strength = 'normal'; // settings.glassRefStrength: soft | normal | strong
 let started = false, off = '', failedWhy = '';
-const st = { baked: 0, hits: 0, ms: 0, maxMs: 0, errors: 0, lastBatch: 0, wallMs: 0, wallVer: '', how: '' };
+const st = { baked: 0, hits: 0, idb: 0, swaps: 0, ms: 0, maxMs: 0, errors: 0, lastBatch: 0, wallMs: 0, wallVer: '', how: '', dec: 0, decMs: 0, syncN: 0, syncMs: 0, syncMax: 0, flushN: 0, flushMs: 0, flushMax: 0 };
 
 // ---------- пригодность ----------
 const mq = (s) => { try { return !!window.matchMedia(s).matches; } catch { return false; } };
@@ -49,8 +50,9 @@ export function refractStatus() {
     else if (off) reason = off;
   }
   const avg = st.baked ? st.ms / st.baked : 0;
-  return { on: !reason, reason, count: items + (st.hits ? ' · cache ' + st.hits : '') + (st.baked ? ' · bake ' + avg.toFixed(1) + ' ms' : ''), class: html ? devClass() : '', strength, rings: items, hits: st.hits, baked: st.baked, bakeAvg: avg, bakeMax: st.maxMs, how: st.how,
-    detail: items + ' эл.' + (st.hits ? ', из кэша ' + st.hits : '') + (st.baked ? ', перепечка ср. ' + avg.toFixed(1) + ' / макс ' + st.maxMs + ' мс' : '') };
+  const sy = st.syncN ? st.syncMs / st.syncN : 0, fl = st.flushN ? st.flushMs / st.flushN : 0, dc = st.dec ? st.decMs / st.dec : 0;
+  return { on: !reason, reason, swaps: st.swaps, idb: st.idb, syncAvg: sy, syncMax: st.syncMax, flushAvg: fl, flushMax: st.flushMax, decAvg: dc, queue: queue.length, store: ringStoreInfo(), count: items + (st.hits ? ' · cache ' + st.hits : '') + (st.baked ? ' · bake ' + avg.toFixed(1) + ' ms' : ''), class: html ? devClass() : '', strength, rings: items, hits: st.hits, baked: st.baked, bakeAvg: avg, bakeMax: st.maxMs, how: st.how,
+    detail: items + ' эл.' + (st.hits ? ', из кэша ' + st.hits : '') + (st.baked ? ', перепечка ср. ' + avg.toFixed(1) + ' / макс ' + st.maxMs + ' мс' : '') + (st.idb ? ', из хранилища ' + st.idb : '') + ', выкладок ' + st.swaps + ' (проход ср. ' + fl.toFixed(1) + ' / макс ' + st.flushMax.toFixed(0) + ' мс), опрос ср. ' + sy.toFixed(1) + ' / макс ' + st.syncMax.toFixed(0) + ' мс, декод ср. ' + dc.toFixed(0) + ' мс' };
 }
 export function setRefractStrength(v) { const nv = normStrength(v); if (nv === strength) return; strength = nv; if (started) { clearAll(); schedule(0); } }
 let wish = true;
@@ -135,15 +137,17 @@ async function viaChunks(job) {
 }
 
 // ---------- цели ----------
-const rings = new Map(); // el -> {key, slot, fixed, posFix}
+const rings = new Map(); // el -> {key, dim, slot, posFix}
 const want = new Map(); // el -> ключ, который ему нужен сейчас
 const cache = lruCache(); // ключ -> {key, url}
-const queue = []; // {key, p}
+const queue = []; // {key, p, d (расстояние до центра экрана — приоритет)}
 const queued = new Set();
+const ready = new Map(); // key -> url: готовые кольца, ждут пакетной выкладки (один проход за кадр, чтение до записи)
 const seenEls = new Set(), visible = new Set();
-let io = null, ro = null, mo = null, hmo = null, timer = 0, movT = 0, moving = false, burst = 0, logT = 0;
+const skip = new WeakSet(); // слот занят — не пробуем снова (до перезагрузки страницы)
+let io = null, ro = null, mo = null, hmo = null, timer = 0, movT = 0, moving = false, burst = 0, logT = 0, flushRaf = 0, pumpT = 0, lastDone = 0;
 
-function measure(el) {
+function measure(el, needSlot) {
   const rc = el.getBoundingClientRect();
   if (rc.width < 24 || rc.height < 24 || rc.width * rc.height > MAX_AREA) return null;
   if (rc.bottom < 0 || rc.top > innerHeight || rc.right < 0 || rc.left > innerWidth) return null;
@@ -152,63 +156,105 @@ function measure(el) {
   const rs = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius];
   if (!(rs[0] === rs[1] && rs[1] === rs[2] && rs[2] === rs[3])) return null;
   const mn = Math.min(rc.width, rc.height), r = rs[0].endsWith('%') ? parseFloat(rs[0]) / 100 * mn : parseFloat(rs[0]) || 0;
-  return { x: rc.left, y: rc.top, w: rc.width, h: rc.height, r: Math.min(r, mn / 2), cs };
+  return { x: rc.left, y: rc.top, w: rc.width, h: rc.height, r: Math.min(r, mn / 2), pos: cs.position, slot: needSlot ? slotFor(el) : '' };
 }
-function isFixed(el) { for (let p = el; p && p !== doc.body; p = p.parentElement) { if (getComputedStyle(p).position === 'fixed') return true; } return false; }
 function slotFor(el) {
   const free = (s) => { const c = getComputedStyle(el, s).content; return !c || c === 'none' || c === 'normal'; };
   return free('::after') ? 'a' : free('::before') ? 'b' : '';
 }
+const SCALE = () => Math.min(devicePixelRatio || 1, 2);
 function paramsFor(m, dark, frost) {
-  const B = bevelFor(m.w, m.h, strength), A = foldFor(B, strength), S = Math.min(devicePixelRatio || 1, 2);
-  return { w: m.w, h: m.h, r: m.r, x: m.x, y: m.y, S, B, A, lift: frost ? (dark ? 0.3 : 0.36) : (dark ? 0.05 : 0.08), dark, hi: strength === 'strong' ? 1.2 : strength === 'soft' ? 0.7 : 1 };
+  const B = bevelFor(m.w, m.h, strength), A = foldFor(B, strength), S = SCALE();
+  // положение — квантованное (ключ и картинка совпадают: кольцо считается для узла сетки, а не для точного места)
+  return { w: m.w, h: m.h, r: m.r, x: quantPos(m.x), y: quantPos(m.y), S, B, A, lift: frost ? (dark ? 0.3 : 0.36) : (dark ? 0.05 : 0.08), dark, hi: strength === 'strong' ? 1.2 : strength === 'soft' ? 0.7 : 1 };
 }
+const keyOf = (m) => ringKey(m.w, m.h, m.r, m.x, m.y, wallKey, strength, modeNow(), SCALE());
+const dimOf = (m) => dimKey(m.w, m.h, m.r, strength, modeNow(), SCALE());
 function clearEl(el) {
   const r = rings.get(el); if (!r) return;
-  el.removeAttribute('data-lgr'); el.removeAttribute('data-lgs'); el.removeAttribute('data-lgf'); el.style.removeProperty('--lg-ring');
+  el.removeAttribute('data-lgr'); el.removeAttribute('data-lgs'); el.style.removeProperty('--lg-ring');
   if (r.posFix) { el.style.removeProperty('position'); el.removeAttribute('data-lgp'); }
   rings.delete(el); want.delete(el); if (ro) ro.unobserve(el);
 }
-function clearAll() { for (const el of [...rings.keys()]) clearEl(el); want.clear(); queue.length = 0; queued.clear(); }
+function clearAll() { for (const el of [...rings.keys()]) clearEl(el); want.clear(); queue.length = 0; queued.clear(); ready.clear(); }
+// запись (без чтения стилей): m получен заранее
 function show(el, key, url, m) {
   let r = rings.get(el);
   if (!r) {
-    const slot = slotFor(el); if (!slot) { want.delete(el); skip.add(el); return; }
-    r = { key: '', slot, fixed: false, posFix: false };
-    if (m.cs.position === 'static') { el.style.position = 'relative'; el.setAttribute('data-lgp', ''); r.posFix = true; }
+    const slot = m.slot; if (!slot) { want.delete(el); skip.add(el); return; }
+    r = { key: '', dim: '', slot, posFix: false };
+    if (m.pos === 'static') { el.style.position = 'relative'; el.setAttribute('data-lgp', ''); r.posFix = true; }
     rings.set(el, r); if (ro) ro.observe(el);
   }
-  r.key = key; r.fixed = isFixed(el);
+  r.key = key; r.dim = dimOf(m);
   el.style.setProperty('--lg-ring', 'url("' + url + '")');
-  el.setAttribute('data-lgr', r.slot); if (r.fixed) el.setAttribute('data-lgf', ''); else el.removeAttribute('data-lgf'); el.removeAttribute('data-lgs');
+  if (el.getAttribute('data-lgr') !== r.slot) el.setAttribute('data-lgr', r.slot);
+  el.removeAttribute('data-lgs'); st.swaps++;
 }
-const skip = new WeakSet(); // слот занят — не пробуем снова (до перезагрузки страницы)
 
+// Очередь расчёта: самые близкие к центру экрана первыми; не во время прокрутки; пауза PACE между кольцами, чтобы не складывать
+// декодирование картинок и перекраску в один кадр; рабочий поток один (INFLIGHT).
 function pump() {
-  while (inflight < INFLIGHT && queue.length && wall) {
-    const job = queue.shift(); queued.delete(job.key);
-    if (![...want.values()].includes(job.key)) continue; // уже не нужен
-    inflight++;
-    (async () => {
-      const t0 = performance.now();
-      try {
+  if (pumpT) return;
+  if (moving || !wall || inflight >= INFLIGHT || !queue.length) return;
+  const wait = PACE - (performance.now() - lastDone);
+  if (wait > 4) { pumpT = setTimeout(() => { pumpT = 0; pump(); }, wait); return; }
+  let bi = 0; for (let i = 1; i < queue.length; i++) if (queue[i].d < queue[bi].d) bi = i;
+  const job = queue.splice(bi, 1)[0]; queued.delete(job.key);
+  if (![...want.values()].includes(job.key)) { pump(); return; } // уже не нужен
+  inflight++;
+  (async () => {
+    const t0 = performance.now();
+    try {
+      let blob = null, how = '';
+      const stored = await ringGet(job.key);
+      if (stored) { blob = stored; st.idb++; how = 'хранилище'; }
+      else {
         const r = getWorker() ? await viaWorker(job) : await viaChunks(job);
-        const url = URL.createObjectURL(r.blob);
-        st.baked++; st.ms += r.ms; st.maxMs = Math.max(st.maxMs, r.ms); st.how = getWorker() ? 'поток' : 'срезы';
-        cache.set(job.key, { key: job.key, url });
-        cache.trim(CACHE_MAX, (rec) => [...rings.values()].some((x) => x.key === rec.key), (rec) => { try { URL.revokeObjectURL(rec.url); } catch { /* уже */ } });
-        applyReady(job.key, url);
-        burst++; logSoon();
-      } catch (e) {
-        st.errors++;
-        log('glass', 'кромка: кольцо ' + job.key.slice(0, 40) + ' не посчитано (' + Math.round(performance.now() - t0) + ' мс) — ' + ((e && (e.message || e.name)) || e), 'w');
-        if (st.errors >= 4 && !failedWhy) { failedWhy = 'ошибки расчёта колец (' + st.errors + ')'; log('glass', 'кромка выключена: ' + failedWhy + '; остаётся CSS-объём', 'w'); html.removeAttribute('data-lg'); }
-      } finally { inflight--; pump(); }
-    })();
-  }
+        blob = r.blob; st.baked++; st.ms += r.ms; st.maxMs = Math.max(st.maxMs, r.ms); st.how = getWorker() ? 'поток' : 'срезы'; how = 'расчёт';
+        ringPut(job.key, blob); burst++; logSoon();
+      }
+      const url = URL.createObjectURL(blob);
+      await predecode(url);
+      cache.set(job.key, { key: job.key, url });
+      cache.trim(CACHE_MAX, (rec) => [...rings.values()].some((x) => x.key === rec.key), (rec) => { try { URL.revokeObjectURL(rec.url); } catch { /* уже */ } });
+      ready.set(job.key, url); flushSoon();
+    } catch (e) {
+      st.errors++;
+      log('glass', 'кромка: кольцо ' + job.key.slice(0, 48) + ' не посчитано (' + Math.round(performance.now() - t0) + ' мс) — ' + ((e && (e.message || e.name)) || e), 'w');
+      if (st.errors >= 4 && !failedWhy) { failedWhy = 'ошибки расчёта колец (' + st.errors + ')'; log('glass', 'кромка выключена: ' + failedWhy + '; остаётся CSS-объём', 'w'); html.removeAttribute('data-lg'); }
+    } finally { inflight--; lastDone = performance.now(); pumpT = 0; pump(); }
+  })();
 }
-function applyReady(key, url) {
-  for (const [el, k] of want) if (k === key && el.isConnected) { const m = measure(el); if (m && ringKey(m.w, m.h, m.r, m.x, m.y, wallKey, strength, modeNow()) === key) show(el, key, url, m); }
+// Картинку декодируем заранее (вне главного потока): при выкладке в ::after она уже готова и кадр не ждёт декодирования
+function predecode(url) {
+  return new Promise((res) => {
+    const t0 = performance.now(), img = new Image(); let done = false;
+    const fin = () => { if (done) return; done = true; st.decMs += performance.now() - t0; st.dec++; res(); };
+    setTimeout(fin, 400); img.decoding = 'async'; img.src = url;
+    if (img.decode) img.decode().then(fin, fin); else img.onload = img.onerror = fin;
+  });
+}
+// Выкладка готовых колец пакетом: за кадр не больше PER_FRAME элементов; сначала чтение всех (без записей между ними), потом запись.
+function flushSoon() { if (flushRaf || !started) return; flushRaf = requestAnimationFrame(flush); }
+function flush() {
+  flushRaf = 0;
+  if (!started || moving || !ready.size) return;
+  const t0 = performance.now(), jobs = [];
+  for (const [el, k] of want) {
+    if (jobs.length >= PER_FRAME) break;
+    const url = ready.get(k); if (!url) continue;
+    const r = rings.get(el); if (r && r.key === k) continue;
+    if (!el.isConnected) { want.delete(el); continue; }
+    jobs.push([el, k, url]);
+  }
+  const plan = [];
+  for (const [el, k, url] of jobs) { const m = measure(el, !rings.has(el)); if (m && keyOf(m) === k) plan.push([el, k, url, m]); else { want.delete(el); schedule(150); } }
+  for (const [el, k, url, m] of plan) show(el, k, url, m);
+  const pend = new Set(); for (const [el, k] of want) { const r = rings.get(el); if (ready.has(k) && !(r && r.key === k)) pend.add(k); }
+  for (const k of [...ready.keys()]) if (!pend.has(k)) ready.delete(k);
+  const dt = performance.now() - t0; st.flushN++; st.flushMs += dt; st.flushMax = Math.max(st.flushMax, dt);
+  if (ready.size) flushSoon();
 }
 const modeNow = () => (html.getAttribute('data-gmode') === 'frost' ? 'f' : 'c');
 const darkNow = () => (getComputedStyle(html).getPropertyValue('--gl-scrim') || '').trim() === 'black';
@@ -224,7 +270,9 @@ async function sync() {
   if (moving) { schedule(); return; }
   if (!html.hasAttribute('data-wall')) { if (rings.size) clearAll(); return; }
   const w = await ensureWall(); if (!w || !started) return;
+  const t0 = performance.now();
   watchCandidates();
+  // --- чтение: ничего не пишем в страницу, пока не измерим всё ---
   const frost = modeNow() === 'f', dark = darkNow(), vw = innerWidth, vh = innerHeight, list = [];
   for (const el of visible) {
     if (skip.has(el)) continue;
@@ -234,29 +282,40 @@ async function sync() {
     list.push([el, Math.hypot(rc.left + rc.width / 2 - vw / 2, rc.top + rc.height / 2 - vh / 2)]);
   }
   list.sort((a, b) => a[1] - b[1]);
-  const keep = new Set(); let n = 0;
-  for (const [el] of list) {
+  const keep = new Set(), items = []; let n = 0;
+  for (const [el, d] of list) {
     if (n >= MAX) break;
-    const m = measure(el); if (!m) continue;
-    n++; keep.add(el);
-    const key = ringKey(m.w, m.h, m.r, m.x, m.y, wallKey, strength, modeNow()), r = rings.get(el);
-    want.set(el, key);
-    if (r && r.key === key) { if (!el.hasAttribute('data-lgs') && !r.fixed) r.fixed = isFixed(el); continue; }
-    const c = cache.get(key);
-    if (c) { st.hits++; show(el, key, c.url, m); continue; }
-    if (r) el.setAttribute('data-lgs', ''); // прежнее кольцо стоит не на том месте — скрыто, пока не готово новое
-    if (!queued.has(key)) { queued.add(key); queue.push({ key, p: paramsFor(m, dark, frost) }); }
+    const m = measure(el, !rings.has(el)); if (!m) continue;
+    n++; keep.add(el); items.push([el, m, d]);
   }
+  // --- решения (без записей в DOM) ---
+  const hide = [];
+  for (const [el, m, d] of items) {
+    const key = keyOf(m), r = rings.get(el);
+    want.set(el, key);
+    if (r && r.key === key) continue;
+    const c = cache.get(key);
+    if (c) { st.hits++; ready.set(key, c.url); if (r && r.dim !== dimOf(m)) hide.push(el); continue; }
+    // прежнее кольцо остаётся на месте (отражение чуть устарело — это не видно), скрывается только при другом размере/радиусе/силе
+    if (r && r.dim !== dimOf(m)) hide.push(el);
+    if (!queued.has(key)) { queued.add(key); queue.push({ key, p: paramsFor(m, dark, frost), d }); }
+  }
+  // --- запись ---
+  for (const el of hide) el.setAttribute('data-lgs', '');
   for (const el of [...rings.keys()]) if (!keep.has(el)) clearEl(el);
   for (const el of [...want.keys()]) if (!keep.has(el)) want.delete(el);
-  for (let i = queue.length - 1; i >= 0; i--) if (![...want.values()].includes(queue[i].key)) { queued.delete(queue[i].key); queue.splice(i, 1); }
-  pump();
+  const wk = new Set(want.values());
+  for (let i = queue.length - 1; i >= 0; i--) if (!wk.has(queue[i].key)) { queued.delete(queue[i].key); queue.splice(i, 1); }
+  for (const k of [...ready.keys()]) if (!wk.has(k)) ready.delete(k);
+  const dt = performance.now() - t0; st.syncN++; st.syncMs += dt; st.syncMax = Math.max(st.syncMax, dt);
+  flushSoon(); pump();
 }
 function schedule(ms = 200) { if (timer) return; timer = setTimeout(() => { timer = 0; (window.requestIdleCallback ? requestIdleCallback((d) => { sync().catch(fail); }, { timeout: 500 }) : sync().catch(fail)); }, ms); }
 function fail(e) { log('glass', 'кромка: сбой прохода — ' + ((e && (e.stack || e.message)) || e), 'w'); }
+// Прокрутка: кольца НЕ скрываются и класс на <html> не ставится (это был лишний пересчёт стилей); пока идёт прокрутка, расчёт и выкладка стоят
 const onMove = () => {
-  if (!moving) { moving = true; html.classList.add('lg-moving'); }
-  clearTimeout(movT); movT = setTimeout(() => { moving = false; html.classList.remove('lg-moving'); schedule(0); }, REST);
+  moving = true;
+  clearTimeout(movT); movT = setTimeout(() => { moving = false; schedule(0); flushSoon(); }, REST);
 };
 const onResize = () => schedule(250);
 
@@ -276,7 +335,7 @@ function stop() {
   if (!started) return; started = false;
   if (mo) mo.disconnect(); if (ro) ro.disconnect(); if (io) io.disconnect(); io = null; seenEls.clear(); visible.clear();
   ['touchmove', 'wheel', 'scroll'].forEach((ev) => removeEventListener(ev, onMove, true)); removeEventListener('resize', onResize);
-  clearTimeout(movT); moving = false; html.classList.remove('lg-moving'); clearTimeout(timer); timer = 0;
+  clearTimeout(movT); moving = false; clearTimeout(timer); timer = 0; clearTimeout(pumpT); pumpT = 0; if (flushRaf) { cancelAnimationFrame(flushRaf); flushRaf = 0; }
   clearAll(); cache.clear((rec) => { try { URL.revokeObjectURL(rec.url); } catch { /* уже */ } });
   wall = null; wallKey = ''; wallPromise = null; if (worker) { try { worker.terminate(); } catch { /* уже */ } worker = null; }
 }

@@ -19,7 +19,7 @@ import { isDesk } from '../../ui/desk.js';
 import { goalRing, FLAME } from '../../ui/cards.js';
 import { refractSupported, refractStatus } from '../../ui/liquidglass.js';
 import { normStrength } from '../../ui/glassutil.js';
-import { wallState, wallChoose, wallSet, wallClear, normGlass, DIM_MAX, BLUR_MAX } from '../wallpaper.js';
+import { wallState, wallChoose, wallSet, wallClear, wallTune, wallRec, normGlass, DIM_MAX, BLUR_MAX } from '../wallpaper.js';
 import { fmtDur } from '../format.js';
 import { dayKey, weekday, weekStart } from '../time.js';
 import {
@@ -403,6 +403,16 @@ function themeCards(st) {
     (mono ? '' : '<div class="hdr">' + t('look.style') + '</div><div class="thgrid two">' + ['paper', 'oled'].map((k) => card(k, 'data-skin="' + k + '"')).join('') + '</div>');
 }
 
+// Строка «Авто»: статус подбора по обоям (анализ яркости и пёстрости), «Сбросить на авто», выключатель для новых обоев
+function wallAutoRow(st, w, g) {
+  const r = w.an ? wallRec(st) : null; if (!r) return '';
+  const on = st.glassWallAuto !== false, tuned = st.glassWallTuned !== false || !on;
+  const txt = !tuned ? t('wall.auto.on', { d: g.dim, b: g.blur }) : t('wall.auto.user', { d: r.dimRec, b: r.blurRec });
+  return '<div class="cell" data-wallauto-row><span class="grow">' + t('wall.auto') + '<small data-wallauto-st style="display:block;font-weight:500;opacity:.8;font-size:12px;margin-top:2px">' + esc(txt) + '</small></span>' +
+    (tuned ? '<button class="lchip pick" data-wallauto>' + t('wall.auto.reset') + '</button>' : '') +
+    '<label class="sw"><input type="checkbox" data-psw="glassWallAuto"' + (on ? ' checked' : '') + ' aria-label="' + esc(t('wall.auto')) + '"><i></i></label></div>';
+}
+
 // «Жидкое стекло»: вид стекла и свои обои (core/wallpaper.js). Картинка — только на этом устройстве
 function wallHTML(st) {
   const w = wallState(), g = normGlass(st, w.busy), has = w.has, ar = (k) => ' aria-label="' + esc(t(k)) + '"';
@@ -410,7 +420,7 @@ function wallHTML(st) {
   return '<div class="group"><div class="cellcol">' + seg('glmode', [['clear', t('glassm.clear')], ['frost', t('glassm.frost')]], g.mode, t('glassm.title')) + '</div></div>' +
     '<div class="group"><div class="cell"><span class="wallth" role="img"' + ar('wall.thumb') + ' style="flex:none;width:56px;height:56px;border-radius:14px;background:var(--fill) ' + (has ? 'url(&quot;' + w.url + '&quot;) center/cover' : '') + ';box-shadow:inset 0 0 0 1px var(--sep)"></span>' +
     '<span class="grow">' + t('wall.title') + '</span><button class="lchip pick" data-wallpick>' + t(has ? 'wall.change' : 'wall.pick') + '</button>' + (has || w.flag ? '<button class="lchip pick" data-wallclear>' + t('wall.clear') + '</button>' : '') + '</div>' +
-    (has ? sl('dim', g.dim, DIM_MAX, 'wall.dim') + sl('blur', g.blur, BLUR_MAX, 'wall.blur') : '') + '</div><p class="ftr">' + t('wall.hint') + (has ? ' ' + t('wall.theme') : '') + '</p>';
+    (has ? sl('dim', g.dim, DIM_MAX, 'wall.dim') + sl('blur', g.blur, BLUR_MAX, 'wall.blur') + wallAutoRow(st, w, g) : '') + '</div><p class="ftr">' + t('wall.hint') + (has ? ' ' + t('wall.theme') : '') + '</p>';
 }
 
 // Строка состояния преломления (правило 15): работает · N элементов / выключено: причина — из движка
@@ -817,11 +827,12 @@ export function createPanel(app, onChange) {
     layer.addEventListener('input', (e) => {
       const k = e.target.dataset && e.target.dataset.wallsl; if (!k) return;
       const st = app.store.state.settings, v = +e.target.value;
-      if (k === 'dim') st.glassWallDim = v; else st.glassWallBlur = v;
+      if (k === 'dim') { st.glassWallDim = v; st.glassWallDimUser = true; } else { st.glassWallBlur = v; st.glassWallBlurUser = true; }
+      st.glassWallTuned = true;                                    // человек двинул ползунок — этот параметр больше не «авто»
       const o = layer.querySelector('[data-wallslv="' + k + '"]'); if (o) o.textContent = v + (k === 'blur' ? ' px' : ' %');
       applyTheme(st);
     });
-    layer.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.wallsl) { app.store.settingsChanged(); onChange(); } });
+    layer.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.wallsl) { app.store.settingsChanged(); render(); onChange(); } });
     layer.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.owncolor) { ownSet(e.target); changed(); } });
     // «Вкладки»: удержать вкладку и вести вверх-вниз — новый порядок
     sortable(layer, '[data-tab-row]', 'data-tab-row', (ids) => { if (orderTabs(app.store, tabIds(app.store.state.settings), ids)) { render(); onChange(); } });
@@ -855,9 +866,10 @@ export function createPanel(app, onChange) {
       if ((b = g('[data-seg="glref"] [data-v]'))) { app.store.state.settings.glassRefStrength = normStrength(b.dataset.v); applyTheme(app.store.state.settings); changed(); setTimeout(() => { const el = document.querySelector('[data-glref-st]'); if (el) el.innerHTML = glassRefStatus(); }, 900); return; }
       if ((b = g('[data-seg="glmode"] [data-v]'))) { app.store.state.settings.glassMode = b.dataset.v === 'frost' ? 'frost' : 'clear'; applyTheme(app.store.state.settings); changed(); return; }
       if (g('[data-wallpick]')) {
-        wallChoose().then((f) => (f ? wallSet(f) : null)).then((r) => { if (!r) return; if (!r.ok) toast(t('wall.err.' + r.why)); applyTheme(app.store.state.settings); render(); }).catch((e) => { logErr('wall', e); toast(t('wall.err.read')); });
+        wallChoose().then((f) => (f ? wallSet(f, app.store.state.settings) : null)).then((r) => { if (!r) return; if (!r.ok) toast(t('wall.err.' + r.why)); else if (r.tuned) app.store.settingsChanged(); applyTheme(app.store.state.settings); render(); }).catch((e) => { logErr('wall', e); toast(t('wall.err.read')); });
         return;
       }
+      if (g('[data-wallauto]')) { const st = app.store.state.settings; wallTune(st, 'reset'); applyTheme(st); app.store.settingsChanged(); render(); onChange(); return; }
       if (g('[data-wallclear]')) { wallClear().then(() => { applyTheme(app.store.state.settings); render(); }); return; }
       if ((b = g('[data-seg="theme"] [data-v]'))) { app.store.state.settings.theme = b.dataset.v; applyTheme(app.store.state.settings); changed(); return; }
       if ((b = g('[data-seg="uistyle"] [data-v]'))) {
@@ -1013,6 +1025,7 @@ export function createPanel(app, onChange) {
       if (d.psw === 'guestAudio') { app.guest.set({ audio: e.target.checked }); return; }
       if (e.target.matches('[data-gset]')) { app.guest.set({ set: e.target.value }); return; }
       if (d.psw === 'gdAuto') { app.store.state.settings.gdrive = !!e.target.checked; app.store.settingsChanged(); if (e.target.checked && app.gdrive) app.gdrive.kick(500); return; }
+      if (d.psw === 'glassWallAuto') { const st = app.store.state.settings; st.glassWallAuto = e.target.checked; if (e.target.checked) wallTune(st, 'reset'); applyTheme(st); app.store.settingsChanged(); render(); onChange(); return; }
       if (d.psw === 'helpOn') { app.store.state.settings.helpOff = !e.target.checked; app.store.settingsChanged(); return; }
       if (d.psw === 'meshOn') { (e.target.checked ? app.mesh.start() : app.mesh.stop()).then(() => render()).catch((er) => { logErr('sync', er); toast(t('sy.err.port')); render(); }); return; }
       if (d.psw === 'syncSrv') { (e.target.checked ? app.syncSrv.start() : app.syncSrv.stop()).then(() => render()).catch((er) => { logErr('sync', er); toast(t('sy.err.port')); render(); }); return; }

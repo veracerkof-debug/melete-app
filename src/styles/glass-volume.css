@@ -78,14 +78,15 @@ html.lite[data-glass] { --gv-vol: 0 0 0 0 transparent; --gv-drop: transparent; }
 @media (forced-colors: active) { html[data-glass] * { box-shadow: none !important; } }
 
 /* ---- запечённая кромка (ui/liquidglass.js: кольцо по обоям в --lg-ring; ставит data-lgr="a|b" на элемент со свободным ::after / ::before) ----
-   Внутри кольца прозрачно; во время прокрутки у движущихся элементов оно скрыто (остаётся CSS-объём выше), у неподвижных (data-lgf) живёт всегда;
-   data-lgs — кольцо стоит не на том месте, ждёт перепечки. Слой чисто картиночный: без filter и backdrop-filter. */
+   Внутри кольца прозрачно. Кольцо остаётся видимым и при прокрутке (Стекло 7: скрытие/показ десятков элементов на каждую прокрутку давало
+   пересчёт стилей и перекраску — подвисания «Среднего/Сильного»); отражение обоев обновляется после остановки, по одному-четыре кольца за кадр.
+   data-lgs — кольцо другого размера/радиуса, пока не готово новое. --lg-ring не наследуется (@property): запись у карточки не пересчитывает стили потомков.
+   Слой чисто картиночный: без filter и backdrop-filter. */
+@property --lg-ring { syntax: "<image>"; inherits: false; initial-value: linear-gradient(transparent, transparent); }
 html[data-glass][data-lg] [data-lgr="a"]::after, html[data-glass][data-lg] [data-lgr="b"]::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: var(--lg-ring) 0 0 / 100% 100% no-repeat; opacity: 1; transition: opacity .1s linear;
+  background: var(--lg-ring) 0 0 / 100% 100% no-repeat; opacity: 1;
 }
-html[data-glass][data-lg].lg-moving [data-lgr="a"]:not([data-lgf])::after, html[data-glass][data-lg].lg-moving [data-lgr="b"]:not([data-lgf])::before,
-html[data-glass][data-lg] [data-lgr="a"][data-lgs]::after, html[data-glass][data-lg] [data-lgr="b"][data-lgs]::before { opacity: 0; transition-duration: .08s; }
-html[data-glass][data-lg] [data-lgr][data-lgs]::after, html[data-glass][data-lg] [data-lgr][data-lgs]::before { transition: none; }
+html[data-glass][data-lg] [data-lgr="a"][data-lgs]::after, html[data-glass][data-lg] [data-lgr="b"][data-lgs]::before { opacity: 0; }
 html.lite[data-glass] [data-lgr]::after, html.lite[data-glass] [data-lgr]::before { display: none; }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) { html[data-glass] [data-lgr]::after, html[data-glass] [data-lgr]::before { display: none; } }

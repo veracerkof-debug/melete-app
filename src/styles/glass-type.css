@@ -20,6 +20,12 @@ html[data-glass][data-glass][data-glass] { --l2: color-mix(in srgb, var(--ink) 9
 html[data-glass][data-glass][data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) { --l2: color-mix(in srgb, var(--ink) 94%, var(--bg)); }
 @media (prefers-color-scheme: dark) { html[data-glass][data-glass][data-glass]:not([data-theme]) { --l2: color-mix(in srgb, var(--ink) 94%, var(--bg)); } }
 html[data-glass] .tab:not([aria-current="page"]), html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: var(--ink); }
+/* Пёстрые обои или средняя яркость (анализ обоев ставит data-wall-text="boost"): вес текста +100 и вторичный цвет почти как основной */
+html[data-glass][data-wall-text="boost"] body { font-weight: 600; }
+html[data-glass][data-wall-text="boost"] :is(.lyr, .btext, .bverses, .notes-root, .pdfwrap, .pdfpg, .sgscore, .sgscoretxt) { font-weight: 400; }
+html[data-glass][data-wall-text="boost"] :is(small, .ftr, .psub, .segcap, .tl, .selt, .updfl-t span, .updfl-lbl, .updfl-note, .stile3 .grow > div:not(.ttl), .cell .sub, .lbl) { font-weight: 700; }
+html[data-glass][data-wall-text="boost"] :is(h1, h2, h3, .snav .t, .snav b, .hdr, .stile3 .ttl, .updfl-t b, .tvhd .stitle2, .btn, .link, .tab, .pill, .seg button, .cell.act, .btn.fill, .tab[aria-current="page"]) { font-weight: 800; }
+html[data-glass][data-glass][data-glass][data-wall-text="boost"][data-wall-text] { --l2: color-mix(in srgb, var(--ink) 97%, var(--bg)); }
 html[data-glass] :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--ink) 84%, transparent); }
 html[data-glass] .tab { font-weight: 650; }
 

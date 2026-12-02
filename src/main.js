@@ -26,6 +26,7 @@ import './styles/glass-touch.css';
 import './styles/glass-controls.css';
 import './styles/glass-type.css';
 import './styles/glass-volume.css';
+import './styles/glass-sheet.css'; // шторки и поля: плотные, фон за ними затемнён и размыт (после остальных glass-*)
 import './ui/liquidglass.js';
 import './ui/glasstouch.js';
 import './ui/glasscontrols.js';

@@ -58,7 +58,7 @@ html[data-glass][data-theme="paper"] { --gl-b1: 15%; --gl-b2: 0%; --gl-b3: 11%; 
   html[data-glass][data-gmode="frost"]:not([data-theme]) { --gl-p-clear: 12%; --gl-p-clear-hi: 18%; --gl-p-fill: 52%; --gl-p-fill-hi: 62%; --gl-edge-p: 30%; }
 }
 /* любые обои: заливка чуть плотнее — картинка за текстом пестрее, чем плавный фон */
-html[data-glass][data-wall] { --gl-opp: var(--gl-opp-w); }
+html[data-glass][data-wall] { --gl-opp: calc(var(--gl-opp-w) + var(--gl-wfill, 0%)); }   /* --gl-wfill — добавка по пёстрости обоев (wallanalysis: fillBoost, 0..8) */
 /* Обои, контрастные теме (светлые под тёмной темой и наоборот): скрим и заливка плотнее — текст читается на любых обоях.
    Яркость обоев — data-wall-lum (ставит хранилище обоев). Тёмные обои под светлой темой / светлые под тёмной. */
 html[data-glass][data-wall][data-wall-lum="dark"]:not(:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"])) { --gl-opp: var(--gl-opp-mm); --gl-opp-dim: .28; }

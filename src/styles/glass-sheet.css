@@ -1,0 +1,105 @@
+/* «Жидкое стекло» — шторки, окна и поля: ПЛОТНЫЕ и читаемые (слова автора 02.12.2026 по шторке «Сообщить о проблеме» на Honor, обои).
+   Правило как у iOS и Material: у панели с текстом заливка 91–95 % цвета темы (--cell), а то, что за ней, затемнено И размыто
+   подложкой (.scrim, .ask, .kpal): текст нижних экранов сквозь шторку не читается. «Прозрачность» остаётся у плиток, кнопок и вкладок;
+   текст — на плотном. Обои сквозь шторку видны едва: заливка не зависит от обоев. Подключается ПОСЛЕДНИМ среди glass-*.css.
+   Здесь же: кнопки на стекле — цвет текста почти цвета темы (акцент — в кромке), поля ввода — видимые утопленные. */
+
+html[data-glass] {
+  --gs-fill: color-mix(in srgb, var(--cell) 91%, transparent);           /* тело шторки, окна, меню */
+  --gs-blur: blur(22px) saturate(108%);                                  /* шторка — неподвижная панель, размытие дёшево */
+  --gs-scrim: color-mix(in srgb, black 42%, transparent);                /* подложка за шторкой: всегда тёмная (в тёмной теме --ink белый) */
+  --gs-scrim-blur: blur(9px);                                            /* один слой на весь экран, пока шторка открыта */
+  --gs-ink-acc: color-mix(in srgb, var(--tint-text) 24%, var(--ink));    /* текст акцентных кнопок: почти цвет темы, оттенок — едва */
+  --gs-pill: color-mix(in srgb, var(--ink) 11%, transparent);            /* плотная подложка вторичной кнопки на стекле */
+  --gs-pill-hi: color-mix(in srgb, var(--tint) 24%, var(--cell));        /* главная кнопка: плотная, оттенок акцента */
+  --gs-line: color-mix(in srgb, var(--ink) 17%, transparent);            /* тонкая граница поля и кнопки (1 px) */
+  --gs-field: color-mix(in srgb, var(--ink) 12%, color-mix(in srgb, var(--cell) 82%, transparent)); /* утопленное поле: вуаль цвета контраста темы по плотной основе (на тёмных пятнах обоев текст не тонет) */
+  --gs-field-sh: inset 0 2px 4px -1px color-mix(in srgb, black 24%, transparent);
+  --gs-focus: 0 0 0 3px color-mix(in srgb, var(--tint) 55%, transparent);
+}
+html[data-glass][data-gmode="frost"] {
+  --gs-fill: color-mix(in srgb, var(--cell) 95%, transparent);          /* «Матовое» — ещё плотнее */
+  --gs-scrim: color-mix(in srgb, black 46%, transparent);
+  --gs-blur: blur(24px) saturate(108%);
+}
+
+/* ---- подложка: затемняет и размывает всё за шторкой (слой один, у лёгкого режима и «Плотного» — только затемнение) ---- */
+html[data-glass] :is(.scrim, .ask, .kpal) {
+  background: var(--gs-scrim);
+  -webkit-backdrop-filter: var(--gs-scrim-blur); backdrop-filter: var(--gs-scrim-blur);
+}
+html[data-glass] #sheetLayer .scrim ~ .scrim { -webkit-backdrop-filter: none; backdrop-filter: none; }   /* вторая шторка сверху: размытие уже есть */
+
+/* ---- тело шторок, окон, меню, всплывающих подсказок ---- */
+html[data-glass] :is(.sheet, .alert, .kpalc, .hintpop, .toast) {
+  background: var(--gs-fill);
+  -webkit-backdrop-filter: var(--gs-blur); backdrop-filter: var(--gs-blur);
+}
+html[data-glass] .sheet :is(.group, .card, .plan) { background: color-mix(in srgb, var(--ink) 5%, transparent); }   /* группа на плотной шторке: едва заметная вуаль */
+html[data-glass] .sheet .snav { background: transparent; }
+
+/* запечённая кромка по обоям (ring.js) на плотной панели лишняя: за ней размытый, затемнённый экран, а не обои — на кромке мелькали бы их неразмытые куски */
+html[data-glass][data-lg] :is(.sheet, .alert, .kpalc, .hintpop, .toast)[data-lgr]::after,
+html[data-glass][data-lg] :is(.sheet, .alert, .kpalc, .hintpop, .toast)[data-lgr]::before { display: none; }
+
+/* ---- кнопки: текст почти цвета темы (акцентный цвет на прозрачном читался плохо), акцент — в кромке ---- */
+html[data-glass] .btn:not(.fill) { color: var(--gs-ink-acc); }
+html[data-glass] :is(.link, .cell.act, .hcgo, .navrow button, .group button.cell.center) { color: var(--gs-ink-acc); }
+html[data-glass] :is(.sheet, .alert, .kpalc) .btn:not(.fill) {
+  background: var(--gs-pill); background-image: none;
+  box-shadow: inset 0 0 0 1px var(--gs-line);
+}
+html[data-glass] :is(.sheet, .alert, .kpalc) .btn.fill {
+  background: var(--gs-pill-hi); background-image: none; color: var(--gs-ink-acc);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 62%, transparent);
+}
+html[data-glass] .alert .abtns button { color: var(--gs-ink-acc); }
+
+/* кнопки и ссылки-пилюли прямо на обоях («Готово», аватар, «+»): плотная подложка, текст цвета темы */
+html[data-glass][data-wall] :is(.btn:not(.fill), .navrow button.link, .avatar, .addbtn, .ic.sm:not(.act):not(.done):not(.plain), .hfb:not(.main)) {
+  background: color-mix(in srgb, var(--cell) 80%, transparent); background-image: none; color: var(--gs-ink-acc);
+}
+html[data-glass][data-wall] .navrow button.link { padding-inline: 14px; border-radius: 999px; }
+/* выбранный сегмент («Автоматически», «Всё»): цвет почти цвета темы */
+html[data-glass] :is(.seg button[aria-pressed="true"], .seg.glp > button[aria-pressed="true"]) { color: var(--gs-ink-acc); }
+
+/* главные кнопки на обоях: плотнее подложка (22 % оттенка по прозрачному стеклу терялись на пёстрых обоях), текст почти цвета темы */
+html[data-glass][data-wall] :is(.btn.fill, .hfb.main, .hcta, .nstart, .nbtn.pri, .crsgo, .cadd, .hstage, .tourbtn.next, .sbrk button[data-brk="go"], .sbrk button[data-brk="back"], .splan.due .spnext, .heavy a.cell) {
+  background: var(--gl-btn-hi), color-mix(in srgb, var(--tint) 24%, color-mix(in srgb, var(--cell) 86%, transparent)); color: var(--gs-ink-acc);
+}
+html[data-glass][data-wall] :is(.btn.fill, .hfb.main, .hcta, .nstart, .nbtn.pri, .crsgo, .cadd, .hstage, .tourbtn.next, .heavy a.cell) :is(svg, .ico, span, small, b, i) { color: inherit; }
+
+/* ---- поля ввода: ВИДИМОЕ утопленное поле (вуаль 12 %, граница 1 px, тень сверху внутри), фокус — свечение акцента ≥ 3 px ---- */
+html[data-glass] :is(textarea, select, .search, .ain, input.sfkey, .anmain .inp, .psearch):not(.bare) {
+  background: var(--gs-field);
+  box-shadow: inset 0 0 0 1px var(--gs-line), var(--gs-field-sh);
+  color: var(--ink);
+}
+html[data-glass] textarea { padding: 12px 14px; text-align: left; }
+html[data-glass] .psearch { padding: 0 14px; text-align: left; border-radius: 999px; }
+html[data-glass] .search { padding-inline: 12px; }
+html[data-glass] :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--ink) 80%, var(--bg)); opacity: 1; }
+html[data-glass] :is(textarea, select, .ain, input.sfkey, .anmain .inp):not(.bare):focus-visible,
+html[data-glass] :is(textarea, .ain):not(.bare):focus {
+  outline: 0;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 70%, transparent), var(--gs-field-sh), var(--gs-focus);
+}
+html[data-glass] .search:focus-within { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 70%, transparent), var(--gs-field-sh), var(--gs-focus); }
+html[data-glass] .search input { background: none; box-shadow: none; }
+html[data-glass] .rptpre { background: var(--gs-field); color: var(--ink); box-shadow: inset 0 0 0 1px var(--gs-line); }
+
+/* ---- слабый телефон: плотная плоская панель, подложка без размытия ---- */
+html.lite[data-glass] :is(.scrim, .ask, .kpal) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.lite[data-glass] :is(.sheet, .alert, .kpalc, .hintpop, .toast) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--cell); }
+
+/* ---- «Плотный» (prefers-reduced-transparency): сплошные панели, подложка без размытия ---- */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-glass] :is(.scrim, .ask, .kpal) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html[data-glass] :is(.sheet, .alert, .kpalc, .hintpop, .toast) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--cell); }
+}
+
+/* ---- «Повысить контраст»: граница полей и кнопок сильнее ---- */
+@media (prefers-contrast: more) {
+  html[data-glass] { --gs-line: color-mix(in srgb, var(--ink) 70%, transparent); --gs-field: var(--cell); --gs-fill: var(--cell); }
+  html[data-glass] :is(.sheet, .alert, .kpalc, .hintpop, .toast) { background: var(--cell); }
+}

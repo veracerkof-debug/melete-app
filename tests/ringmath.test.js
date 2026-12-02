@@ -1,6 +1,6 @@
 // «Запечённая кромка» стекла (src/ui/ringmath.js): кольцо у края, внутри прозрачно, шва нет, сила масштабирует фаску.
 import { describe, it, expect } from 'vitest';
-import { sdf, bevelFor, foldFor, bakeRing, ringKey, STRENGTHS } from '../src/ui/ringmath.js';
+import { sdf, bevelFor, foldFor, bakeRing, ringKey, quantPos, STRENGTHS } from '../src/ui/ringmath.js';
 
 const wallOf = (w, h, f) => { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const [r, g, b] = f(x, y); const i = (y * w + x) * 4; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; } return { data: d, w, h, S: 1, pad: 0 }; };
 const grad = (x, y) => [x % 256, y % 256, (x + y) % 256];
@@ -63,6 +63,8 @@ describe('ringmath: ключ', () => {
   it('зависит от размера, положения, обоев, силы и режима', () => {
     const k = ringKey(100, 40, 12, 10, 20, 'w1', 'normal', 'c');
     expect(ringKey(100, 40, 12, 10, 20, 'w1', 'normal', 'c')).toBe(k);
-    for (const o of [ringKey(101, 40, 12, 10, 20, 'w1', 'normal', 'c'), ringKey(100, 40, 12, 11, 20, 'w1', 'normal', 'c'), ringKey(100, 40, 12, 10, 20, 'w2', 'normal', 'c'), ringKey(100, 40, 12, 10, 20, 'w1', 'soft', 'c'), ringKey(100, 40, 12, 10, 20, 'w1', 'normal', 'f')]) expect(o).not.toBe(k);
+    expect(ringKey(100, 40, 12, 11, 23, 'w1', 'normal', 'c')).toBe(k); // положение квантовано (QPOS = 16): сдвиг ≤ 8 px — тот же ключ
+    expect(quantPos(7)).toBe(0); expect(quantPos(9)).toBe(16); expect(quantPos(-9)).toBe(-16);
+    for (const o of [ringKey(101, 40, 12, 10, 20, 'w1', 'normal', 'c'), ringKey(100, 40, 12, 10, 36, 'w1', 'normal', 'c'), ringKey(100, 40, 12, 10, 20, 'w2', 'normal', 'c'), ringKey(100, 40, 12, 10, 20, 'w1', 'soft', 'c'), ringKey(100, 40, 12, 10, 20, 'w1', 'normal', 'f')]) expect(o).not.toBe(k);
   });
 });
