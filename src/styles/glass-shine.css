@@ -48,6 +48,14 @@ html[data-glass] .sheet :is(.group, .card, .plan) { background: var(--gl-clear-h
    На слабом телефоне (html.lite) и в «Плотном» — без него (панели плотные). */
 html[data-glass][data-wall] :is(.group, .card, .hcard, .plan, .tcard2, .scard) { -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); }
 html.lite[data-glass][data-wall] :is(.group, .card, .hcard, .plan, .tcard2, .scard) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--gl-fill-hi); }
+html[data-glass][data-wall] :is(.tcard2, .scard) { background: var(--gl-fill); }
+/* Текст прямо на обоях (заголовки разделов, «Готово», строка поиска, подписи шапки): мягкий ореол цвета скрима — читается на любой картинке */
+html[data-glass][data-wall] :is(.hdr, .navrow .link, .phero .l2, .phero .large, .psearchw, .psearchw input, .topbar .tbt, .vrow.tight) { text-shadow: 0 0 3px var(--gl-scrim), 0 0 9px var(--gl-scrim), 0 0 16px color-mix(in srgb, var(--gl-scrim) 70%, transparent); }
+html[data-glass][data-wall] :is(.topbar, .navrow) :is(svg, .ico) { filter: drop-shadow(0 0 3px var(--gl-scrim)); }
+/* малые кнопки-значки на обоях: плотнее заливка и своё размытие (их несколько штук на экран) */
+html[data-glass][data-wall] :is(.addbtn, .avatar, .hfb:not(.main), .ic:not(.act):not(.done):not(.plain)) { background: var(--gl-fill); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); }
+html.lite[data-glass][data-wall] :is(.addbtn, .avatar, .hfb:not(.main), .ic:not(.act):not(.done):not(.plain)) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-glass][data-wall] { --gl-tintfill: color-mix(in srgb, var(--tint) var(--gl-tint-p), var(--gl-fill)); }
 /* «Clear» на обоях: подписи на кнопках/плитках без заливки — мягкая тень текста (0 1px 2px), только в clear и только там, где заливка слабая */
 html[data-glass]:not([data-gmode="frost"])[data-wall] :is(.btn:not(.fill), .pill, .chip, .tab, .icopt, .seg button, .addbtn) { text-shadow: 0 1px 2px color-mix(in srgb, var(--gl-scrim) 55%, transparent); }
 
@@ -74,8 +82,9 @@ html[data-glass] :is(.tab[aria-current="page"], .seg button[aria-pressed="true"]
   box-shadow: inset 0 0 0 .5px color-mix(in srgb, white 55%, transparent), inset 0 1px 0 var(--gl-edge), inset 0 -8px 14px color-mix(in srgb, white 7%, transparent), 0 2px 8px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 html[data-glass] { --gl-sel: color-mix(in srgb, white calc(var(--gl-p-clear-hi) * 2.2 + var(--gl-opp) / 2), transparent); }
-html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) { --gl-sel: color-mix(in srgb, white calc(var(--gl-p-clear-hi) * .85 + var(--gl-opp) / 2), transparent); }
-@media (prefers-color-scheme: dark) { html[data-glass]:not([data-theme]) { --gl-sel: color-mix(in srgb, white calc(var(--gl-p-clear-hi) * .85 + var(--gl-opp) / 2), transparent); } }
+/* тёмная тема: выбранное — тонированное тёмное стекло (светлая плашка под светлым текстом роняла контраст на светлых обоях) */
+html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) { --gl-sel: color-mix(in srgb, var(--tint) 26%, var(--gl-fill-hi)); }
+@media (prefers-color-scheme: dark) { html[data-glass]:not([data-theme]) { --gl-sel: color-mix(in srgb, var(--tint) 26%, var(--gl-fill-hi)); } }
 html[data-glass] .tab[aria-current="page"] :is(svg, .ico, .tl) { color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); }
 html[data-glass] .seg.glp > button[aria-pressed="true"] { background: transparent; box-shadow: none; color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); }
 
@@ -125,6 +134,7 @@ html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-
   html[data-glass]:not([data-wall]) body::before, html[data-glass]:not([data-wall]) :is(.panel, .tview, .session, .szfr, .szin)::before { display: none; }
   /* обои в «Плотном»: остаются фоном, без размытия и приглушённые (панели плотные, картинка не мешает тексту) */
   html[data-glass][data-wall] { --gl-dim-x: .22; }
+  html[data-glass][data-wall] body { background-color: transparent; }
   html[data-glass][data-wall] :is(body, .panel, .tview, .session, .szfr, .szin)::before { -webkit-filter: none; filter: none; }
   html[data-glass] .gl-lens { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--gl-sel); }
   html[data-glass] .minibar.gl-near::after { display: none; }

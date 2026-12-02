@@ -54,13 +54,15 @@ html[data-glass][data-theme="paper"] { --gl-b1: 15%; --gl-b2: 0%; --gl-b3: 11%; 
   }
   html[data-glass][data-gmode="frost"]:not([data-theme]) { --gl-p-clear: 12%; --gl-p-clear-hi: 18%; --gl-p-fill: 52%; --gl-p-fill-hi: 62%; --gl-edge-p: 30%; }
 }
+/* любые обои: заливка чуть плотнее — картинка за текстом пестрее, чем плавный фон */
+html[data-glass][data-wall] { --gl-opp: 8%; }
 /* Обои, контрастные теме (светлые под тёмной темой и наоборот): скрим и заливка плотнее — текст читается на любых обоях.
    Яркость обоев — data-wall-lum (ставит хранилище обоев). Тёмные обои под светлой темой / светлые под тёмной. */
-html[data-glass][data-wall][data-wall-lum="dark"]:not(:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"])) { --gl-opp: 22%; --gl-opp-dim: .24; }
-html[data-glass][data-wall][data-wall-lum="light"]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) { --gl-opp: 22%; --gl-opp-dim: .24; }
+html[data-glass][data-wall][data-wall-lum="dark"]:not(:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"])) { --gl-opp: 30%; --gl-opp-dim: .28; }
+html[data-glass][data-wall][data-wall-lum="light"]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) { --gl-opp: 30%; --gl-opp-dim: .28; }
 @media (prefers-color-scheme: dark) {
-  html[data-glass][data-wall][data-wall-lum="light"]:not([data-theme]) { --gl-opp: 22%; --gl-opp-dim: .24; }
-  html[data-glass][data-wall][data-wall-lum="dark"]:not([data-theme]):not([data-ownbg="light"]) { --gl-opp: 0%; --gl-opp-dim: 0; }
+  html[data-glass][data-wall][data-wall-lum="light"]:not([data-theme]) { --gl-opp: 30%; --gl-opp-dim: .28; }
+  html[data-glass][data-wall][data-wall-lum="dark"]:not([data-theme]){ --gl-opp: 8%; --gl-opp-dim: 0; }
 }
 /* готовые токены (собираются из чисел режима, темы и обоев) */
 html[data-glass] {
