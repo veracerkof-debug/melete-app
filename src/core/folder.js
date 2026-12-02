@@ -78,7 +78,7 @@ export const nativeDriver = Folder ? {
   read: async (path, offset, length) => { const r = await Folder.read({ path, offset, length }); return { data: unb64(r.data || ''), size: r.size }; },
   write: (path, u8, append, mime, offset) => Folder.write({ path, data: b64(u8), append, mime, offset }),
   // Целый файл за один дескриптор во временный файл и замена целевого после проверки размера (FolderPlugin.putBegin/putChunk/putEnd)
-  put: async (path, blob, mime, onChunk) => {
+  putFile: async (path, blob, mime, onChunk) => {
     const { token } = await Folder.putBegin({ path, mime, size: blob.size });
     try {
       for (let off = 0; off < blob.size; off += PUT_CHUNK) {
@@ -125,15 +125,15 @@ export function queueBy(key, fn) {
   tail.then(() => { if (chains.get(key) === tail) chains.delete(key); });
   return run;
 }
-const PAUSES = [400, 1500]; // между попытками: до трёх попыток
+export const writeTune = { pauses: [400, 1500] }; // между попытками: до трёх попыток (тесты ставят нули)
 const sleep = (ms) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
 const fg = () => (typeof document !== 'undefined' ? document.visibilityState : '?');
 // Ошибка записи с числами для журнала: ожидалось, записано
 const cutErr = (path, got, want) => Object.assign(new Error('запись в папку обрезана: ' + path + ' — ' + got + ' из ' + want + ' байт'), { cut: true, got, want });
 // Одна попытка. Родной драйвер (put) пишет через временный файл и сам проверяет размер; остальные драйверы — частями с проверкой каждой
 async function writeOnce(drv, path, blob, mime) {
-  if (drv.put) {
-    const r = await drv.put(path, blob, mime);
+  if (drv.putFile) {
+    const r = await drv.putFile(path, blob, mime);
     if (r && typeof r.size === 'number' && r.size !== blob.size) throw cutErr(path, r.size, blob.size);
     return;
   }
@@ -149,10 +149,10 @@ async function writeOnce(drv, path, blob, mime) {
   }
 }
 // Записать Blob или Uint8Array: по очереди на путь, до трёх попыток с паузой; сбой — в журнал (способ, размер, попытка, фон)
-export function writeAll(drv, path, data, mime, { pauses = PAUSES, who = '' } = {}) {
+export function writeAll(drv, path, data, mime, { pauses = writeTune.pauses, who = '' } = {}) {
   const blob = data instanceof Blob ? data : new Blob([data]);
   return queueBy(path, async () => {
-    const dir = path.slice(0, Math.max(0, path.lastIndexOf('/'))), way = drv.put ? 'через временный файл' : 'частями';
+    const dir = path.slice(0, Math.max(0, path.lastIndexOf('/'))), way = drv.putFile ? 'через временный файл' : 'частями';
     let last = null;
     for (let n = 0; n <= pauses.length; n++) {
       const t0 = Date.now();

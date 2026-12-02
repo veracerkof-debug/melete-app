@@ -34,12 +34,12 @@ describe('надёжная запись в папку (02.12.2026)', () => {
   });
   it('родной драйвер put: размер не сошёлся — повтор, затем успех', async () => {
     let n = 0; const put = async (p, blob) => ({ size: ++n === 1 ? blob.size - 1 : blob.size });
-    await writeAll({ put }, 'Media/a.wav', new Uint8Array(100), 'audio/wav', NOP);
+    await writeAll({ putFile: put }, 'Media/a.wav', new Uint8Array(100), 'audio/wav', NOP);
     expect(n).toBe(2);
   });
   it('очередь по пути: две записи одного файла идут по порядку', async () => {
     const order = []; const put = async (p, blob) => { order.push('start' + blob.size); await new Promise((r) => setTimeout(r, 10)); order.push('end' + blob.size); return { size: blob.size }; };
-    await Promise.all([writeAll({ put }, 'M/a', new Uint8Array(1)), writeAll({ put }, 'M/a', new Uint8Array(2)), writeAll({ put }, 'M/b', new Uint8Array(3))]);
+    await Promise.all([writeAll({ putFile: put }, 'M/a', new Uint8Array(1)), writeAll({ putFile: put }, 'M/a', new Uint8Array(2)), writeAll({ putFile: put }, 'M/b', new Uint8Array(3))]);
     expect(order.indexOf('end1')).toBeLessThan(order.indexOf('start2'));
   });
   it('пауза после сбоя растёт, смена размера сбрасывает', () => {

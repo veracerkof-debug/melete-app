@@ -29,7 +29,8 @@ describe('журнал', () => {
     log('js', 'RangeError: y', 'e');
     log('app', 'событие', 'i'); log('app', 'событие', 'i'); // обычные события не склеиваются
     const m = entries().map((l) => l[3]);
-    expect(m.filter((x) => x === 'TypeError: x').length).toBe(1);
+    expect(m.filter((x) => x.startsWith('TypeError: x')).length).toBe(1);
+    expect(m).toContain('TypeError: x ×50');
     expect(m).toContain('RangeError: y');
     expect(m.filter((x) => x === 'событие').length).toBe(2);
   });

@@ -41,6 +41,7 @@
 | Плагин | Что делает | JS |
 |---|---|---|
 | `Folder` | папка Melete (SAF) | `core/folder.js` |
+  - `Folder`: запись целых файлов — `putBegin / putChunk / putEnd / putAbort` (временный файл `*.melete-part` + проверка размера + замена); старые `write` (по частям) остаются для текстов и запасного пути. Java собрана `javac` против android-36, на телефоне не проверена (02.12.2026).
 | `Share` | «Поделиться» одним и несколькими файлами | `screens/share.js` |
 | `Voice` | запись и вывод с выбором устройства | `audio/voiceengine.js` |
 | `KeepAlive` + `KeepAliveService` | служба фона: приложение не замораживается, пока звучит или идёт занятие | `core/background.js` |

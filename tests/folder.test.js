@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { syncFolder, readBackup, kindOfName, dirOfRec, freeName, songText, DATA_FILE } from '../src/core/folder.js';
+import { writeTune, syncFolder, readBackup, kindOfName, dirOfRec, freeName, songText, DATA_FILE } from '../src/core/folder.js';
 import { fromChordPro } from '../src/core/songimport.js';
 
 // Папка в памяти: { 'Dir/name': { data: Uint8Array, mtime } }
@@ -54,14 +54,15 @@ describe('папка Melete', () => {
   });
 
   it('сбой записи текста одной песни не валит синхронизацию и не повторяется 30 минут (Test.cho каждые 10 с)', async () => {
+    writeTune.pauses = [0, 0];
     const drv = memDrive(), app = memApp(), mem = {}, t0 = 1_000_000;
     app.songs.push({ id: 'a', title: 'Test', notes: '[Am]la' }, { id: 'b', title: 'Other', notes: '[C]la' });
     const w = drv.write; let bad = 0;
     drv.write = async (path, ...r) => { if (path === 'Lyrics/Test.cho') { bad++; throw new Error("create 'Test.cho': Failed to create unique file"); } return w(path, ...r); };
     let r = await syncFolder(drv, mem, app.api, t0);
-    expect(r.failed.length).toBe(1); expect(drv.fs['Lyrics/Other.cho']).toBeTruthy(); expect(bad).toBe(1);
-    await syncFolder(drv, mem, app.api, t0 + 10_000); expect(bad).toBe(1); // 10 секунд спустя — не пробуем
-    await syncFolder(drv, mem, app.api, t0 + 31 * 60e3); expect(bad).toBe(2); // через 30 минут — снова
+    expect(r.failed.length).toBe(1); expect(drv.fs['Lyrics/Other.cho']).toBeTruthy(); expect(bad).toBe(3); // три попытки подряд
+    await syncFolder(drv, mem, app.api, t0 + 10_000); expect(bad).toBe(3); // 10 секунд спустя — не пробуем
+    await syncFolder(drv, mem, app.api, t0 + 31 * 60e3); expect(bad).toBe(6); // через 30 минут — снова
   });
 
   it('файлы, положенные в папку и в корень, подхватываются и раскладываются', async () => {
@@ -261,5 +262,23 @@ describe('копии в папке: раз в неделю, архив по ме
     r = await syncFolder(drv, mem, app.api);
     expect(r.removedApp).toBe(1);
     expect(removed).toEqual(['r2']);
+  });
+});
+
+describe('сбой записи медиафайла', () => {
+  it('не валит синхронизацию, ждёт с нарастающей паузой, смена размера сбрасывает', async () => {
+    writeTune.pauses = [0, 0];
+    const drv = memDrive(), app = memApp(), mem = {}, t0 = 5_000_000;
+    app.files.push({ id: 'f1', name: 'Big.wav', kind: 'audio', type: 'audio/wav', blob: new Blob([new Uint8Array(2000)]), size: 2000 });
+    app.songs.push({ id: 's', title: 'Song', notes: '[C]la' });
+    const w = drv.write; let bad = 0, broken = true;
+    drv.write = async (path, ...r) => { if (path.startsWith('Media/') && broken) { bad++; throw new Error('cut'); } return w(path, ...r); };
+    let r = await syncFolder(drv, mem, app.api, t0);
+    expect(r.failedFiles.length).toBe(1); expect(r.failedFiles[0].first).toBe(true); expect(bad).toBe(3);
+    expect(drv.fs['Lyrics/Song.cho']).toBeTruthy(); // остальное идёт
+    r = await syncFolder(drv, mem, app.api, t0 + 60_000); expect(bad).toBe(3); expect(r.waiting).toBe(1); // пауза
+    r = await syncFolder(drv, mem, app.api, t0 + 31 * 60e3); expect(bad).toBe(6); expect(r.failedFiles[0].n).toBe(2); expect(r.failedFiles[0].first).toBe(false); // плашка — один раз
+    broken = false;
+    r = await syncFolder(drv, mem, app.api, t0 + 4 * 3600e3); expect(r.failedFiles).toBeUndefined(); expect(drv.fs['Media/Big.wav'].data.length).toBe(2000); expect(mem.mfail['f1']).toBeUndefined();
   });
 });

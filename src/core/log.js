@@ -85,7 +85,7 @@ export function errText(e) {
 export const logErr = (cat, e) => log(cat, errText(e), 'e');
 
 export function entries() { return load().slice(); }
-export function clearLog() { lines = []; flush(); imp = []; impSave(); }
+export function clearLog() { lines = []; recentBad.clear(); flush(); imp = []; impSave(); }
 
 // Текст журнала: «14:02:11 [pdf] сообщение»
 const pad = (n) => String(n).padStart(2, '0');
