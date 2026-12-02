@@ -45,7 +45,7 @@ export function libraryHTML(app, view) {
     '<button class="addbtn" style="margin:0" data-act="share" aria-label="' + t('share.team') + '">' + SHARE_IC + '</button>' +
     // церковный режим: импорт песен из программ для вывода текста и Holyrics
     (st.church ? '<button class="addbtn" style="margin:0" data-act="songImport" aria-label="' + t('songs.import') + '">' + IMPORT_IC + '</button>' : '') +
-    '<button class="addbtn" style="margin:0" data-act="addSong" aria-label="' + t('songs.add') + '">' + ADD_IC + '</button></div>', '<span class="tbtitle">' + t('songs.title') + '</span>');
+    '<button class="addbtn" style="margin:0" data-act="addSong" aria-label="' + t('songs.add') + '">' + ADD_IC + '</button></div>', '<span class="tbtitle">' + t('songs.title') + '</span>', !document.documentElement.classList.contains('desk')); // телефон: без профиля и настроек (они — на главной); компьютер — как было
   // демо-набор — сверху, убрать одним нажатием (песни с занятиями остаются в статистике)
   const nDemo = songs.filter((x) => isDemo(x.id)).length;
   // блок «планы занятия» с экрана убран (слово автора 01.12.2026): вместо него — разминка перед занятием (screens/warmup.js)

@@ -114,6 +114,7 @@ export function createShell(app, root) {
     // на компьютере полоса — слева во всю высоту: снизу её нет (ui/desk.js)
     document.documentElement.style.setProperty('--tabh', (document.documentElement.classList.contains('desk') ? 0 : tabs.parentElement.offsetHeight) + 'px');
     const tm = tabModuleOf(app.store.state.settings, view.tab);
+    main.classList.remove('wtools'); // «Инструменты» (tools.js) ставят его сами
     if (tm) { renderTabModule(tm); return; }
     unmountBible();
     if (view.tab === 'tools') { renderTools(app, main); return; }

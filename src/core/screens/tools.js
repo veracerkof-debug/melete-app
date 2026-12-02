@@ -45,6 +45,7 @@ function renderToolsNow(app, root) {
     (isPage(id) ? '' : '<i class="arrb off" data-arr="off:' + id + '" role="button" tabindex="0" aria-label="' + esc(t('tools.offBtn')) + '">−</i>') : '');
   // новичку — пять плиток по макету «Н3»; остальное скрыто (Функции)
   if (((st.profile || {}).level) === 'beginner' && !st.toolsOnly && st.uiStyle !== 'mono' && !arr) {
+    root.classList.remove('wtools');
     root.innerHTML = toolsBeginnerHTML(st);
     root.onclick = (e) => { const b = e.target.closest('[data-open-tool]'); if (b) openToolView(app, b.dataset.openTool, () => renderTools(app, root)); };
     return;
@@ -57,9 +58,11 @@ function renderToolsNow(app, root) {
     if (heavyStub(m)) s2 = t('heavy.short');
     return '<button class="tcard2" data-open-tool="' + m.id + '" data-mg="' + m.id + '" style="--c:' + m.color + ';--on:' + (m.on || '#fff') + '">' + badge(m.id) + '<span class="tci2">' + m.icon + '</span><span class="tcb"><span class="tcn2">' +
       esc(toolLabel(st, m)) + '</span><span class="tcs2">' + esc(s2) + '</span></span></button>';
-  }).join('') + '</div>' +
-    (T.off.size ? '<div class="group" style="margin-top:16px"><button class="cell act" data-tools-hidden>' + esc(t('tools.hidden', { n: T.off.size })) + '</button></div>' : '') +
+  }).join('') + (T.off.size ? '<button class="tcard2 thid" data-tools-hidden><span class="tcb"><span class="tcn2">' + esc(t('tools.hidden', { n: T.off.size })) + '</span></span></button>' : '') + '</div>' + // «убранные» — плиткой в сетке: под сеткой ничего нет, всё на одном экране (слово автора 02.12.2026)
     ''; // подсказок нет: удержание — правка (arrange.js)
+  const phone = root.id === 'main' && !document.documentElement.classList.contains('desk') && st.uiStyle !== 'mono';
+  root.classList.toggle('wtools', phone);
+  if (phone) { fitToolsGrid(root); watchFit(root); }
   if (st.uiStyle !== 'mono') idleStatus(app, root, list.filter((m) => !m.page && !m.loaded && !heavyStub(m) && !NO_STATUS.includes(m.id)));
   if (!arr && !RIB.has(root)) {
     RIB.add(root);
@@ -73,6 +76,34 @@ function renderToolsNow(app, root) {
     else if (b) openToolView(app, b.dataset.openTool, () => renderTools(app, root));
     if (e.target.closest('[data-tools-hidden]')) hiddenSheet(app, () => renderTools(app, root));
   };
+}
+// Сетка «Инструментов» на одном экране без прокрутки (слово автора 02.12.2026): по числу плиток и размеру окна выбирается число колонок
+// (плитки ближе к квадрату, не ниже MIN_H), рядов — столько, чтобы заполнить высоту; вид плитки — по её высоте (data-d: c — без строки состояния, r — в строку)
+const MIN_H = 64, MIN_W = 72;
+export function pickCols(n, W, H, gap = 8) {
+  let best = null;
+  for (let c = 2; c <= Math.min(8, Math.max(2, n)); c++) {
+    const r = Math.ceil(n / c), w = (W - gap * (c - 1)) / c, h = (H - gap * (r - 1)) / r;
+    const bad = Math.max(0, MIN_H - h) + Math.max(0, MIN_W - w), score = bad ? 100 + bad : Math.abs(Math.log(w / h / 1.05));
+    if (!best || score < best.score) best = { c, r, w, h, score };
+  }
+  return best || { c: 2, r: 1, w: W / 2, h: H, score: 0 };
+}
+export function fitToolsGrid(root) {
+  const g = root.querySelector('.tgrid');
+  if (!g || !root.classList.contains('wtools')) return;
+  const n = g.children.length, W = g.clientWidth, H = g.clientHeight;
+  if (!n || !W || !H) return;
+  const b = pickCols(n, W, H), rem = n % b.c;
+  g.style.setProperty('--tc', b.c); g.style.setProperty('--tr', b.r);
+  if (b.h < 84) g.dataset.d = 'r'; else if (b.h < 118) g.dataset.d = 'c'; else delete g.dataset.d;
+  [...g.children].forEach((el, i) => { el.style.gridColumn = i === n - 1 && rem ? 'span ' + (b.c - rem + 1) : ''; }); // неполный последний ряд — последняя плитка занимает остаток
+}
+const FITW = new WeakSet();
+function watchFit(root) {
+  if (FITW.has(root) || typeof ResizeObserver === 'undefined') return;
+  FITW.add(root);
+  new ResizeObserver(() => fitToolsGrid(root)).observe(root);
 }
 // Строка состояния — у загруженного модуля (src/modules/index.js): остальные догружаются по одному, когда экран свободен,
 // и строка дописывается в свою карточку (окно уже могли закрыть — тогда ничего)

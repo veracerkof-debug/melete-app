@@ -62,7 +62,8 @@ export function relDay(ts, now = Date.now()) {
 }
 
 // left — рядом с профилем (на главной — помодоро)
-export const topbar = (right = '', left = '') => '<div class="topbar"><div class="tbl"><button class="avatar" data-act="panel" aria-label="' + esc(t('panel.aria')) + '">' + AVATAR + '</button>' + left + '</div>' + right + '</div>';
+// bare — без профиля и настроек (слово автора 02.12.2026: «Песни», «Инструменты», Библия — чисто рабочие, настройки и ИИ — только на главной)
+export const topbar = (right = '', left = '', bare = false) => '<div class="topbar' + (bare ? ' bare' : '') + '"><div class="tbl">' + (bare ? '' : '<button class="avatar" data-act="panel" aria-label="' + esc(t('panel.aria')) + '">' + AVATAR + '</button>') + left + '</div>' + right + '</div>';
 
 /* ---------- выученность: шкала 1–5 (полоски), 1–10 или % (кольцо) ---------- */
 
