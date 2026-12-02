@@ -40,11 +40,26 @@ html[data-glass] .tabbar { background: var(--gl-fill-hi); }
 /* ---- списки, карточки, плитки: чистая прозрачность, кромка, тень ---- */
 html[data-glass] :is(.group, .card, .hcard, .plan, .tcard2, .scard, .hfirst, .hcourse, .stile3, .tile) {
   background: var(--gl-fill); border: var(--gl-rim);
-  box-shadow: var(--gl-lip);
+  box-shadow: none;
 }
-html[data-glass] :is(.tcard2, .scard, .stile3, .tile) { background: var(--gl-fill); box-shadow: none; }
+/* Проход по референсам 02.12 (docs/glass/05-references.md, п. 4, 8): БОЛЬШИЕ карточки — матовое стекло, едва заметный оттенок --tint от края внутрь (6–8 %),
+   широкая мягкая тень вниз-вправо цвета тона акцента (не чёрная), внутренний свет сверху вместо линии. Строки (.scard, .tile) — без оттенка и тени. */
+html[data-glass] { --gl-shb: var(--ink); --gl-sha: 16%; --gl-tint-edge: 7%; }
+html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) { --gl-shb: black; --gl-sha: 44%; }
+@media (prefers-color-scheme: dark) { html[data-glass]:not([data-theme]) { --gl-shb: black; --gl-sha: 44%; } }
+html[data-glass][data-gmode="frost"] { --gl-tint-edge: 8%; }
+html[data-glass] {
+  --gl-shc: color-mix(in srgb, color-mix(in srgb, var(--tint) 32%, var(--gl-shb)) var(--gl-sha), transparent);
+  --gl-soft-in: inset 0 14px 18px -14px color-mix(in srgb, white 16%, transparent);
+  --gl-card-bg: linear-gradient(150deg, color-mix(in srgb, var(--tint) var(--gl-tint-edge), transparent), transparent 58%);
+}
+html[data-glass] :is(.group, .card, .hcard, .plan, .hfirst, .hcourse, .stile3, .tcard2) {
+  background: var(--gl-card-bg), var(--gl-fill);
+  box-shadow: var(--gl-soft-in), 6px 12px 28px -8px var(--gl-shc);
+}
+html[data-glass] :is(.stile3, .tcard2) { box-shadow: var(--gl-soft-in), 4px 8px 18px -8px var(--gl-shc); }
 html[data-glass] :is(.hfirst, .hcourse) { border-radius: 20px; }
-html[data-glass] .sheet :is(.group, .card, .plan) { background: var(--gl-clear-hi); box-shadow: none; }
+html[data-glass] .sheet :is(.group, .card, .plan) { background: var(--gl-clear-hi); box-shadow: none; }   /* стекло на стекле — без тени и оттенка */
 /* Строки списков и карточки — без размытия (слово автора 02.12.2026 вечером: blur только у парящих панелей; читаемость — затемнение обоев и цвет текста).
    В «Матовом» на обоях под карточками размытие остаётся (там заливка плотная). На слабом телефоне и в «Плотном» — плотная плоская панель. */
 html[data-glass][data-gmode="frost"][data-wall] :is(.group, .card, .hcard, .plan, .tcard2, .scard, .hfirst, .hcourse, .stile3, .tile) { -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); }
@@ -52,7 +67,7 @@ html.lite[data-glass][data-wall] :is(.group, .card, .hcard, .plan, .tcard2, .sca
 /* Текст прямо на обоях (заголовки разделов, «Готово», строка поиска): БЕЗ ореолов и теней (слово автора 02.12.2026 вечером) — читаемость даёт цвет текста темы и затемнение обоев (--gl-wall-dim). */
 html[data-glass][data-wall] { --gl-tintfill: color-mix(in srgb, var(--tint) var(--gl-tint-p), var(--gl-fill)); }
 /* ---- кнопки, значки, плашки-действия, сегменты: чисто прозрачное стекло (без размытия — их много) ---- */
-html[data-glass] :is(.btn:not(.fill), .ic:not(.act):not(.done):not(.plain), .round, .pill:not([aria-pressed="true"]), .addbtn, .icopt:not(.on), .seg, .search, .avatar, .hfb:not(.main)) {
+html[data-glass] :is(.btn:not(.fill), .ic:not(.act):not(.done):not(.plain), .round, .pill:not([aria-pressed="true"]), .addbtn, .icopt:not(.on), .seg, .avatar, .hfb:not(.main)) {
   background: var(--gl-clear); border: 0;
   box-shadow: none;
 }
@@ -62,10 +77,14 @@ html[data-glass] .ic.plain { background: none; box-shadow: none; border: 0; }
 
 /* ---- главные действия: тонированное стекло (--tint 22 % по --gl-tintfill), без кромки и колец; остальные кнопки — чисто прозрачные ---- */
 html[data-glass] :is(.btn.fill, .ic.act, .ic.done, .session .shd .ic.sm.done, .hfb.main, .hcta, .nstart, .nbtn.pri, .crsgo, .cadd, .hstage, .tourbtn.next, .sbrk button[data-brk="go"], .sbrk button[data-brk="back"], .splan.due .spnext, .heavy a.cell) {
-  background: var(--gl-tintfill); color: color-mix(in srgb, var(--tint-text) 45%, var(--ink));
+  background: var(--gl-btn-hi), var(--gl-tintfill); color: color-mix(in srgb, var(--tint-text) 45%, var(--ink));
   border: 0;
-  box-shadow: none;
+  /* мягкая выпуклость (референсы, п. 5): блик на верхних 40 %, цветной отсвет снизу внутри, мягкая цветная тень; без колец */
+  box-shadow: inset 0 -8px 14px color-mix(in srgb, var(--tint) 16%, transparent), 0 6px 14px -6px color-mix(in srgb, var(--tint) 40%, transparent);
 }
+html[data-glass] { --gl-btn-hi: linear-gradient(180deg, color-mix(in srgb, white 22%, transparent), transparent 40%); }
+html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) { --gl-btn-hi: linear-gradient(180deg, color-mix(in srgb, white 14%, transparent), transparent 40%); }
+@media (prefers-color-scheme: dark) { html[data-glass]:not([data-theme]) { --gl-btn-hi: linear-gradient(180deg, color-mix(in srgb, white 14%, transparent), transparent 40%); } }
 html[data-glass] :is(.btn.fill, .ic.act, .ic.done, .session .shd .ic.sm.done, .hfb.main, .hcta, .nstart, .nbtn.pri, .crsgo, .cadd, .hstage, .tourbtn.next, .sbrk button[data-brk="go"], .sbrk button[data-brk="back"], .splan.due .spnext, .heavy a.cell) :is(svg, .ico, span, small, b, i) { color: inherit; }
 
 /* ---- выбранное (слово автора 02.12.2026 вечером): чисто прозрачная капсула чуть светлее/темнее фона по теме, БЕЗ цветной обводки и колец;
@@ -126,7 +145,14 @@ html[data-glass] :is(.link, .hcgo, .navrow button, .group button.cell.center) { 
 /* кнопки-значки в шапках (песни: «добавить», «поделиться», «ещё»): цель касания ≥ 40 px (правило 7 CLAUDE.md) */
 html[data-glass] .addbtn { min-width: 40px; min-height: 40px; }
 /* фокус клавиатуры в полях ввода на стекле: рамка акцентом (поле лежит в стеклянной ячейке, без неё фокус не виден) */
-html[data-glass] :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), textarea, select):focus-visible { outline: 2px solid var(--tint); outline-offset: 1px; }
+html[data-glass] :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), textarea, select):focus-visible { outline: 0; box-shadow: var(--gl-field-in), 0 0 0 3px color-mix(in srgb, var(--tint) 35%, transparent), 0 0 14px color-mix(in srgb, var(--tint) 30%, transparent); }
+/* Поля ввода и select (референсы, п. 7): утопленное стекло — тень сверху внутри, светлая кромка снизу ≤ 10 %, без цветной рамки; фокус — свечение --tint */
+html[data-glass] { --gl-field-in: inset 0 2px 5px -1px color-mix(in srgb, black 24%, transparent), inset 0 -1px 0 color-mix(in srgb, white 9%, transparent); }
+html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) { --gl-field-in: inset 0 2px 5px -1px color-mix(in srgb, black 55%, transparent), inset 0 -1px 0 color-mix(in srgb, white 8%, transparent); }
+@media (prefers-color-scheme: dark) { html[data-glass]:not([data-theme]) { --gl-field-in: inset 0 2px 5px -1px color-mix(in srgb, black 55%, transparent), inset 0 -1px 0 color-mix(in srgb, white 8%, transparent); } }
+html[data-glass] :is(.search, select, textarea) { background: color-mix(in srgb, var(--ink) 6%, transparent); border: 0; box-shadow: var(--gl-field-in); }
+html[data-glass] .search:focus-within { box-shadow: var(--gl-field-in), 0 0 0 3px color-mix(in srgb, var(--tint) 35%, transparent), 0 0 14px color-mix(in srgb, var(--tint) 30%, transparent); }
+html[data-glass] .search :is(input):focus-visible { box-shadow: none; }
 /* подписи вкладок дока занятия */
 html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-mix(in srgb, var(--ink) 84%, var(--bg)); }
 
@@ -146,6 +172,7 @@ html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-
   }
   html[data-glass] :is(.group, .card, .hcard, .plan, .tcard2, .scard) { -webkit-backdrop-filter: none; backdrop-filter: none; background-image: none; background-color: var(--cell); }
   html[data-glass] :is(.btn:not(.fill), .ic:not(.act):not(.done):not(.plain), .round, .pill:not([aria-pressed="true"]), .addbtn, .icopt:not(.on), .seg, .search, .avatar) { background-image: none; background-color: var(--cell); }
+  html[data-glass] { --gl-card-bg: none; --gl-btn-hi: none; --gl-soft-in: none; --gl-shc: transparent; --gl-field-in: none; }   /* «Плотный»: плоско */
   html[data-glass] :is(.tmbar, .tmgs, .tmlost) { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(18 18 22) !important; }
   html[data-glass], html[data-glass] body, html[data-glass] .session, html[data-glass] :is(.panel, .tview, .szfr, .szin) { background-image: none; background-color: var(--bg); }
   html[data-glass]:not([data-wall]) body::before, html[data-glass]:not([data-wall]) :is(.panel, .tview, .session, .szfr, .szin)::before { display: none; }
@@ -170,6 +197,8 @@ html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-
     border: 1.5px solid color-mix(in srgb, var(--ink) 70%, transparent); background-image: none; background-color: var(--cell);
   }
   html[data-glass] :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--ink) 80%, transparent); }
+  html[data-glass] { --gl-card-bg: none; --gl-btn-hi: none; --gl-soft-in: none; --gl-shc: transparent; }
+  html[data-glass] :is(.search, select, textarea) { border: 1.5px solid color-mix(in srgb, var(--ink) 70%, transparent); }
   html[data-glass] :is(.tab[aria-current="page"], .seg button[aria-pressed="true"], .pli.on, [role="tab"][aria-selected="true"], .chip.on, .opt.on) { box-shadow: 0 0 0 2px var(--ink); }
 }
 
@@ -177,6 +206,10 @@ html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-
 @media (forced-colors: active) {
   html[data-glass] * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
+
+/* Слабый телефон: плоско — без выпуклости кнопок, оттенка и тени карточек, без утопленности полей */
+html.lite[data-glass] { --gl-card-bg: none; --gl-btn-hi: none; --gl-soft-in: none; --gl-shc: transparent; --gl-field-in: none; }
+html.lite[data-glass] :is(.btn.fill, .ic.act, .ic.done, .hfb.main, .hcta, .nstart, .nbtn.pri, .crsgo, .cadd, .hstage, .tourbtn.next, .splan.due .spnext) { box-shadow: none; }
 
 /* Слабый телефон: обои без размытия (filter на полноэкранном слое дорог), остальное как есть */
 html.lite[data-glass][data-wall] :is(body, .panel, .tview, .session, .szfr, .szin)::before { -webkit-filter: none; filter: none; }

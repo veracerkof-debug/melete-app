@@ -1,58 +1,71 @@
 /* «Жидкое стекло» — органы управления: переключатель, ползунок, сегменты; только при html[data-glass]; см. docs/glass/00-concept.md */
 
-/* ---- переключатель: прозрачная дорожка с кромкой, стеклянная ручка-капля с бликом; включённый — цветная дорожка ---- */
+/* ---- переключатель (референсы 02.12, п. 3): дорожка УТОПЛЕНА (внутренние тени), ручка ПРИПОДНЯТА (выпуклая линза: свет сверху внутри, мягкая тень снизу);
+   включён — цветной свет внутри дорожки и ручки (умеренный), выключен — нейтральная прозрачная. Без рамок. ---- */
+html[data-glass] { --gl-sunk: inset 0 2px 5px color-mix(in srgb, black 28%, transparent), inset 0 -1px 1px color-mix(in srgb, white 10%, transparent); --gl-drop: color-mix(in srgb, var(--gl-shb, black) 38%, transparent); }
 html[data-glass] .sw i {
-  background: color-mix(in srgb, var(--ink) 14%, transparent);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
   border: 0;
-  box-shadow: none;
+  box-shadow: var(--gl-sunk);
 }
 html[data-glass] .sw input:checked + i {
-  background: color-mix(in srgb, var(--tint) 62%, transparent);
-  box-shadow: none;
+  background: radial-gradient(70% 140% at 72% 50%, color-mix(in srgb, var(--tint) 62%, white) 0, color-mix(in srgb, var(--tint) 54%, transparent) 62%), color-mix(in srgb, var(--tint) 30%, transparent);
+  box-shadow: var(--gl-sunk), 0 0 12px -2px color-mix(in srgb, var(--tint) 38%, transparent);
 }
 html[data-glass] .sw i::after {
   top: 1.5px; left: 2px; width: 28px; height: 28px;
   background: radial-gradient(110% 80% at 50% 6%, color-mix(in srgb, white 92%, transparent) 0, color-mix(in srgb, white 55%, transparent) 42%, color-mix(in srgb, white 26%, var(--cell)) 100%);
-  border: .5px solid color-mix(in srgb, white 85%, transparent);
-  box-shadow: inset 0 1px 1px white, inset 0 -3px 5px color-mix(in srgb, var(--ink) 12%, transparent), 0 3px 8px color-mix(in srgb, black 24%, transparent);
+  border: 0;
+  box-shadow: inset 0 2px 3px color-mix(in srgb, white 90%, transparent), inset 0 -4px 6px color-mix(in srgb, var(--ink) 12%, transparent), 0 4px 9px -1px var(--gl-drop);
   transform-origin: 50% 50%;
   transition: transform .42s var(--e-spring), width .3s var(--e-spring), box-shadow .3s var(--e-out) !important;
 }
-html[data-glass] .sw input:checked + i::after { transform: translateX(19px); }
+/* включён: цветной свет внутри ручки (снизу) */
+html[data-glass] .sw input:checked + i::after {
+  transform: translateX(19px);
+  box-shadow: inset 0 2px 3px color-mix(in srgb, white 90%, transparent), inset 0 -6px 9px color-mix(in srgb, var(--tint) 38%, transparent), 0 4px 9px -1px var(--gl-drop), 0 0 10px color-mix(in srgb, var(--tint) 30%, transparent);
+}
 /* нажатие: капля растёт и вытягивается по ширине */
 html[data-glass] .sw input:active + i::after { width: 38px; height: 30px; top: .5px; }
 html[data-glass] .sw input:checked:active + i::after { transform: translateX(10px); }
+html[data-glass] .sw input:focus-visible + i { outline: 0; box-shadow: var(--gl-sunk), 0 0 0 3px color-mix(in srgb, var(--tint) 40%, transparent); }
 
-/* ---- ползунок: канавка, цветная заливка, капля ---- */
+/* ---- ползунок (п. 2): утопленная канавка (тень сверху внутри, без рамки); заливка светится — светлая сердцевина + мягкий свет цвета --tint;
+   под ручкой слабый ореол; ручка — стеклянная капля с мягкой тенью и бликом, при касании растёт ---- */
 html[data-glass] input[type="range"] {
   -webkit-appearance: none; appearance: none; background: transparent; min-height: 40px; cursor: pointer;
-  --gl-rt: linear-gradient(180deg, color-mix(in srgb, black 12%, transparent), color-mix(in srgb, white 16%, transparent)), color-mix(in srgb, var(--ink) 13%, transparent);
+  --gl-rt: color-mix(in srgb, var(--ink) 12%, transparent);
+  --gl-rg: inset 0 2px 3px color-mix(in srgb, black 30%, transparent), inset 0 -1px 0 color-mix(in srgb, white 9%, transparent);
 }
 html[data-glass] input[type="range"]::-webkit-slider-runnable-track {
-  height: 6px; border-radius: 999px; background: var(--gl-rt);
-  border: 0;
+  height: 7px; border-radius: 999px; background: var(--gl-rt); border: 0; box-shadow: var(--gl-rg);
 }
 html[data-glass] input[type="range"][style*="--p"]::-webkit-slider-runnable-track {
-  background: linear-gradient(90deg, var(--tint) var(--p), transparent var(--p)), var(--gl-rt);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, white 55%, var(--tint)) var(--p), transparent var(--p)) 0 38% / 100% 36% no-repeat,
+    linear-gradient(90deg, var(--tint) var(--p), transparent var(--p)),
+    var(--gl-rt);
+  box-shadow: var(--gl-rg), 0 0 10px -2px color-mix(in srgb, var(--tint) 45%, transparent);
 }
-html[data-glass] input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: var(--gl-rt); box-shadow: inset 0 1px 3px color-mix(in srgb, black 24%, transparent); }
-html[data-glass] input[type="range"]::-moz-range-progress { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--tint) 85%, transparent); }
+html[data-glass] input[type="range"]::-moz-range-track { height: 7px; border-radius: 999px; background: var(--gl-rt); box-shadow: var(--gl-rg); }
+html[data-glass] input[type="range"]::-moz-range-progress { height: 7px; border-radius: 999px; background: color-mix(in srgb, var(--tint) 88%, white); box-shadow: 0 0 10px -2px color-mix(in srgb, var(--tint) 45%, transparent); }
 html[data-glass] input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -10.5px; border-radius: 50%;
+  -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -9.5px; border-radius: 50%;
   background: radial-gradient(120% 90% at 50% 8%, color-mix(in srgb, white 95%, transparent) 0, color-mix(in srgb, white 68%, transparent) 40%, color-mix(in srgb, white 38%, var(--cell)) 100%);
-  border: .5px solid color-mix(in srgb, white 80%, transparent);
-  box-shadow: inset 0 1px 1px white, inset 0 -3px 5px color-mix(in srgb, var(--ink) 14%, transparent), 0 3px 9px color-mix(in srgb, black 26%, transparent);
+  border: 0;
+  box-shadow: inset 0 2px 3px color-mix(in srgb, white 90%, transparent), inset 0 -4px 6px color-mix(in srgb, var(--ink) 14%, transparent), 0 4px 10px -1px var(--gl-drop), 0 8px 12px -6px color-mix(in srgb, var(--tint) 50%, transparent);
   transition: transform .3s var(--e-spring), box-shadow .3s var(--e-out);
 }
 html[data-glass] input[type="range"]::-moz-range-thumb {
   width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, white 80%, var(--cell));
-  border: .5px solid color-mix(in srgb, white 80%, transparent); box-shadow: 0 3px 9px color-mix(in srgb, black 26%, transparent);
+  border: 0; box-shadow: 0 4px 10px -1px var(--gl-drop);
 }
 html[data-glass] input[type="range"]:active::-webkit-slider-thumb {
   transform: scale(1.25);
-  box-shadow: inset 0 1px 1px white, inset 0 -3px 5px color-mix(in srgb, var(--ink) 14%, transparent), 0 4px 12px color-mix(in srgb, black 26%, transparent), 0 0 0 5px color-mix(in srgb, var(--tint) 30%, transparent), 0 0 16px color-mix(in srgb, var(--tint) 60%, transparent);
+  box-shadow: inset 0 2px 3px color-mix(in srgb, white 90%, transparent), inset 0 -4px 6px color-mix(in srgb, var(--ink) 14%, transparent), 0 5px 12px -1px var(--gl-drop), 0 0 16px color-mix(in srgb, var(--tint) 55%, transparent);
 }
-html[data-glass] input[type="range"]:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+html[data-glass] input[type="range"]:focus-visible { outline: 0; }
+html[data-glass] input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: inset 0 2px 3px color-mix(in srgb, white 90%, transparent), 0 4px 10px -1px var(--gl-drop), 0 0 0 4px color-mix(in srgb, var(--tint) 40%, transparent), 0 0 14px color-mix(in srgb, var(--tint) 45%, transparent); }
 
 /* ---- сегменты: подвижная стеклянная пилюля (вставляет glasscontrols.js) ---- */
 html[data-glass] .seg.glp { position: relative; }
@@ -65,6 +78,14 @@ html[data-glass] .seg > .glpill {
 }
 html[data-glass] .seg > .glpill.on { opacity: 1; }
 html[data-glass] .seg > .glpill.mv { transition: transform .45s var(--e-spring), width .45s var(--e-spring), height .35s var(--e-out), opacity .2s; }
+
+/* слабый телефон, «Плотный», «Повысить контраст»: плоско — без свечения и глубоких теней (там возвращается рамка) */
+html.lite[data-glass] { --gl-sunk: none; }
+html.lite[data-glass] :is(.sw input:checked + i, input[type="range"][style*="--p"]::-webkit-slider-runnable-track) { box-shadow: none; }
+@media (prefers-reduced-transparency: reduce) { html[data-glass] { --gl-sunk: none; } }
+@media (prefers-contrast: more) {
+  html[data-glass] .sw i, html[data-glass] input[type="range"]::-webkit-slider-runnable-track { border: 1.5px solid color-mix(in srgb, var(--ink) 70%, transparent); }
+}
 
 /* слабый телефон и «уменьшить движение»: без пружин и переходов */
 html.lite[data-glass] :is(.sw i::after, input[type="range"]::-webkit-slider-thumb, .seg > .glpill) { transition: none !important; }
