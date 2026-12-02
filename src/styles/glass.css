@@ -17,6 +17,7 @@ html[data-glass] {
   --gl-opp-w: 0%; --gl-opp-mm: 8%;                                                /* добавка заливки на обоях / на обоях, контрастных теме (в «Матовом» плотнее) */
   --gl-blur-px: 12px; --gl-blur-hi-px: 16px; --gl-sat: 150%; --gl-tint-p: 22%;
   --gl-edge-p: 85%; --gl-edge-lo-p: 18%;                                          /* яркость светлой кромки и тёмной */
+  --gl-edge-weak-p: 14%;                                                          /* сила слабой границы у элементов БЕЗ преломления (тюнинг: меняйте только её) */
   --gl-fill-base: var(--cell);                                                    /* цвет подложки панелей: светлая тема — клетка, тёмная — чёрный */
   --gl-scrim: white;                                                              /* скрим обоев по теме */
   --gl-opp: 0%; --gl-opp-dim: 0; --gl-dim-x: var(--gl-dim-c); --gl-dim-c: .2;                                                  /* поправка, когда обои контрастируют с темой (data-wall-lum противоположна) */
@@ -31,7 +32,7 @@ html[data-glass] {
 /* «Frosted»: плотнее, ровный матовый вид, размытие сильнее */
 html[data-glass][data-gmode="frost"] {
   --gl-p-clear: 22%; --gl-p-clear-hi: 32%; --gl-p-fill: 48%; --gl-p-fill-hi: 56%; --gl-opp-w: 8%; --gl-opp-mm: 30%; --gl-dim-c: 0;
-  --gl-blur-px: 28px; --gl-blur-hi-px: 36px; --gl-sat: 135%; --gl-tint-p: 26%; --gl-edge-p: 60%;
+  --gl-blur-px: 28px; --gl-blur-hi-px: 36px; --gl-sat: 135%; --gl-tint-p: 26%; --gl-edge-p: 60%; --gl-edge-weak-p: 10%;
 }
 /* тёмные темы */
 html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) {
@@ -77,7 +78,8 @@ html[data-glass] {
   --gl-edge-lo: color-mix(in srgb, black var(--gl-edge-lo-p), transparent);                             /* тень кромки снизу-справа */
   --gl-tintfill: color-mix(in srgb, var(--tint) var(--gl-tint-p), var(--gl-clear-hi));                  /* тонированное стекло главных действий */
   --gl-spec: inset 0 9px 12px -9px color-mix(in srgb, white calc(var(--gl-edge-p) * .6), transparent);  /* мягкий блик у верхней кромки */
-  --gl-lip: inset 0 0 0 .5px color-mix(in srgb, var(--ink) 11%, transparent);                            /* очень слабая внутренняя кромка больших панелей (≤ 14 %, 0.5 px); у кнопок и плиток — ничего */
+  --gl-edge-weak: inset 0 0 0 .5px color-mix(in srgb, var(--ink) var(--gl-edge-weak-p), transparent);    /* граница ТОЛЬКО у элементов без преломления: у них нет искажения у края, и прозрачный элемент терялся бы на светлых обоях (02.12 поздно) */
+  --gl-lip: var(--gl-edge-weak);                                                                        /* прежнее имя: слабая внутренняя граница панелей; у элементов с преломлением ([data-lg-on]) её нет — см. конец glass-shine.css */
 }
 /* Фон — единственный источник цвета и переливов: четыре цвета палитры (--g1..--g4, settings.js: applyGlass) мягкими многоцветными пятнами
    и две широкие диагональные полосы света. Статичный: без анимации и без background-attachment:fixed (дорого при прокрутке в WebView).

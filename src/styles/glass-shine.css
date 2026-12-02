@@ -50,7 +50,7 @@ html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"
 html[data-glass][data-gmode="frost"] { --gl-tint-edge: 8%; }
 html[data-glass] {
   --gl-shc: color-mix(in srgb, color-mix(in srgb, var(--tint) 32%, var(--gl-shb)) var(--gl-sha), transparent);
-  --gl-soft-in: inset 0 14px 18px -14px color-mix(in srgb, white 16%, transparent);
+  --gl-soft-in: inset 0 14px 18px -14px color-mix(in srgb, white 16%, transparent), var(--gl-edge-weak);
   --gl-card-bg: linear-gradient(150deg, color-mix(in srgb, var(--tint) var(--gl-tint-edge), transparent), transparent 58%);
 }
 html[data-glass] :is(.group, .card, .hcard, .plan, .hfirst, .hcourse, .stile3, .tcard2) {
@@ -115,16 +115,18 @@ html[data-glass] .ticon svg.ic-look { color: var(--ink); }
 html[data-glass] :is(.btn, .ic, .round, .pill, .addbtn, .icopt):active { transform: var(--gl-press); }
 
 
-/* ===== Библия (слово автора 02.12.2026 вечером) =====
+/* ===== Библия (слова автора 02.12.2026) =====
    Экран чтения — НЕ стекло и без обоев/авроры: сплошной фон темы, текст как в обычном режиме (читаемость важнее красоты).
-   Кнопки полосы (книга/глава, перевод, значки, поиск, развернуть, «прочитано») — чисто прозрачное стекло (clear при любом режиме) и контрастные значки.
+   Полоса управления — ПОВЕРХ текста и совсем без панели (bible.css: ни заливки, ни линии, ни тени); стекло — только сами кнопки (книга/глава, перевод,
+   значки, поиск, развернуть, «прочитано»): «Прозрачное» — почти без заливки, «Матовое» — плотнее. Значки цвета --ink; размытие даёт читаемость на тексте под ними.
    Нижняя панель вкладок приложения поверх остаётся стеклом. */
-html[data-glass] { --gl-clear-b: color-mix(in srgb, var(--ink) 7%, transparent); }
+html[data-glass] .bwrap { --bb: color-mix(in srgb, var(--bg) 14%, transparent); }
+html[data-glass][data-gmode="frost"] .bwrap { --bb: color-mix(in srgb, var(--bg) 42%, transparent); }
 html[data-glass]:has(.btab) body::before { display: none; }
 html[data-glass] .btab { background: var(--bg); }
-html[data-glass] .btab .bbar { border-top: 0; }
-html[data-glass] .btab .bbar :is(.ic:not(.act):not(.done):not(.plain), .bpick, .btr) { background: var(--gl-clear-b); border: 0; box-shadow: none; color: var(--ink); }
-html[data-glass] .btab .bbar .bmark.on { background: var(--gl-sel); color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); }
+html[data-glass] .bwrap .bbar :is(.ic:not(.act):not(.done):not(.plain), .bpick, .btr, .bseln) { background: var(--bb); border: 0; box-shadow: none; color: var(--ink); }
+html[data-glass] .bwrap .bbar :is(.ic, .bpick, .btr, .bseln):not([data-lg-on]) { box-shadow: var(--gl-edge-weak); }
+html[data-glass] .bwrap .bbar .bmark.on { background: var(--gl-sel); color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); }
 html[data-glass] .bwrap :is(.bbook.cur, .bch.cur) { box-shadow: none; color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); font-weight: 700; }
 
 /* ===== Доступность стекла (02.12.2026; замеры — tools/a11y-glass.mjs, итоги — docs/glass/04-accessibility.md) =====
@@ -165,6 +167,7 @@ html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-
     --gl-clear-b: var(--cell); --gl-clear: color-mix(in srgb, var(--ink) 6%, var(--cell)); --gl-clear-hi: color-mix(in srgb, var(--ink) 10%, var(--cell)); --gl-sel: color-mix(in srgb, var(--ink) 12%, var(--cell));
   }
   html[data-glass][data-lg] [data-lg-on] { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html[data-glass][data-glass][data-glass] .bwrap { --bb: var(--cell); }
   html[data-glass] :is(.gl-panel, [data-gl], .tabbar, .minibar, .sheet, .alert, .toast, .kpalc, .hintpop, .lybi, .slast, .sbrk, .mkdock, .glov, .glmel, .pdffbar, .stselbar, .vclvl, .bunpure, .nedpos, .wft, .lptkb, .splan, .sstage),
   html[data-glass] .session .sdock, html[data-glass] .session .pane.pfull > .pfbtn, html[data-glass] .session .shd :is(.ic.sm:not(.done), .pchip),
   html[data-glass] .tview.pure .notes-root .atbar, html[data-glass] .pfull .notes-root .atbar, html[data-glass].dpro :is(.dtop, .drail) {
@@ -213,3 +216,24 @@ html.lite[data-glass] :is(.btn.fill, .ic.act, .ic.done, .hfb.main, .hcta, .nstar
 
 /* Слабый телефон: обои без размытия (filter на полноэкранном слое дорог), остальное как есть */
 html.lite[data-glass][data-wall] :is(body, .panel, .tview, .session, .szfr, .szin)::before { -webkit-filter: none; filter: none; }
+
+/* ===== Границы (слово автора 02.12.2026 поздно): «не свечение, а искажение изображения по краям» =====
+   У элементов С преломлением (движок ставит data-lg-on) никаких светящихся и контурных кромок: ни --gl-lip, ни бликов по краю, ни света/тени кромки.
+   У элементов БЕЗ преломления — очень слабая внутренняя граница --gl-edge-weak (инсет .5 px цвета текста, сила --gl-edge-weak-p в glass.css), чтобы
+   прозрачное не терялось на светлых обоях. Тени вниз остаются мягкими. Слабый телефон, «Плотный» и режим без движка: преломления нет — граница остаётся. */
+@media not (prefers-reduced-transparency: reduce) {
+  html[data-glass][data-lg]:not(.lite) [data-lg-on] {
+    --gl-lip: 0 0 0 0 transparent; --gl-soft-in: 0 0 0 0 transparent; --gl-spec: 0 0 0 0 transparent; --gl-edge: transparent; --gl-edge-lo: transparent;
+  }
+}
+/* кнопки, значки, сегменты, аватар: чистая прозрачность + слабая граница (без преломления). Внутри карточки, группы, шторки и панели границу даёт сам
+   контейнер — второй контур рядом был бы двойной границей (слово автора: «одна форма — один контур») */
+html[data-glass] :is(.btn:not(.fill), .ic:not(.act):not(.done):not(.plain), .round, .pill:not([aria-pressed="true"]), .addbtn, .icopt:not(.on), .seg, .avatar, .hfb:not(.main)):not([data-lg-on]):not(:is(.group, .card, .hcard, .plan, .hfirst, .hcourse, .tcard2, .sheet, .alert, .tabbar, .minibar, .toast, .bbar) *) { box-shadow: var(--gl-edge-weak); }
+html[data-glass] :is(.scard, .tile):not([data-lg-on]):not(:is(.group, .card, .hcard, .plan) *) { box-shadow: var(--gl-edge-weak); }
+html[data-glass] :is(.search, select, textarea):not([data-lg-on]) { box-shadow: var(--gl-field-in), var(--gl-edge-weak); }
+/* дни недели на главной: одна форма — кольцо; плитки под кольцом (она попадала под правило .plan карточек) нет */
+html[data-glass] .day.plan { background: none; box-shadow: none; border: 0; border-radius: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* сегмент с подвижной капсулой (.glpill): выбранная кнопка сама без фона — иначе под капсулой лежала вторая форма (скруглённый прямоугольник) */
+html[data-glass][data-glass] .seg.glp > button[aria-pressed="true"] { background: transparent; box-shadow: none; border-radius: 999px; }
+/* сегмент внутри группы/карточки: подложки нет (контур даёт группа, выбранное показывает капсула) — без «рамки в рамке» */
+html[data-glass] :is(.group, .card, .hcard, .plan, .sheet) .seg { background: transparent; }

@@ -1,7 +1,8 @@
-/* «Жидкое стекло» — lens; только при html[data-glass][data-lg]; см. docs/glass/00-concept.md.
-   Движок (ui/liquidglass.js) ставит на цели data-lg-on и --lg-f: url(#фильтр). url идёт первым: сначала преломление, потом размытие. */
+/* «Жидкое стекло» — lens; только при html[data-glass][data-lg]; см. docs/glass/00-concept.md («Преломление 2»).
+   Движок (ui/liquidglass.js) ставит на цели data-lg-on и --lg-f: url(#фильтр). url идёт первым: сначала преломление, потом размытие.
+   Искажается только фон под элементом (backdrop-filter) — текст и значки внутри остаются чёткими. */
 html[data-glass][data-lg] [data-lg-on] {
-  -webkit-backdrop-filter: var(--lg-f) blur(2px) saturate(1.6);
-  backdrop-filter: var(--lg-f) blur(2px) saturate(1.6);
+  -webkit-backdrop-filter: var(--lg-f) blur(1.5px) saturate(1.6);
+  backdrop-filter: var(--lg-f) blur(1.5px) saturate(1.6);
 }
 html.lite[data-glass] [data-lg-on] { -webkit-backdrop-filter: none; backdrop-filter: none; }

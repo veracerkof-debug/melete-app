@@ -7,9 +7,12 @@ test('Библия: полоса внизу, поиск, полный экран
   await melete.open({ settings: { church: true } });
   await melete.tab('bible');
   await page.waitForSelector('.bwrap .bv', { timeout: 15_000 });
-  // полоса — под текстом
+  // полоса — внизу, поверх текста и без панели (02.12.2026): поле чтения во всё окно, у полосы нет заливки, тени и линии
   const tx = await page.locator('.bwrap .btext').boundingBox(), bar = await page.locator('.bwrap .bbar').boundingBox();
-  expect(bar.y).toBeGreaterThanOrEqual(tx.y + tx.height - 1);
+  expect(bar.y).toBeGreaterThan(tx.y + tx.height / 2);
+  expect(bar.y + bar.height).toBeLessThanOrEqual(tx.y + tx.height + 1);
+  const bs = await page.locator('.bwrap .bbar').evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.backgroundImage, c.boxShadow, c.borderTopWidth, c.borderBottomWidth].join('|'); });
+  expect(bs).toBe('rgba(0, 0, 0, 0)|none|none|0px|0px');
   // поиск: «возлюбил Бог мир» → От Иоанна 3:16
   await page.click('.bbar [data-x="bsearch"]');
   await page.fill('.bsq', 'так возлюбил Бог мир');

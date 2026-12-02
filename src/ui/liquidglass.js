@@ -1,18 +1,21 @@
 // «Жидкое стекло» — движок преломления кромки (docs/glass/00-concept.md, 02-web-techniques.md).
 // backdrop-filter: url(#фильтр) = карта смещения (закон Снеллиуса, squircle) + блик по кромке. Только Chromium.
 // Карты рисуются в canvas один раз на размер и кэшируются; фильтры пересобираются только при смене округлённого
-// размера и не во время жеста. Не больше 3 преломляющих элементов; большие — без преломления.
+// размера и не во время жеста. Бюджет по классу устройства (glassutil.js): слабое — выключено; обычное — до 3 панелей и 10 малых
+// (кнопки, значки, плитки), только видимые (IntersectionObserver); строки списков и потомки линз/размытия — не преломляются.
+// Откат по кадрам ступенчатый: сначала снимаются малые, потом всё (с записью в журнал).
 // Включается атрибутом html[data-lg] (ставит applyGlass в core/settings.js); при просадке кадров снимает его сам.
 import { log } from '../core/log.js';
-import { relevantRecords, lruCache, frameLimit } from './glassutil.js';
+import { relevantRecords, lruCache, frameLimit, deviceClass, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, lgKey, BIG_AREA } from './glassutil.js';
 
-const SELECTORS = [ // в порядке приоритета
-  '.tabbar', '.minibar', '.sdock', '.toast', '.kpalc', '.alert', '.lybi', '.glov', '.mkdock',
-];
-const MAX_ACTIVE = 3, MAX_AREA = 90000, STEP = 4, CACHE_MAX = 12;
+// Панели (крупное, приоритет по порядку) и малые цели (кнопки, значки, плитки). Строки списков не преломляем (listLike).
+const BIG_SEL = ['.tabbar', '.minibar', '.sdock', '.toast', '.kpalc', '.alert', '.lybi', '.glov', '.mkdock'];
+const SMALL_SEL = ['.tcard2', '.btn', '.pill', '.addbtn', '.round', '.icbtn', '.ic', '.bpick', '.btr', '.bmark', '.avatar'];
+const MAX_AREA = 90000, STEP = 4, CACHE_MAX = 28, BUILD_MS = 12;
 const NS = 'http://www.w3.org/2000/svg';
 
 let failed = false; // авто-откат: до перезапуска не включать
+let level = 0; // ступень отката: 1 — малые сняты, 2 — всё (= failed)
 const doc = typeof document !== 'undefined' ? document : null;
 const html = doc && doc.documentElement;
 
@@ -22,8 +25,10 @@ export function refractSupported() {
   if (!/Chrome\/\d+/.test(ua) || /Firefox|FxiOS|CriOS|EdgiOS|Gecko\/\d+ Firefox/.test(ua)) return false;
   const v = +(/Chrome\/(\d+)/.exec(ua) || [])[1];
   if (v < 100) return false;
+  if (devClass() === 'weak') return false;
   return !!(window.CSS && CSS.supports && CSS.supports('backdrop-filter', 'blur(1px)'));
 }
+export const devClass = () => { const n = navigator; return deviceClass({ mem: +n.deviceMemory || 0, cores: +n.hardwareConcurrency || 0, lite: !!(html && html.classList.contains('lite')) }); };
 const mq = (q) => { try { return !!window.matchMedia(q).matches; } catch { return false; } };
 const calm = () => !mq('(prefers-reduced-motion: reduce)') && !mq('(prefers-reduced-transparency: reduce)');
 
@@ -35,17 +40,19 @@ export function setRefract(on) {
 
 // ---------- карты ----------
 const convexSquircle = (x) => Math.pow(1 - Math.pow(1 - x, 4), 0.25);
-function table(bezel, thickness = 40, ior = 1.5, n = 128) {
-  const mags = new Float32Array(n);
+function table(n = 128, thickness = 40, ior = 1.5) { // закон Снеллиуса по профилю выпуклой фаски; x — глубина от края (0..1)
+  const mags = new Float32Array(n), f = convexSquircle;
   for (let i = 0; i < n; i++) {
-    const x = i / (n - 1), d = 0.001, f = convexSquircle;
-    const slope = (f(Math.min(1, x + d)) - f(Math.max(0, x - d))) / (2 * d) * (thickness / bezel);
+    const x = i / (n - 1), d = 0.001;
+    const slope = (f(Math.min(1, x + d)) - f(Math.max(0, x - d))) / (2 * d) * 2.2;
     const th1 = Math.atan(Math.abs(slope)), th2 = Math.asin(Math.sin(th1) / ior);
     mags[i] = Math.tan(th1 - th2) * (f(x) * thickness + thickness * 0.5);
   }
   let max = 1e-6; for (const m of mags) if (m > max) max = m;
-  return { mags, max };
+  for (let i = 0; i < n; i++) mags[i] /= max;
+  return mags;
 }
+const MAGS = table();
 function sdRound(px, py, w, h, r) {
   const qx = Math.abs(px - w / 2) - (w / 2 - r), qy = Math.abs(py - h / 2) - (h / 2 - r);
   const ox = Math.max(qx, 0), oy = Math.max(qy, 0);
@@ -55,28 +62,29 @@ function sdRound(px, py, w, h, r) {
   else if (qx > qy) { gx = Math.sign(px - w / 2); gy = 0; } else { gx = 0; gy = Math.sign(py - h / 2); }
   return { dist, gx, gy };
 }
-function makeMaps(w, h, radius, bezel) {
-  const { mags, max } = table(bezel);
+// Две карты: смещение (R,G; нейтраль 128) и блик/тень по фаске: светлая сторона сверху-слева, тёмная снизу-справа — мягкие,
+// шириной в фаску, у самой кромки сходят на нет (не линия-обводка). Свет — из верхнего левого угла.
+const LX = -0.6, LY = -0.8;
+function makeMaps(w, h, radius, bezel, peak) {
   const mk = () => { const c = doc.createElement('canvas'); c.width = w; c.height = h; return c; };
   const cd = mk(), cs = mk();
   const id = cd.getContext('2d').createImageData(w, h), is = cs.getContext('2d').createImageData(w, h);
-  const L = [Math.cos(-60 * Math.PI / 180), Math.sin(-60 * Math.PI / 180)];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const o = (y * w + x) * 4;
     const { dist, gx, gy } = sdRound(x + 0.5, y + 0.5, w, h, radius);
-    let r = 128, g = 128, a = 0;
+    let r = 128, g = 128, a = 0, v = 255;
     const depth = -dist;
     if (depth > 0 && depth < bezel) {
-      const m = mags[Math.round(depth / bezel * (mags.length - 1))] / max;
+      const t = depth / bezel, m = MAGS[Math.round(t * (MAGS.length - 1))];
       r = 128 - gx * m * 127; g = 128 - gy * m * 127;
-      const k = Math.abs(gx * L[0] + gy * L[1]);
-      a = Math.min(255, 255 * k * Math.pow(1 - depth / bezel, 2.2) * 1.2);
+      const k = gx * LX + gy * LY, fo = Math.pow(1 - t, 1.6) * Math.min(1, depth / 2.5); // у самого края — на нет (без линии)
+      if (k > 0) a = 255 * k * fo * 0.95; else { v = 0; a = 255 * -k * fo * 0.6; }
     }
     id.data[o] = r; id.data[o + 1] = g; id.data[o + 2] = 128; id.data[o + 3] = 255;
-    is.data[o] = 255; is.data[o + 1] = 255; is.data[o + 2] = 255; is.data[o + 3] = a;
+    is.data[o] = v; is.data[o + 1] = v; is.data[o + 2] = v; is.data[o + 3] = Math.min(255, a);
   }
   cd.getContext('2d').putImageData(id, 0, 0); cs.getContext('2d').putImageData(is, 0, 0);
-  return { disp: cd.toDataURL(), spec: cs.toDataURL(), scale: max * 2 };
+  return { disp: cd.toDataURL(), spec: cs.toDataURL(), scale: peak * 2 };
 }
 
 // ---------- фильтры (кэш по ключу) ----------
@@ -95,19 +103,25 @@ function container() {
   doc.body.appendChild(svg);
   return svg;
 }
-function filterFor(w, h, r) {
-  const key = w + 'x' + h + 'r' + r;
+function filterFor(w, h, r, big, ca) {
+  const key = lgKey(w, h, r, big, ca);
   let e = cache.get(key); // get освежает ключ
   if (e) return e;
-  const bezel = Math.max(8, Math.min(28, Math.round(Math.min(w, h) * 0.32)));
+  const bezel = bezelFor(w, h, big), peak = peakFor(bezel, big);
   const t0 = performance.now();
-  const m = makeMaps(w, h, r, bezel);
-  const id = 'lg-' + w + 'x' + h + 'r' + r;
+  const m = makeMaps(w, h, r, bezel, peak);
+  const id = 'lg-' + key;
   const host = container();
+  const dm = (sc, res) => `<feDisplacementMap in="SourceGraphic" in2="d" scale="${sc.toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="${res}"/>`;
+  const ch = (res, mx) => `<feColorMatrix in="${res}0" type="matrix" values="${mx}" result="${res}"/>`;
+  const refr = ca // хроматическая аберрация: три смещения с чуть разной силой, каналы склеиваются обратно (дороже в 3 раза)
+    ? dm(m.scale * 0.94, 'r0') + dm(m.scale, 'g0') + dm(m.scale * 1.08, 'b0') +
+      ch('r', '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0') + ch('g', '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0') + ch('b', '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0') +
+      '<feComposite in="r" in2="g" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="rg"/><feComposite in="rg" in2="b" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="refr"/>'
+    : dm(m.scale, 'refr');
   host.insertAdjacentHTML('beforeend',
     `<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
-    `<feImage href="${m.disp}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="d"/>` +
-    `<feDisplacementMap in="SourceGraphic" in2="d" scale="${m.scale.toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="refr"/>` +
+    `<feImage href="${m.disp}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="d"/>` + refr +
     `<feImage href="${m.spec}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="s0"/>` +
     `<feComponentTransfer in="s0" result="s"><feFuncA type="linear" slope="${specK()}"/></feComponentTransfer>` +
     `<feComposite in="s" in2="refr" operator="over"/></filter>`);
@@ -122,38 +136,83 @@ const inUse = (id) => { for (const el of active.keys()) if (el.style.getProperty
 function retintAll() { if (!cache.size) return; const k = specK(); cache.values().forEach((e) => e.node.querySelectorAll('feFuncA').forEach((f) => f.setAttribute('slope', k))); }
 
 // ---------- цели ----------
-const active = new Map(); // el -> ключ
-let ro = null, timer = 0, busyUntil = 0, mo = null, hmo = null, started = false;
+const active = new Map(); // el -> ключ фильтра
+const seenEls = new Set(); // кандидаты под IntersectionObserver
+const visible = new Set(); // кандидаты в окне
+let ro = null, io = null, timer = 0, busyUntil = 0, mo = null, hmo = null, started = false;
 const onResize = () => schedule(300);
-const q = SELECTORS.join(',');
+const qBig = BIG_SEL.join(','), qSmall = SMALL_SEL.join(','), q = qBig + ',' + qSmall;
 
-function measure(el) {
+function measure(el, big) {
   const rc = el.getBoundingClientRect();
   if (rc.width < 24 || rc.height < 24 || rc.width * rc.height > MAX_AREA) return null;
   const cs = getComputedStyle(el);
   if (cs.display === 'none' || cs.visibility === 'hidden') return null;
+  if (!big && cs.backgroundImage === 'none' && alphaOf(cs.backgroundColor) > 0.85) return null; // плотная заливка — под ней фона не видно
   const rd = (v) => Math.max(STEP, Math.round(v / STEP) * STEP);
   const w = rd(rc.width), h = rd(rc.height);
   const r0 = parseFloat(cs.borderTopLeftRadius) || 0;
-  return { w, h, r: Math.min(rd(r0), Math.floor(Math.min(w, h) / 2)) };
+  return { w, h, r: Math.min(rd(r0), Math.floor(Math.min(w, h) / 2)), rc };
+}
+// Линза у предка (или любое размытие/фильтр) делает предка «корнем фона»: фон под потомком — лишь его собственная заливка, искажать нечего
+function rootedAbove(el) {
+  for (let p = el.parentElement; p && p !== doc.body; p = p.parentElement) {
+    if (p.hasAttribute('data-lg-on')) return true;
+    const c = getComputedStyle(p);
+    if ((c.backdropFilter && c.backdropFilter !== 'none') || (c.filter && c.filter !== 'none')) return true;
+  }
+  return false;
+}
+function inList(el) {
+  const par = el.parentElement; if (!par || el.matches('.tcard2')) return false; // плитки инструментов — сетка из ≤ 12 плиток, не список
+  let n = 0; for (const c of par.children) if (c.matches(qSmall)) n++;
+  return listLike(n);
 }
 function drop(el) { active.delete(el); el.removeAttribute('data-lg-on'); el.style.removeProperty('--lg-f'); if (ro) ro.unobserve(el); }
+function watchCandidates() { // новые кандидаты — под IntersectionObserver; ушедшие из документа — снять
+  for (const el of seenEls) if (!el.isConnected) { seenEls.delete(el); visible.delete(el); if (io) io.unobserve(el); if (active.has(el)) drop(el); }
+  doc.querySelectorAll(q).forEach((el) => { if (!seenEls.has(el)) { seenEls.add(el); if (io) io.observe(el); } });
+}
 
 function sync() {
   timer = 0;
   if (!html.hasAttribute('data-lg')) return;
   if (performance.now() < busyUntil) { schedule(); return; } // жест или прокрутка — позже
-  const found = [], seen = new Set();
-  for (const sel of SELECTORS) doc.querySelectorAll(sel).forEach((el) => { if (!seen.has(el)) { seen.add(el); found.push(el); } });
-  const want = [];
-  for (const el of found) { if (want.length >= MAX_ACTIVE) break; const m = measure(el); if (m) want.push([el, m]); }
+  const t0 = performance.now();
+  const cls = devClass(), bud = budgetFor(cls, level);
+  watchCandidates();
+  const vw = innerWidth, vh = innerHeight, items = [];
+  for (const el of seenEls) {
+    if (!visible.has(el)) continue;
+    const bigSel = el.matches(qBig), prio = bigSel ? BIG_SEL.findIndex((s) => el.matches(s)) : 0;
+    if (!bigSel && (bud.small === 0 || el.hasAttribute('data-lg-skip'))) continue;
+    if (bigSel && bud.big === 0) continue;
+    const rc = el.getBoundingClientRect();
+    if (rc.bottom < 0 || rc.top > vh || rc.right < 0 || rc.left > vw) continue;
+    items.push({ id: el, big: bigSel || rc.width * rc.height > BIG_AREA, order: prio, dist: Math.hypot(rc.left + rc.width / 2 - vw / 2, rc.top + rc.height / 2 - vh * 0.72), keep: active.has(el), bigSel });
+  }
+  // с запасом: проверяем по порядку выбора, пока бюджет не набран (дорогие проверки — предки, список — только у выбранных)
+  const order = pickTargets(items, { big: bud.big * 3, small: bud.small * 3 });
+  const want = []; let nb = 0, ns = 0;
+  for (const el of order) {
+    const it = items.find((i) => i.id === el);
+    if (it.big ? nb >= bud.big : ns >= bud.small) continue;
+    const m = measure(el, it.bigSel); if (!m) continue;
+    if (!it.bigSel && (inList(el) || rootedAbove(el))) continue;
+    if (it.bigSel && rootedAbove(el)) continue;
+    want.push([el, m, it]); if (it.big) nb++; else ns++;
+  }
   const keep = new Set(want.map((x) => x[0]));
   for (const el of [...active.keys()]) if (!keep.has(el)) drop(el);
-  for (const [el, m] of want) {
-    const key = m.w + 'x' + m.h + 'r' + m.r;
+  const ca = cls === 'high';
+  let built = 0;
+  for (const [el, m, it] of want) {
+    const big = it.bigSel || it.big, withCa = ca && it.bigSel && m.rc.width * m.rc.height >= 20000;
+    const key = lgKey(m.w, m.h, m.r, big, withCa);
     if (active.get(el) === key) continue;
+    if (!cache.has(key) && performance.now() - t0 > BUILD_MS) { schedule(60); continue; } // не копим долгий кадр: остальное — следующим проходом
     try {
-      const f = filterFor(m.w, m.h, m.r);
+      const f = filterFor(m.w, m.h, m.r, big, withCa); built++;
       el.style.setProperty('--lg-f', 'url(#' + f.id + ')');
       el.setAttribute('data-lg-on', '');
       if (!active.has(el) && ro) ro.observe(el);
@@ -168,34 +227,36 @@ const touch = () => { busyUntil = performance.now() + 250; };
 let guardOn = false;
 function guard() {
   if (guardOn) return; guardOn = true;
-  const frames = []; let long = 0, last = 0, t0 = 0, po = null;
+  let frames = [], long = 0, last = 0, t0 = 0, po = null, reported = false;
   try { po = new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.duration > 100) long++; }); po.observe({ type: 'long-animation-frame', buffered: false }); } catch { po = null; }
-  const stop = (why) => {
-    if (po) po.disconnect();
-    if (why) {
-      failed = true; setRefract(false);
+  const finish = () => { if (po) po.disconnect(); guardOn = false; };
+  // ступенчато: сначала снимаем малые элементы (панели остаются), потом всё; каждая ступень — запись в журнал (правило 15)
+  const verdict = (why, med, ref) => {
+    if (!why) { if (!reported) { reported = true; log('glass', 'преломление включено, кадры в норме (' + active.size + ' эл., ступень ' + level + ', класс ' + devClass() + ', медиана ' + med.toFixed(1) + ' мс при ≈ ' + Math.round(1000 / ref) + ' Гц)'); } finish(); return; }
+    level = nextLevel(level);
+    if (level >= 2) {
+      failed = true; setRefract(false); finish();
       log('glass', 'преломление выключено до перезапуска: ' + why, 'w');
-    } else log('glass', 'преломление включено, кадры в норме (' + active.size + ' эл.)');
+    } else {
+      log('glass', 'ступень 1: малые элементы без преломления, панели остаются: ' + why, 'w');
+      schedule(0); frames = []; long = 0; last = 0; t0 = 0; setTimeout(() => requestAnimationFrame(tick), 600); // проверим ещё раз уже без малых
+    }
   };
-  const start = () => {
-    t0 = 0; last = 0;
-    const tick = (t) => {
-      if (!html.hasAttribute('data-lg')) { if (po) po.disconnect(); guardOn = false; return; }
-      if (doc.hidden) { frames.length = 0; t0 = 0; last = 0; requestAnimationFrame(tick); return; }
-      if (!t0) t0 = t;
-      if (last) frames.push(t - last);
-      last = t;
-      if (t - t0 < 3000) { requestAnimationFrame(tick); return; }
-      const s = frames.slice().sort((a, b) => a - b), med = s[s.length >> 1] || 0;
-      const ref = s[Math.floor(s.length * 0.1)] || 16.7; // самые быстрые кадры ≈ частота экрана: на 30 Гц (экономия) порог выше, откат не срабатывает ложно
-      if (med > frameLimit(ref)) stop('медиана кадра ' + med.toFixed(1) + ' мс при частоте экрана ≈ ' + Math.round(1000 / ref) + ' Гц');
-      else if (long >= 3) stop('длинных кадров > 100 мс: ' + long);
-      else stop('');
-    };
-    requestAnimationFrame(tick);
+  const tick = (t) => {
+    if (!html.hasAttribute('data-lg')) { finish(); return; }
+    if (doc.hidden) { frames.length = 0; t0 = 0; last = 0; requestAnimationFrame(tick); return; }
+    if (!t0) t0 = t;
+    if (last) frames.push(t - last);
+    last = t;
+    if (t - t0 < 3000) { requestAnimationFrame(tick); return; }
+    const s = frames.slice().sort((a, b) => a - b), med = s[s.length >> 1] || 0;
+    const ref = s[Math.floor(s.length * 0.1)] || 16.7; // самые быстрые кадры ≈ частота экрана: на 30 Гц (экономия) порог выше, откат не срабатывает ложно
+    if (med > frameLimit(ref)) verdict('медиана кадра ' + med.toFixed(1) + ' мс при частоте экрана ≈ ' + Math.round(1000 / ref) + ' Гц (ступень ' + level + ')', med, ref);
+    else if (long >= 3) verdict('длинных кадров > 100 мс: ' + long + ' (ступень ' + level + ')', med, ref);
+    else verdict('', med, ref);
   };
   // меряем на первом касании/прокрутке (там нагрузка), но не позже чем через 10 с
-  let go = false; const once = () => { if (go) return; go = true; removeEventListener('pointerdown', once, true); removeEventListener('scroll', once, true); setTimeout(start, 50); };
+  let go = false; const once = () => { if (go) return; go = true; removeEventListener('pointerdown', once, true); removeEventListener('scroll', once, true); setTimeout(() => requestAnimationFrame(tick), 50); };
   addEventListener('pointerdown', once, true); addEventListener('scroll', once, true);
   setTimeout(once, 10000);
 }
@@ -205,6 +266,7 @@ function on() {
   if (started) return; started = true;
   container();
   ro = new ResizeObserver(() => schedule(300));
+  io = new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target); } schedule(); });
   // страница меняется постоянно (списки, счётчики, касания); просыпаемся только когда появилось или исчезло то, что преломляем
   mo = new MutationObserver((ms) => { if (relevantRecords(ms, { sel: q })) schedule(); });
   mo.observe(doc.body, { childList: true, subtree: true });
@@ -215,7 +277,7 @@ function on() {
 }
 function off() {
   if (!started) return; started = false;
-  if (mo) mo.disconnect(); if (ro) ro.disconnect();
+  if (mo) mo.disconnect(); if (ro) ro.disconnect(); if (io) io.disconnect(); io = null; seenEls.clear(); visible.clear();
   ['pointerdown', 'pointermove', 'touchmove', 'wheel'].forEach((ev) => removeEventListener(ev, touch, true));
   removeEventListener('scroll', touch, true);
   removeEventListener('resize', onResize);

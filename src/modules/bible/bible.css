@@ -1,13 +1,21 @@
 /* Библия: текст главы на всё окно, внизу — одна узкая полоса (под большой палец; слово автора 06.11.2026) */
-.bwrap{display:flex;flex-direction:column;height:100%;min-height:80px;width:100%}
-.bbar{display:flex;align-items:center;gap:4px;padding:6px 2px 2px;flex:none;border-top:1px solid var(--sep)}
+.bwrap{display:flex;flex-direction:column;height:100%;min-height:80px;width:100%;position:relative}
+/* Полоса управления — поверх текста, без панели (слово автора 02.12.2026): ни заливки, ни линии, ни тени; полупрозрачны только кнопки (--bb) с размытием,
+   пустые места полосы касаний не перехватывают (текст под ними прокручивается). Поле чтения даёт отступ, чтобы последний стих выходил выше кнопок. */
+.bbar{--bb:color-mix(in srgb,var(--cell) 40%,transparent);position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;gap:6px;padding:6px 8px 8px;
+  background:none;border:0;box-shadow:none;pointer-events:none}
+.bbar>*{pointer-events:auto}
+.bbar>.bgrow{pointer-events:none}
+.bbar :is(.bpick,.btr,.ic,.bseln){background:var(--bb);border:0;box-shadow:none;color:var(--ink);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+html.lite .bbar :is(.bpick,.btr,.ic,.bseln){-webkit-backdrop-filter:none;backdrop-filter:none}
+.bbar :is(.bpick,.btr,.ic){border-radius:999px}
 .bbar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.bpick{min-height:40px;padding:0 12px;border-radius:999px;background:var(--fill);font-weight:600;font-size:15px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+.bpick{min-height:40px;padding:0 14px;border-radius:999px;font-weight:600;font-size:15px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
 .bgrow{flex:1}
 .bbar>.ic,.btr{flex:none}
 .bbar .bpick{flex:0 1 auto;min-width:56px}
-.bmark.on{background:var(--tint);color:var(--on-tint)}
-.btext{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 6px 28px;font-family:Georgia,"Noto Serif","Times New Roman",serif;font-size:var(--bfs,18px);line-height:1.62;color:var(--ink);
+.bbar .bmark.on{background:var(--tint);color:var(--on-tint);-webkit-backdrop-filter:none;backdrop-filter:none}
+.btext{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 6px calc(72px + env(safe-area-inset-bottom,0px));font-family:Georgia,"Noto Serif","Times New Roman",serif;font-size:var(--bfs,18px);line-height:1.62;color:var(--ink);
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none} /* свои жесты: удержание стиха — меню, выделение — своё (слово автора 14.11.2026: системного выделения нет) */
 .bhead{font-size:1.25em;font-weight:600;margin:6px 0 10px;letter-spacing:.005em}
 .bhead span{color:var(--l2);font-weight:400}
@@ -29,7 +37,7 @@
 .bbook.cur,.bch.cur{box-shadow:inset 0 0 0 2px var(--tint)}
 .bch.read{background:color-mix(in srgb,var(--tint) 22%,var(--fill))}
 /* перевод: короткое имя на полосе; книги, которых нет в переводе, — бледные */
-.btr{min-height:36px;padding:0 10px;border-radius:999px;border:1px solid var(--sep);font-size:13px;font-weight:600;color:var(--l2);max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btr{min-height:40px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--l2);max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bbook:disabled{opacity:.3}
 .btrrow{text-align:left;min-height:44px;color:var(--ink);display:block}
 /* изучение по логике MyBible: номера Стронга, метки комментариев, ссылок и сносок, подзаголовки */
@@ -62,13 +70,13 @@
 [data-seg="btest"]{margin:2px 0 14px}
 /* во весь экран: только текст; вкладки и полоса спрятаны, выход — круглая кнопка в углу */
 .bwrap.bpure{position:fixed;inset:0;z-index:80;background:var(--bg);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.bwrap.bpure .btext{padding:14px 18px 60px}
+.bwrap.bpure .btext{padding:14px 18px 76px}
 html.bible-pure .tabbar{display:none}
 .bunpure{position:absolute;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(6px);opacity:.75}
 /* выбор стихов */
 .bv.sel{background:color-mix(in srgb,var(--tint) 24%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--tint) 24%,transparent)}
 .bselm .btext{-webkit-user-select:none;user-select:none}
-.bseln{font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bseln{font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;min-height:40px;padding:0 14px;display:inline-flex;align-items:center;border-radius:999px}
 /* поиск */
 .bsq{width:100%;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--sep);background:var(--fill);color:var(--ink);font-size:16px;margin:2px 0 10px;box-sizing:border-box}
 [data-seg="bscope"]{margin-bottom:8px}
@@ -76,7 +84,8 @@ html.bible-pure .tabbar{display:none}
 .bshit{text-align:left;min-height:44px;display:block;padding:8px 14px;font-family:Georgia,"Noto Serif",serif;font-size:15px;line-height:1.45;color:var(--ink)}
 .bshit b{font-family:var(--font);font-size:13px;color:var(--tint-text);margin-right:4px}
 .bshit mark{background:color-mix(in srgb,var(--tint) 30%,transparent);color:inherit;border-radius:3px;padding:0 1px}
-.bwrap.btop .bbar{border-top:0;border-bottom:1px solid var(--sep);padding:2px 2px 6px}
+.bwrap.btop .bbar{top:0;bottom:auto}
+.bwrap.btop .btext{padding-top:56px;padding-bottom:28px}
 /* лексиконы MyBible: слово оригинала, поля, номера значений; однокоренные */
 .bgr,.bhe{font-size:1.35em;line-height:1.3}
 .bdf{font-family:var(--font);font-size:.82em;font-weight:600;color:var(--l2)}

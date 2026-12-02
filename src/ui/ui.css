@@ -189,3 +189,10 @@ button.cell:active{background:var(--fill)}
 .hqt{cursor:pointer;-webkit-tap-highlight-color:transparent} /* вид названия не меняется — оно просто кликабельное (слово автора 22.11.2026) */
 .hqline{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent} /* две строки вместо одной (слово автора 27.11.2026): подсказка читается, длинная — по касанию целиком */
 .hintpop{position:fixed;z-index:300;background:var(--cell);color:var(--ink);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 8px 28px rgba(0,0,0,.22),0 0 0 .5px var(--sep);animation:m-pop var(--t-mid) var(--e-out)}
+
+/* Строка-ползунок (подпись, значение, дорожка; слово автора 02.12.2026): сверху «подпись … значение» (значение справа, не переносится), под ней дорожка на всю ширину.
+   Раньше всё лежало в одну flex-строку: подпись и дорожка налезали друг на друга, «0 %» переносилось. Строки с кнопкой (перемотка) — прежние. */
+.cell:has(> input.range):not(:has(> button)) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; row-gap: 0; padding-top: 10px; padding-bottom: 4px; }
+.cell:has(> input.range):not(:has(> button)) > :is(.grow, span) { grid-column: 1; grid-row: 1; min-width: 0; }
+.cell:has(> input.range):not(:has(> button)) > :is(b, .num) { grid-column: 2; grid-row: 1; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.cell:has(> input.range):not(:has(> button)) > input.range { grid-column: 1 / -1; grid-row: 2; width: auto; margin: 16px 8px 12px; }

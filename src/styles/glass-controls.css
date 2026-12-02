@@ -37,6 +37,8 @@ html[data-glass] input[type="range"] {
   --gl-rt: color-mix(in srgb, var(--ink) 12%, transparent);
   --gl-rg: inset 0 2px 3px color-mix(in srgb, black 30%, transparent), inset 0 -1px 0 color-mix(in srgb, white 9%, transparent);
 }
+/* строка «подпись … значение / дорожка» (ui.css): дорожка на всю ширину с боковыми отступами под ручку, высота касания ≥ 40 px */
+html[data-glass] .cell:has(> input.range):not(:has(> button)) > input.range { margin: 0 8px; min-height: 40px; }
 html[data-glass] input[type="range"]::-webkit-slider-runnable-track {
   height: 7px; border-radius: 999px; background: var(--gl-rt); border: 0; box-shadow: var(--gl-rg);
 }

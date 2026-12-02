@@ -26,4 +26,4 @@ html[data-glass] .minibar.gl-near::after {
   border-radius: 0 0 50% 50% / 0 0 100% 100%;
 }
 html.lite[data-glass] .minibar.gl-near::after { display: none; }
-html[data-glass] .gl-near { box-shadow: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo), var(--gl-shadow); }
+html[data-glass] .gl-near { box-shadow: var(--gl-lip), var(--gl-shadow); }
