@@ -9,6 +9,7 @@
 import { baseName } from './brokencopies.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { isDesktop, desktopDriver, desktopSourceDriver } from './desktop.js';
+import { log } from './log.js';
 
 export const FAIL_MS = 30 * 60e3;
 export const DIRS = { data: 'Data', media: 'Media', tabs: 'Tabs', pdf: 'PDF', lyrics: 'Lyrics' };
@@ -16,6 +17,8 @@ export const DATA_FILE = 'Data/melete-data.json';
 // Резервные копии с подписью: «Melete 2026-10-15 14-30 — Имя.json»; при синхронизации — автокопия раз в неделю, хранятся свежая и архив по месяцам (backupKeep)
 export const BACKUP_DIR = 'Data/Backups', BACKUP_KEEP = 30, BACKUP_MONTHS = 6;
 const CHUNK = 768 * 1024;
+// Порция записи через мост: 512 КБ (base64 — ~700 КБ строки, лимит сообщения моста Capacitor и память WebView не страдают)
+export const PUT_CHUNK = 512 * 1024;
 
 const ext = (n) => ((/\.([^.\\/]+)$/.exec(n || '') || [])[1] || '').toLowerCase();
 const MEDIA = ['mp3', 'm4a', 'aac', 'wav', 'ogg', 'oga', 'opus', 'flac', 'mp4', 'm4v', 'mov', 'webm', '3gp', 'mkv'];
@@ -74,6 +77,18 @@ export const nativeDriver = Folder ? {
   mkdirs: (dir) => Folder.mkdirs({ dir }),
   read: async (path, offset, length) => { const r = await Folder.read({ path, offset, length }); return { data: unb64(r.data || ''), size: r.size }; },
   write: (path, u8, append, mime, offset) => Folder.write({ path, data: b64(u8), append, mime, offset }),
+  // Целый файл за один дескриптор во временный файл и замена целевого после проверки размера (FolderPlugin.putBegin/putChunk/putEnd)
+  put: async (path, blob, mime, onChunk) => {
+    const { token } = await Folder.putBegin({ path, mime, size: blob.size });
+    try {
+      for (let off = 0; off < blob.size; off += PUT_CHUNK) {
+        const part = new Uint8Array(await blob.slice(off, off + PUT_CHUNK).arrayBuffer());
+        await Folder.putChunk({ token, data: b64(part), offset: off });
+        if (onChunk) onChunk(off + part.length);
+      }
+      return await Folder.putEnd({ token });
+    } catch (e) { try { await Folder.putAbort({ token }); } catch { /* уже закрыта */ } throw e; }
+  },
   remove: (path) => Folder.remove({ path }),
 } : isDesktop() ? desktopDriver : null;
 
@@ -99,9 +114,29 @@ export async function readAll(drv, path, size) {
   let p = 0; parts.forEach((x) => { out.set(x, p); p += x.length; });
   return out;
 }
-// Записать Blob или Uint8Array частями
-export async function writeAll(drv, path, data, mime) {
-  const blob = data instanceof Blob ? data : new Blob([data]);
+// Очередь записи по пути: два вызова в один файл не перемешиваются (одна запись — «wt» с начала, другая — в середине:
+// файл выходил размером в последнюю часть). Следующая запись идёт после предыдущей, сбой предыдущей её не ломает
+const chains = new Map();
+export function queueBy(key, fn) {
+  const prev = chains.get(key) || Promise.resolve();
+  const run = prev.then(fn, fn);
+  const tail = run.catch(() => {});
+  chains.set(key, tail);
+  tail.then(() => { if (chains.get(key) === tail) chains.delete(key); });
+  return run;
+}
+const PAUSES = [400, 1500]; // между попытками: до трёх попыток
+const sleep = (ms) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
+const fg = () => (typeof document !== 'undefined' ? document.visibilityState : '?');
+// Ошибка записи с числами для журнала: ожидалось, записано
+const cutErr = (path, got, want) => Object.assign(new Error('запись в папку обрезана: ' + path + ' — ' + got + ' из ' + want + ' байт'), { cut: true, got, want });
+// Одна попытка. Родной драйвер (put) пишет через временный файл и сам проверяет размер; остальные драйверы — частями с проверкой каждой
+async function writeOnce(drv, path, blob, mime) {
+  if (drv.put) {
+    const r = await drv.put(path, blob, mime);
+    if (r && typeof r.size === 'number' && r.size !== blob.size) throw cutErr(path, r.size, blob.size);
+    return;
+  }
   if (!blob.size) { await drv.write(path, new Uint8Array(0), false, mime); return; }
   for (let off = 0; off < blob.size; off += CHUNK) {
     const part = new Uint8Array(await blob.slice(off, off + CHUNK).arrayBuffer());
@@ -109,10 +144,34 @@ export async function writeAll(drv, path, data, mime) {
     // провайдер папки обязан вернуть размер файла: не сошёлся — запись обрезана; битую копию убираем, а не оставляем «похожей» на файл
     if (r && typeof r.size === 'number' && r.size !== off + part.length) {
       try { await drv.remove(path); } catch { /* уже нет */ }
-      throw new Error('запись в папку обрезана: ' + path + ' — ' + r.size + ' из ' + (off + part.length) + ' байт');
+      throw cutErr(path, r.size, off + part.length);
     }
   }
 }
+// Записать Blob или Uint8Array: по очереди на путь, до трёх попыток с паузой; сбой — в журнал (способ, размер, попытка, фон)
+export function writeAll(drv, path, data, mime, { pauses = PAUSES, who = '' } = {}) {
+  const blob = data instanceof Blob ? data : new Blob([data]);
+  return queueBy(path, async () => {
+    const dir = path.slice(0, Math.max(0, path.lastIndexOf('/'))), way = drv.put ? 'через временный файл' : 'частями';
+    let last = null;
+    for (let n = 0; n <= pauses.length; n++) {
+      const t0 = Date.now();
+      try { await writeOnce(drv, path, blob, mime); if (n) log('folder', 'запись в папку удалась с попытки ' + (n + 1) + ': ' + dir + ' · ' + blob.size + ' байт' + (who ? ' · ' + who : '')); return; }
+      catch (e) {
+        last = e;
+        log('folder', 'запись в папку не удалась (' + (n + 1) + '/' + (pauses.length + 1) + '): ' + dir + '/*.' + ext(path) + ' · ' + way + ' · ожидалось ' + blob.size + ' байт'
+          + (e && e.cut ? ', записано ' + e.got : '') + ' · ' + (Date.now() - t0) + ' мс · ' + (fg() === 'visible' ? 'на экране' : 'в фоне') + ' · ' + String((e && e.message) || e).slice(0, 120) + (who ? ' · ' + who : ''), 'w');
+        if (n < pauses.length) await sleep(pauses[n]);
+      }
+    }
+    throw Object.assign(last instanceof Error ? last : new Error(String(last)), { attempts: pauses.length + 1 });
+  });
+}
+
+// Повтор неудачной записи файла: пауза растёт — 30 мин, 1 ч, затем сутки (не каждые 10 секунд и не на каждом запуске);
+// изменился размер файла (новая версия) — счёт с начала
+export const failWait = (n) => (n <= 1 ? FAIL_MS : n === 2 ? 2 * FAIL_MS : 24 * 3600e3);
+export const failHold = (f, size, now = Date.now()) => !!f && f.size === size && now < f.t + failWait(f.n);
 
 /* ---------- синхронизация ---------- */
 
@@ -162,6 +221,7 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
   if (api.removeFile && !dirEmpty && heldDir.length) out.held = (out.held ? out.held + ', ' : '') + 'folder-dir:' + heldDir.length;
   if (api.removeFile && risky(goneDir.length, dirEmpty)) out.held = (out.held ? out.held + ', ' : '') + 'folder:' + goneDir.length;
   else if (api.removeFile) for (const r of goneDir) { delete mem.seen[mem.files[r.id]]; delete mem.files[r.id]; await api.removeFile(r.id); r.gone = true; out.removedApp++; }
+  if (mem.mfail) for (const id of Object.keys(mem.mfail)) if (!ids.has(id)) delete mem.mfail[id];
   const known = new Set(recs.filter((r) => !r.gone).flatMap((r) => [r.name + '|' + (r.size || r.blob.size), fileNameOf(r) + '|' + (r.size || r.blob.size)]));
   for (const r of recs) {
     if (r.gone) continue;
@@ -171,7 +231,19 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
     const cut = !same && r.blob.size > CHUNK && (ls[d] || []).find((x) => x.name === fn && x.size === CHUNK);
     const name = same ? same.name : cut ? cut.name : freeName(fn, taken(d)), path = d + '/' + name;
     if (!same) {
-      await writeAll(drv, path, r.blob, r.type || mimeOf(name));
+      // сбой записи одного файла не валит всю синхронизацию (тексты, приём файлов идут дальше) и не повторяется на каждом запуске: пауза растёт (failWait)
+      mem.mfail ??= {};
+      const size = r.size || r.blob.size, f0 = mem.mfail[r.id];
+      if (failHold(f0, size, now)) { out.waiting = (out.waiting || 0) + 1; continue; }
+      try { await writeAll(drv, path, r.blob, r.type || mimeOf(name), { who: r.id }); }
+      catch (e) {
+        const n = f0 && f0.size === size ? f0.n + 1 : 1;
+        mem.mfail[r.id] = { n, t: now, size, why: String((e && e.message) || e).slice(0, 160), shown: !!(f0 && f0.size === size && f0.shown) };
+        (out.failedFiles ||= []).push({ id: r.id, n, size, why: mem.mfail[r.id].why, next: failWait(n), first: !mem.mfail[r.id].shown });
+        mem.mfail[r.id].shown = true;
+        continue;
+      }
+      delete mem.mfail[r.id];
       if (cut) cut.size = r.blob.size; else (ls[d] ||= []).push({ name, size: r.blob.size, mtime: now });
       out.wrote++;
       if (cut) out.healed = (out.healed || 0) + 1;

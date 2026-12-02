@@ -65,7 +65,7 @@ import { createDriveClient } from './gdrive.js';
 import { SHOWCASE } from './platform.js';
 import { createGuestServer } from './guest.js';
 import { isDesktop } from './desktop.js';
-import { reschedule, rescheduleEvents, rescheduleBible, rescheduleBibleNotes, notifyNow } from './reminders.js';
+import { reschedule, remindSig, rescheduleEvents, rescheduleBible, rescheduleBibleNotes, notifyNow } from './reminders.js';
 import { planNotes, normStatus } from './readnorm.js';
 import { createAi } from './ai/index.js';
 import { createTogether } from './together/index.js';
@@ -265,7 +265,18 @@ export function boot(root) {
   app.midi.qwerty.onBase = (b) => { toast(t('qw.octave', { n: 'C' + (Math.floor(b / 12) - 1) })); window.dispatchEvent(new Event('melete:qwerty')); };
   // напоминания о практике: расписание на неделю — при запуске, смене настроек и после занятий (с задержкой)
   let remT = 0;
-  const remSync = () => { clearTimeout(remT); remT = setTimeout(() => reschedule(store.state, (x) => remindText(x, remindCtx(store.state.settings))), 1500); };
+  // пересчёт — только если расписание или тексты изменились (remindSig); не прошёл (0 запланировано при непустом плане) — подпись сбрасывается
+  let remSig = '';
+  const remSync = () => {
+    clearTimeout(remT);
+    remT = setTimeout(() => {
+      let sig = '', empty = true;
+      try { const ps = remindSig(store.state); empty = ps === '[]'; sig = ps + '|' + JSON.stringify(remindCtx(store.state.settings)); } catch { sig = ''; }
+      if (sig && sig === remSig) return;
+      remSig = sig;
+      reschedule(store.state, (x) => remindText(x, remindCtx(store.state.settings))).then((n) => { if (!n && !empty) remSig = ''; }).catch(() => { remSig = ''; });
+    }, 1500);
+  };
   store.subscribe(remSync);
   remSync();
   // напоминания о событиях календаря (у события — «Напомнить»): ближайшие две недели, пересчёт при изменениях

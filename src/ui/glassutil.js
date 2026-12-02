@@ -145,6 +145,57 @@ export const fresnelAt = (t) => Math.pow(Math.max(0, 1 - t), FRESNEL_P);
 export const bodyFor = (big, s = 'strong', frost = false) => BODY_K * strengthParams(s).body * (big ? 1 : 0.7) * (frost ? 0.6 : 1);
 // Молочность центра: «Прозрачное» — белая заливка 7 %, «Матовое» — 4 % (там и так 24 px размытия и своя заливка)
 export const milkFor = (frost = false) => (frost ? 0.04 : MILK);
-// Масштаб карт: 2× на экранах с плотностью ≥ 1.5 (без ступенек на радиусах), иначе 1×
-export const mapScale = (dpr = 1) => (dpr >= 1.5 ? 2 : 1);
+// Масштаб карт: 2× на экранах с плотностью ≥ 1.5 (без ступенек на радиусах), иначе 1×; крупные (> 60 000 px²) — всегда 1×:
+// у них кромка и так мягкая, а цена карты растёт с площадью (02.12.2026, журнал Honor: 388x284 в 2× — 187 мс подряд)
+export const BIG_MAP_AREA = 60000;
+export const mapScale = (dpr = 1, area = 0) => (dpr >= 1.5 && !(area > BIG_MAP_AREA) ? 2 : 1);
 export const lgKey = (w, h, r, big, ca, s = 'strong', frost = false) => w + 'x' + h + 'r' + r + (big ? 'B' : 's') + (ca ? 'c' : '') + { soft: 'w', normal: 'n', strong: 'g' }[normStrength(s)] + (frost ? 'f' : '');
+
+// ---------- Преломление 5: карты без заморозки кадров, кэш между запусками, умный откат (чистое, tests/glassutil.test.js) ----------
+// Карты (дорогое) строятся по КРУПНОЙ сетке размеров и кэшируются; фильтр (дешёвый: строка с адресом карты) — по точному размеру
+// элемента (шаг 4), карта растягивается в нём (preserveAspectRatio=none, ≤ 4 % — кромка не смещается заметно). Так десятки
+// близких размеров карточек делят несколько карт. Версия алгоритма — в ключе: смена параметров или формул сбрасывает кэш.
+export const MAP_VER = 5;
+export const mapStep = (v) => (v <= 96 ? 4 : v <= 200 ? 8 : 16);
+export const mapDim = (v) => Math.max(8, Math.round(v / mapStep(v)) * mapStep(v));
+export const mapRadius = (r, mw, mh) => Math.max(0, Math.min(Math.floor(Math.min(mw, mh) / 2), r < 32 ? Math.round(r / 4) * 4 : Math.round(r / 8) * 8));
+// Ключ карты (без аберрации: она — в фильтре, карта одна на оба случая): версия, размер, радиус, крупная, сила, матовое, масштаб
+export const mapKey = (mw, mh, mr, big, s = 'strong', frost = false, S = 2) => 'v' + MAP_VER + ':' + mw + 'x' + mh + 'r' + mr + (big ? 'B' : 's') + { soft: 'w', normal: 'n', strong: 'g' }[normStrength(s)] + (frost ? 'f' : '') + '@' + S;
+export const mapKeyVer = (k) => { const m = /^v(\d+):/.exec(k || ''); return m ? +m[1] : 0; };
+// Хранилище между запусками: что удалить, чтобы уложиться в maxBytes. entries — [{k, bytes, t}]; старые версии — первыми, потом давние
+export const STORE_MAX = 12 * 1024 * 1024;
+export function storePlan(entries, maxBytes = STORE_MAX) {
+  const out = [], rest = [];
+  for (const e of entries) (mapKeyVer(e.k) === MAP_VER ? rest : out).push(e.k);
+  const keep = entries.filter((e) => mapKeyVer(e.k) === MAP_VER).sort((a, b) => b.t - a.t); // свежие первыми
+  let sum = 0;
+  for (const e of keep) { sum += e.bytes || 0; if (sum > maxBytes) out.push(e.k); }
+  return out;
+}
+
+// Авто-откат по кадрам (Honor, 02.12.2026: сами карты и нагрузка после запуска приложения были приняты за «телефон не тянет»).
+export const GUARD = { win: 3000, anomMs: 250, anomMax: 3, minAge: 6000, noTouchAge: 15000, calmAfterBuild: 1500, deferMs: 30000, deferMax: 6, minFrames: 20, retryMs: 150000, idleMs: 20000 };
+// Можно ли начинать окно измерения: прошло ≥ 6 с с запуска, было касание/прокрутка (или ≥ 15 с), карты не строятся и не строились 1.5 с, стекло уже что-то показывает
+export function guardReady({ age = 0, touched = false, building = false, sinceBuild = Infinity, active = 0 } = {}) {
+  return age >= GUARD.minAge && (touched || age >= GUARD.noTouchAge) && !building && sinceBuild >= GUARD.calmAfterBuild && active > 0;
+}
+// Оценка окна (кадры в мс): кадры длиннее 250 мс — «аномалии запуска», считаются отдельно и в медиану не входят;
+// их ≥ 3 — это нагрузка приложения, а не стекло: ‘defer’ (измерение переносится на 30 с). Иначе медиана против порога: ‘bad’ / ‘ok’; мало кадров — ‘few’
+export function judgeWindow(frames, limitOf = frameLimit) {
+  const ok = frames.filter((f) => f <= GUARD.anomMs), anom = frames.length - ok.length;
+  const s = ok.slice().sort((a, b) => a - b), med = s[s.length >> 1] || 0, ref = s[Math.floor(s.length * 0.1)] || 16.7, limit = limitOf(ref);
+  const kind = anom >= GUARD.anomMax ? 'defer' : ok.length < GUARD.minFrames ? 'few' : med > limit ? 'bad' : 'ok';
+  return { kind, med, ref, limit, anom, n: ok.length };
+}
+// Вердикт по ряду окон: плохо — только при ДВУХ плохих подряд. badRun — число плохих подряд до этого окна.
+// Возвращает { badRun, action }: pass (всё в норме), again (одно плохое — меряем ещё раз сразу), fail (два подряд), defer (+30 с), redo (мало кадров)
+export function guardStep(badRun, kind) {
+  if (kind === 'ok') return { badRun: 0, action: 'pass' };
+  if (kind === 'defer') return { badRun: 0, action: 'defer' };
+  if (kind === 'few') return { badRun, action: 'redo' };
+  return badRun + 1 >= 2 ? { badRun: 0, action: 'fail' } : { badRun: badRun + 1, action: 'again' };
+}
+// Повторная попытка после полного отката: один раз, через ≥ 2.5 мин после отката и ≥ 20 с без касаний
+export function retryDue({ failedAt = 0, now = 0, lastInput = 0, retried = false } = {}) {
+  return !retried && now - failedAt >= GUARD.retryMs && now - lastInput >= GUARD.idleMs;
+}

@@ -276,6 +276,151 @@ public class FolderPlugin extends Plugin {
         }
     }
 
+    /* ---------- запись целого файла за один открытый дескриптор (02.12.2026) ----------
+       Прежняя запись частями («wt» для первой, «rw»/«wa» для следующих) на части провайдеров (Honor, Android 17) обрезала файл:
+       следующая часть ложилась в начало, и файл оставался размером в последнюю часть (217 132 из 1 003 564 байт). Теперь файл
+       пишется один раз, последовательно, через ОДИН дескриптор «wt» во временный файл «имя.melete-part», размер проверяется,
+       и только потом временный файл заменяет целевой. Прежняя целая копия не теряется, пока новая не записана и не проверена. */
+    private static final String PART = ".melete-part";
+    private static final class Put {
+        Uri t; String path, tmpPath, mime, tmpId; ParcelFileDescriptor pfd; FileOutputStream out; FileChannel ch; long expected, written, t0;
+        void close() { try { if (out != null) out.close(); } catch (Exception e) { /* уже */ } try { if (pfd != null) pfd.close(); } catch (Exception e) { /* уже */ } out = null; pfd = null; ch = null; }
+    }
+    private final java.util.Map<String, Put> puts = new java.util.HashMap<>();
+    private long seq = 0;
+
+    private static long num(PluginCall call, String name, long def) {
+        Object v = call.getData().opt(name); // из JS — Integer: getLong вернул бы null
+        return v instanceof Number ? ((Number) v).longValue() : def;
+    }
+    private void dropTmp(Uri t, String tmpPath) {
+        try { String id = resolve(t, tmpPath, false, null); if (id != null) DocumentsContract.deleteDocument(cr(), docUri(t, id)); } catch (Exception e) { /* уже нет */ }
+    }
+    private synchronized void abortPut(String token) {
+        Put p = puts.remove(token);
+        if (p == null) return;
+        p.close();
+        dropTmp(p.t, p.tmpPath);
+    }
+
+    // Начать запись: { path, mime, size } → { token }. Вторая запись того же пути отменяет первую (два писателя в один файл — это и был сбой)
+    @PluginMethod
+    public synchronized void putBegin(PluginCall call) {
+        Uri t = tree(keyOf(call));
+        if (t == null) { call.reject("nofolder"); return; }
+        try {
+            String path = call.getString("path", "");
+            for (String k : new java.util.ArrayList<>(puts.keySet())) { Put o = puts.get(k); if (o != null && path.equals(o.path)) abortPut(k); }
+            if (puts.size() > 8) { for (String k : new java.util.ArrayList<>(puts.keySet())) abortPut(k); } // забытые сессии (страница перезагружена посреди записи)
+            Put p = new Put();
+            p.t = t; p.path = path; p.tmpPath = path + PART; p.mime = call.getString("mime", "application/octet-stream"); p.expected = num(call, "size", -1L); p.t0 = System.currentTimeMillis();
+            p.tmpId = resolve(t, p.tmpPath, true, "application/octet-stream");
+            p.pfd = cr().openFileDescriptor(docUri(t, p.tmpId), "wt");
+            p.out = new FileOutputStream(p.pfd.getFileDescriptor());
+            p.ch = p.out.getChannel();
+            String token = "p" + (++seq);
+            puts.put(token, p);
+            JSObject r = new JSObject();
+            r.put("token", token);
+            call.resolve(r);
+        } catch (Exception e) { call.reject("begin: " + e.getMessage()); }
+    }
+
+    // Следующая часть: { token, data (base64), offset } — строго по порядку; offset обязан совпасть с уже записанным
+    @PluginMethod
+    public synchronized void putChunk(PluginCall call) {
+        String token = call.getString("token", "");
+        Put p = puts.get(token);
+        if (p == null) { call.reject("aborted"); return; }
+        try {
+            long off = num(call, "offset", -1L);
+            if (off != p.written) { abortPut(token); call.reject("offset: ждали " + p.written + ", пришло " + off); return; }
+            byte[] bytes = Base64.decode(call.getString("data", ""), Base64.DEFAULT);
+            ByteBuffer bb = ByteBuffer.wrap(bytes);
+            while (bb.hasRemaining()) { if (p.ch.write(bb) < 0) break; }
+            if (bb.hasRemaining()) { abortPut(token); call.reject("short: записано " + bb.position() + " из " + bytes.length); return; }
+            p.written += bytes.length;
+            JSObject r = new JSObject();
+            r.put("written", p.written);
+            call.resolve(r);
+        } catch (Exception e) { abortPut(token); call.reject("chunk: " + e.getMessage()); }
+    }
+
+    // Размер документа по его пути (запрос к провайдеру, а не к дескриптору) или -1
+    private long sizeOf(Uri t, String path) {
+        try {
+            int i = path.lastIndexOf('/');
+            String pid = resolve(t, i < 0 ? "" : path.substring(0, i), false, null);
+            if (pid == null) return -1;
+            String[] c = child(t, pid, i < 0 ? path : path.substring(i + 1));
+            return c == null ? -1 : Long.parseLong(c[2]);
+        } catch (Exception e) { return -1; }
+    }
+
+    // Закончить: { token } → { size, mode }. Проверяет размер временного файла, затем заменяет им целевой
+    @PluginMethod
+    public synchronized void putEnd(PluginCall call) {
+        String token = call.getString("token", "");
+        Put p = puts.get(token);
+        if (p == null) { call.reject("aborted"); return; }
+        puts.remove(token);
+        try {
+            long fd = p.ch.size();
+            try { p.ch.force(true); } catch (Exception e) { /* провайдер не умеет — не страшно */ }
+            p.close();
+            long want = p.expected >= 0 ? p.expected : p.written;
+            long real = sizeOf(p.t, p.tmpPath);
+            if (fd != p.written || p.written != want || (real >= 0 && real != want)) {
+                dropTmp(p.t, p.tmpPath);
+                call.reject("size: ожидалось " + want + ", принято " + p.written + ", в дескрипторе " + fd + ", у провайдера " + real);
+                return;
+            }
+            // целая новая копия лежит рядом: убрать прежнюю и переименовать; не умеет переименовывать — переписать начисто из временной
+            int i = p.path.lastIndexOf('/');
+            String name = i < 0 ? p.path : p.path.substring(i + 1);
+            String old = resolve(p.t, p.path, false, null);
+            String mode = "rename";
+            if (old != null) DocumentsContract.deleteDocument(cr(), docUri(p.t, old));
+            boolean ok = false;
+            try {
+                Uri ren = DocumentsContract.renameDocument(cr(), docUri(p.t, p.tmpId), name);
+                ok = ren != null && sizeOf(p.t, p.path) == want;
+            } catch (Exception e) { ok = false; }
+            if (!ok) {
+                mode = "copy";
+                String dest = resolve(p.t, p.path, true, p.mime);
+                try (ParcelFileDescriptor in = cr().openFileDescriptor(docUri(p.t, p.tmpId), "r");
+                     ParcelFileDescriptor outp = cr().openFileDescriptor(docUri(p.t, dest), "wt");
+                     FileInputStream fi = new FileInputStream(in.getFileDescriptor());
+                     FileOutputStream fo = new FileOutputStream(outp.getFileDescriptor())) {
+                    ByteBuffer buf = ByteBuffer.allocate(1 << 20);
+                    FileChannel src = fi.getChannel(), dst = fo.getChannel();
+                    while (src.read(buf) > 0) { buf.flip(); while (buf.hasRemaining()) dst.write(buf); buf.clear(); }
+                }
+                long got = sizeOf(p.t, p.path);
+                if (got != want) { call.reject("copy: ожидалось " + want + ", в файле " + got + " (временная копия " + p.tmpPath + " цела)"); return; }
+                dropTmp(p.t, p.tmpPath);
+            }
+            JSObject r = new JSObject();
+            r.put("size", want);
+            r.put("mode", mode);
+            r.put("ms", System.currentTimeMillis() - p.t0);
+            call.resolve(r);
+        } catch (Exception e) { call.reject("end: " + e.getMessage()); }
+    }
+
+    @PluginMethod
+    public synchronized void putAbort(PluginCall call) {
+        abortPut(call.getString("token", ""));
+        call.resolve();
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        synchronized (this) { for (String k : new java.util.ArrayList<>(puts.keySet())) abortPut(k); }
+        super.handleOnDestroy();
+    }
+
     @PluginMethod
     public void remove(PluginCall call) {
         Uri t = tree(keyOf(call));

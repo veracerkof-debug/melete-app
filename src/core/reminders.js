@@ -111,6 +111,15 @@ export function plan(settings, practicedToday, now = Date.now()) {
   return out.slice(0, ID_N);
 }
 
+// Подпись расписания: то, от чего зависит набор уведомлений (план на 7 дней с учётом «сегодня занимались»). Не изменилась — пересчёт
+// не нужен (хранилище сообщает о каждой записи, и расписание пересчитывалось по 8 раз за две минуты)
+export function remindSig(state, now = Date.now()) {
+  const st = state.settings, today = dayKey(now);
+  const todays = (state.sessions || []).filter((x) => !x.deleted && dayKey(x.start) === today);
+  const practiced = { any: todays.length > 0, tools: new Set(todays.map((x) => x.tool).filter(Boolean)) };
+  return JSON.stringify(plan(st, practiced, now).map((x) => [x.ts, x.slot, x.n, x.tone, x.title, x.tool, x.routine, x.songId]));
+}
+
 // Куда ведёт касание уведомления (слово автора 22.11.2026): что человек поставил в расписании, то и открывается.
 // План → занятие по плану; песня → её занятие; инструмент → его; иначе — главная. Разбор — notifytap.js
 export const goOf = (x) => (x.routine ? { go: 'routine', routine: x.routine } : x.songId ? { go: 'song', songId: x.songId } : x.tool ? { go: 'tool', tool: x.tool } : { go: 'home' });

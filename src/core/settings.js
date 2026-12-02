@@ -3,7 +3,7 @@ import { applySecStyle } from './secstyle.js';
 import { setBare, setMascotGender } from '../i18n/index.js';
 import { setMascotLook } from '../ui/mascot.js';
 import { watchMarks } from '../ui/marks.js';
-import { refractSupported, setRefractStrength } from '../ui/liquidglass.js';
+import { refractSupported, setRefractStrength, setRefractWish } from '../ui/liquidglass.js';
 import { wallApply, wallStrip, effTheme } from './wallpaper.js';
 import { studentAllows } from './student.js';
 import { accentVars, paintTools, hueColor, ACCENT_HUE, forcedText, bgVars, SURFACES } from './palettes.js';
@@ -163,7 +163,7 @@ function applyGlass(settings, de) {
   if (!glassOn(settings)) { de.removeAttribute('data-glass'); de.removeAttribute('data-lg'); ['--g1', '--g2', '--g3', '--g4'].forEach((k) => de.style.removeProperty(k)); wallStrip(de); return; }
   de.setAttribute('data-glass', '');
   // Преломление кромки (ui/liquidglass.js): только Chromium, не на слабом телефоне, не после авто-отката
-  setRefractStrength(settings.glassRefStrength);
+  setRefractStrength(settings.glassRefStrength); setRefractWish(settings.glassRefract); // желание человека — для повторной попытки после отката по кадрам
   if (settings.glassRefract !== false && refractSupported() && !de.classList.contains('lite')) de.setAttribute('data-lg', ''); else de.removeAttribute('data-lg');
   const a = ACCENT_HUE[settings.accent] || 'orange', i = Math.max(0, HUES_ORDER.indexOf(a)), n = HUES_ORDER.length;
   [a, HUES_ORDER[(i + 3) % n], HUES_ORDER[(i + 9) % n], HUES_ORDER[(i + 6) % n]].forEach((h, k) => de.style.setProperty('--g' + (k + 1), hueColor(settings, h)));

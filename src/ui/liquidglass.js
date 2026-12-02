@@ -6,7 +6,8 @@
 // Откат по кадрам ступенчатый: сначала снимаются малые, потом всё (с записью в журнал).
 // Включается атрибутом html[data-lg] (ставит applyGlass в core/settings.js); при просадке кадров снимает его сам.
 import { log } from '../core/log.js';
-import { relevantRecords, lruCache, frameLimit, deviceClass, weakReason, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, foldAt, fresnelAt, bodyFor, milkFor, mapScale, lgKey, normStrength, strengthParams, BIG_AREA } from './glassutil.js';
+import { relevantRecords, lruCache, deviceClass, weakReason, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, bodyFor, milkFor, mapScale, mapDim, mapRadius, mapKey, lgKey, normStrength, strengthParams, BIG_AREA, GUARD, guardReady, judgeWindow, guardStep, retryDue, frameLimit } from './glassutil.js';
+import * as gb from './glassbuild.js';
 
 // Панели (крупное, приоритет по порядку) и малые цели (кнопки, значки, плитки). Строки списков не преломляем (listLike).
 const BIG_SEL = ['.tabbar', '.minibar', '.sdock', '.toast', '.kpalc', '.alert', '.lybi', '.glov', '.mkdock', '.sheet', '.hcourse', '.hfirst', '.hcard', '.card', '.group', '.plan'];
@@ -24,7 +25,7 @@ let strength = 'strong'; // settings.glassRefStrength: soft | normal | strong
 // Причина, по которой браузер/устройство не годится ('' — годится). Сомнение — в пользу «включить» (страхует откат по кадрам):
 // Android WebView ("; wv)", Chrome/NN) подходит; deviceMemory/hardwareConcurrency не сообщаются — не слабое.
 function unsupportedReason() {
-  if (failed) return 'откат по кадрам: ' + (failedWhy || 'кадры просели');
+  if (failed) return 'откат по кадрам: ' + (failedWhy || 'кадры просели') + (retried ? ' (до перезапуска)' : ' (повтор при покое)');
   if (!doc || typeof navigator === 'undefined') return 'нет документа';
   const ua = navigator.userAgent || '';
   if (/Firefox|FxiOS|Gecko\/\d+ Firefox/.test(ua) || !/(Chrome|Chromium|CriOS|EdgA?|Edg)\/\d+/.test(ua)) return 'браузер без поддержки SVG-фильтра в backdrop-filter (' + ua.slice(0, 60) + ')';
@@ -72,54 +73,13 @@ export function setRefract(on) {
 }
 
 // ---------- карты ----------
-// «Преломление 4: по лаборатории» (docs/glass/lab/README.md): карта смещения = сгиб кромки A·(1−t)^γ + линза ТЕЛА (смещение к центру
-// 0.075·r по всему телу: фон под элементом чуть увеличен). Карта света: линия 1.5 px, Френель (1−t)^2.6 (кромка ярче), внутренняя тень
-// ≈ 1.3 фаски по тёмной стороне и молочность интерьера (тёплая белая заливка 7 %). Карты считаются в 2× (devicePixelRatio ≥ 1.5),
-// кромка сглажена (покрытие по расстоянию до края) и 8-битная карта смещения «раструшена» — без ступенек на больших радиусах.
-function sdRound(px, py, w, h, r) {
-  const qx = Math.abs(px - w / 2) - (w / 2 - r), qy = Math.abs(py - h / 2) - (h / 2 - r);
-  const ox = Math.max(qx, 0), oy = Math.max(qy, 0);
-  const dist = Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0) - r;
-  let gx, gy;
-  if (qx > 0 || qy > 0) { gx = Math.sign(px - w / 2) * ox; gy = Math.sign(py - h / 2) * oy; const l = Math.hypot(gx, gy) || 1; gx /= l; gy /= l; }
-  else if (qx > qy) { gx = Math.sign(px - w / 2); gy = 0; } else { gx = 0; gy = Math.sign(py - h / 2); }
-  return { dist, gx, gy };
-}
-const LX = -0.6, LY = -0.8;
-const dither = (x, y) => { const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return n - Math.floor(n) - 0.5; }; // ±0.5 уровня
-// w, h, radius, bezel — в CSS px; S — масштаб карты; peak — A в px (уже с учётом силы/матового); body — k линзы тела (доля от r)
-function makeMaps(w, h, radius, bezel, peak, sp, frost, S, body, milk) {
-  const W = Math.round(w * S), H = Math.round(h * S), r = radius * S, bz = bezel * S, A = peak * S, kb = body;
-  const maxD = A + kb * Math.hypot(W / 2, H / 2) + 1e-6;
-  const mk = () => { const c = doc.createElement('canvas'); c.width = W; c.height = H; return c; };
-  const cd = mk(), cs = mk();
-  const id = cd.getContext('2d').createImageData(W, H), is = cs.getContext('2d').createImageData(W, H);
-  const lineK = frost ? 0 : 1, washK = frost ? 0.4 : 1, shadowEnd = bz * 1.3;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const o = (y * W + x) * 4;
-    const { dist, gx, gy } = sdRound(x + 0.5, y + 0.5, W, H, r);
-    const depth = -dist, cov = Math.max(0, Math.min(1, depth / (0.9 * S) + 0.5)); // покрытие края (антиалиас)
-    let vx = -(x + 0.5 - W / 2) * kb, vy = -(y + 0.5 - H / 2) * kb; // линза тела: к центру
-    let cr = 255, cg = 252, cb = 246, a = milk * 255 * (1.2 - 0.4 * ((x / W + y / H) / 2)); // молочность: теплее, чуть светлее к верхнему левому
-    if (depth > 0 && depth < bz) {
-      const t = depth / bz, m = foldAt(t, sp.gamma) * A; vx -= gx * m; vy -= gy * m;
-      const k = gx * LX + gy * LY, kp = Math.max(k, 0), kn = Math.max(-k, 0);
-      const e1 = (depth / S - 1.0) / 0.8, line = Math.exp(-e1 * e1) * lineK * cov;   // тонкая яркая линия ≈ 1.5 px
-      const fres = fresnelAt(t) * washK;                                              // Френель: чем ближе к краю, тем светлее
-      const wide = 0.3 * fres * (0.35 + 0.9 * kp) + 0.12 * fres * kn;
-      const lit = Math.min(1, line * (0.25 + 0.75 * kp) + line * 0.35 * kn + wide);
-      const sh = 0.3 * kn * Math.pow(Math.max(0, 1 - depth / shadowEnd), 1.4) * Math.min(1, depth / (1.5 * S));
-      if (sh > lit * 0.6) { cr = cg = cb = 10; a = 255 * sh; } else a = 255 * (1 - (1 - a / 255) * (1 - lit));
-    } else if (depth >= bz && depth < shadowEnd) { // хвост внутренней тени
-      const kn = Math.max(-(gx * LX + gy * LY), 0), sh = 0.3 * kn * Math.pow(Math.max(0, 1 - depth / shadowEnd), 1.4);
-      if (sh > 0) { cr = cg = cb = 10; a = 255 * sh; }
-    } else if (depth <= 0) { a = 0; vx = vy = 0; }
-    const dz = dither(x, y);
-    id.data[o] = Math.max(0, Math.min(255, 128 + vx / maxD * 127 + dz)); id.data[o + 1] = Math.max(0, Math.min(255, 128 + vy / maxD * 127 + dz)); id.data[o + 2] = 128; id.data[o + 3] = 255;
-    is.data[o] = cr; is.data[o + 1] = cg; is.data[o + 2] = cb; is.data[o + 3] = Math.min(255, a);
-  }
-  cd.getContext('2d').putImageData(id, 0, 0); cs.getContext('2d').putImageData(is, 0, 0);
-  return { disp: cd.toDataURL(), spec: cs.toDataURL(), scale: 2 * maxD / S };
+// Расчёт карт (смещение: сгиб кромки + линза тела; свет: линия, Френель, тень, молочность) — glassmap.js; строятся в рабочем потоке
+// или порциями, кэшируются в памяти и в IndexedDB (glassbuild.js, glassstore.js). Здесь — только параметры и сборка фильтра.
+function mapParams(w, h, r, big, area) {
+  const fr = frostNow(), S = mapScale(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, area);
+  const mw = mapDim(w), mh = mapDim(h), mr = mapRadius(r, mw, mh);
+  const bezel = bezelFor(mw, mh, big, strength), peak = peakFor(bezel, big, strength) * (fr ? 0.5 : 1);
+  return { mk: mapKey(mw, mh, mr, big, strength, fr, S), p: { w: mw, h: mh, radius: mr, bezel, peak, sp: strengthParams(strength), frost: fr, S, body: bodyFor(big, strength, fr), milk: milkFor(fr) } };
 }
 
 // ---------- фильтры (кэш по ключу) ----------
@@ -139,14 +99,11 @@ function container() {
   return svg;
 }
 const frostNow = () => !!html && html.getAttribute('data-gmode') === 'frost'; // «Матовое»: кромка мягче, без яркой линии
-function filterFor(w, h, r, big, ca) {
-  const fr = frostNow(), key = lgKey(w, h, r, big, ca, strength, fr);
+// Фильтр по готовой карте (дёшево: строка с адресом). Размер карты крупнее размера элемента на ≤ 4 %: feImage растягивает её (preserveAspectRatio=none)
+function filterFor(key, w, h, ca, mk, m) {
   let e = cache.get(key); // get освежает ключ
   if (e) return e;
-  const bezel = bezelFor(w, h, big, strength), peak = peakFor(bezel, big, strength) * (fr ? 0.5 : 1);
-  const t0 = performance.now();
-  const m = makeMaps(w, h, r, bezel, peak, strengthParams(strength), fr, mapScale(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1), bodyFor(big, strength, fr), milkFor(fr));
-  const id = 'lg-' + key;
+  const id = 'lg-' + key.replace(/[^\w-]/g, '_');
   const host = container();
   const dm = (sc, res) => `<feDisplacementMap in="SourceGraphic" in2="d" scale="${sc.toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="${res}"/>`;
   const ch = (res, mx) => `<feColorMatrix in="${res}0" type="matrix" values="${mx}" result="${res}"/>`;
@@ -161,11 +118,10 @@ function filterFor(w, h, r, big, ca) {
     `<feImage href="${m.spec}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="s0"/>` +
     `<feComponentTransfer in="s0" result="s"><feFuncA type="linear" slope="${specK(strength)}"/></feComponentTransfer>` +
     `<feComposite in="s" in2="refr" operator="over"/></filter>`);
-  e = { id, node: host.lastElementChild, s: strength };
+  e = { id, node: host.lastElementChild, s: strength, mk };
   cache.set(key, e);
   cache.trim(CACHE_MAX, (old) => inUse(old.id), (old) => old.node.remove());
-  const ms = Math.round(performance.now() - t0);
-  if (ms > 120) log('glass', 'карта преломления ' + w + 'x' + h + ' заняла ' + ms + ' мс', 'w');
+  gb.trim(CACHE_MAX + 12, (k) => cache.values().some((f) => f.mk === k));
   return e;
 }
 const inUse = (id) => { for (const el of active.keys()) if (el.style.getPropertyValue('--lg-f') === 'url(#' + id + ')') return true; return false; };
@@ -240,61 +196,104 @@ function sync() {
   }
   const keep = new Set(want.map((x) => x[0]));
   for (const el of [...active.keys()]) if (!keep.has(el)) drop(el);
-  const ca = cls === 'high';
+  const ca = cls === 'high', fr = frostNow(), wantKeys = new Set();
   let built = 0;
   for (const [el, m, it] of want) {
     const big = it.bigSel || it.big, withCa = ca && it.bigSel && m.rc.width * m.rc.height >= 20000;
-    const key = lgKey(m.w, m.h, m.r, big, withCa, strength, frostNow());
+    const mp = mapParams(m.w, m.h, m.r, big, m.w * m.h), key = lgKey(m.w, m.h, m.r, big, withCa, strength, fr) + '|' + mp.mk;
+    wantKeys.add(mp.mk);
     if (active.get(el) === key) continue;
-    if (!cache.has(key) && performance.now() - t0 > BUILD_MS) { schedule(60); continue; } // не копим долгий кадр: остальное — следующим проходом
-    try {
-      const f = filterFor(m.w, m.h, m.r, big, withCa); built++;
-      el.style.setProperty('--lg-f', 'url(#' + f.id + ')');
-      el.setAttribute('data-lg-on', ''); if (big) el.removeAttribute('data-lg-sm'); else el.setAttribute('data-lg-sm', ''); // малые в «Матовом» — размытие слабее (цена кадра)
-      if (!active.has(el) && ro) ro.observe(el);
-      active.set(el, key);
-    } catch (e) { log('glass', 'не удалось собрать фильтр преломления ' + m.w + 'x' + m.h + ': ' + (e && e.message || e), 'w'); drop(el); }
+    let f = cache.get(key);
+    if (!f) {
+      const rec = gb.get(mp.mk);
+      if (!rec) { gb.request(mp.mk, mp.p, () => schedule(0)); continue; } // карта строится без заморозки кадров; элемент пока с прежним размытием
+      if (built && performance.now() - t0 > BUILD_MS) { schedule(60); continue; } // фильтры — по одному-двум за проход
+    try { f = filterFor(key, m.w, m.h, withCa, mp.mk, rec); built++; } catch (e) { log('glass', 'не удалось собрать фильтр преломления ' + m.w + 'x' + m.h + ': ' + (e && e.message || e), 'w'); drop(el); continue; }
+    }
+    el.style.setProperty('--lg-f', 'url(#' + f.id + ')');
+    el.setAttribute('data-lg-on', ''); if (big) el.removeAttribute('data-lg-sm'); else el.setAttribute('data-lg-sm', ''); // малые в «Матовом» — размытие слабее (цена кадра)
+    if (!active.has(el) && ro) ro.observe(el);
+    active.set(el, key);
   }
+  gb.prune(wantKeys);
 }
 function schedule(ms = 220) { if (timer) return; timer = setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(sync, { timeout: 600 }) : sync()), ms); }
 const touch = () => { busyUntil = performance.now() + 250; };
 
 // ---------- авто-откат по кадрам ----------
-let guardOn = false;
+// «Преломление 5» (02.12.2026, журнал Honor: карты по 140–200 мс на главном потоке + фоновая нагрузка после запуска были приняты
+// за «телефон не тянет», стекло выключилось само). Теперь: меряем только в покое — не раньше 6 с после запуска и первого касания,
+// не во время построения карт и ещё 1.5 с после; кадры > 250 мс — «аномалии запуска» (≥ 3 в окне — нагрузка приложения, не стекло:
+// измерение переносится на 30 с); «плохо» — две подряд плохие окна по 3 с; после полного отката — одна повторная попытка через
+// 2.5 мин, если 20 с нет касаний. Правила — в glassutil.js (чистые, проверяются тестами); каждое решение — в журнал с числами.
+let guardOn = false, failedAt = 0, retried = false, lastInput = 0, retryT = 0, wish = true;
+export function setRefractWish(v) { wish = v !== false; }
+const markInput = () => { lastInput = performance.now(); };
+const INPUT_EV = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];
 function guard() {
   if (guardOn) return; guardOn = true;
-  let frames = [], long = 0, last = 0, t0 = 0, po = null, reported = false;
-  try { po = new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.duration > 100) long++; }); po.observe({ type: 'long-animation-frame', buffered: false }); } catch { po = null; }
-  const finish = () => { if (po) po.disconnect(); guardOn = false; };
-  // ступенчато: сначала снимаем малые элементы (панели остаются), потом всё; каждая ступень — запись в журнал (правило 15)
-  const verdict = (why, med, ref) => {
-    if (!why) { if (!reported) { reported = true; log('glass', 'преломление включено, кадры в норме (' + active.size + ' эл., ступень ' + level + ', класс ' + devClass() + ', медиана ' + med.toFixed(1) + ' мс при ≈ ' + Math.round(1000 / ref) + ' Гц)'); } finish(); return; }
-    level = nextLevel(level);
+  let frames = [], last = 0, t0 = 0, rafId = 0, timerId = 0, badRun = 0, defers = 0, touched = false, stopped = false, reported = false;
+  const restart = () => { frames = []; last = 0; t0 = 0; };
+  const unbind = () => { removeEventListener('pointerdown', onTouch, true); removeEventListener('scroll', onTouch, true); };
+  const onTouch = () => { touched = true; unbind(); };
+  const finish = () => { stopped = true; guardOn = false; clearTimeout(timerId); cancelAnimationFrame(rafId); unbind(); };
+  const again = (ms) => { restart(); clearTimeout(timerId); timerId = setTimeout(arm, ms); };
+  const hz = (ref) => Math.round(1000 / ref);
+  const fail = (info) => {
+    level = nextLevel(level); badRun = 0;
     if (level >= 2) {
-      failed = true; failedWhy = why; setRefract(false); finish();
-      log('glass', 'преломление выключено до перезапуска: ' + why, 'w');
+      failed = true; failedWhy = info; failedAt = performance.now(); html.removeAttribute('data-lg'); finish();
+      if (retried) log('glass', 'преломление выключено до перезапуска (второй откат подряд): ' + info, 'w');
+      else { log('glass', 'преломление выключено: ' + info + '; одна повторная попытка через ≈ 2.5 мин без касаний', 'w'); armRetry(); }
     } else {
-      log('glass', 'ступень 1: малые элементы без преломления, панели остаются: ' + why, 'w');
-      schedule(0); frames = []; long = 0; last = 0; t0 = 0; setTimeout(() => requestAnimationFrame(tick), 600); // проверим ещё раз уже без малых
+      log('glass', 'ступень 1: малые элементы без преломления, панели остаются: ' + info, 'w');
+      schedule(0); again(800); // проверим ещё раз уже без малых
     }
   };
   const tick = (t) => {
+    if (stopped) return;
     if (!html.hasAttribute('data-lg')) { finish(); return; }
-    if (doc.hidden) { frames.length = 0; t0 = 0; last = 0; requestAnimationFrame(tick); return; }
+    if (doc.hidden || gb.busy() || gb.sinceIdle() < GUARD.calmAfterBuild) { again(500); return; } // фон или построение карт посреди окна — окно не считается
     if (!t0) t0 = t;
     if (last) frames.push(t - last);
     last = t;
-    if (t - t0 < 3000) { requestAnimationFrame(tick); return; }
-    const s = frames.slice().sort((a, b) => a - b), med = s[s.length >> 1] || 0;
-    const ref = s[Math.floor(s.length * 0.1)] || 16.7; // самые быстрые кадры ≈ частота экрана: на 30 Гц (экономия) порог выше, откат не срабатывает ложно
-    if (med > frameLimit(ref)) verdict('медиана кадра ' + med.toFixed(1) + ' мс при частоте экрана ≈ ' + Math.round(1000 / ref) + ' Гц (ступень ' + level + ')', med, ref);
-    else if (long >= 3) verdict('длинных кадров > 100 мс: ' + long + ' (ступень ' + level + ')', med, ref);
-    else verdict('', med, ref);
+    if (t - t0 < GUARD.win) { rafId = requestAnimationFrame(tick); return; }
+    const j = judgeWindow(frames), st = guardStep(badRun, j.kind); badRun = st.badRun;
+    const info = 'медиана кадра ' + j.med.toFixed(1) + ' мс (порог ' + j.limit.toFixed(1) + ') при ≈ ' + hz(j.ref) + ' Гц, кадров ' + j.n + ', аномалий > 250 мс: ' + j.anom + ', ступень ' + level + ', эл. ' + active.size;
+    if (st.action === 'pass') { if (!reported) { reported = true; log('glass', 'преломление включено, кадры в норме: ' + info + ', класс ' + devClass()); } finish(); }
+    else if (st.action === 'redo') again(500);
+    else if (st.action === 'defer') {
+      if (++defers > GUARD.deferMax) { log('glass', 'нагрузка приложения не уходит (' + info + '): стекло не винить, измерение прекращено', 'w'); finish(); return; }
+      log('glass', 'аномалии кадров — это нагрузка приложения, не стекло (' + info + '): измерение через 30 с, попытка ' + defers, 'w'); again(GUARD.deferMs);
+    } else if (st.action === 'again') { log('glass', 'окно плохое, 1 из 2 (' + info + '): меряем ещё раз', 'w'); again(300); }
+    else fail('два окна подряд плохие: ' + info);
   };
-  // меряем на первом касании/прокрутке (там нагрузка), но не позже чем через 10 с
-  let go = false; const once = () => { if (go) return; go = true; removeEventListener('pointerdown', once, true); removeEventListener('scroll', once, true); setTimeout(() => requestAnimationFrame(tick), 50); };
-  addEventListener('pointerdown', once, true); addEventListener('scroll', once, true);
-  setTimeout(once, 10000);
+  const arm = () => {
+    if (stopped) return;
+    if (!html.hasAttribute('data-lg')) { finish(); return; }
+    if (!guardReady({ age: performance.now(), touched, building: gb.busy(), sinceBuild: gb.sinceIdle(), active: active.size })) { timerId = setTimeout(arm, 500); return; }
+    restart(); rafId = requestAnimationFrame(tick);
+  };
+  addEventListener('pointerdown', onTouch, true); addEventListener('scroll', onTouch, true);
+  timerId = setTimeout(arm, Math.max(300, GUARD.minAge - performance.now()));
+}
+// Повторная попытка после полного отката: один раз, при бездействии (retryDue); второй откат — до перезапуска
+function armRetry() {
+  lastInput = performance.now();
+  INPUT_EV.forEach((ev) => addEventListener(ev, markInput, { passive: true, capture: true }));
+  let tries = 0;
+  const check = () => {
+    retryT = 0;
+    if (!failed || retried) return;
+    if (++tries > 200) { INPUT_EV.forEach((ev) => removeEventListener(ev, markInput, true)); return; } // ≈ полчаса без покоя — не пробуем
+    if (doc.hidden || !retryDue({ failedAt, now: performance.now(), lastInput, retried })) { retryT = setTimeout(check, 10000); return; }
+    INPUT_EV.forEach((ev) => removeEventListener(ev, markInput, true));
+    if (!wish || !html.hasAttribute('data-glass') || html.classList.contains('lite') || !calm()) { log('glass', 'повторная попытка отменена: настройки изменились (желание ' + wish + ')'); return; }
+    retried = true; failed = false; failedWhy = ''; level = 0;
+    log('glass', 'повторная попытка преломления: покой ' + Math.round((performance.now() - lastInput) / 1000) + ' с без касаний, ' + Math.round((performance.now() - failedAt) / 1000) + ' с после отката; карты уже в кэше');
+    html.setAttribute('data-lg', '');
+  };
+  retryT = setTimeout(check, GUARD.retryMs);
 }
 
 // ---------- запуск / остановка ----------
@@ -321,6 +320,7 @@ function off() {
   active.clear(); clearTimeout(timer); timer = 0;
   // фильтры и карты (data-URI холстов) не держим, пока стекло выключено — при включении соберутся заново
   cache.clear((e) => e.node.remove()); if (svg) { svg.remove(); svg = null; }
+  gb.dispose(); // адреса карт, очередь, рабочий поток, база кэша — только пока стекло включено
 }
 function watch() {
   const check = () => { if (html.hasAttribute('data-lg') && (!calm() || html.classList.contains('lite'))) { html.removeAttribute('data-lg'); return; } if (html.hasAttribute('data-lg')) on(); else off(); };

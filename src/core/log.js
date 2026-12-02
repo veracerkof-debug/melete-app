@@ -49,12 +49,24 @@ export const important = () => impLoad().slice();
 // Одно и то же предупреждение или ошибка подряд (цикл, дребезг) — одна запись, а не сотни: повтор в течение DUP_MS
 // не пишется и не считается (диагностика видит реальное число разных событий); число пропущенных — счёт log.dup
 const DUP_MS = 10_000;
-let lastBad = null;
+// Недавние предупреждения и ошибки по тексту (не только последняя: два чередующихся сообщения раньше сбивали сворачивание — log.dup 2357 за неделю).
+// Повтор не пишется заново, а дописывает к первой строке « ×N» (сколько раз и что это цикл видно из журнала); окно скользит — цикл раз в минуту свернётся целиком
+const recentBad = new Map();
+let impTimer = 0;
 export function log(cat, msg, lvl = 'i') {
   const line = [Date.now(), lvl, String(cat).slice(0, 12), String(msg).slice(0, LINE_MAX)];
   if (lvl !== 'i') {
-    if (lastBad && lastBad[1] === lvl && lastBad[2] === line[2] && lastBad[3] === line[3] && line[0] - lastBad[0] < DUP_MS) { dCount('log.dup'); return; }
-    lastBad = line;
+    const key = lvl + '|' + line[2] + '|' + line[3], e = recentBad.get(key);
+    if (e && line[0] - e.t < DUP_MS) {
+      e.t = line[0]; e.n++;
+      e.line[3] = e.base + ' ×' + (e.n + 1);
+      dCount('log.dup');
+      if (!timer) timer = setTimeout(flush, 1000);
+      if (!impTimer) impTimer = setTimeout(() => { impTimer = 0; impSave(); }, 2000);
+      return;
+    }
+    recentBad.set(key, { t: line[0], n: 0, line, base: line[3] });
+    if (recentBad.size > 40) recentBad.delete(recentBad.keys().next().value);
   }
   load().push(line);
   if (lvl !== 'i') { impLoad().push(line); impSave(); dCount('log.' + lvl + '.' + line[2]); } // счёт по разделам — диагностика

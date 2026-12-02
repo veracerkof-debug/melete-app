@@ -34,3 +34,13 @@ describe('журнал', () => {
     expect(m.filter((x) => x === 'событие').length).toBe(2);
   });
 });
+
+describe('сворачивание повторов', () => {
+  it('чередующиеся одинаковые предупреждения — две записи с ×N, а не сотни', () => {
+    const before = entries().length;
+    for (let i = 0; i < 20; i++) { log('dupt', 'сбой А', 'w'); log('dupt', 'сбой Б', 'w'); }
+    const mine = entries().slice(before).filter((l) => l[2] === 'dupt');
+    expect(mine.length).toBe(2);
+    expect(mine[0][3]).toMatch(/×20$/);
+  });
+});

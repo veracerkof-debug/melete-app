@@ -3993,5 +3993,7 @@
   "big.k.shimmer": "Shimmer",
   "big.k.lv2": "Past qatlam",
   "big.k.lv3": "Oʻrta qatlam",
-  "big.k.lv4": "Yuqori qatlam"
+  "big.k.lv4": "Yuqori qatlam",
+  "folder.stuck": "Melete jildiga yozilmadi: {n} ta fayl. Fayllar mediatekada qoladi, yozish keyinroq takrorlanadi",
+  "auto.bad": "«{name}» yozuvi shikastlangan yoki o'qilmaydi: treklarga ajratish o'tkazib yuborildi. Faylni almashtirish mumkin"
 }

@@ -4039,5 +4039,7 @@
   "big.k.shimmer": "Shimmer",
   "big.k.lv2": "Low layer",
   "big.k.lv3": "Mid layer",
-  "big.k.lv4": "High layer"
+  "big.k.lv4": "High layer",
+  "folder.stuck": "Not saved to the Melete folder: {n} file(s). Files stay in the library, saving will be retried later",
+  "auto.bad": "Recording \"{name}\" is damaged or unreadable: track separation skipped. The file can be replaced"
 }

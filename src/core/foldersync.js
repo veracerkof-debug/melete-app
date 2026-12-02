@@ -10,6 +10,8 @@ import { uid } from './time.js';
 import { isDemoFile, isDemoName, isDemoSong, isDemoText } from './demo.js';
 import { CORE_DICTS, loadAllLangs } from '../i18n/index.js';
 import { log, logErr } from './log.js';
+import { toast } from '../ui/index.js';
+import { t } from '../i18n/index.js';
 
 const KEY = 'practice.v1.folder';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
@@ -17,7 +19,7 @@ const keep = (m) => { try { localStorage.setItem(KEY, JSON.stringify(m)); } catc
 
 export function initFolder(app) {
   const avail = folderAvailable();
-  let busy = false, timer = 0, state = { ok: false, name: '' }, last = 0;
+  let busy = false, stuck = 0, timer = 0, state = { ok: false, name: '' }, last = 0;
   const subs = new Set(), emit = () => subs.forEach((fn) => fn());
   const st = () => app.store.state.settings;
 
@@ -50,13 +52,20 @@ export function initFolder(app) {
   async function sync() {
     await loadAllLangs(); // демо-файлы на любом языке — мимо папки
     if (!avail || busy) return null;
-    if (!state.ok && !(await status()).ok) return null;
-    busy = true; emit();
+    busy = true; // занято сразу, до первого await: иначе две синхронизации (запуск + возврат в приложение) шли бы разом и писали один файл вдвоём
+    if (!state.ok && !(await status()).ok) { busy = false; emit(); return null; }
+    emit();
     try {
       const mem = load(), r = await syncFolder(nativeDriver, mem, app.files.noDb ? { ...api, removeFile: null } : api); // без базы — без удалений
       keep(mem); last = Date.now();
       if (r.wrote || r.read || r.songs || r.texts || r.sorted || r.cleaned || r.removedDir || r.removedApp) log('folder', 'синхронизация: выгружено ' + r.wrote + ', принято файлов ' + r.read + ', песен ' + r.songs + ', текстов ' + r.texts + ', разложено ' + r.sorted + ', убрано демо ' + r.cleaned + ', удалено из папки ' + r.removedDir + ', из медиатеки ' + r.removedApp);
       if (r.healed) log('folder', 'перезаписано обрезанных копий файлов: ' + r.healed + ' (остались от прежней сборки)', 'w');
+      if (r.failedFiles) {
+        r.failedFiles.forEach((f) => log('folder', 'файл не записан в папку: ' + f.id + ' · ' + f.size + ' байт · попыток подряд ' + f.n + ' · следующая через ' + Math.round(f.next / 60e3) + ' мин · ' + f.why, 'w'));
+        stuck = r.failedFiles.length;
+        if (r.failedFiles.some((f) => f.first)) { try { toast(t('folder.stuck', { n: r.failedFiles.length })); } catch { /* без плашки */ } } // один раз на файл, не на каждый повтор
+      } else if (r.waiting) stuck = r.waiting; else stuck = 0;
+      if (r.waiting) log('folder', 'в папку ждут повтора: ' + r.waiting + ' файл(ов) (пауза после сбоя записи)');
       if (r.failed) log('folder', 'текст песни не записан в папку, повтор через 30 минут: ' + r.failed[0], 'w');
       if (r.held) log('folder', 'зеркало придержано — пропало сразу много или все файлы (' + r.held + '): ничего не удалено; если так и задумано — удалить вручную', 'w');
       if ((r.read || r.songs || r.texts || r.removedApp) && app.render && !app.openTool) app.render();
@@ -70,6 +79,7 @@ export function initFolder(app) {
     available: avail,
     get state() { return state; },
     get busy() { return busy; },
+    get stuck() { return stuck; }, // файлов, что не записались в папку и ждут повтора (состояние «ждёт»)
     get last() { return last; },
     subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
     status, sync, schedule,
