@@ -120,7 +120,7 @@ export function alphaOf(c) {
 // у кромки фон берётся из глубины A > 0 и ход выборки не монотонен: участок складывается и зеркально переворачивается, как у толстого стекла.
 // spec — множитель бликов кромки. soft — слабее, strong — по умолчанию.
 export const REF_STRENGTHS = ['soft', 'normal', 'strong'];
-export const normStrength = (v) => (REF_STRENGTHS.includes(v) ? v : 'strong');
+export const normStrength = (v) => (REF_STRENGTHS.includes(v) ? v : 'normal');
 // «Преломление 4: по лаборатории» (02.12.2026, docs/glass/lab/README.md): кромка A·(1−t)^gamma, A = peak × фаска (strong: 2.0 у крупных, 1.6 у малых),
 // фаска = min(26 | 18, 0.42 × меньшая сторона) на strong; линза тела — смещение к центру body·0.075·r по всему телу; milk — молочность
 // интерьера (белая заливка, доля альфы, в «Прозрачном» 7 %), fres — доля Френеля. Все числа масштабируются силой.

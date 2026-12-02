@@ -76,3 +76,16 @@ html.lite[data-glass] { --gv-vol: 0 0 0 0 transparent; --gv-drop: transparent; }
 @media (prefers-reduced-transparency: reduce) { html[data-glass] { --gv-vol: 0 0 0 0 transparent; --gv-drop: transparent; --gv-glow: transparent; } }
 @media (prefers-contrast: more) { html[data-glass] { --gv-vol: 0 0 0 0 transparent; --gv-drop: transparent; --gv-hi: transparent; --gv-lo: transparent; --gv-ring: transparent; } }
 @media (forced-colors: active) { html[data-glass] * { box-shadow: none !important; } }
+
+/* ---- запечённая кромка (ui/liquidglass.js: кольцо по обоям в --lg-ring; ставит data-lgr="a|b" на элемент со свободным ::after / ::before) ----
+   Внутри кольца прозрачно; во время прокрутки у движущихся элементов оно скрыто (остаётся CSS-объём выше), у неподвижных (data-lgf) живёт всегда;
+   data-lgs — кольцо стоит не на том месте, ждёт перепечки. Слой чисто картиночный: без filter и backdrop-filter. */
+html[data-glass][data-lg] [data-lgr="a"]::after, html[data-glass][data-lg] [data-lgr="b"]::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: var(--lg-ring) 0 0 / 100% 100% no-repeat; opacity: 1; transition: opacity .1s linear;
+}
+html[data-glass][data-lg].lg-moving [data-lgr="a"]:not([data-lgf])::after, html[data-glass][data-lg].lg-moving [data-lgr="b"]:not([data-lgf])::before,
+html[data-glass][data-lg] [data-lgr="a"][data-lgs]::after, html[data-glass][data-lg] [data-lgr="b"][data-lgs]::before { opacity: 0; transition-duration: .08s; }
+html[data-glass][data-lg] [data-lgr][data-lgs]::after, html[data-glass][data-lg] [data-lgr][data-lgs]::before { transition: none; }
+html.lite[data-glass] [data-lgr]::after, html.lite[data-glass] [data-lgr]::before { display: none; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) { html[data-glass] [data-lgr]::after, html[data-glass] [data-lgr]::before { display: none; } }

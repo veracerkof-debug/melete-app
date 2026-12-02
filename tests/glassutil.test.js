@@ -167,7 +167,7 @@ describe('преломление 2: класс устройства и бюдж�
     expect(mapScale(1)).toBe(1); expect(mapScale(2)).toBe(2); expect(mapScale(3)).toBe(2); expect(mapScale(1.5)).toBe(2);
   });
   it('сила: три ступени, неизвестное — strong; ключ фильтра различает силу', () => {
-    expect(REF_STRENGTHS).toEqual(['soft', 'normal', 'strong']); expect(normStrength(undefined)).toBe('strong'); expect(normStrength('x')).toBe('strong'); expect(normStrength('soft')).toBe('soft');
+    expect(REF_STRENGTHS).toEqual(['soft', 'normal', 'strong']); expect(normStrength(undefined)).toBe('normal'); expect(normStrength('x')).toBe('normal'); expect(normStrength('soft')).toBe('soft');
     expect(lgKey(44, 44, 22, false, false, 'soft')).not.toBe(lgKey(44, 44, 22, false, false, 'strong'));
     expect(lgKey(44, 44, 22, false, false, 'strong', true)).not.toBe(lgKey(44, 44, 22, false, false, 'strong', false));
   });

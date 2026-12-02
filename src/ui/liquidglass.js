@@ -1,9 +1,292 @@
-// «Жидкое стекло 6»: ЭТАП 1 — заглушка (живого SVG-преломления больше нет; объём — CSS, glass-volume.css).
-import { normStrength } from './glassutil.js';
-let strength = 'normal';
-export const refractSupported = () => true;
-export const devClass = () => 'normal';
-export const setRefractStrength = (v) => { strength = normStrength(v); };
-export const setRefractWish = () => {};
-export const setRefract = () => {};
-export const refractStatus = () => ({ on: false, reason: 'этап 1', count: 0, class: 'normal', strength });
+// «Жидкое стекло 6» — запечённая кромка (docs/glass/00-concept.md). Живого SVG-преломления (backdrop-filter: url()) больше нет: оно стоило
+// 33–50 мс на кадр на телефоне автора. Вместо него — КОЛЬЦО у кромки стеклянного элемента, нарисованное ОДИН раз по картинке обоев (ringmath.js,
+// в рабочем потоке ringworker.js, без потока — срезами): внутри прозрачно, по кромке полоса 5–16 px, где обои «сгибаются», блик и тёмная
+// кромка. Кольцо лежит в ::after/::before свободного слота (background: var(--lg-ring)), без вставки узлов.
+//  • Только над ОБОЯМИ (html[data-wall]); без обоев искажать нечего — остаётся CSS-объём (glass-volume.css).
+//  • Неподвижные элементы (вкладки, плавающие панели): кольцо считается один раз и живёт всегда. Движущиеся при прокрутке: во время
+//    прокрутки кольцо скрыто (остаётся CSS-объём), после ≥ 130 мс покоя перепекается, только видимые, до MAX штук.
+//  • Элементы внутри другого стекла (кнопка в карточке) и с разными радиусами углов — без кольца.
+// Включается html[data-lg] (settings.js: applyGlass). Ошибки и числа — в журнал `glass`.
+import { log } from '../core/log.js';
+import { relevantRecords, lruCache, normStrength, deviceClass, weakReason } from './glassutil.js';
+import { bakeRing, bevelFor, foldFor, ringKey } from './ringmath.js';
+
+const SEL = ['.tabbar', '.minibar', '.sdock', '.toast', '.kpalc', '.alert', '.lybi', '.hintpop', '.sheet', '.hcourse', '.hfirst', '.hcard', '.card', '.group', '.plan', '.tcard2', '.stile3', '.scard',
+  '.btn', '.pill', '.addbtn', '.round', '.icbtn', '.ic', '.icopt', '.bpick', '.btr', '.bmark', '.bseln', '.avatar', '.seg', '.chip', '.opt', '.hfb'];
+const NEST = ['.tabbar', '.minibar', '.sdock', '.sheet', '.alert', '.kpalc', '.toast', '.hintpop', '.lybi', '.hcourse', '.hfirst', '.hcard', '.card', '.group', '.plan', '.tcard2', '.stile3', '.scard', '.seg'];
+const q = SEL.join(','), qNest = NEST.join(',');
+const MAX = 36, CACHE_MAX = 110, MAX_AREA = 420000, PAD = 24, REST = 130, INFLIGHT = 2, SLICE_MS = 3, TIMEOUT = 15000;
+const doc = typeof document !== 'undefined' ? document : null;
+const html = doc && doc.documentElement;
+
+let strength = 'normal'; // settings.glassRefStrength: soft | normal | strong
+let started = false, off = '', failedWhy = '';
+const st = { baked: 0, hits: 0, ms: 0, maxMs: 0, errors: 0, lastBatch: 0, wallMs: 0, wallVer: '', how: '' };
+
+// ---------- пригодность ----------
+const mq = (s) => { try { return !!window.matchMedia(s).matches; } catch { return false; } };
+const calmWhy = () => (mq('(prefers-reduced-motion: reduce)') ? 'система просит уменьшить движение' : mq('(prefers-reduced-transparency: reduce)') ? 'система просит уменьшить прозрачность' : mq('(forced-colors: active)') ? 'системные цвета' : '');
+const devInfo = () => { const n = navigator; return { mem: +n.deviceMemory || 0, cores: +n.hardwareConcurrency || 0, lite: !!(html && html.classList.contains('lite')) }; };
+export const devClass = () => deviceClass(devInfo());
+function unsupportedReason() {
+  if (failedWhy) return failedWhy;
+  if (!doc || typeof navigator === 'undefined') return 'нет документа';
+  if (typeof document.createElement !== 'function' || !(window.CSS && CSS.supports && CSS.supports('background', 'url(x) no-repeat'))) return 'браузер без нужных возможностей';
+  const w = weakReason(devInfo()); if (w) return 'слабое устройство: ' + w;
+  return '';
+}
+export function refractSupported() { return !unsupportedReason(); }
+export function refractStatus() {
+  const items = rings.size;
+  let reason = unsupportedReason();
+  if (!reason && html) {
+    if (!html.hasAttribute('data-glass')) reason = 'стекло выключено';
+    else if (html.classList.contains('lite')) reason = 'экономия (html.lite)';
+    else if (calmWhy()) reason = calmWhy();
+    else if (!html.hasAttribute('data-lg')) reason = 'выключено переключателем';
+    else if (!html.hasAttribute('data-wall')) reason = 'нет обоев — искажать нечего, остаётся объём';
+    else if (!started) reason = 'ещё не запущено';
+    else if (off) reason = off;
+  }
+  const avg = st.baked ? st.ms / st.baked : 0;
+  return { on: !reason, reason, count: items + (st.hits ? ' · cache ' + st.hits : '') + (st.baked ? ' · bake ' + avg.toFixed(1) + ' ms' : ''), class: html ? devClass() : '', strength, rings: items, hits: st.hits, baked: st.baked, bakeAvg: avg, bakeMax: st.maxMs, how: st.how,
+    detail: items + ' эл.' + (st.hits ? ', из кэша ' + st.hits : '') + (st.baked ? ', перепечка ср. ' + avg.toFixed(1) + ' / макс ' + st.maxMs + ' мс' : '') };
+}
+export function setRefractStrength(v) { const nv = normStrength(v); if (nv === strength) return; strength = nv; if (started) { clearAll(); schedule(0); } }
+let wish = true;
+export function setRefractWish(v) { wish = v !== false; }
+export function setRefract(on) { if (!html) return; if (on && wish && html.hasAttribute('data-glass') && !html.classList.contains('lite')) html.setAttribute('data-lg', ''); else html.removeAttribute('data-lg'); }
+
+// ---------- слой обоев (картинка, как её видно на экране: cover, размытие, скрим) ----------
+let wall = null, wallPromise = null, wallKey = '';
+const num = (cs, n, d = 0) => { const v = parseFloat(cs.getPropertyValue(n)); return Number.isFinite(v) ? v : d; };
+function wallSpec() {
+  const cs = getComputedStyle(html), m = /url\(\s*["']?([^"')]+)["']?\s*\)/.exec(cs.getPropertyValue('--gl-wall'));
+  if (!m) return null;
+  const dim = Math.max(0, Math.min(0.9, num(cs, '--gl-wall-dim', 0.28) + num(cs, '--gl-opp-dim') + num(cs, '--gl-dim-x'))), blur = Math.max(0, num(cs, '--gl-wall-blur', 0));
+  const scrim = (cs.getPropertyValue('--gl-scrim') || 'white').trim() === 'black' ? 0 : 255, S = Math.min(devicePixelRatio || 1, 2);
+  const lum = html.getAttribute('data-wall-lum') || '';
+  return { url: m[1], dim, blur, scrim, S, vw: innerWidth, vh: innerHeight, lum, ver: m[1].slice(-24) + '|' + m[1].length + '|' + dim.toFixed(2) + '|' + blur + '|' + scrim + '|' + S + '|' + innerWidth + 'x' + innerHeight };
+}
+async function buildWall(sp) {
+  const t0 = performance.now(), img = new Image();
+  img.decoding = 'async'; img.src = sp.url;
+  await img.decode();
+  const LW = sp.vw + PAD * 2, LH = sp.vh + PAD * 2, S = sp.S, W = Math.round(LW * S), H = Math.round(LH * S);
+  const mk = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const cx = mk.getContext('2d', { willReadFrequently: true }), k = Math.max(LW / img.naturalWidth, LH / img.naturalHeight);
+  cx.imageSmoothingQuality = 'high';
+  if (sp.blur) cx.filter = 'blur(' + (sp.blur * S) + 'px)';
+  cx.drawImage(img, ((LW - img.naturalWidth * k) / 2) * S, ((LH - img.naturalHeight * k) / 2) * S, img.naturalWidth * k * S, img.naturalHeight * k * S);
+  cx.filter = 'none';
+  if (sp.dim) { cx.fillStyle = 'rgba(' + sp.scrim + ',' + sp.scrim + ',' + sp.scrim + ',' + sp.dim + ')'; cx.fillRect(0, 0, W, H); }
+  const d = cx.getImageData(0, 0, W, H);
+  st.wallMs = Math.round(performance.now() - t0); st.wallVer = sp.ver;
+  return { data: d.data, w: W, h: H, S, pad: PAD, ver: sp.ver, dark: sp.scrim === 0 };
+}
+async function ensureWall() {
+  const sp = wallSpec();
+  if (!sp) { wall = null; wallKey = ''; return null; }
+  if (wall && wallKey === sp.ver) return wall;
+  if (wallPromise && wallPromise.key === sp.ver) return wallPromise.p;
+  const key = sp.ver, p = buildWall(sp).then((w) => {
+    if (wallPromise && wallPromise.key === key) wallPromise = null;
+    wall = w; wallKey = key; clearAll(); sendWall(w);
+    log('glass', 'кромка: слой обоев готов за ' + st.wallMs + ' мс (' + w.w + 'x' + w.h + ', ' + Math.round(w.data.length / 1048576 * 10) / 10 + ' МБ, ' + (worker ? 'рабочий поток' : 'главный поток срезами') + ')');
+    return w;
+  }, (e) => {
+    if (wallPromise && wallPromise.key === key) wallPromise = null;
+    off = 'обои не прочитаны: ' + ((e && (e.message || e.name)) || e); log('glass', 'кромка: слой обоев не построен — ' + off, 'w'); return null;
+  });
+  wallPromise = { key, p };
+  return p;
+}
+
+// ---------- расчёт колец: рабочий поток или срезы ----------
+let worker = null, workerBad = '', seq = 0, inflight = 0;
+const canWorker = () => !workerBad && typeof Worker === 'function' && typeof OffscreenCanvas === 'function' && typeof OffscreenCanvas.prototype.convertToBlob === 'function';
+function getWorker() {
+  if (!canWorker()) return null;
+  if (!worker) {
+    try {
+      worker = new Worker(new URL('./ringworker.js', import.meta.url), { type: 'module' });
+      worker.onerror = (e) => { workerBad = (e && e.message) || 'ошибка потока'; log('glass', 'кромка: рабочий поток упал (' + workerBad + '), дальше срезами на главном потоке', 'w'); try { worker.terminate(); } catch { /* уже */ } worker = null; schedule(0); };
+    } catch (e) { workerBad = String((e && e.message) || e); worker = null; }
+  }
+  return worker;
+}
+function sendWall(w) { const wk = getWorker(); if (wk) { const copy = w.data.slice(); wk.postMessage({ wall: { buf: copy.buffer, w: w.w, h: w.h, S: w.S, pad: w.pad, ver: w.ver } }, [copy.buffer]); } }
+const yieldTask = () => new Promise((res) => { if (typeof MessageChannel === 'function') { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); res(); }; c.port2.postMessage(0); } else setTimeout(res, 0); });
+function viaWorker(job) {
+  return new Promise((res, rej) => {
+    const wk = getWorker(); if (!wk) return rej(new Error('нет потока'));
+    const id = ++seq, timer = setTimeout(() => { off2(); workerBad = 'нет ответа ' + TIMEOUT + ' мс'; try { wk.terminate(); } catch { /* уже */ } if (worker === wk) worker = null; rej(new Error(workerBad)); }, TIMEOUT);
+    const off2 = () => { clearTimeout(timer); wk.removeEventListener('message', on); };
+    const on = (e) => { const d = e.data || {}; if (d.id !== id) return; off2(); d.err ? rej(new Error(d.err)) : res(d); };
+    wk.addEventListener('message', on); wk.postMessage({ id, p: job.p, ver: wall.ver });
+  });
+}
+async function viaChunks(job) {
+  const t0 = performance.now(), p = job.p, pw = Math.ceil(p.w * p.S), ph = Math.ceil(p.h * p.S), buf = new Uint8ClampedArray(pw * ph * 4); let y = 0;
+  while (y < ph) { const s = performance.now(); do { bakeRing(wall, p, y, y + 4, buf); y += 4; } while (y < ph && performance.now() - s < SLICE_MS); await yieldTask(); }
+  const c = document.createElement('canvas'); c.width = pw; c.height = ph; c.getContext('2d').putImageData(new ImageData(buf, pw, ph), 0, 0);
+  const blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('toBlob: пусто'))), 'image/png'));
+  return { blob, ms: Math.round(performance.now() - t0) };
+}
+
+// ---------- цели ----------
+const rings = new Map(); // el -> {key, slot, fixed, posFix}
+const want = new Map(); // el -> ключ, который ему нужен сейчас
+const cache = lruCache(); // ключ -> {key, url}
+const queue = []; // {key, p}
+const queued = new Set();
+const seenEls = new Set(), visible = new Set();
+let io = null, ro = null, mo = null, hmo = null, timer = 0, movT = 0, moving = false, burst = 0, logT = 0;
+
+function measure(el) {
+  const rc = el.getBoundingClientRect();
+  if (rc.width < 24 || rc.height < 24 || rc.width * rc.height > MAX_AREA) return null;
+  if (rc.bottom < 0 || rc.top > innerHeight || rc.right < 0 || rc.left > innerWidth) return null;
+  const cs = getComputedStyle(el);
+  if (cs.display === 'none' || cs.display === 'inline' || cs.visibility === 'hidden' || +cs.opacity < 0.2) return null;
+  const rs = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius];
+  if (!(rs[0] === rs[1] && rs[1] === rs[2] && rs[2] === rs[3])) return null;
+  const mn = Math.min(rc.width, rc.height), r = rs[0].endsWith('%') ? parseFloat(rs[0]) / 100 * mn : parseFloat(rs[0]) || 0;
+  return { x: rc.left, y: rc.top, w: rc.width, h: rc.height, r: Math.min(r, mn / 2), cs };
+}
+function isFixed(el) { for (let p = el; p && p !== doc.body; p = p.parentElement) { if (getComputedStyle(p).position === 'fixed') return true; } return false; }
+function slotFor(el) {
+  const free = (s) => { const c = getComputedStyle(el, s).content; return !c || c === 'none' || c === 'normal'; };
+  return free('::after') ? 'a' : free('::before') ? 'b' : '';
+}
+function paramsFor(m, dark, frost) {
+  const B = bevelFor(m.w, m.h, strength), A = foldFor(B, strength), S = Math.min(devicePixelRatio || 1, 2);
+  return { w: m.w, h: m.h, r: m.r, x: m.x, y: m.y, S, B, A, lift: frost ? (dark ? 0.3 : 0.36) : (dark ? 0.05 : 0.08), dark, hi: strength === 'strong' ? 1.2 : strength === 'soft' ? 0.7 : 1 };
+}
+function clearEl(el) {
+  const r = rings.get(el); if (!r) return;
+  el.removeAttribute('data-lgr'); el.removeAttribute('data-lgs'); el.removeAttribute('data-lgf'); el.style.removeProperty('--lg-ring');
+  if (r.posFix) { el.style.removeProperty('position'); el.removeAttribute('data-lgp'); }
+  rings.delete(el); want.delete(el); if (ro) ro.unobserve(el);
+}
+function clearAll() { for (const el of [...rings.keys()]) clearEl(el); want.clear(); queue.length = 0; queued.clear(); }
+function show(el, key, url, m) {
+  let r = rings.get(el);
+  if (!r) {
+    const slot = slotFor(el); if (!slot) { want.delete(el); skip.add(el); return; }
+    r = { key: '', slot, fixed: false, posFix: false };
+    if (m.cs.position === 'static') { el.style.position = 'relative'; el.setAttribute('data-lgp', ''); r.posFix = true; }
+    rings.set(el, r); if (ro) ro.observe(el);
+  }
+  r.key = key; r.fixed = isFixed(el);
+  el.style.setProperty('--lg-ring', 'url("' + url + '")');
+  el.setAttribute('data-lgr', r.slot); if (r.fixed) el.setAttribute('data-lgf', ''); else el.removeAttribute('data-lgf'); el.removeAttribute('data-lgs');
+}
+const skip = new WeakSet(); // слот занят — не пробуем снова (до перезагрузки страницы)
+
+function pump() {
+  while (inflight < INFLIGHT && queue.length && wall) {
+    const job = queue.shift(); queued.delete(job.key);
+    if (![...want.values()].includes(job.key)) continue; // уже не нужен
+    inflight++;
+    (async () => {
+      const t0 = performance.now();
+      try {
+        const r = getWorker() ? await viaWorker(job) : await viaChunks(job);
+        const url = URL.createObjectURL(r.blob);
+        st.baked++; st.ms += r.ms; st.maxMs = Math.max(st.maxMs, r.ms); st.how = getWorker() ? 'поток' : 'срезы';
+        cache.set(job.key, { key: job.key, url });
+        cache.trim(CACHE_MAX, (rec) => [...rings.values()].some((x) => x.key === rec.key), (rec) => { try { URL.revokeObjectURL(rec.url); } catch { /* уже */ } });
+        applyReady(job.key, url);
+        burst++; logSoon();
+      } catch (e) {
+        st.errors++;
+        log('glass', 'кромка: кольцо ' + job.key.slice(0, 40) + ' не посчитано (' + Math.round(performance.now() - t0) + ' мс) — ' + ((e && (e.message || e.name)) || e), 'w');
+        if (st.errors >= 4 && !failedWhy) { failedWhy = 'ошибки расчёта колец (' + st.errors + ')'; log('glass', 'кромка выключена: ' + failedWhy + '; остаётся CSS-объём', 'w'); html.removeAttribute('data-lg'); }
+      } finally { inflight--; pump(); }
+    })();
+  }
+}
+function applyReady(key, url) {
+  for (const [el, k] of want) if (k === key && el.isConnected) { const m = measure(el); if (m && ringKey(m.w, m.h, m.r, m.x, m.y, wallKey, strength, modeNow()) === key) show(el, key, url, m); }
+}
+const modeNow = () => (html.getAttribute('data-gmode') === 'frost' ? 'f' : 'c');
+const darkNow = () => (getComputedStyle(html).getPropertyValue('--gl-scrim') || '').trim() === 'black';
+function logSoon() { if (logT) return; logT = setTimeout(() => { logT = 0; const s = refractStatus(); log('glass', 'кромка: ' + s.detail + '; за последние перепечки ' + burst + ', ошибок ' + st.errors + ', очередь ' + queue.length + ', ' + (st.how || '—') + ', обои ' + st.wallMs + ' мс'); burst = 0; }, 2500); }
+
+function watchCandidates() {
+  for (const el of seenEls) if (!el.isConnected) { seenEls.delete(el); visible.delete(el); if (io) io.unobserve(el); clearEl(el); }
+  doc.querySelectorAll(q).forEach((el) => { if (!seenEls.has(el)) { seenEls.add(el); if (io) io.observe(el); } });
+}
+async function sync() {
+  timer = 0;
+  if (!started || !html.hasAttribute('data-lg')) return;
+  if (moving) { schedule(); return; }
+  if (!html.hasAttribute('data-wall')) { if (rings.size) clearAll(); return; }
+  const w = await ensureWall(); if (!w || !started) return;
+  watchCandidates();
+  const frost = modeNow() === 'f', dark = darkNow(), vw = innerWidth, vh = innerHeight, list = [];
+  for (const el of visible) {
+    if (skip.has(el)) continue;
+    const rc = el.getBoundingClientRect();
+    if (rc.bottom < 0 || rc.top > vh || rc.right < 0 || rc.left > vw) continue;
+    if (el.parentElement && el.parentElement.closest(qNest)) { if (rings.has(el)) clearEl(el); continue; }
+    list.push([el, Math.hypot(rc.left + rc.width / 2 - vw / 2, rc.top + rc.height / 2 - vh / 2)]);
+  }
+  list.sort((a, b) => a[1] - b[1]);
+  const keep = new Set(); let n = 0;
+  for (const [el] of list) {
+    if (n >= MAX) break;
+    const m = measure(el); if (!m) continue;
+    n++; keep.add(el);
+    const key = ringKey(m.w, m.h, m.r, m.x, m.y, wallKey, strength, modeNow()), r = rings.get(el);
+    want.set(el, key);
+    if (r && r.key === key) { if (!el.hasAttribute('data-lgs') && !r.fixed) r.fixed = isFixed(el); continue; }
+    const c = cache.get(key);
+    if (c) { st.hits++; show(el, key, c.url, m); continue; }
+    if (r) el.setAttribute('data-lgs', ''); // прежнее кольцо стоит не на том месте — скрыто, пока не готово новое
+    if (!queued.has(key)) { queued.add(key); queue.push({ key, p: paramsFor(m, dark, frost) }); }
+  }
+  for (const el of [...rings.keys()]) if (!keep.has(el)) clearEl(el);
+  for (const el of [...want.keys()]) if (!keep.has(el)) want.delete(el);
+  for (let i = queue.length - 1; i >= 0; i--) if (![...want.values()].includes(queue[i].key)) { queued.delete(queue[i].key); queue.splice(i, 1); }
+  pump();
+}
+function schedule(ms = 200) { if (timer) return; timer = setTimeout(() => { timer = 0; (window.requestIdleCallback ? requestIdleCallback((d) => { sync().catch(fail); }, { timeout: 500 }) : sync().catch(fail)); }, ms); }
+function fail(e) { log('glass', 'кромка: сбой прохода — ' + ((e && (e.stack || e.message)) || e), 'w'); }
+const onMove = () => {
+  if (!moving) { moving = true; html.classList.add('lg-moving'); }
+  clearTimeout(movT); movT = setTimeout(() => { moving = false; html.classList.remove('lg-moving'); schedule(0); }, REST);
+};
+const onResize = () => schedule(250);
+
+// ---------- запуск / остановка ----------
+function on() {
+  if (started) return; started = true; off = ''; failedWhy = '';
+  ro = new ResizeObserver(() => schedule(300));
+  io = new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target); } schedule(); });
+  mo = new MutationObserver((ms) => { if (relevantRecords(ms, { sel: q })) schedule(); });
+  mo.observe(doc.body, { childList: true, subtree: true });
+  ['touchmove', 'wheel', 'scroll'].forEach((ev) => addEventListener(ev, onMove, { passive: true, capture: true }));
+  addEventListener('resize', onResize);
+  log('glass', 'кромка запускается: ' + (canWorker() ? 'рабочий поток' : 'срезами на главном потоке') + ', сила ' + strength + ', класс ' + devClass());
+  schedule(0);
+}
+function stop() {
+  if (!started) return; started = false;
+  if (mo) mo.disconnect(); if (ro) ro.disconnect(); if (io) io.disconnect(); io = null; seenEls.clear(); visible.clear();
+  ['touchmove', 'wheel', 'scroll'].forEach((ev) => removeEventListener(ev, onMove, true)); removeEventListener('resize', onResize);
+  clearTimeout(movT); moving = false; html.classList.remove('lg-moving'); clearTimeout(timer); timer = 0;
+  clearAll(); cache.clear((rec) => { try { URL.revokeObjectURL(rec.url); } catch { /* уже */ } });
+  wall = null; wallKey = ''; wallPromise = null; if (worker) { try { worker.terminate(); } catch { /* уже */ } worker = null; }
+}
+function watch() {
+  const check = () => {
+    const ok = html.hasAttribute('data-lg') && html.hasAttribute('data-glass') && !html.classList.contains('lite') && !calmWhy();
+    if (ok) { on(); schedule(0); } else stop();
+  };
+  hmo = new MutationObserver((ms) => { if (ms.some((m) => m.attributeName === 'data-gmode' || m.attributeName === 'data-theme')) { clearAll(); } check(); if (started) schedule(150); });
+  hmo.observe(html, { attributes: true, attributeFilter: ['data-lg', 'data-glass', 'data-wall', 'data-wall-lum', 'data-theme', 'data-gmode', 'class', 'style'] });
+  check();
+}
+if (html) { if (doc.body) watch(); else if (typeof doc.addEventListener === 'function') doc.addEventListener('DOMContentLoaded', watch, { once: true }); }
