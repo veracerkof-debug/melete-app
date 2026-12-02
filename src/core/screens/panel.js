@@ -42,6 +42,7 @@ import { AVATAR, CHEV, IC, tabIds, TAB_ICONS, TAB_MODULES, tabIcon, weekdays, mB
 import { TOS_VER, TOS_HTML, PRIV_HTML, OFL_TEXT } from '../legal.js';
 import { bgAvailable, bgStatus, bgRows, bindBg } from '../background.js';
 import { guardAvailable } from '../guard.js';
+import { displayAvailable, refreshMode, displayInfo } from '../display.js';
 import { helpOf, showHelp, resetHelp, coreHelp, coreTopic, CORE_TOPICS } from '../help.js';
 import { freeTagName, trackMode } from '../session.js';
 import { dockGroups } from './session.js';
@@ -437,6 +438,7 @@ function lookHTML(app) {
       appIconSVG(k, { size: 54 }) + '<span>' + t('icon.' + k) + '</span></button>').join('') + '</div><p class="ftr">' + t('icon.hint') + '</p>' +
         // стихи разделов — в обоих видах, только в церковном режиме
     (st.church ? '<div class="group" style="margin-top:16px"><button class="cell act" data-verses>' + t('verses.title') + '</button></div><p class="ftr">' + t('verses.hint') + '</p>' : '') +
+        (displayAvailable() ? '<div class="hdr">' + t('hirefresh.title') + '</div><div class="group"><div class="cellcol">' + seg('hirefresh', [['auto', t('hirefresh.auto')], ['60', t('hirefresh.s60')]], refreshMode(st), t('hirefresh.title')) + '<div class="segcap">' + t('hirefresh.hint') + (displayInfo() && displayInfo().hz ? ' ' + t('hirefresh.now', { hz: displayInfo().hz }) : '') + '</div></div></div>' : '') +
         '<div class="hdr">' + t('look.scale') + '</div><div class="group"><div class="cellcol">' + seg('scale', [['5', '1–5'], ['10', '1–10'], ['100', '%']], String(scaleOf(st)), t('look.scale')) + '</div><div class="cell center" style="gap:12px">' +
     [20, 60, 100].map((p) => mBadge(p, st)).join('') + '</div></div><p class="ftr">' + t('look.scaleHint') + '</p>';
   return '<div class="large">' + t('look.title') + '</div>' +
@@ -845,6 +847,7 @@ export function createPanel(app, onChange) {
       if (g('[data-bplanedit]')) { planSheet(app, () => { render(); onChange(); }, app.bible.st().plan); return; }
       if (g('[data-brestart]')) { app.bible.setPlan(app.bible.st().plan, dayKeyOf(Date.now())); toast(t('church.restarted')); render(); onChange(); return; }
       if ((b = g('[data-appicon]'))) { app.store.state.settings.appIconOwn = true; setAppIcon(app.store.state.settings, b.dataset.appicon).then((ok) => { app.store.settingsChanged(); render(); toast(t(ok ? 'icon.done' : 'icon.fail')); }); return; }
+      if ((b = g('[data-seg="hirefresh"] [data-v]'))) { app.store.state.settings.hiRefresh = b.dataset.v === '60' ? '60' : 'auto'; app.store.settingsChanged(); render(); return; }
       if ((b = g('[data-seg="glmode"] [data-v]'))) { app.store.state.settings.glassMode = b.dataset.v === 'frost' ? 'frost' : 'clear'; applyTheme(app.store.state.settings); changed(); return; }
       if (g('[data-wallpick]')) {
         wallChoose().then((f) => (f ? wallSet(f) : null)).then((r) => { if (!r) return; if (!r.ok) toast(t('wall.err.' + r.why)); applyTheme(app.store.state.settings); render(); }).catch((e) => { logErr('wall', e); toast(t('wall.err.read')); });

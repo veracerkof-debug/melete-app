@@ -85,7 +85,7 @@
 .sdock .tb{touch-action:pan-x;width:60px;height:54px}
 .ws{position:relative;grid-template-rows:repeat(4,minmax(0,1fr))}
 .wsdiv{position:absolute;left:30%;right:30%;height:22px;z-index:6;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:row-resize}
-.wsdiv span{width:46px;height:5px;border-radius:3px;background:var(--l3);transition:all .15s}
+.wsdiv span{width:46px;height:5px;border-radius:3px;background:var(--l3);transition:background-color .15s,width .15s,height .15s}
 .wsdiv.active span,.wsdiv:hover span{background:var(--tint);width:70px}
 .session .ws>.pane.toolhost{padding-top:16px}
 .session .ws>.pane.toolhost.strip{padding-top:12px!important}
@@ -109,7 +109,7 @@
 .wsdiv{position:static!important;flex:none;display:flex;align-items:center;justify-content:center;touch-action:none;z-index:6;left:auto;right:auto;top:auto!important}
 .wsdiv.h{height:12px;width:auto;cursor:row-resize}
 .wsdiv.v{width:12px;height:auto;align-self:stretch;cursor:col-resize}
-.wsdiv span{width:44px;height:4px;border-radius:2px;background:var(--l3);transition:all .15s}
+.wsdiv span{width:44px;height:4px;border-radius:2px;background:var(--l3);transition:background-color .15s,width .15s,height .15s}
 .wsdiv.v span{width:4px;height:44px}
 .wsdiv.active span,.wsdiv:hover span{background:var(--tint)}
 .wsdiv.h.active span,.wsdiv.h:hover span{width:72px}

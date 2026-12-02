@@ -23,8 +23,11 @@ function draw(cv, eng, view) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
   if (!w || !h) return;
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-  const g = cv.getContext('2d'), cs = getComputedStyle(cv);
-  const tint = cs.getPropertyValue('--tint').trim() || '#0a84ff', l2 = cs.getPropertyValue('--l2').trim() || '#888', l3 = cs.getPropertyValue('--l3').trim() || '#aaa';
+  const g = cv.getContext('2d');
+  // цвета темы — раз в секунду, а не каждый кадр: getComputedStyle на каждом кадре заставляет пересчитывать стили (на 120 Гц это вдвое чаще)
+  const tm = performance.now();
+  if (!view.col || tm - view.colT > 1000) { const cs = getComputedStyle(cv); view.colT = tm; view.col = [cs.getPropertyValue('--tint').trim() || '#0a84ff', cs.getPropertyValue('--l2').trim() || '#888', cs.getPropertyValue('--l3').trim() || '#aaa']; }
+  const [tint, l2, l3] = view.col;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
   const now = eng.time(), x0 = w * HEAD, px = w / WIN, tx = (t) => x0 + (t - now) * px;

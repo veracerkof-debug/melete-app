@@ -124,7 +124,7 @@
 @container (min-width:560px){.sscheme,.cmode{grid-template-columns:minmax(0,300px) 1fr}}
 .sring,.fring{width:100%;max-width:300px;margin:0 auto;display:block;overflow:visible}
 .sr-base,.fr-base{fill:none;stroke:var(--sep);stroke-width:1.2}
-.sr-poly{fill:color-mix(in srgb,var(--tint) 22%,transparent);stroke:var(--tint);stroke-width:1.6;stroke-linejoin:round;transition:all .3s}
+.sr-poly{fill:color-mix(in srgb,var(--tint) 22%,transparent);stroke:var(--tint);stroke-width:1.6;stroke-linejoin:round;transition:fill .3s,stroke .3s}
 .sr-step{font:600 10.5px var(--font);fill:var(--l2)}
 .sr-step.h{fill:var(--red)}
 .sr-step.w{fill:var(--tint-text)}

@@ -32,6 +32,7 @@ import { initBackground } from './background.js';
 import { initPlayer } from './player.js';
 import { initNowPlaying } from './nowplaying.js';
 import { initGuard } from './guard.js';
+import { initDisplay } from './display.js';
 import { initDrop } from './drop.js';
 import { initWebMemory } from './webmemory.js';
 import { initScreenOn } from './screenon.js';
@@ -412,6 +413,7 @@ export function boot(root) {
   initVolumeGesture(app); // общая громкость: два пальца вверх/вниз по экрану (volgesture.js)
   initWebMemory(app); // веб-версия: постоянное хранилище и работа без сети (service worker)
   initScreenOn(app); // экран не гаснет, пока приложение открыто
+  initDisplay(app); // 120 Гц на поддерживаемых экранах Android (после первого кадра; display.js)
   // после возврата из копии — файлы демо-набора, которые добавила проверка, убрать (если набора не было)
   if (restored && !store.state.settings.demo) removeDemoFiles(app).catch(() => {});
   // копии демо, вернувшиеся из папки или с другого устройства, — убрать (и из папки)
