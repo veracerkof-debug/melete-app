@@ -3,7 +3,7 @@
 //  • задержку таймера (MessageChannel каждые ≈16 мс): средняя и p95 — признак того, что главный поток занят (в мс сверх нормы);
 //  • кадры rAF: медиана и p95;
 //  • длинные кадры (long-animation-frame): сколько и сколько мс блокировки за минуту → доля времени (%);
-//  • число колец кромки, перепечка (шт., ср./макс мс, из кэша).
+//  • число колец кромки, перепечка (шт., ср./макс мс, из кэша памяти и хранилища), выкладок колец, время прохода выкладки и опроса, декодирование (Стекло 7).
 // Значения идут в диагностику (src/core/diag.js: gauge/time) под ключами glass.* при включённом стекле и glassoff.* при выключенном
 // (проба и без стекла — чтобы сравнить «со стеклом» и «без»), и одной строкой раз в 5 минут в журнал `glass`.
 // Честно: нагрузку на видеочип (SVG-фильтры, размытие) из веб-страницы не видно; видно только то, что она делает с главным потоком и кадрами.
@@ -36,6 +36,7 @@ async function tick() {
   const m = { lat: avgOf(lat), latP95: q(lat, 0.95), fr50: q(fr, 0.5), fr95: q(fr, 0.95), busy, loafN, loafMs };
   gauge(on + '.timerlag', m.lat); gauge(on + '.timerlag95', m.latP95); gauge(on + '.frame50', m.fr50); gauge(on + '.frame95', m.fr95); gauge(on + '.busy', m.busy);
   count(on + '.probes');
+  try { const rs = refractStatus(); if (on === 'glass') { gauge('glass.rings', rs.rings || 0); gauge('glass.bakeAvg', rs.bakeAvg || 0); gauge('glass.syncMax', rs.syncMax || 0); gauge('glass.flushMax', rs.flushMax || 0); } } catch { /* журнал нагрузки не мешает */ }
   loafMs = 0; loafN = 0; loafT0 = performance.now();
   win.push(m);
   if (++logN % 5 === 0) { // раз в 5 минут — строка в журнал

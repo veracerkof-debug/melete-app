@@ -53,10 +53,12 @@ html[data-glass] :is(.sheet, .alert, .kpalc) .btn.fill {
   background: var(--gs-pill-hi); background-image: none; color: var(--gs-ink-acc);
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 62%, transparent);
 }
+html[data-glass] :is(.sheet, .alert, .kpalc) .seg { background: var(--gs-pill); background-image: none; }   /* сегмент на плотной шторке: основа не светлее капсулы выбранного */
+html[data-glass] :is(.sheet, .alert, .kpalc) .seg > .glpill { background: var(--gs-pill-hi); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 55%, transparent); }
 html[data-glass] .alert .abtns button { color: var(--gs-ink-acc); }
 
 /* кнопки и ссылки-пилюли прямо на обоях («Готово», аватар, «+»): плотная подложка, текст цвета темы */
-html[data-glass][data-wall] :is(.btn:not(.fill), .navrow button.link, .avatar, .addbtn, .ic.sm:not(.act):not(.done):not(.plain), .hfb:not(.main)) {
+html[data-glass][data-wall] :is(.btn:not(.fill), .navrow button.link, .avatar, .addbtn, .ic.sm:not(.act):not(.done):not(.plain), .hfb:not(.main), .hpomo) {
   background: color-mix(in srgb, var(--cell) 80%, transparent); background-image: none; color: var(--gs-ink-acc);
 }
 html[data-glass][data-wall] .navrow button.link { padding-inline: 14px; border-radius: 999px; }
@@ -65,7 +67,7 @@ html[data-glass] :is(.seg button[aria-pressed="true"], .seg.glp > button[aria-pr
 
 /* главные кнопки на обоях: плотнее подложка (22 % оттенка по прозрачному стеклу терялись на пёстрых обоях), текст почти цвета темы */
 html[data-glass][data-wall] :is(.btn.fill, .hfb.main, .hcta, .nstart, .nbtn.pri, .crsgo, .cadd, .hstage, .tourbtn.next, .sbrk button[data-brk="go"], .sbrk button[data-brk="back"], .splan.due .spnext, .heavy a.cell) {
-  background: var(--gl-btn-hi), color-mix(in srgb, var(--tint) 24%, color-mix(in srgb, var(--cell) 86%, transparent)); color: var(--gs-ink-acc);
+  background: var(--gl-btn-hi), var(--gs-pill-hi); color: var(--gs-ink-acc);
 }
 html[data-glass][data-wall] :is(.btn.fill, .hfb.main, .hcta, .nstart, .nbtn.pri, .crsgo, .cadd, .hstage, .tourbtn.next, .heavy a.cell) :is(svg, .ico, span, small, b, i) { color: inherit; }
 
