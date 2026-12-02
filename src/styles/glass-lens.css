@@ -16,11 +16,11 @@ html[data-glass][data-lg][data-gmode="frost"] [data-lg-on][data-lg-sm] {
   -webkit-backdrop-filter: blur(12px) saturate(1.3) var(--lg-f);
   backdrop-filter: blur(12px) saturate(1.3) var(--lg-f);
 }
-/* Пауза на прокрутке (замер 02.12.2026: любой backdrop-filter на движущихся элементах — главная цена кадра): движущиеся цели без backdrop-filter, пока идёт прокрутка и ещё 160 мс; вкладки, шторки, окна на месте остаются */
-html[data-glass][data-lg].lg-moving [data-lg-on]:not(.sheet):not(.kpalc):not(.alert) {
+/* Адаптивная пауза на прокрутке (включает liquidglass.js, только если кадры при прокрутке плохие): движущиеся цели без backdrop-filter, пока идёт прокрутка и ещё 160 мс; шторки и окна на месте остаются */
+html[data-glass][data-lg].lg-pause.lg-moving [data-lg-on]:not(.sheet):not(.kpalc):not(.alert) {
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-html[data-glass][data-lg][data-gmode="frost"].lg-moving [data-lg-on][data-lg-sm]:not(.sheet):not(.kpalc):not(.alert) {
+html[data-glass][data-lg][data-gmode="frost"].lg-pause.lg-moving [data-lg-on][data-lg-sm]:not(.sheet):not(.kpalc):not(.alert) {
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 html.lite[data-glass][data-lg] [data-lg-on], html.lite[data-glass] [data-lg-on] { -webkit-backdrop-filter: none; backdrop-filter: none; }

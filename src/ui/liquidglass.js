@@ -219,12 +219,27 @@ function sync() {
 }
 function schedule(ms = 220) { if (timer) return; timer = setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(sync, { timeout: 600 }) : sync()), ms); }
 const touch = () => { busyUntil = performance.now() + 250; };
-// Пауза преломления на время прокрутки (замер 02.12.2026: SVG-фильтр на движущихся карточках — главная цена кадра, 57 против 183 кадров за 4 с):
-// пока что-то движется и ещё 160 мс, у движущихся целей (не у панелей на месте) CSS оставляет только размытие; в покое искажение у кромки возвращается
-let movT = 0;
+// Пауза преломления на время прокрутки — АДАПТИВНАЯ (журнал Honor 02.12.2026: на настоящем телефоне 15 элементов держат 16.7 мс на кадр, пауза не нужна;
+// в моём headless-замере без GPU SVG-фильтр на движущихся карточках стоил 57 против 183 кадров за 4 с). По умолчанию искажение остаётся при прокрутке;
+// если во время прокрутки медиана кадра хуже порога (frameLimit) — включается html.lg-pause: пока что-то движется и ещё 160 мс, у движущихся целей
+// CSS снимает backdrop-filter; в покое искажение возвращается. Решение и числа — в журнал `glass`.
+let movT = 0, scrollFr = [], scrollRaf = 0, scrollLast = 0, pauseEval = 0;
+const scrollSample = (t) => {
+  scrollRaf = 0;
+  if (!html.classList.contains('lg-moving')) { scrollLast = 0; return; }
+  if (scrollLast) scrollFr.push(t - scrollLast);
+  scrollLast = t;
+  if (scrollFr.length >= 36 && !html.classList.contains('lg-pause')) {
+    const s2 = scrollFr.slice().sort((a, b) => a - b), med = s2[s2.length >> 1], ref = s2[Math.floor(s2.length * 0.1)] || 16.7;
+    scrollFr = [];
+    if (med > frameLimit(ref)) { html.classList.add('lg-pause'); log('glass', 'пауза преломления при прокрутке включена: медиана кадра ' + med.toFixed(1) + ' мс при ≈ ' + Math.round(1000 / ref) + ' Гц, эл. ' + active.size, 'w'); }
+  }
+  scrollRaf = requestAnimationFrame(scrollSample);
+};
 const moving = () => {
   busyUntil = performance.now() + 250;
-  if (!html.classList.contains('lg-moving')) html.classList.add('lg-moving');
+  if (!html.classList.contains('lg-moving')) { html.classList.add('lg-moving'); scrollFr = []; scrollLast = 0; }
+  if (!scrollRaf && !html.classList.contains('lg-pause')) scrollRaf = requestAnimationFrame(scrollSample);
   clearTimeout(movT); movT = setTimeout(() => html.classList.remove('lg-moving'), 160);
 };
 
@@ -323,7 +338,7 @@ function off() {
   if (mo) mo.disconnect(); if (ro) ro.disconnect(); if (io) io.disconnect(); io = null; seenEls.clear(); visible.clear();
   ['pointerdown', 'pointermove'].forEach((ev) => removeEventListener(ev, touch, true));
   ['touchmove', 'wheel', 'scroll'].forEach((ev) => removeEventListener(ev, moving, true));
-  clearTimeout(movT); html.classList.remove('lg-moving');
+  clearTimeout(movT); cancelAnimationFrame(scrollRaf); scrollRaf = 0; html.classList.remove('lg-moving', 'lg-pause');
   removeEventListener('resize', onResize);
   for (const el of [...active.keys()]) drop(el);
   active.clear(); clearTimeout(timer); timer = 0;
