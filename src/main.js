@@ -27,6 +27,7 @@ import './styles/glass-controls.css';
 import './styles/glass-type.css';
 import './styles/glass-volume.css';
 import './styles/glass-sheet.css'; // шторки и поля: плотные, фон за ними затемнён и размыт (после остальных glass-*)
+import './styles/glass-polish.css'; // доводка 02.12 ночь: облегчённые кромки карточек, подписи-статусы (последним среди glass-*)
 import './ui/liquidglass.js';
 import './ui/glasstouch.js';
 import './ui/glasscontrols.js';

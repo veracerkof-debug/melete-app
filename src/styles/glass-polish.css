@@ -1,0 +1,22 @@
+/* «Жидкое стекло» — доводка 02.12 (ночь), по снимку с Honor: «стало лучше, но не идеал». Грузится последним среди glass-*.
+   1) Большие карточки: кромка 1 px, тёмная нижне-правая кромка и внутренняя тень слабее на ~40 %, внешняя тень мягче и ближе;
+      светлая верхне-левая кромка и тонкий контур остаются — границы видны. 2) Строки в группах: разделители тоньше.
+   3) Подписи-статусы и блок «Авто» в обоях. «Плотный», lite и «Повысить контраст» — по-прежнему плоско (их токены обнуляют --gv-vol / --gl-shc). */
+html[data-glass] {
+  --gp-lo: color-mix(in srgb, var(--gv-lo) 60%, transparent);
+  --gp-shade: color-mix(in srgb, var(--gv-shade) 60%, transparent);
+  --gp-drop: color-mix(in srgb, var(--gl-shc, var(--gv-drop)) 55%, transparent);
+  --gv-card: inset 0 0 0 .5px var(--gv-ring), inset 1px 1px 0 var(--gv-hi), inset -1px -1px 0 var(--gp-lo),
+    inset 0 9px 11px -9px var(--gv-glow), inset 0 -7px 9px -7px var(--gp-shade), 0 5px 16px -6px var(--gp-drop);
+}
+html[data-glass] :is(.group, .card, .hcard, .plan, .hfirst, .hcourse) { box-shadow: var(--gv-card); }
+html[data-glass] .day.plan { box-shadow: none; }
+html[data-glass] .sheet :is(.group, .card, .plan) { box-shadow: var(--gv-edge); }
+/* строки внутри групп: разделитель тоньше и прозрачнее */
+html[data-glass] .group .cell + .cell, html[data-glass] .group > * + * { border-color: color-mix(in srgb, var(--ink) 5.5%, transparent); }
+
+/* строка состояния под названием (кромка, авто) */
+html[data-glass] .wsub { display: block; font-size: 12px; font-weight: 500; opacity: .8; margin-top: 2px; line-height: 1.35; }
+/* блок «Авто»: слева название и статус, справа выключатель; ниже — отдельная пилюля сброса */
+html[data-glass] .cell.wautob { justify-content: flex-start; padding-top: 0; min-height: 0; border-top: 0; }
+html[data-glass] .wreset { min-height: 40px; padding: 0 18px; border-radius: 999px; font-weight: 600; }

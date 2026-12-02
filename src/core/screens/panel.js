@@ -403,14 +403,14 @@ function themeCards(st) {
     (mono ? '' : '<div class="hdr">' + t('look.style') + '</div><div class="thgrid two">' + ['paper', 'oled'].map((k) => card(k, 'data-skin="' + k + '"')).join('') + '</div>');
 }
 
-// Строка «Авто»: статус подбора по обоям (анализ яркости и пёстрости), «Сбросить на авто», выключатель для новых обоев
+// Блок «Авто»: слева название и статус подбора по обоям, справа выключатель; отдельная пилюля «Сбросить на авто» — только при ручной настройке
 function wallAutoRow(st, w, g) {
   const r = w.an ? wallRec(st) : null; if (!r) return '';
   const on = st.glassWallAuto !== false, tuned = st.glassWallTuned !== false || !on;
   const txt = !tuned ? t('wall.auto.on', { d: g.dim, b: g.blur }) : t('wall.auto.user', { d: r.dimRec, b: r.blurRec });
-  return '<div class="cell" data-wallauto-row><span class="grow">' + t('wall.auto') + '<small data-wallauto-st style="display:block;font-weight:500;opacity:.8;font-size:12px;margin-top:2px">' + esc(txt) + '</small></span>' +
-    (tuned ? '<button class="lchip pick" data-wallauto>' + t('wall.auto.reset') + '</button>' : '') +
-    '<label class="sw"><input type="checkbox" data-psw="glassWallAuto"' + (on ? ' checked' : '') + ' aria-label="' + esc(t('wall.auto')) + '"><i></i></label></div>';
+  return '<div class="cell wauto" data-wallauto-row><span class="grow">' + t('wall.auto') + '<small class="wsub" data-wallauto-st>' + esc(txt) + '</small></span>' +
+    '<label class="sw"><input type="checkbox" data-psw="glassWallAuto"' + (on ? ' checked' : '') + ' aria-label="' + esc(t('wall.auto')) + '"><i></i></label></div>' +
+    (tuned ? '<div class="cell wautob"><button type="button" class="lchip pick wreset" data-wallauto>' + t('wall.auto.reset') + '</button></div>' : '');
 }
 
 // «Жидкое стекло»: вид стекла и свои обои (core/wallpaper.js). Картинка — только на этом устройстве
@@ -423,11 +423,22 @@ function wallHTML(st) {
     (has ? sl('dim', g.dim, DIM_MAX, 'wall.dim') + sl('blur', g.blur, BLUR_MAX, 'wall.blur') + wallAutoRow(st, w, g) : '') + '</div><p class="ftr">' + t('wall.hint') + (has ? ' ' + t('wall.theme') : '') + '</p>';
 }
 
-// Строка состояния преломления (правило 15): работает · N элементов / выключено: причина — из движка
-function glassRefStatus() { const r = refractStatus(); return esc(r.on ? t('glassr.on', { n: r.count }) : t('glassr.off', { why: r.reason })); }
+// Строка состояния преломления (правило 15): «работает · N эл.» / «выключена — причина»; движок публикует событие melete:glass,
+// экран обновляет строку сам: сразу после отрисовки (движок мог ещё не стартовать) и через 0,6 и 1,2 с
+const GL_WHY = { glass: 'glassr.why.glass', lite: 'glassr.why.lite', calm: 'glassr.why.calm', switch: 'glassr.why.switch', nowall: 'glassr.why.nowall', starting: 'glassr.why.starting', weak: 'glassr.why.weak', error: 'glassr.why.error', unsupported: 'glassr.why.unsupported' };
+function glassRefStatus() {
+  const r = refractStatus();
+  if (r.on) return esc(t('glassr.on', { n: r.rings }));
+  const k = GL_WHY[r.code];
+  return esc(t('glassr.off', { why: k ? t(k) + (r.code === 'error' && r.reason ? ' (' + r.reason + ')' : '') : r.reason }));
+}
+function glassRefPaint() { const el = document.querySelector('[data-glref-st]'); if (el) { const h = glassRefStatus(); if (el.innerHTML !== h) el.innerHTML = h; } }
+let glassRefT = [];
+function glassRefSoon() { glassRefT.forEach(clearTimeout); glassRefT = [60, 700, 1300].map((ms) => setTimeout(glassRefPaint, ms)); }
+if (typeof document !== 'undefined') document.addEventListener('melete:glass', glassRefPaint);
 
 function lookHTML(app) {
-  const st = app.store.state.settings;
+  const st = app.store.state.settings; glassRefSoon();
   const monoLang = st.uiStyle === 'mono' && st.monoLang !== false, isMono = st.uiStyle === 'mono';
   const tabs = isMono ? ['view', 'more'] : ['view', 'color', 'more'], cur = tabs.includes(lookTab) ? lookTab : 'view';
   const viewP = (monoLang ? '' :
@@ -436,7 +447,7 @@ function lookHTML(app) {
     sizeHTML(app) +
     '<div class="group"><div class="cell"><span class="grow">' + t('caps.title') + '</span>' + psw('iconCaps', capsOn(st), t('caps.title')) + '</div></div><p class="ftr">' + t('caps.hint') + '</p>' +
     (isMono ? '' : '<div class="group"><div class="cell"><span class="grow">' + t('glass.title') + '</span>' + psw('glass', !!st.glass, t('glass.title')) + '</div></div><p class="ftr">' + t('glass.hint') + '</p>' +
-      (st.glass ? '<div class="group"><div class="cell"><span class="grow">' + t('glassr.title') + '<small data-glref-st style="display:block;font-weight:500;opacity:.8;font-size:12px;margin-top:2px">' + glassRefStatus() + '</small></span>' + psw('glassRefract', st.glassRefract !== false, t('glassr.title')) + '</div>' + (st.glassRefract !== false ? '<div class="cellcol">' + seg('glref', [['soft', t('glassr.soft')], ['normal', t('glassr.normal')], ['strong', t('glassr.strong')]], normStrength(st.glassRefStrength), t('glassr.strength')) + '</div>' : '') + '</div><p class="ftr">' + t('glassr.hint') + '</p>' : '') + (st.glass ? wallHTML(st) : '')) +
+      (st.glass ? '<div class="group"><div class="cell"><span class="grow">' + t('glassr.title') + '<small class="wsub" data-glref-st>' + glassRefStatus() + '</small></span>' + psw('glassRefract', st.glassRefract !== false, t('glassr.title')) + '</div>' + (st.glassRefract !== false ? '<div class="cellcol">' + seg('glref', [['soft', t('glassr.soft')], ['normal', t('glassr.normal')], ['strong', t('glassr.strong')]], normStrength(st.glassRefStrength), t('glassr.strength')) + '</div>' : '') + '</div><p class="ftr">' + t('glassr.hint') + '</p>' : '') + (st.glass ? wallHTML(st) : '')) +
     themeCards(st) +
         (!MONO_AVAILABLE ? '' : '<div class="hdr">' + t('mono.title') + '</div><div class="group"><div class="cellcol">' + seg('uistyle', [['default', t('mono.default')], ['mono', t('mono.name')]], st.uiStyle === 'mono' ? 'mono' : 'default', t('mono.title')) +
     '<div class="segcap">' + t('mono.hint') + '</div></div></div>') +

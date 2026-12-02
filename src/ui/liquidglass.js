@@ -36,25 +36,28 @@ function unsupportedReason() {
   const w = weakReason(devInfo()); if (w) return 'слабое устройство: ' + w;
   return '';
 }
+// Состояние публикуется событием melete:glass (экран «Оформление» обновляет строку «Кромка: …»); не чаще раза в 150 мс
+let emitT = 0;
+function emit() { if (emitT || !doc) return; emitT = setTimeout(() => { emitT = 0; try { doc.dispatchEvent(new CustomEvent('melete:glass')); } catch { /* событие не обязательно */ } }, 150); }
 export function refractSupported() { return !unsupportedReason(); }
 export function refractStatus() {
   const items = rings.size;
-  let reason = unsupportedReason();
+  let reason = unsupportedReason(), code = reason ? (failedWhy ? 'error' : /слаб|памят|ядер|экономия/.test(reason) ? 'weak' : 'unsupported') : '';
   if (!reason && html) {
-    if (!html.hasAttribute('data-glass')) reason = 'стекло выключено';
-    else if (html.classList.contains('lite')) reason = 'экономия (html.lite)';
-    else if (calmWhy()) reason = calmWhy();
-    else if (!html.hasAttribute('data-lg')) reason = 'выключено переключателем';
-    else if (!html.hasAttribute('data-wall')) reason = 'нет обоев — искажать нечего, остаётся объём';
-    else if (!started) reason = 'ещё не запущено';
-    else if (off) reason = off;
+    if (!html.hasAttribute('data-glass')) { reason = 'стекло выключено'; code = 'glass'; }
+    else if (html.classList.contains('lite')) { reason = 'экономия (html.lite)'; code = 'lite'; }
+    else if (calmWhy()) { reason = calmWhy(); code = 'calm'; }
+    else if (!html.hasAttribute('data-lg')) { reason = 'выключено переключателем'; code = 'switch'; }
+    else if (!html.hasAttribute('data-wall')) { reason = 'нет обоев (остаётся объём стекла без искажения)'; code = 'nowall'; }
+    else if (!started) { reason = 'запускается'; code = 'starting'; }
+    else if (off) { reason = off; code = 'error'; }
   }
   const avg = st.baked ? st.ms / st.baked : 0;
   const sy = st.syncN ? st.syncMs / st.syncN : 0, fl = st.flushN ? st.flushMs / st.flushN : 0, dc = st.dec ? st.decMs / st.dec : 0;
-  return { on: !reason, reason, swaps: st.swaps, idb: st.idb, syncAvg: sy, syncMax: st.syncMax, flushAvg: fl, flushMax: st.flushMax, decAvg: dc, queue: queue.length, store: ringStoreInfo(), count: items + (st.hits ? ' · cache ' + st.hits : '') + (st.baked ? ' · bake ' + avg.toFixed(1) + ' ms' : ''), class: html ? devClass() : '', strength, rings: items, hits: st.hits, baked: st.baked, bakeAvg: avg, bakeMax: st.maxMs, how: st.how,
+  return { on: !reason, reason, code, swaps: st.swaps, idb: st.idb, syncAvg: sy, syncMax: st.syncMax, flushAvg: fl, flushMax: st.flushMax, decAvg: dc, queue: queue.length, store: ringStoreInfo(), count: items + (st.hits ? ' · cache ' + st.hits : '') + (st.baked ? ' · bake ' + avg.toFixed(1) + ' ms' : ''), class: html ? devClass() : '', strength, rings: items, hits: st.hits, baked: st.baked, bakeAvg: avg, bakeMax: st.maxMs, how: st.how,
     detail: items + ' эл.' + (st.hits ? ', из кэша ' + st.hits : '') + (st.baked ? ', перепечка ср. ' + avg.toFixed(1) + ' / макс ' + st.maxMs + ' мс' : '') + (st.idb ? ', из хранилища ' + st.idb : '') + ', выкладок ' + st.swaps + ' (проход ср. ' + fl.toFixed(1) + ' / макс ' + st.flushMax.toFixed(0) + ' мс), опросов ' + st.syncN + ' (ср. ' + sy.toFixed(1) + ' / макс ' + st.syncMax.toFixed(0) + ' мс), декод ср. ' + dc.toFixed(0) + ' мс, поводы опроса ' + JSON.stringify(st.why) };
 }
-export function setRefractStrength(v) { const nv = normStrength(v); if (nv === strength) return; strength = nv; if (started) { clearAll(); schedule(0); } }
+export function setRefractStrength(v) { const nv = normStrength(v); if (nv === strength) return; strength = nv; emit(); if (started) { clearAll(); schedule(0); } }
 let wish = true;
 export function setRefractWish(v) { wish = v !== false; }
 export function setRefract(on) { if (!html) return; if (on && wish && html.hasAttribute('data-glass') && !html.classList.contains('lite')) html.setAttribute('data-lg', ''); else html.removeAttribute('data-lg'); }
@@ -98,12 +101,12 @@ async function ensureWall() {
   if (wallPromise && wallPromise.key === sp.ver) return wallPromise.p;
   const key = sp.ver, p = buildWall(sp).then((w) => {
     if (wallPromise && wallPromise.key === key) wallPromise = null;
-    wall = w; wallKey = key; clearAll(); sendWall(w);
+    wall = w; wallKey = key; clearAll(); sendWall(w); emit();
     log('glass', 'кромка: слой обоев готов за ' + st.wallMs + ' мс (' + w.w + 'x' + w.h + ', ' + Math.round(w.data.length / 1048576 * 10) / 10 + ' МБ, ' + (worker ? 'рабочий поток' : 'главный поток срезами') + ')');
     return w;
   }, (e) => {
     if (wallPromise && wallPromise.key === key) wallPromise = null;
-    off = 'обои не прочитаны: ' + ((e && (e.message || e.name)) || e); log('glass', 'кромка: слой обоев не построен — ' + off, 'w'); return null;
+    emit(); off = 'обои не прочитаны: ' + ((e && (e.message || e.name)) || e); log('glass', 'кромка: слой обоев не построен — ' + off, 'w'); return null;
   });
   wallPromise = { key, p };
   return p;
@@ -194,7 +197,7 @@ function show(el, key, url, m) {
   r.key = key; r.dim = dimOf(m);
   el.style.setProperty('--lg-ring', 'url("' + url + '")');
   if (el.getAttribute('data-lgr') !== r.slot) el.setAttribute('data-lgr', r.slot);
-  el.removeAttribute('data-lgs'); st.swaps++;
+  el.removeAttribute('data-lgs'); st.swaps++; emit();
 }
 
 // Очередь расчёта: самые близкие к центру экрана первыми; не во время прокрутки; пауза PACE между кольцами, чтобы не складывать
@@ -318,7 +321,7 @@ async function sync() {
   flushSoon(); pump();
 }
 function schedule(ms = 200, why = '') { if (timer) return; if (why) st.why[why] = (st.why[why] || 0) + 1; timer = setTimeout(() => { timer = 0; (window.requestIdleCallback ? requestIdleCallback((d) => { sync().catch(fail); }, { timeout: 500 }) : sync().catch(fail)); }, ms); }
-function fail(e) { log('glass', 'кромка: сбой прохода — ' + ((e && (e.stack || e.message)) || e), 'w'); }
+function fail(e) { emit(); log('glass', 'кромка: сбой прохода — ' + ((e && (e.stack || e.message)) || e), 'w'); }
 // Прокрутка: кольца НЕ скрываются и класс на <html> не ставится (это был лишний пересчёт стилей); пока идёт прокрутка, расчёт и выкладка стоят
 const onMove = () => {
   moving = true;
@@ -328,7 +331,7 @@ const onResize = () => { specTouch(); schedule(250, 'resize'); };
 
 // ---------- запуск / остановка ----------
 function on() {
-  if (started) return; started = true; off = ''; failedWhy = ''; specDirty = true; candDirty = true;
+  if (started) return; started = true; emit(); off = ''; failedWhy = ''; specDirty = true; candDirty = true;
   ro = new ResizeObserver(() => schedule(300, 'ro'));
   io = new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target); } schedule(200, 'io'); });
   mo = new MutationObserver((ms) => { if (relevantRecords(ms, { sel: q })) { candDirty = true; schedule(200, 'mo'); } });
@@ -340,7 +343,7 @@ function on() {
   schedule(0);
 }
 function stop() {
-  if (!started) return; started = false;
+  if (!started) return; started = false; emit();
   if (mo) mo.disconnect(); if (ro) ro.disconnect(); if (io) io.disconnect(); io = null; seenEls.clear(); visible.clear();
   ['touchmove', 'wheel', 'scroll'].forEach((ev) => removeEventListener(ev, onMove, true)); removeEventListener('resize', onResize); if (mqDark) { try { mqDark.removeEventListener('change', specTouch); } catch { /* уже */ } mqDark = null; }
   clearTimeout(movT); moving = false; clearTimeout(timer); timer = 0; clearTimeout(pumpT); pumpT = 0; if (flushRaf) { cancelAnimationFrame(flushRaf); flushRaf = 0; }
@@ -352,7 +355,7 @@ function watch() {
     const ok = html.hasAttribute('data-lg') && html.hasAttribute('data-glass') && !html.classList.contains('lite') && !calmWhy();
     if (ok) { on(); schedule(0); } else stop();
   };
-  hmo = new MutationObserver((ms) => { specTouch(); if (ms.some((m) => m.attributeName === 'data-gmode' || m.attributeName === 'data-theme')) { clearAll(); } check(); if (started) schedule(150, 'html'); });
+  hmo = new MutationObserver((ms) => { specTouch(); emit(); if (ms.some((m) => m.attributeName === 'data-gmode' || m.attributeName === 'data-theme')) { clearAll(); } check(); if (started) schedule(150, 'html'); });
   hmo.observe(html, { attributes: true, attributeFilter: ['data-lg', 'data-glass', 'data-wall', 'data-wall-lum', 'data-theme', 'data-gmode', 'class', 'style'] });
   check();
 }
