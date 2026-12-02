@@ -1,6 +1,6 @@
 // Обои «Жидкого стекла»: чистые функции (src/core/wallpaper.js)
 import { describe, it, expect } from 'vitest';
-import { normGlass, fitSize, meanLum, lumKind, DIM_DEF, DIM_MAX, BLUR_MAX } from '../src/core/wallpaper.js';
+import { normGlass, fitSize, meanLum, lumKind, lumSpread, isBusy, effTheme, DIM_DEF, DIM_MAX, BLUR_MAX } from '../src/core/wallpaper.js';
 import { isSyncKey, kindOf } from '../src/core/settingssync.js';
 
 describe('wallpaper: настройки стекла', () => {
@@ -31,4 +31,21 @@ describe('wallpaper: яркость', () => {
   it('зелёное светлее синего', () => expect(meanLum(px(0, 255, 0))).toBeGreaterThan(meanLum(px(0, 0, 255))));
   it('пусто — середина', () => expect(meanLum(new Uint8ClampedArray(0))).toBe(0.5));
   it('прозрачное — середина', () => expect(meanLum(px(0, 0, 0, 0))).toBeCloseTo(0.5));
+});
+
+describe('wallpaper: эффективная тема и пёстрые обои', () => {
+  const g = { glass: true };
+  it('тёмные обои — тёмная, светлые — светлая, при любой выбранной теме', () => {
+    ['system', 'light', 'dark', 'paper', 'oled'].forEach((th) => { expect(effTheme({ ...g, theme: th }, 'dark')).toBe('dark'); expect(effTheme({ ...g, theme: th }, 'light')).toBe('light'); });
+  });
+  it('без обоев, без стекла и в «Минимале» — выбранная тема (null)', () => {
+    expect(effTheme(g, null)).toBeNull(); expect(effTheme({ glass: false }, 'dark')).toBeNull(); expect(effTheme({ glass: true, uiStyle: 'mono' }, 'dark')).toBeNull(); expect(effTheme(null, 'dark')).toBeNull();
+  });
+  const px = (...v) => new Uint8ClampedArray(v.flatMap((c) => [c, c, c, 255]));
+  it('разброс: ровное — 0, чёрно-белое — пёстрое', () => {
+    expect(lumSpread(px(100, 100, 100))).toBeCloseTo(0); expect(isBusy(lumSpread(px(0, 255, 0, 255)))).toBe(true); expect(isBusy(lumSpread(px(90, 100, 110)))).toBe(false); expect(isBusy(undefined)).toBe(false);
+  });
+  it('пёстрые: затемнение по умолчанию +10, своё значение не трогается', () => {
+    expect(normGlass({}, true).dim).toBe(DIM_DEF + 10); expect(normGlass({ glassWallDim: 5 }, true).dim).toBe(5); expect(normGlass({}, false).dim).toBe(DIM_DEF);
+  });
 });

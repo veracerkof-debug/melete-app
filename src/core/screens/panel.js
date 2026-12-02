@@ -403,12 +403,12 @@ function themeCards(st) {
 
 // «Жидкое стекло»: вид стекла и свои обои (core/wallpaper.js). Картинка — только на этом устройстве
 function wallHTML(st) {
-  const g = normGlass(st), w = wallState(), has = w.has, ar = (k) => ' aria-label="' + esc(t(k)) + '"';
+  const w = wallState(), g = normGlass(st, w.busy), has = w.has, ar = (k) => ' aria-label="' + esc(t(k)) + '"';
   const sl = (k, v, max, label) => '<label class="cell"><span class="grow">' + t(label) + '</span><input type="range" class="range" data-wallsl="' + k + '" min="0" max="' + max + '" step="1" value="' + v + '"' + ar(label) + '><b class="num" data-wallslv="' + k + '">' + v + (k === 'blur' ? ' px' : ' %') + '</b></label>';
   return '<div class="group"><div class="cellcol">' + seg('glmode', [['clear', t('glassm.clear')], ['frost', t('glassm.frost')]], g.mode, t('glassm.title')) + '</div></div>' +
     '<div class="group"><div class="cell"><span class="wallth" role="img"' + ar('wall.thumb') + ' style="flex:none;width:56px;height:56px;border-radius:14px;background:var(--fill) ' + (has ? 'url(&quot;' + w.url + '&quot;) center/cover' : '') + ';box-shadow:inset 0 0 0 1px var(--sep)"></span>' +
     '<span class="grow">' + t('wall.title') + '</span><button class="lchip pick" data-wallpick>' + t(has ? 'wall.change' : 'wall.pick') + '</button>' + (has || w.flag ? '<button class="lchip pick" data-wallclear>' + t('wall.clear') + '</button>' : '') + '</div>' +
-    (has ? sl('dim', g.dim, DIM_MAX, 'wall.dim') + sl('blur', g.blur, BLUR_MAX, 'wall.blur') : '') + '</div><p class="ftr">' + t('wall.hint') + '</p>';
+    (has ? sl('dim', g.dim, DIM_MAX, 'wall.dim') + sl('blur', g.blur, BLUR_MAX, 'wall.blur') : '') + '</div><p class="ftr">' + t('wall.hint') + (has ? ' ' + t('wall.theme') : '') + '</p>';
 }
 
 function lookHTML(app) {

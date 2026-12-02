@@ -3515,6 +3515,7 @@
   "wall.dim": "Dimming",
   "wall.blur": "Wallpaper blur",
   "wall.hint": "The wallpaper is stored only on this device and is not synced.",
+  "wall.theme": "The theme adapts to the wallpaper brightness.",
   "wall.thumb": "Wallpaper",
   "wall.err.type": "The file is not an image.",
   "wall.err.big": "The file is too large.",

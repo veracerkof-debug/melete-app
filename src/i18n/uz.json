@@ -3475,6 +3475,7 @@
   "wall.dim": "Qoraytirish",
   "wall.blur": "Fon xiraligi",
   "wall.hint": "Fon rasmi faqat shu qurilmada saqlanadi va sinxronlanmaydi.",
+  "wall.theme": "Mavzu fon rasmi yorqinligiga moslashadi.",
   "wall.thumb": "Fon rasmi",
   "wall.err.type": "Fayl rasm emas.",
   "wall.err.big": "Fayl juda katta.",

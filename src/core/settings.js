@@ -4,7 +4,7 @@ import { setBare, setMascotGender } from '../i18n/index.js';
 import { setMascotLook } from '../ui/mascot.js';
 import { watchMarks } from '../ui/marks.js';
 import { refractSupported } from '../ui/liquidglass.js';
-import { wallApply, wallStrip } from './wallpaper.js';
+import { wallApply, wallStrip, effTheme } from './wallpaper.js';
 import { studentAllows } from './student.js';
 import { accentVars, paintTools, hueColor, ACCENT_HUE, forcedText, bgVars, SURFACES } from './palettes.js';
 
