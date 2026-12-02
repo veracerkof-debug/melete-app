@@ -154,7 +154,7 @@ html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-
 @media (prefers-reduced-transparency: reduce) {
   html[data-glass] { --gl-blur: none; --gl-fill: var(--cell); --gl-fill-hi: var(--cell); --gl-sheen: none; --gl-irid: none; --gl-glow: transparent; --gl-edge: transparent; }
   html[data-glass][data-lg] [data-lg-on] { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  html[data-glass] :is(.gl, [data-gl], .tabbar, .minibar, .sheet, .alert, .toast, .kpalc, .hintpop, .lybi, .slast, .sbrk, .mkdock, .glov, .glmel, .pdffbar, .stselbar, .vclvl, .bunpure, .nedpos, .wft, .lptkb, .splan, .sstage),
+  html[data-glass] :is(.gl-panel, [data-gl], .tabbar, .minibar, .sheet, .alert, .toast, .kpalc, .hintpop, .lybi, .slast, .sbrk, .mkdock, .glov, .glmel, .pdffbar, .stselbar, .vclvl, .bunpure, .nedpos, .wft, .lptkb, .splan, .sstage),
   html[data-glass] .session .sdock, html[data-glass] .session .pane.pfull > .pfbtn, html[data-glass] .session .shd :is(.ic.sm:not(.done), .pchip),
   html[data-glass] .tview.pure .notes-root .atbar, html[data-glass] .pfull .notes-root .atbar, html[data-glass].dpro :is(.dtop, .drail) {
     -webkit-backdrop-filter: none; backdrop-filter: none; background-image: none; background-color: var(--cell);
@@ -164,6 +164,8 @@ html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-
   html[data-glass] :is(.tmbar, .tmgs, .tmlost) { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(18 18 22) !important; }
   html[data-glass] body, html[data-glass] .session, html[data-glass] :is(.panel, .tview, .szfr, .szin) { background-image: none; background-color: var(--bg); }
   html[data-glass] :is(.tabbar, .minibar) { animation: none; }
+  html[data-glass] .gl-lens { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--tint) 30%, var(--cell)); }
+  html[data-glass] .minibar.gl-near::after { display: none; }
 }
 
 /* «Повысить контраст» (prefers-contrast: more): сильная кромка у каждой панели, плотная подложка, вторичный текст почти как основной */

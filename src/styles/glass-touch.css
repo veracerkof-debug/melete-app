@@ -36,4 +36,11 @@ html.lite[data-glass] .gl-lens { -webkit-backdrop-filter: none; backdrop-filter:
 }
 
 /* плашка стоит прямо над панелью вкладок (ближе 12 px): общее свечение между ними */
+/* перемычка-«капля» между плашкой и панелью: мягкое пятно цвета акцента в зазоре (без SVG-фильтра и без размытия фона) */
+html[data-glass] .minibar.gl-near::after {
+  content: ""; position: absolute; left: 50%; top: 100%; width: 52%; height: 14px; translate: -50% 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(70% 140% at 50% 0%, color-mix(in srgb, var(--tint) 46%, transparent), transparent 78%);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+html.lite[data-glass] .minibar.gl-near::after { display: none; }
 html[data-glass] .gl-near { box-shadow: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo), 0 0 22px color-mix(in srgb, var(--tint) 24%, transparent), var(--gl-shadow); }

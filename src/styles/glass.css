@@ -17,6 +17,7 @@ html[data-glass] {
   --gl-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 16%, transparent);
   --gl-glow: color-mix(in srgb, var(--g1) 22%, transparent);          /* лёгкий оттенок палитры на стекле */
   --gl-r: 20px;
+  --gl-b1: 30%; --gl-b2: 20%; --gl-b3: 22%;                           /* сила пятен фона: в светлой теме слабее — без розового налёта */
   --gl-press: scale(.97);
 }
 html[data-glass][data-theme="dark"], html[data-glass][data-theme="oled"], html[data-glass][data-ownbg="dark"] {
@@ -24,6 +25,7 @@ html[data-glass][data-theme="dark"], html[data-glass][data-theme="oled"], html[d
   --gl-edge-lo: color-mix(in srgb, black 40%, transparent);
   --gl-fill: color-mix(in srgb, var(--cell) 52%, transparent);
   --gl-shadow: 0 12px 34px rgba(0, 0, 0, .5);
+  --gl-b1: 34%; --gl-b2: 28%; --gl-b3: 30%;
 }
 @media (prefers-color-scheme: dark) {
   html[data-glass]:not([data-theme]) {
@@ -31,11 +33,12 @@ html[data-glass][data-theme="dark"], html[data-glass][data-theme="oled"], html[d
     --gl-edge-lo: color-mix(in srgb, black 40%, transparent);
     --gl-fill: color-mix(in srgb, var(--cell) 52%, transparent);
     --gl-shadow: 0 12px 34px rgba(0, 0, 0, .5);
+    --gl-b1: 34%; --gl-b2: 28%; --gl-b3: 30%;
   }
 }
 
-/* Общая панель-стекло: класс .gl или «примесь» через переменные (поверхности подключают нужные селекторы в своих файлах) */
-html[data-glass] .gl {
+/* Общая панель-стекло: класс .gl-panel (не .gl — так зовётся обёртка глайдера) или «примесь» через переменные (поверхности подключают нужные селекторы в своих файлах) */
+html[data-glass] .gl-panel {
   background: linear-gradient(180deg, color-mix(in srgb, var(--gl-glow) 100%, transparent), transparent 70%), var(--gl-fill);
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
   border: var(--gl-rim);
@@ -46,14 +49,14 @@ html[data-glass] .gl {
 /* Фон под стеклом: три мягких пятна палитры на фоне темы. Статичный, на корне — один слой на всё приложение. */
 html[data-glass] body {
   background:
-    radial-gradient(75% 55% at 12% 6%, color-mix(in srgb, var(--g1) 34%, transparent), transparent 70%),
-    radial-gradient(70% 55% at 92% 30%, color-mix(in srgb, var(--g2) 28%, transparent), transparent 72%),
-    radial-gradient(80% 60% at 30% 98%, color-mix(in srgb, var(--g3) 30%, transparent), transparent 72%),
+    radial-gradient(75% 55% at 12% 6%, color-mix(in srgb, var(--g1) var(--gl-b1), transparent), transparent 70%),
+    radial-gradient(70% 55% at 92% 30%, color-mix(in srgb, var(--g2) var(--gl-b2), transparent), transparent 72%),
+    radial-gradient(80% 60% at 30% 98%, color-mix(in srgb, var(--g3) var(--gl-b3), transparent), transparent 72%),
     var(--bg);
   background-attachment: fixed;
 }
 
 /* Слабый телефон и «уменьшить движение»: стекло без размытия — плотная плоская панель того же вида */
-html.lite[data-glass] .gl, html.lite[data-glass] [data-gl] { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--cell); }
+html.lite[data-glass] .gl-panel, html.lite[data-glass] [data-gl] { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--cell); }
 @media (prefers-reduced-motion: reduce) { html[data-glass] * { transition-duration: .01ms !important; } }
 
