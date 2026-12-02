@@ -20,3 +20,21 @@ html[data-glass] .wsub { display: block; font-size: 12px; font-weight: 500; opac
 /* блок «Авто»: слева название и статус, справа выключатель; ниже — отдельная пилюля сброса */
 html[data-glass] .cell.wautob { justify-content: flex-start; padding-top: 0; min-height: 0; border-top: 0; }
 html[data-glass] .wreset { min-height: 40px; padding: 0 18px; border-radius: 999px; font-weight: 600; }
+
+/* ---- Стекло 8: мгновенная кромка преломления (CSS, едет с элементом, не устаревает) ----
+   Двухполосная: светлая полоса 1 px сверху-слева + мягкое свечение 3–4 px внутрь; тёмная полоса 1 px снизу-справа + мягкая тень 3–5 px.
+   Сила «Слабое/Среднее/Сильное» (html[data-lgk]) меняет яркость и ширину (1 / 1,3 / 1,6). Только при html[data-lg]; «Плотный», lite и
+   «Повысить контраст» — плоско (data-lg там снят или --gv-vol обнулён ниже). Кольца по обоям — только у неподвижных (ui/liquidglass.js). */
+html[data-glass] { --gp-band: 0 0 0 0 transparent; }
+html[data-glass][data-lg] {
+  --gp-ra: 46%; --gp-rd: 30%; --gp-rw: 3px;
+  --gp-band: inset var(--gp-rw) var(--gp-rw) calc(var(--gp-rw) * 1.2) calc(var(--gp-rw) * -1) color-mix(in srgb, var(--gv-hi) var(--gp-ra), transparent),
+    inset calc(var(--gp-rw) * -1) calc(var(--gp-rw) * -1) calc(var(--gp-rw) * 1.6) calc(var(--gp-rw) * -1.2) color-mix(in srgb, var(--gv-lo) var(--gp-rd), transparent);
+  --gv-vol: inset 0 9px 11px -9px var(--gv-glow), inset 0 -7px 9px -7px var(--gv-shade), var(--gp-band);
+  --gv-card: inset 0 0 0 .5px var(--gv-ring), inset 1px 1px 0 var(--gv-hi), inset -1px -1px 0 var(--gp-lo),
+    inset 0 9px 11px -9px var(--gv-glow), inset 0 -7px 9px -7px var(--gp-shade), var(--gp-band), 0 5px 16px -6px var(--gp-drop);
+}
+html[data-glass][data-lg][data-lgk="soft"] { --gp-ra: 34%; --gp-rd: 22%; --gp-rw: 2.4px; }
+html[data-glass][data-lg][data-lgk="strong"] { --gp-ra: 60%; --gp-rd: 40%; --gp-rw: 4.8px; }
+html.lite[data-glass] { --gv-vol: 0 0 0 0 transparent; --gp-band: 0 0 0 0 transparent; --gv-card: var(--gv-edge); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { html[data-glass], html[data-glass][data-lg] { --gv-vol: 0 0 0 0 transparent; --gp-band: 0 0 0 0 transparent; --gv-card: var(--gv-edge); } }

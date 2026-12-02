@@ -3536,7 +3536,7 @@
   "glassr.soft": "Слабое",
   "glassr.normal": "Среднее",
   "glassr.strong": "Сильное",
-  "glassr.on": "Кромка: работает · {n} эл.",
+  "glassr.on": "Кромка: CSS · {c} эл.; по обоям: {n} (неподвижные)",
   "glassr.why.glass": "стекло выключено",
   "glassr.why.lite": "экономия",
   "glassr.why.calm": "система просит меньше движения или прозрачности",

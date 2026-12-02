@@ -428,7 +428,7 @@ function wallHTML(st) {
 const GL_WHY = { glass: 'glassr.why.glass', lite: 'glassr.why.lite', calm: 'glassr.why.calm', switch: 'glassr.why.switch', nowall: 'glassr.why.nowall', starting: 'glassr.why.starting', weak: 'glassr.why.weak', error: 'glassr.why.error', unsupported: 'glassr.why.unsupported' };
 function glassRefStatus() {
   const r = refractStatus();
-  if (r.on) return esc(t('glassr.on', { n: r.rings }));
+  if (r.on) return esc(t('glassr.on', { n: r.rings, c: r.cssN }));
   const k = GL_WHY[r.code];
   return esc(t('glassr.off', { why: k ? t(k) + (r.code === 'error' && r.reason ? ' (' + r.reason + ')' : '') : r.reason }));
 }

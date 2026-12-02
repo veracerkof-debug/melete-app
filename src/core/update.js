@@ -249,13 +249,17 @@ export function createUpdater(app) {
     if (typeof document !== 'undefined' && document.hidden && (fails || bgHold)) { bgHold = true; return; } // дождёмся возвращения на экран
     download({ auto: true });
   }
+  let pollGen = 0;
   function watch(id) {
     clearInterval(poll);
+    const gen = ++pollGen; let busy = false; // журнал Honor 02.12: после паузы потока пять опросов сработали разом → пять «сбоев» и три «скачано»
     poll = setInterval(async () => {
-      let r; try { r = await Native.status({ id }); } catch (e) { dlFail('status: ' + ((e && e.message) || e)); return; }
+      if (busy || gen !== pollGen) return; busy = true;
+      let r; try { r = await Native.status({ id }); } catch (e) { busy = false; if (gen === pollGen) { pollGen++; dlFail('status: ' + ((e && e.message) || e)); } return; }
+      busy = false; if (gen !== pollGen) return;
       if (dl) { dl.got = r.got || 0; dl.total = r.total || 0; if (r.via) dl.how = r.via === 'own' ? 'мобильная, своё' : 'Wi-Fi, системный загрузчик'; }
-      if (r.status === 'done') { clearInterval(poll); fails = 0; bgCount = 0; bgHold = false; clearRetry(); log('upd', 'скачано: сборка ' + (s.info && s.info.build) + (dl ? ', ' + Math.round((dl.got || 0) / 1048576) + ' МБ за ' + Math.round((Date.now() - dl.t0) / 1000) + ' с' : '')); set({ st: 'ready', f: 1, dlErr: null }); }
-      else if (r.status === 'fail') dlFail(r.reason);
+      if (r.status === 'done') { pollGen++; clearInterval(poll); fails = 0; bgCount = 0; bgHold = false; clearRetry(); log('upd', 'скачано: сборка ' + (s.info && s.info.build) + (dl ? ', ' + Math.round((dl.got || 0) / 1048576) + ' МБ за ' + Math.round((Date.now() - dl.t0) / 1000) + ' с' : '')); set({ st: 'ready', f: 1, dlErr: null }); }
+      else if (r.status === 'fail') { pollGen++; dlFail(r.reason); }
       else set({ f: r.total > 0 ? r.got / r.total : 0, wait: r.status === 'wait' });
     }, 1000);
   }

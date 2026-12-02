@@ -93,7 +93,7 @@ async function buildWall(sp) {
 // Чтение стилей <html> (getComputedStyle) заставляет браузер пересчитать стили всей страницы — делаем это только когда что-то могло поменяться
 // (атрибуты <html>, размер окна, тема системы), а не на каждый опрос (Стекло 7).
 let specCache = null, specDirty = true, candDirty = true, dark0 = false;
-const specTouch = () => { specDirty = true; };
+const specTouch = () => { specDirty = true; stillMemo = new WeakMap(); };
 function specNow() { if (specDirty || !specCache) { specCache = wallSpec(); dark0 = darkRead(); specDirty = false; } return specCache; }
 async function ensureWall() {
   const sp = specNow();

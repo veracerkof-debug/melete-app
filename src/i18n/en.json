@@ -3510,7 +3510,7 @@
   "glassr.soft": "Soft",
   "glassr.normal": "Medium",
   "glassr.strong": "Strong",
-  "glassr.on": "Edge: active · {n} el.",
+  "glassr.on": "Edge: CSS · {c} el.; wallpaper: {n} (fixed)",
   "glassr.why.glass": "glass is off",
   "glassr.why.lite": "power saving",
   "glassr.why.calm": "system asks for less motion or transparency",

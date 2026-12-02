@@ -3470,7 +3470,7 @@
   "glassr.soft": "Kuchsiz",
   "glassr.normal": "O‘rtacha",
   "glassr.strong": "Kuchli",
-  "glassr.on": "Qirra: ishlayapti · {n} ta",
+  "glassr.on": "Qirra: CSS · {c} ta; fon bo‘yicha: {n} (qo‘zg‘olmas)",
   "glassr.why.glass": "oyna o‘chiq",
   "glassr.why.lite": "tejash rejimi",
   "glassr.why.calm": "tizim kamroq harakat yoki shaffoflik so‘ramoqda",
