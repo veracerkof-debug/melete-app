@@ -1,28 +1,29 @@
-// «Жидкое стекло 6» — запечённая кромка (docs/glass/00-concept.md). Живого SVG-преломления (backdrop-filter: url()) больше нет: оно стоило
-// 33–50 мс на кадр на телефоне автора. Вместо него — КОЛЬЦО у кромки стеклянного элемента, нарисованное ОДИН раз по картинке обоев (ringmath.js,
-// в рабочем потоке ringworker.js, без потока — срезами): внутри прозрачно, по кромке полоса 5–16 px, где обои «сгибаются», блик и тёмная
-// кромка. Кольцо лежит в ::after/::before свободного слота (background: var(--lg-ring)), без вставки узлов.
-//  • Только над ОБОЯМИ (html[data-wall]); без обоев искажать нечего — остаётся CSS-объём (glass-volume.css).
-//  • Неподвижные элементы (вкладки, плавающие панели): кольцо считается один раз и живёт всегда. Движущиеся при прокрутке: во время
-//    прокрутки кольцо скрыто (остаётся CSS-объём), после ≥ 130 мс покоя перепекается, только видимые, до MAX штук.
+// «Жидкое стекло 8» — мгновенная кромка (docs/glass/00-concept.md). Живого SVG-преломления (backdrop-filter: url()) нет: оно стоило 33–50 мс на кадр.
+//  • Всё, что ЕДЕТ при прокрутке (карточки, плитки, строки, кнопки в прокручиваемом): кромка — только CSS (glass-polish.css: двухполосная кромка
+//    из inset box-shadow), едет вместе с элементом и никогда не устаревает. Колец по обоям у таких элементов нет — ни перепечки, ни ожидания остановки.
+//  • НЕПОДВИЖНЫЕ относительно экрана (вкладки, док, плавающие панели, toast: сам или предок fixed/sticky, прокручиваемого предка между ним и окном нет —
+//    glassutil.isStillChain): КОЛЬЦО по обоям (ringmath.js, в рабочем потоке ringworker.js, без потока — срезами) рисуется один раз по картинке обоев
+//    и перепекается только при смене размера, обоев, силы, режима. Внутри прозрачно, по кромке полоса 5–8 px, блик и тёмная кромка. Кольцо лежит
+//    в ::after/::before свободного слота (background: var(--lg-ring)), без вставки узлов.
+//  • Кольцо только над ОБОЯМИ (html[data-wall]); без обоев остаётся CSS-кромка и объём (glass-volume.css).
 //  • Элементы внутри другого стекла (кнопка в карточке) и с разными радиусами углов — без кольца.
 // Включается html[data-lg] (settings.js: applyGlass). Ошибки и числа — в журнал `glass`.
 import { log } from '../core/log.js';
-import { relevantRecords, lruCache, normStrength, deviceClass, weakReason } from './glassutil.js';
-import { bakeRing, bevelFor, foldFor, ringKey, dimKey, quantPos } from './ringmath.js';
+import { relevantRecords, lruCache, normStrength, deviceClass, weakReason, isStillChain } from './glassutil.js';
+import { bakeRing, bevelFor, foldFor, ringKey, dimKey } from './ringmath.js';
 import { ringGet, ringPut, ringStoreInfo } from './ringstore.js';
 
 const SEL = ['.tabbar', '.minibar', '.sdock', '.toast', '.kpalc', '.alert', '.lybi', '.hintpop', '.sheet', '.hcourse', '.hfirst', '.hcard', '.card', '.group', '.plan', '.tcard2', '.stile3', '.scard',
   '.btn', '.pill', '.addbtn', '.round', '.icbtn', '.ic', '.icopt', '.bpick', '.btr', '.bmark', '.bseln', '.avatar', '.seg', '.chip', '.opt', '.hfb'];
 const NEST = ['.tabbar', '.minibar', '.sdock', '.sheet', '.alert', '.kpalc', '.toast', '.hintpop', '.lybi', '.hcourse', '.hfirst', '.hcard', '.card', '.group', '.plan', '.tcard2', '.stile3', '.scard', '.seg'];
 const q = SEL.join(','), qNest = NEST.join(',');
-const MAX = 36, CACHE_MAX = 200, MAX_AREA = 420000, PAD = 24, REST = 130, INFLIGHT = 1, PACE = 60, PER_FRAME = 4, SLICE_MS = 3, TIMEOUT = 15000;
+const MAX = 36, CACHE_MAX = 200, MAX_AREA = 420000, PAD = 24, INFLIGHT = 1, PACE = 60, PER_FRAME = 4, SLICE_MS = 3, TIMEOUT = 15000;
 const doc = typeof document !== 'undefined' ? document : null;
 const html = doc && doc.documentElement;
 
 let strength = 'normal'; // settings.glassRefStrength: soft | normal | strong
 let started = false, off = '', failedWhy = '';
-const st = { baked: 0, hits: 0, idb: 0, swaps: 0, ms: 0, maxMs: 0, errors: 0, lastBatch: 0, wallMs: 0, wallVer: '', how: '', dec: 0, decMs: 0, why: {}, syncN: 0, syncMs: 0, syncMax: 0, flushN: 0, flushMs: 0, flushMax: 0 };
+const st = { baked: 0, hits: 0, idb: 0, swaps: 0, ms: 0, maxMs: 0, errors: 0, lastBatch: 0, cssN: 0, wallMs: 0, wallVer: '', how: '', dec: 0, decMs: 0, why: {}, syncN: 0, syncMs: 0, syncMax: 0, flushN: 0, flushMs: 0, flushMax: 0 };
 
 // ---------- пригодность ----------
 const mq = (s) => { try { return !!window.matchMedia(s).matches; } catch { return false; } };
@@ -54,10 +55,10 @@ export function refractStatus() {
   }
   const avg = st.baked ? st.ms / st.baked : 0;
   const sy = st.syncN ? st.syncMs / st.syncN : 0, fl = st.flushN ? st.flushMs / st.flushN : 0, dc = st.dec ? st.decMs / st.dec : 0;
-  return { on: !reason, reason, code, swaps: st.swaps, idb: st.idb, syncAvg: sy, syncMax: st.syncMax, flushAvg: fl, flushMax: st.flushMax, decAvg: dc, queue: queue.length, store: ringStoreInfo(), count: items + (st.hits ? ' · cache ' + st.hits : '') + (st.baked ? ' · bake ' + avg.toFixed(1) + ' ms' : ''), class: html ? devClass() : '', strength, rings: items, hits: st.hits, baked: st.baked, bakeAvg: avg, bakeMax: st.maxMs, how: st.how,
-    detail: items + ' эл.' + (st.hits ? ', из кэша ' + st.hits : '') + (st.baked ? ', перепечка ср. ' + avg.toFixed(1) + ' / макс ' + st.maxMs + ' мс' : '') + (st.idb ? ', из хранилища ' + st.idb : '') + ', выкладок ' + st.swaps + ' (проход ср. ' + fl.toFixed(1) + ' / макс ' + st.flushMax.toFixed(0) + ' мс), опросов ' + st.syncN + ' (ср. ' + sy.toFixed(1) + ' / макс ' + st.syncMax.toFixed(0) + ' мс), декод ср. ' + dc.toFixed(0) + ' мс, поводы опроса ' + JSON.stringify(st.why) };
+  return { on: !reason, reason, code, swaps: st.swaps, idb: st.idb, syncAvg: sy, syncMax: st.syncMax, flushAvg: fl, flushMax: st.flushMax, decAvg: dc, queue: queue.length, store: ringStoreInfo(), cssN: st.cssN, count: items + (st.hits ? ' · cache ' + st.hits : '') + (st.baked ? ' · bake ' + avg.toFixed(1) + ' ms' : ''), class: html ? devClass() : '', strength, rings: items, hits: st.hits, baked: st.baked, bakeAvg: avg, bakeMax: st.maxMs, how: st.how,
+    detail: 'CSS ' + st.cssN + ' эл.; по обоям ' + items + ' (неподвижные)' + (st.hits ? ', из кэша ' + st.hits : '') + (st.baked ? ', перепечка ср. ' + avg.toFixed(1) + ' / макс ' + st.maxMs + ' мс' : '') + (st.idb ? ', из хранилища ' + st.idb : '') + ', выкладок ' + st.swaps + ' (проход ср. ' + fl.toFixed(1) + ' / макс ' + st.flushMax.toFixed(0) + ' мс), опросов ' + st.syncN + ' (ср. ' + sy.toFixed(1) + ' / макс ' + st.syncMax.toFixed(0) + ' мс), декод ср. ' + dc.toFixed(0) + ' мс, поводы опроса ' + JSON.stringify(st.why) };
 }
-export function setRefractStrength(v) { const nv = normStrength(v); if (nv === strength) return; strength = nv; emit(); if (started) { clearAll(); schedule(0); } }
+export function setRefractStrength(v) { const nv = normStrength(v); if (nv === strength) return; strength = nv; if (html) html.setAttribute('data-lgk', nv); emit(); if (started) { clearAll(); schedule(0); } }
 let wish = true;
 export function setRefractWish(v) { wish = v !== false; }
 export function setRefract(on) { if (!html) return; if (on && wish && html.hasAttribute('data-glass') && !html.classList.contains('lite')) html.setAttribute('data-lg', ''); else html.removeAttribute('data-lg'); }
@@ -153,7 +154,7 @@ const queued = new Set();
 const ready = new Map(); // key -> url: готовые кольца, ждут пакетной выкладки (один проход за кадр, чтение до записи)
 const seenEls = new Set(), visible = new Set();
 const skip = new WeakSet(); // слот занят — не пробуем снова (до перезагрузки страницы)
-let mqDark = null, io = null, ro = null, mo = null, hmo = null, timer = 0, movT = 0, moving = false, burst = 0, logT = 0, flushRaf = 0, pumpT = 0, lastDone = 0;
+let mqDark = null, io = null, ro = null, mo = null, hmo = null, timer = 0, burst = 0, logT = 0, flushRaf = 0, pumpT = 0, lastDone = 0;
 
 function measure(el, needSlot) {
   const rc = el.getBoundingClientRect();
@@ -166,6 +167,16 @@ function measure(el, needSlot) {
   const mn = Math.min(rc.width, rc.height), r = rs[0].endsWith('%') ? parseFloat(rs[0]) / 100 * mn : parseFloat(rs[0]) || 0;
   return { x: rc.left, y: rc.top, w: rc.width, h: rc.height, r: Math.min(r, mn / 2), pos: cs.position, slot: needSlot ? slotFor(el) : '' };
 }
+// Неподвижный ли элемент (см. шапку). Результат помним до смены разметки (candDirty) — getComputedStyle предков дорог.
+let stillMemo = new WeakMap();
+function stillNow(el) {
+  let v = stillMemo.get(el);
+  if (v === undefined) {
+    const chain = []; for (let n = el; n && n.nodeType === 1 && n !== html; n = n.parentElement) { const cs = getComputedStyle(n); chain.push({ pos: cs.position, ov: cs.overflowY === 'visible' ? cs.overflowX : cs.overflowY }); }
+    v = isStillChain(chain); stillMemo.set(el, v);
+  }
+  return v;
+}
 function slotFor(el) {
   const free = (s) => { const c = getComputedStyle(el, s).content; return !c || c === 'none' || c === 'normal'; };
   return free('::after') ? 'a' : free('::before') ? 'b' : '';
@@ -173,8 +184,8 @@ function slotFor(el) {
 const SCALE = () => Math.min(devicePixelRatio || 1, 2);
 function paramsFor(m, dark, frost) {
   const B = bevelFor(m.w, m.h, strength), A = foldFor(B, strength), S = SCALE();
-  // положение — квантованное (ключ и картинка совпадают: кольцо считается для узла сетки, а не для точного места)
-  return { w: m.w, h: m.h, r: m.r, x: quantPos(m.x), y: quantPos(m.y), S, B, A, lift: frost ? (dark ? 0.3 : 0.36) : (dark ? 0.05 : 0.08), dark, hi: strength === 'strong' ? 1.2 : strength === 'soft' ? 0.7 : 1 };
+  // положение — точное: кольцо только у неподвижных, оно не сдвигается
+  return { w: m.w, h: m.h, r: m.r, x: Math.round(m.x), y: Math.round(m.y), S, B, A, lift: frost ? (dark ? 0.3 : 0.36) : (dark ? 0.05 : 0.08), dark, hi: strength === 'strong' ? 1.2 : strength === 'soft' ? 0.7 : 1 };
 }
 const keyOf = (m) => ringKey(m.w, m.h, m.r, m.x, m.y, wallKey, strength, modeNow(), SCALE());
 const dimOf = (m) => dimKey(m.w, m.h, m.r, strength, modeNow(), SCALE());
@@ -204,7 +215,7 @@ function show(el, key, url, m) {
 // декодирование картинок и перекраску в один кадр; рабочий поток один (INFLIGHT).
 function pump() {
   if (pumpT) return;
-  if (moving || !wall || inflight >= INFLIGHT || !queue.length) return;
+  if (!wall || inflight >= INFLIGHT || !queue.length) return;
   const wait = PACE - (performance.now() - lastDone);
   if (wait > 4) { pumpT = setTimeout(() => { pumpT = 0; pump(); }, wait); return; }
   let bi = 0; for (let i = 1; i < queue.length; i++) if (queue[i].d < queue[bi].d) bi = i;
@@ -247,7 +258,7 @@ function predecode(url) {
 function flushSoon() { if (flushRaf || !started) return; flushRaf = requestAnimationFrame(flush); }
 function flush() {
   flushRaf = 0;
-  if (!started || moving || !ready.size) return;
+  if (!started || !ready.size) return;
   const t0 = performance.now(), jobs = [];
   for (const [el, k] of want) {
     if (jobs.length >= PER_FRAME) break;
@@ -270,27 +281,28 @@ const darkNow = () => dark0;
 function logSoon() { if (logT) return; logT = setTimeout(() => { logT = 0; const s = refractStatus(); log('glass', 'кромка: ' + s.detail + '; за последние перепечки ' + burst + ', ошибок ' + st.errors + ', очередь ' + queue.length + ', ' + (st.how || '—') + ', обои ' + st.wallMs + ' мс'); burst = 0; }, 2500); }
 
 function watchCandidates() {
-  if (!candDirty) return; candDirty = false;
+  if (!candDirty) return; candDirty = false; stillMemo = new WeakMap();
   for (const el of seenEls) if (!el.isConnected) { seenEls.delete(el); visible.delete(el); if (io) io.unobserve(el); clearEl(el); }
   doc.querySelectorAll(q).forEach((el) => { if (!seenEls.has(el)) { seenEls.add(el); if (io) io.observe(el); } });
 }
 async function sync() {
   timer = 0;
   if (!started || !html.hasAttribute('data-lg')) return;
-  if (moving) { schedule(200, 'moving'); return; }
   if (!html.hasAttribute('data-wall')) { if (rings.size) clearAll(); return; }
   const w = await ensureWall(); if (!w || !started) return;
   const t0 = performance.now();
   watchCandidates();
   // --- чтение: ничего не пишем в страницу, пока не измерим всё ---
-  const frost = modeNow() === 'f', dark = darkNow(), vw = innerWidth, vh = innerHeight, list = [];
+  const frost = modeNow() === 'f', dark = darkNow(), vw = innerWidth, vh = innerHeight, list = []; let cssN = 0;
   for (const el of visible) {
     if (skip.has(el)) continue;
     const rc = el.getBoundingClientRect();
     if (rc.bottom < 0 || rc.top > vh || rc.right < 0 || rc.left > vw) continue;
     if (el.parentElement && el.parentElement.closest(qNest)) { if (rings.has(el)) clearEl(el); continue; }
+    if (!stillNow(el)) { cssN++; if (rings.has(el)) clearEl(el); continue; }   // едет с содержимым — кромка CSS, кольца нет
     list.push([el, Math.hypot(rc.left + rc.width / 2 - vw / 2, rc.top + rc.height / 2 - vh / 2)]);
   }
+  st.cssN = cssN;
   list.sort((a, b) => a[1] - b[1]);
   const keep = new Set(), items = []; let n = 0;
   for (const [el, d] of list) {
@@ -306,7 +318,7 @@ async function sync() {
     if (r && r.key === key) continue;
     const c = cache.get(key);
     if (c) { st.hits++; ready.set(key, c.url); if (r && r.dim !== dimOf(m)) hide.push(el); continue; }
-    // прежнее кольцо остаётся на месте (отражение чуть устарело — это не видно), скрывается только при другом размере/радиусе/силе
+    // прежнее кольцо скрывается только при другом размере/радиусе/силе (у неподвижного положение не меняется)
     if (r && r.dim !== dimOf(m)) hide.push(el);
     if (!queued.has(key)) { queued.add(key); queue.push({ key, p: paramsFor(m, dark, frost), d }); }
   }
@@ -322,11 +334,6 @@ async function sync() {
 }
 function schedule(ms = 200, why = '') { if (timer) return; if (why) st.why[why] = (st.why[why] || 0) + 1; timer = setTimeout(() => { timer = 0; (window.requestIdleCallback ? requestIdleCallback((d) => { sync().catch(fail); }, { timeout: 500 }) : sync().catch(fail)); }, ms); }
 function fail(e) { emit(); log('glass', 'кромка: сбой прохода — ' + ((e && (e.stack || e.message)) || e), 'w'); }
-// Прокрутка: кольца НЕ скрываются и класс на <html> не ставится (это был лишний пересчёт стилей); пока идёт прокрутка, расчёт и выкладка стоят
-const onMove = () => {
-  moving = true;
-  clearTimeout(movT); movT = setTimeout(() => { moving = false; schedule(0, 'rest'); flushSoon(); }, REST);
-};
 const onResize = () => { specTouch(); schedule(250, 'resize'); };
 
 // ---------- запуск / остановка ----------
@@ -336,7 +343,6 @@ function on() {
   io = new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target); } schedule(200, 'io'); });
   mo = new MutationObserver((ms) => { if (relevantRecords(ms, { sel: q })) { candDirty = true; schedule(200, 'mo'); } });
   mo.observe(doc.body, { childList: true, subtree: true });
-  ['touchmove', 'wheel', 'scroll'].forEach((ev) => addEventListener(ev, onMove, { passive: true, capture: true }));
   addEventListener('resize', onResize);
   try { mqDark = matchMedia('(prefers-color-scheme: dark)'); mqDark.addEventListener('change', specTouch); } catch { mqDark = null; }
   log('glass', 'кромка запускается: ' + (canWorker() ? 'рабочий поток' : 'срезами на главном потоке') + ', сила ' + strength + ', класс ' + devClass());
@@ -345,8 +351,8 @@ function on() {
 function stop() {
   if (!started) return; started = false; emit();
   if (mo) mo.disconnect(); if (ro) ro.disconnect(); if (io) io.disconnect(); io = null; seenEls.clear(); visible.clear();
-  ['touchmove', 'wheel', 'scroll'].forEach((ev) => removeEventListener(ev, onMove, true)); removeEventListener('resize', onResize); if (mqDark) { try { mqDark.removeEventListener('change', specTouch); } catch { /* уже */ } mqDark = null; }
-  clearTimeout(movT); moving = false; clearTimeout(timer); timer = 0; clearTimeout(pumpT); pumpT = 0; if (flushRaf) { cancelAnimationFrame(flushRaf); flushRaf = 0; }
+  removeEventListener('resize', onResize); if (mqDark) { try { mqDark.removeEventListener('change', specTouch); } catch { /* уже */ } mqDark = null; }
+  clearTimeout(timer); timer = 0; clearTimeout(pumpT); pumpT = 0; if (flushRaf) { cancelAnimationFrame(flushRaf); flushRaf = 0; }
   clearAll(); cache.clear((rec) => { try { URL.revokeObjectURL(rec.url); } catch { /* уже */ } });
   wall = null; wallKey = ''; wallPromise = null; if (worker) { try { worker.terminate(); } catch { /* уже */ } worker = null; }
 }

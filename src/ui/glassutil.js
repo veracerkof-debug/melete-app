@@ -199,3 +199,15 @@ export function guardStep(badRun, kind) {
 export function retryDue({ failedAt = 0, now = 0, lastInput = 0, retried = false } = {}) {
   return !retried && now - failedAt >= GUARD.retryMs && now - lastInput >= GUARD.idleMs;
 }
+
+// «Неподвижный» элемент (Стекло 8): сам или предок — position fixed/sticky, и между ним и окном нет предка с overflow auto/scroll.
+// chain — от самого элемента вверх: [{ pos: 'fixed'|'sticky'|..., ov: 'auto'|'scroll'|'visible'|... }]. Кольцо по обоям печётся только таким:
+// оно не зависит от прокрутки и потому всегда на месте. Всё, что едет вместе с содержимым, получает CSS-кромку.
+export function isStillChain(chain) {
+  const scrolls = (n) => /auto|scroll|overlay/.test(String((n && n.ov) || ''));
+  const fi = chain.findIndex((n) => n.pos === 'fixed');
+  if (fi >= 0) { for (let j = 1; j < fi; j++) if (scrolls(chain[j])) return false; return true; }
+  if (!chain.some((n) => n.pos === 'sticky')) return false;
+  for (let j = 1; j < chain.length; j++) if (scrolls(chain[j])) return false;
+  return true;
+}

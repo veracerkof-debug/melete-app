@@ -3,18 +3,16 @@
 // смещением по нормали к краю A·(1−t)^γ (t = расстояние от края / B), плюс блик (Френель) со стороны света и тёмная кромка с обратной,
 // плюс тонкая линия 1 px по самому краю. К внутреннему краю кольца смещение и alpha → 0 с нулевым наклоном, шва нет.
 // Без DOM: работает в рабочем потоке (ringworker.js) и срезами на главном; проверяется tests/ringmath.test.js.
-export const RING_VER = 2;
+export const RING_VER = 3; // 3: кромка уже (5–8 px), положение — точное (кольца только у неподвижных элементов)
 // Положение кольца по обоям квантуется шагом QPOS (px): кольцо у плиток, стоящих выше/ниже на ≤ QPOS/2, одно и то же (отражение обоев у кромки
 // сдвигается на те же ≤ 8 px — на размытых обоях не видно), поэтому набор колец на экране конечен и кэшируется (Стекло 7, docs/glass/00-concept.md).
-export const QPOS = 16;
-export const quantPos = (v) => Math.round(v / QPOS) * QPOS;
 export const STRENGTHS = { soft: { b: 0.75, a: 0.55, hi: 0.7 }, normal: { b: 1, a: 1, hi: 1 }, strong: { b: 1.25, a: 1.5, hi: 1.2 } };
 export const GAMMA = 2.2, ALPHA_MAX = 0.92;
 
 // ширина фаски (CSS px) по меньшей стороне и силе: 7…13 px у «обычного»
 export function bevelFor(w, h, strength = 'normal') {
   const s = STRENGTHS[strength] || STRENGTHS.normal;
-  return Math.max(5, Math.min(12, Math.min(w, h) * 0.2 * s.b + 2));
+  return Math.max(5, Math.min(8, Math.min(w, h) * 0.12 * s.b + 2));
 }
 // амплитуда сгиба (CSS px)
 export const foldFor = (B, strength = 'normal') => B * 0.9 * (STRENGTHS[strength] || STRENGTHS.normal).a;
@@ -82,4 +80,4 @@ export function bakeRing(wall, p, rowFrom = 0, rowTo = Infinity, into = null) {
 }
 // Ключ кольца: размер, радиус (целые px), положение по обоям (квантовано QPOS), версия обоев, сила, режим, масштаб
 export const dimKey = (w, h, r, strength, mode, S = 2) => Math.round(w) + 'x' + Math.round(h) + 'r' + Math.round(r) + '|' + strength + '|' + mode + '|' + S;
-export const ringKey = (w, h, r, x, y, wallVer, strength, mode, S = 2) => 'r' + RING_VER + ':' + dimKey(w, h, r, strength, mode, S) + '@' + quantPos(x) + ',' + quantPos(y) + '|' + wallVer;
+export const ringKey = (w, h, r, x, y, wallVer, strength, mode, S = 2) => 'r' + RING_VER + ':' + dimKey(w, h, r, strength, mode, S) + '@' + Math.round(x) + ',' + Math.round(y) + '|' + wallVer;

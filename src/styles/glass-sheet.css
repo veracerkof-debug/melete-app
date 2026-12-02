@@ -5,10 +5,10 @@
    Здесь же: кнопки на стекле — цвет текста почти цвета темы (акцент — в кромке), поля ввода — видимые утопленные. */
 
 html[data-glass] {
-  --gs-fill: color-mix(in srgb, var(--cell) 91%, transparent);           /* тело шторки, окна, меню */
+  --gs-fill: color-mix(in srgb, var(--cell) 74%, transparent);           /* тело шторки, окна, меню */
   --gs-blur: blur(22px) saturate(108%);                                  /* шторка — неподвижная панель, размытие дёшево */
-  --gs-scrim: color-mix(in srgb, black 42%, transparent);                /* подложка за шторкой: всегда тёмная (в тёмной теме --ink белый) */
-  --gs-scrim-blur: blur(9px);                                            /* один слой на весь экран, пока шторка открыта */
+  --gs-scrim: color-mix(in srgb, black 30%, transparent);                /* подложка за шторкой: всегда тёмная (в тёмной теме --ink белый) */
+  --gs-scrim-blur: blur(10px);                                            /* один слой на весь экран, пока шторка открыта */
   --gs-ink-acc: color-mix(in srgb, var(--tint-text) 24%, var(--ink));    /* текст акцентных кнопок: почти цвет темы, оттенок — едва */
   --gs-pill: color-mix(in srgb, var(--ink) 11%, transparent);            /* плотная подложка вторичной кнопки на стекле */
   --gs-pill-hi: color-mix(in srgb, var(--tint) 24%, var(--cell));        /* главная кнопка: плотная, оттенок акцента */
@@ -18,8 +18,8 @@ html[data-glass] {
   --gs-focus: 0 0 0 3px color-mix(in srgb, var(--tint) 55%, transparent);
 }
 html[data-glass][data-gmode="frost"] {
-  --gs-fill: color-mix(in srgb, var(--cell) 95%, transparent);          /* «Матовое» — ещё плотнее */
-  --gs-scrim: color-mix(in srgb, black 46%, transparent);
+  --gs-fill: color-mix(in srgb, var(--cell) 82%, transparent);          /* «Матовое» — ещё плотнее */
+  --gs-scrim: color-mix(in srgb, black 34%, transparent);
   --gs-blur: blur(24px) saturate(108%);
 }
 

@@ -1,6 +1,6 @@
 // «Жидкое стекло»: чистые помощники (src/ui/glassutil.js) — фильтр записей наблюдателя, один вызов в кадр, кэш карт
 import { describe, it, expect } from 'vitest';
-import { isDecor, hitsSelector, relevantRecords, frameOnce, lruCache, frameLimit, deviceClass, weakReason, REF_STRENGTHS, normStrength, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, foldAt, fresnelAt, bodyFor, milkFor, mapScale, lgKey, MAP_VER, mapStep, mapDim, mapRadius, mapKey, mapKeyVer, storePlan, GUARD, guardReady, judgeWindow, guardStep, retryDue } from '../src/ui/glassutil.js';
+import { isDecor, hitsSelector, relevantRecords, frameOnce, lruCache, frameLimit, deviceClass, weakReason, REF_STRENGTHS, normStrength, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, foldAt, fresnelAt, bodyFor, milkFor, mapScale, lgKey, MAP_VER, mapStep, mapDim, mapRadius, mapKey, mapKeyVer, storePlan, isStillChain, GUARD, guardReady, judgeWindow, guardStep, retryDue } from '../src/ui/glassutil.js';
 
 // Лёгкая подделка элемента: класс, потомки, matches по простым селекторам «.a,.b»
 const el = (cls = '', kids = []) => {
@@ -239,3 +239,21 @@ describe('Преломление 5: карты без заморозки, кэш
   });
 });
 
+
+describe('Стекло 8: неподвижный элемент', () => {
+  const n = (pos = 'static', ov = 'visible') => ({ pos, ov });
+  it('fixed без прокручиваемого предка между собой и окном — неподвижный', () => {
+    expect(isStillChain([n('fixed'), n(), n()])).toBe(true);
+    expect(isStillChain([n(), n('fixed'), n('static', 'auto')])).toBe(true); // прокрутка выше fixed на него не действует
+  });
+  it('внутри прокручиваемого — движется, даже в fixed-шторке', () => {
+    expect(isStillChain([n(), n('static', 'auto'), n('fixed')])).toBe(false);
+    expect(isStillChain([n('static', 'scroll'), n('fixed')])).toBe(true); // сам элемент прокручивает содержимое, но не едет
+  });
+  it('обычный поток — движется; sticky — только без прокручиваемого предка', () => {
+    expect(isStillChain([n(), n(), n()])).toBe(false);
+    expect(isStillChain([n('sticky'), n()])).toBe(true);
+    expect(isStillChain([n('sticky'), n('static', 'auto')])).toBe(false);
+    expect(isStillChain([])).toBe(false);
+  });
+});
