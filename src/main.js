@@ -25,6 +25,7 @@ import './styles/glass-shine.css';
 import './styles/glass-lens.css';
 import './styles/glass-touch.css';
 import './styles/glass-controls.css';
+import './styles/glass-type.css';
 import './ui/liquidglass.js';
 import './ui/glasstouch.js';
 import './ui/glasscontrols.js';

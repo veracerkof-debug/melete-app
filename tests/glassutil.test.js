@@ -1,6 +1,6 @@
 // «Жидкое стекло»: чистые помощники (src/ui/glassutil.js) — фильтр записей наблюдателя, один вызов в кадр, кэш карт
 import { describe, it, expect } from 'vitest';
-import { isDecor, hitsSelector, relevantRecords, frameOnce, lruCache, frameLimit, deviceClass, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, lgKey } from '../src/ui/glassutil.js';
+import { isDecor, hitsSelector, relevantRecords, frameOnce, lruCache, frameLimit, deviceClass, weakReason, REF_STRENGTHS, normStrength, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, lgKey } from '../src/ui/glassutil.js';
 
 // Лёгкая подделка элемента: класс, потомки, matches по простым селекторам «.a,.b»
 const el = (cls = '', kids = []) => {
@@ -111,16 +111,19 @@ describe('frameLimit', () => {
 });
 
 describe('преломление 2: класс устройства и бюджет', () => {
-  it('weak: lite, память ≤ 4, ядер ≤ 4', () => {
+  it('weak: lite, память ≤ 2, ядер ≤ 2 (6 ГБ сообщаются как 4 — не weak, 4 ядра — не weak)', () => {
     expect(deviceClass({ lite: true, mem: 8, cores: 8 })).toBe('weak');
-    expect(deviceClass({ mem: 4, cores: 8 })).toBe('weak');
-    expect(deviceClass({ mem: 8, cores: 4 })).toBe('weak');
+    expect(deviceClass({ mem: 2, cores: 8 })).toBe('weak');
+    expect(deviceClass({ mem: 8, cores: 2 })).toBe('weak');
+    expect(deviceClass({ mem: 4, cores: 8 })).toBe('high');
+    expect(deviceClass({ mem: 4, cores: 4 })).toBe('normal');
+    expect(weakReason({ mem: 8, cores: 8 })).toBe(''); expect(weakReason({ lite: true })).toMatch(/lite/); expect(weakReason({ mem: 1 })).toMatch(/память/);
   });
   it('normal и high', () => {
-    expect(deviceClass({ mem: 6, cores: 6 })).toBe('normal');
+    expect(deviceClass({ mem: 4, cores: 6 })).toBe('normal');
     expect(deviceClass({ mem: 8, cores: 8 })).toBe('high');
     expect(deviceClass({ cores: 8 })).toBe('high'); // память не сообщается
-    expect(deviceClass({})).toBe('normal');
+    expect(deviceClass({})).toBe('normal'); // ничего не сообщается — не weak
   });
   it('бюджет: 3 крупных и 10 малых; weak и ступень 2 — ничего; ступень 1 — только крупные', () => {
     expect(budgetFor('normal')).toEqual({ big: 3, small: 10 });
@@ -143,11 +146,18 @@ describe('преломление 2: класс устройства и бюдж�
     expect(alphaOf('rgba(0, 0, 0, 0.3)')).toBe(0.3); expect(alphaOf('rgb(1, 2, 3)')).toBe(1); expect(alphaOf('transparent')).toBe(0);
     expect(alphaOf('color(srgb 0.4 0.6 0.6 / 0.298)')).toBeCloseTo(0.298); expect(alphaOf('color(srgb 1 1 1 / 50%)')).toBe(0.5);
   });
-  it('bezelFor / peakFor: 14–22 у крупных, 8–10 у малых, не больше половины стороны', () => {
-    expect(bezelFor(370, 52, true)).toBe(16); expect(bezelFor(350, 100, true)).toBe(22);
-    expect(bezelFor(44, 44, false)).toBe(10); expect(bezelFor(228, 48, false)).toBe(10); expect(bezelFor(24, 24, false)).toBe(8);
+  it('bezelFor / peakFor: strong — малые 12–16, крупные 22–30, не больше половины стороны; soft — как было', () => {
+    expect(bezelFor(44, 44, false)).toBe(14); expect(bezelFor(120, 120, false)).toBe(16); expect(bezelFor(24, 24, false)).toBe(11);
+    expect(bezelFor(370, 52, true)).toBe(22); expect(bezelFor(350, 100, true)).toBe(30);
     expect(bezelFor(24, 24, true)).toBeLessThanOrEqual(11);
+    expect(bezelFor(370, 52, true, 'soft')).toBe(16); expect(bezelFor(350, 100, true, 'soft')).toBe(22); expect(bezelFor(44, 44, false, 'soft')).toBe(10);
     expect(peakFor(16, true)).toBeGreaterThan(peakFor(16, false));
+    expect(peakFor(16, true, 'strong')).toBeGreaterThan(1.8 * peakFor(16, true, 'soft'));
+    expect(peakFor(16, true, 'normal')).toBeGreaterThan(peakFor(16, true, 'soft')); expect(peakFor(16, true, 'strong')).toBeGreaterThan(peakFor(16, true, 'normal'));
+  });
+  it('сила: три ступени, неизвестное — strong; ключ фильтра различает силу', () => {
+    expect(REF_STRENGTHS).toEqual(['soft', 'normal', 'strong']); expect(normStrength(undefined)).toBe('strong'); expect(normStrength('x')).toBe('strong'); expect(normStrength('soft')).toBe('soft');
+    expect(lgKey(44, 44, 22, false, false, 'soft')).not.toBe(lgKey(44, 44, 22, false, false, 'strong'));
   });
   it('lgKey: одинаковые кнопки — один ключ, крупные и с аберрацией — разные', () => {
     expect(lgKey(44, 44, 22, false, false)).toBe(lgKey(44, 44, 22, false, false));

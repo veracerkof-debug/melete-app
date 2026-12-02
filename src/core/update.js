@@ -9,12 +9,15 @@
 // кнопка «Установить»; с 26.11.2026 установка идёт через PackageInstaller, и когда прошлую версию поставило само Melete (Android 12+),
 // обновление ставится без вопросов, пока приложение свёрнуто и ничего не звучит; «только по кнопке» — ничего само, всё из
 // Профиль → Обновления. Данные остаются: тот же пакет и ключ подписи (Android), тот же идентификатор (Windows).
+// С 02.12.2026 (слово автора): «Скачать новую версию» → скачивание → установка сама, сразу после скачивания; не началась за INSTALL_WAIT — кнопка «Установить»;
+// во время игры, записи и в фоне сама не ставит (autoInstallBlock) — тогда кнопка.
 // После обновления — «Что нового» (whatsnew.js). Веб-версия обновляется сама (service worker); Mac — позже.
 // Linux — AppImage заменяет себя сам (update.rs); пакет .deb обновляется вручную новым пакетом (update_ok → false).
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { isDesktop } from './desktop.js';
 import { log, logErr, markUpdateQuit } from './log.js';
 import { t } from '../i18n/index.js';
+import { REC } from '../audio/recstate.js';
 
 export const REPO = 'veracerkof-debug/melete-app';
 export const CHANNEL = typeof __CHANNEL__ !== 'undefined' && __CHANNEL__ === 'pre' ? 'pre' : 'dev';
@@ -67,6 +70,28 @@ export const modeOf = (st) => (st && st.updMode === 'button' ? 'button' : 'auto'
 export const CHECK_EVERY = 30 * 60000;
 export const due = (mem, now) => now - ((mem && mem.at) || 0) >= CHECK_EVERY;
 
+// Установка после скачивания (Android, слово автора 02.12.2026): сама и сразу — но не посреди игры. Причина, по которой сама НЕ начинается
+// (кнопка «Установить» остаётся), или '' — можно. Чистая: всё состояние приходит в параметрах (тесты — tests/update.test.js)
+export const INSTALL_WAIT = 25000; // не началась за это время (окно системы не открылось, нет права) — кнопка «Установить» и запись в журнал
+export function autoInstallBlock({ platform, ready = true, hidden = false, active = false, sounding = false, recording = false, installing = false } = {}) {
+  if (platform !== 'android') return 'platform';
+  if (!ready) return 'notready';
+  if (installing) return 'busy';
+  if (hidden) return 'hidden';
+  if (recording) return 'rec';
+  if (active) return 'session';
+  if (sounding) return 'sound';
+  return '';
+}
+// Что показывать по состоянию (экран «Обновления» и нижняя полоса): { kind, key } — kind: none | get | down | wait | installing | install
+export function updAction(s, skipped = false) {
+  if (!s) return { kind: 'none' };
+  if (s.st === 'avail' && s.info && !skipped) return { kind: 'get', key: 'upd.get' };
+  if (s.st === 'down') return s.wait ? { kind: 'wait' } : { kind: 'down' };
+  if (s.st === 'ready') return s.inst === 'run' ? { kind: 'installing', key: 'upd.installing' } : { kind: 'install', key: 'upd.install' };
+  return { kind: 'none' };
+}
+
 export const PAGES = 'https://' + REPO.split('/')[0] + '.github.io/' + REPO.split('/')[1] + '/rel/';
 export const API_EVERY = 2 * 3600e3; // запасной путь через API GitHub — не чаще
 const API_KEY = 'melete.upd.api';
@@ -84,7 +109,8 @@ export function createUpdater(app) {
   if (platform === 'linux') import('@tauri-apps/api/core').then(({ invoke }) => invoke('update_ok')).then((ok) => { if (!ok) platform = null; }).catch(() => { platform = null; });
   const Native = platform === 'android' ? registerPlugin('Update') : null;
   const subs = new Set();
-  // st: idle | checking | none | avail | down | ready | err; f — доля скачанного; wait — ждёт Wi-Fi
+  // st: idle | checking | none | avail | down | ready | err; f — доля скачанного; wait — ждёт Wi-Fi; inst: 'run' — установка запущена,
+  // 'stalled' — не началась/сорвалась (кнопка «Установить»)
   let s = { st: 'idle', info: null, f: 0, wait: false, at: readMem().at || 0 };
   // Уведомления об обновлении шлёт Android сам, и при закрытом приложении (UpdateBg.java, UpdateReceiver). Разрешение на них — один раз,
   // когда на глазах пошло скачивание (системное окно; позже уведомление «скачано» без него не придёт)
@@ -191,7 +217,7 @@ export function createUpdater(app) {
     const pend = await adopt();
     if (pend && pend.build === s.info.build && pend.state === 'ready') { log('upd', 'сборка ' + pend.build + ' уже скачана фоном'); set({ st: 'ready', f: 1 }); return; }
     if (pend && pend.build === s.info.build && pend.state === 'down' && !mobile) { log('upd', 'сборка ' + pend.build + ' качается фоном — подхватываю'); set({ st: 'down', f: 0, wait: false }); dlId = pend.id; watch(pend.id); return; }
-    set({ st: 'down', f: 0, wait: false });
+    set({ st: 'down', f: 0, wait: false, inst: '' });
     try {
       if (platform === 'android') {
         log('upd', 'скачивание: ' + (mobile ? 'любая сеть (своё)' : 'только Wi-Fi (системный загрузчик)'));
@@ -216,43 +242,77 @@ export function createUpdater(app) {
     if (app.snapshots) await app.snapshots.take('update', { build: s.info ? s.info.build : 0 });
     if (app.folder && app.folder.state && app.folder.state.ok && app.folder.saveBackup) { try { await app.folder.saveBackup(); } catch (e) { log('upd', 'копия в папку Melete перед обновлением не сохранена (копия на устройстве есть): ' + ((e && e.message) || e), 'w'); } }
   }
-  // Установка (данные остаются; копия — на всякий случай)
-  async function install(quiet = false) {
+  // Установка не началась или сорвалась: кнопка «Установить» остаётся, в журнал — способ, сборка, размер, время, причина (правило 15)
+  const stall = (why, how, t0) => {
+    clearTimeout(instTimer);
+    log('upd', 'установка сборки ' + (s.info ? s.info.build : '?') + ' не началась (' + how + '): ' + why + ', ' + Math.round((Date.now() - t0) / 1000) + ' с, ' + (s.info && s.info.size ? Math.round(s.info.size / 1048576) + ' МБ' : 'размер ?'), 'w');
+    set({ inst: 'stalled' });
+  };
+  let instTimer = 0;
+  // Установка (данные остаются; копия — на всякий случай). quiet — само (без перехода в настройки системы); how — способ для журнала
+  async function install(quiet = false, how = 'кнопка') {
     if (s.st !== 'ready') return;
+    const t0 = Date.now();
     await safeCopy();
-    log('upd', 'установка сборки ' + (s.info ? s.info.build : '?'));
+    log('upd', 'установка сборки ' + (s.info ? s.info.build : '?') + ' (' + how + ', ' + (s.info && s.info.size ? Math.round(s.info.size / 1048576) + ' МБ' : 'размер ?') + ', ' + (typeof document !== 'undefined' && document.hidden ? 'в фоне' : 'на экране') + ')');
     markUpdateQuit(); // закрытие на установку — не вылет
     if (platform === 'android') {
       const { ok } = await Native.canInstall();
-      if (!ok) { if (quiet) return null; await Native.allowInstall(); return 'allow'; } // разрешить установку из Melete — один раз, в настройках системы
+      if (!ok) { // разрешить установку из Melete — один раз, в настройках системы; само в настройки не уходит
+        if (quiet) { stall('нет права «установка неизвестных приложений»', how, t0); return null; }
+        log('upd', 'нет права на установку — открыты настройки системы', 'w'); await Native.allowInstall(); set({ inst: 'stalled' }); return 'allow';
+      }
+      set({ inst: 'run' });
       // через PackageInstaller: после первой такой установки Android 12+ обновляет без вопросов; не вышло — прежний системный установщик (с кнопкой)
-      try { await Native.installQuiet(); } catch (e) { logErr('upd', e); if (quiet) return null; await Native.install(); }
+      try { await Native.installQuiet(); } catch (e) { logErr('upd', e); if (quiet) { stall('PackageInstaller: ' + ((e && e.message) || e), how, t0); return null; } try { await Native.install(); } catch (e2) { stall('системный установщик: ' + ((e2 && e2.message) || e2), how, t0); return null; } }
+      // успех заменяет процесс; жив спустя INSTALL_WAIT — установка не началась (окно не открылось или его закрыли)
+      clearTimeout(instTimer);
+      instTimer = setTimeout(async () => {
+        if (s.st !== 'ready' || s.inst !== 'run') return;
+        let res = ''; try { res = (await Native.quiet()).result || ''; } catch { /* */ }
+        stall(res || 'нет ответа системы', how, t0);
+      }, INSTALL_WAIT);
     } else {
       const { invoke } = await import('@tauri-apps/api/core');
       await invoke('update_install', { path }); // окно закрывается, установщик ставит молча и запускает заново
     }
     return 'ok';
   }
+  // Приложение снова на экране, а установка «идёт»: окно системы закрыли или она сорвалась — кнопка «Установить»
+  const resumed = () => { if (typeof document !== 'undefined' && !document.hidden && s.st === 'ready' && s.inst === 'run') setTimeout(() => { if (s.st === 'ready' && s.inst === 'run' && !document.hidden) stall('окно установки закрыто', 'возврат в приложение', Date.now() - 2000); }, 2000); };
 
-  // Тихая установка (слово автора 26.11.2026: «как в Deixis»): Android 12+, прошлую версию поставило само Melete; только когда приложение
-  // свёрнуто больше 45 с, ничего не звучит, нет занятия — установка заменяет процесс, посреди игры её не бывает
+  // Сама после скачивания (слово автора 02.12.2026): только на экране, не во время занятия, звука и записи; иначе — кнопка «Установить»
+  // (и уведомление «скачано» — UpdateReceiver). Один раз на сборку и причину: журнал не засоряется
+  const noted = new Set();
+  async function autoInstall(how) {
+    if (platform !== 'android' || s.st !== 'ready' || s.inst === 'stalled' || typeof document === 'undefined') return; // сорвалась — только кнопкой
+    const block = autoInstallBlock({ platform, hidden: document.hidden, installing: s.inst === 'run',
+      active: !!app.active, sounding: !!(app.sounding && app.sounding()), recording: !!REC.voice || !!(app.rec && app.rec.active) });
+    if (block) {
+      const k = (s.info ? s.info.build : '?') + block;
+      if (!noted.has(k) && block !== 'busy') { noted.add(k); log('upd', 'автоустановка сборки ' + (s.info ? s.info.build : '?') + ' не начата (' + how + '): ' + block + ' — кнопка «Установить»'); }
+      return;
+    }
+    try { await install(true, 'само, ' + how); } catch (e) { logErr('upd', e); set({ inst: 'stalled' }); }
+  }
+
+  // Тихая установка (слово автора 26.11.2026: «как в Deixis»): Android 12+, прошлую версию поставило само Melete; пока приложение
+  // свёрнуто больше 45 с, ничего не звучит, нет занятия и записи — установка заменяет процесс, посреди игры её не бывает.
+  // На экране после скачивания ставит autoInstall (с 02.12.2026)
   let hiddenAt = 0;
-  // fg — на переднем плане, сразу после запуска или после скачивания (слово автора 29.11.2026: «сама качала и ставила»): таймеры в фоне
-  // Android усыпляет, и установка «свёрнуто > 45 с» срабатывала не всегда; на экране ставим, только если нет занятия и ничего не звучит
-  async function quietTry(fg = false) {
-    if (platform !== 'android' || CHANNEL !== 'dev' || mode() !== 'auto' || s.st !== 'ready' || typeof document === 'undefined') return;
-    if (fg === true ? document.hidden : !document.hidden || Date.now() - hiddenAt < 45000) return;
+  async function quietTry() {
+    if (platform !== 'android' || CHANNEL !== 'dev' || mode() !== 'auto' || s.st !== 'ready' || s.inst === 'run' || typeof document === 'undefined') return;
+    if (!document.hidden || Date.now() - hiddenAt < 45000) return;
     try {
-      if (app.active || (app.sounding && app.sounding())) return;
+      if (app.active || (app.sounding && app.sounding()) || REC.voice || (app.rec && app.rec.active)) return;
       const q = await Native.quiet(); if (!q.silent) return;
-      log('upd', 'тихая установка сборки ' + (s.info ? s.info.build : '?'));
-      await install(true);
+      await install(true, 'тихо в фоне');
     } catch (e) { logErr('upd', e); }
   }
 
   const api = {
     platform, channel: CHANNEL, build: BUILD,
-    quietTry,
+    quietTry, autoInstall,
     get state() { return s; },
     get mode() { return mode(); },
     // «Потом»: эту сборку больше не предлагать (следующую — предложит)
@@ -273,9 +333,9 @@ export function createUpdater(app) {
       setInterval(go, 10 * 60000);
       if (typeof document !== 'undefined') { hiddenAt = document.hidden ? Date.now() : 0; document.addEventListener('visibilitychange', () => { hiddenAt = document.hidden ? Date.now() : 0; if (document.hidden) setTimeout(quietTry, 46000); }); }
       setInterval(quietTry, 60000);
-      let prevSt = ''; subs.add((st) => { const was = prevSt; prevSt = st && st.st; if (prevSt === 'ready' && was !== 'ready') setTimeout(() => quietTry(true), 4000); }); // скачалось на экране — поставить, если никто не играет
-      setTimeout(() => quietTry(true), 8000); // при запуске: скачанное фоном ставится сразу
-      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(go, 2000); });
+      let prevSt = ''; subs.add((st) => { const was = prevSt; prevSt = st && st.st; if (prevSt === 'ready' && was !== 'ready') setTimeout(() => autoInstall('после скачивания'), 1500); }); // скачалось — поставить, если никто не играет
+      // при запуске скачанное фоном само НЕ ставится (окно установки не должно выскакивать, когда человек пришёл играть): на экране «Обновления» кнопка «Установить»
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) { setTimeout(go, 2000); resumed(); } });
     },
     // Проверка не удалась (нет сети, сеть переключилась) — повторить, когда сеть вернулась или приложение снова на экране;
     // «Обновления» открыты — проверить, если последняя проверка старше пары минут
@@ -289,7 +349,7 @@ export function createUpdater(app) {
         if (pend && pend.state === 'ready') set({ st: 'ready', f: 1, info: { build: pend.build, url: '', size: 0 } });
       }
       if (s.st !== 'ready') return null;
-      try { return await install(); } catch (e) { logErr('upd', e); return null; }
+      try { return await install(false, 'уведомление'); } catch (e) { logErr('upd', e); return null; }
     },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
   };

@@ -1,0 +1,61 @@
+/* «Жидкое стекло» — текст, шапки шторок, плашки, круглые поля (слова автора 02.12.2026 ночью; docs/glass/00-concept.md, «Решения 02.12 ночь»).
+   Только при html[data-glass]. Грузится после glass-controls.css.
+   1) Текст плотнее: на прозрачном фоне тонкий шрифт тает. Основной — 500, подписи — 600, заголовки — 700; ширина букв (letter-spacing) не меняется.
+      Вторичный цвет --l2 ещё ближе к основному. Рабочие поверхности (ноты, текст песни и аккорды, Библия-чтение, PDF) — свой шрифт, их не трогаем.
+   2) Шапка шторки (.snav) и ручка (.grab): без своей заливки и линии — единое стекло с телом шторки.
+   3) Плашки (карточка статуса обновления и др.), которые были сплошными белыми, — стекло.
+   4) Поля, селекты, поиск — пилюли (999px), многострочное — 16px. */
+
+/* ---- 1. текст ---- */
+html[data-glass] body { font-weight: 500; }
+html[data-glass] :is(.lyr, .btext, .bverses, .notes-root, .pdfwrap, .pdfpg, .sgscore, .sgscoretxt) { font-weight: 400; }
+/* подписи, пояснения, подзаголовки строк */
+html[data-glass] :is(small, .ftr, .psub, .segcap, .tl, .selt, .updfl-t span, .updfl-lbl, .updfl-note, .stile3 .grow > div:not(.ttl), .cell .sub, .lbl) { font-weight: 600; }
+/* заголовки */
+html[data-glass] :is(h1, h2, h3, .snav .t, .snav b, .hdr, .stile3 .ttl, .updfl-t b, .tvhd .stitle2) { font-weight: 700; }
+html[data-glass] :is(.btn, .link, .tab, .pill, .seg button, .cell.act) { font-weight: 650; }
+html[data-glass] :is(.btn.fill, .tab[aria-current="page"]) { font-weight: 700; }
+/* вторичный цвет плотнее (в glass-shine.css было 84/88 %) */
+html[data-glass][data-glass][data-glass] { --l2: color-mix(in srgb, var(--ink) 92%, var(--bg)); }
+html[data-glass][data-glass][data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) { --l2: color-mix(in srgb, var(--ink) 94%, var(--bg)); }
+@media (prefers-color-scheme: dark) { html[data-glass][data-glass][data-glass]:not([data-theme]) { --l2: color-mix(in srgb, var(--ink) 94%, var(--bg)); } }
+html[data-glass] .tab, html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-mix(in srgb, var(--ink) 92%, var(--bg)); }
+html[data-glass] :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--ink) 84%, transparent); }
+html[data-glass] .tab { font-weight: 650; }
+
+/* ---- 2. шапка шторки и ручка ---- */
+html[data-glass] .snav, html[data-glass] .session .snav { background: transparent; border: 0; box-shadow: none; }
+/* шапка липкая: под ней прокручивается текст, поэтому лёгкое размытие позади со смазанным нижним краем (в покое не видно — под ней та же заливка шторки) */
+html[data-glass]:not(.lite) .sheet .snav {
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent);
+}
+html[data-glass] .grab { height: 4px; border-radius: 2px; margin-top: 8px; background: color-mix(in srgb, var(--ink) 34%, transparent); }
+html[data-glass] .sheetfoot { background: transparent; }
+
+/* ---- 3. плашки и карточки: стекло вместо сплошной заливки ---- */
+html[data-glass] :is(.updflow, .updst, .thcard, .wkinfo, .aistat, .aip, .aidoc, .rvweek, .arrbar, .hstudy, .gemrow, .hread, .mlwb, .qbtn, .cdet, .sltab, .slhead, .nosnd, .bgcard, .hstart .hfree, .anbox) {
+  background: var(--gl-clear-hi); box-shadow: none;
+}
+html[data-glass] .updflow { border-radius: 18px; }
+html[data-glass] .updfl-n { background: color-mix(in srgb, var(--ink) 10%, transparent); border-color: color-mix(in srgb, var(--ink) 26%, transparent); }
+html[data-glass] .updfl-n.done { background: var(--tint); border-color: var(--tint); }
+html[data-glass] .updfl-n.cur { background: transparent; border-color: var(--tint); }
+html[data-glass] .updfl-line { background: linear-gradient(90deg, var(--tint) var(--f), color-mix(in srgb, var(--ink) 16%, transparent) var(--f)); }
+html[data-glass] .updfl-note { border-top-color: color-mix(in srgb, var(--ink) 14%, transparent); }
+html[data-glass] .updbar {
+  background: var(--gl-fill-hi); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); border: var(--gl-rim); box-shadow: var(--gl-lip), var(--gl-shadow);
+}
+html.lite[data-glass] .updbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--cell); }
+
+/* ---- 4. поля: одна форма — пилюля ---- */
+html[data-glass] :is(.search, select, .sortsel, .ain:not(textarea), .anmain .inp, input.sfkey) { border-radius: 999px; }
+html[data-glass] :is(textarea, textarea.ain) { border-radius: 16px; }
+html[data-glass] :is(.search, .ain, .anmain .inp) { border-color: transparent; }
+html[data-glass] :is(select, .sortsel) { padding: 0 12px; min-height: 40px; }
+html[data-glass] select.sortsel { background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: var(--gl-field-in); color: color-mix(in srgb, var(--tint-text) 45%, var(--ink)); font-weight: 650; }
+/* строка «Песни»: поиск растягивается, выбор ужимается по выбранному значению */
+html[data-glass] .srow .sortsel { flex: none; max-width: 36%; text-align: left; text-overflow: ellipsis; field-sizing: content; margin-block: 0; }
+html[data-glass] .srow .search { min-width: 96px; }
+/* нативный поиск (крестик) не должен вылезать за край пилюли */
+html[data-glass] .search input { border-radius: 999px; }

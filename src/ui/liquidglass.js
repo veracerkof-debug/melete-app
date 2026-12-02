@@ -6,7 +6,7 @@
 // Откат по кадрам ступенчатый: сначала снимаются малые, потом всё (с записью в журнал).
 // Включается атрибутом html[data-lg] (ставит applyGlass в core/settings.js); при просадке кадров снимает его сам.
 import { log } from '../core/log.js';
-import { relevantRecords, lruCache, frameLimit, deviceClass, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, lgKey, BIG_AREA } from './glassutil.js';
+import { relevantRecords, lruCache, frameLimit, deviceClass, weakReason, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, lgKey, normStrength, strengthParams, BIG_AREA } from './glassutil.js';
 
 // Панели (крупное, приоритет по порядку) и малые цели (кнопки, значки, плитки). Строки списков не преломляем (listLike).
 const BIG_SEL = ['.tabbar', '.minibar', '.sdock', '.toast', '.kpalc', '.alert', '.lybi', '.glov', '.mkdock'];
@@ -19,18 +19,51 @@ let level = 0; // ступень отката: 1 — малые сняты, 2 �
 const doc = typeof document !== 'undefined' ? document : null;
 const html = doc && doc.documentElement;
 
-export function refractSupported() {
-  if (failed || !doc || typeof navigator === 'undefined') return false;
+let failedWhy = ''; // причина авто-отката (для строки состояния)
+let strength = 'strong'; // settings.glassRefStrength: soft | normal | strong
+// Причина, по которой браузер/устройство не годится ('' — годится). Сомнение — в пользу «включить» (страхует откат по кадрам):
+// Android WebView ("; wv)", Chrome/NN) подходит; deviceMemory/hardwareConcurrency не сообщаются — не слабое.
+function unsupportedReason() {
+  if (failed) return 'откат по кадрам: ' + (failedWhy || 'кадры просели');
+  if (!doc || typeof navigator === 'undefined') return 'нет документа';
   const ua = navigator.userAgent || '';
-  if (!/Chrome\/\d+/.test(ua) || /Firefox|FxiOS|CriOS|EdgiOS|Gecko\/\d+ Firefox/.test(ua)) return false;
-  const v = +(/Chrome\/(\d+)/.exec(ua) || [])[1];
-  if (v < 100) return false;
-  if (devClass() === 'weak') return false;
-  return !!(window.CSS && CSS.supports && CSS.supports('backdrop-filter', 'blur(1px)'));
+  if (/Firefox|FxiOS|Gecko\/\d+ Firefox/.test(ua) || !/(Chrome|Chromium|CriOS|EdgA?|Edg)\/\d+/.test(ua)) return 'браузер без поддержки SVG-фильтра в backdrop-filter (' + ua.slice(0, 60) + ')';
+  const v = +(/(?:Chrome|Chromium)\/(\d+)/.exec(ua) || [])[1];
+  if (v && v < 100) return 'старый браузер (Chrome ' + v + ' < 100)';
+  const w = weakReason(devInfo()); if (w) return 'слабое устройство: ' + w;
+  if (!(window.CSS && CSS.supports && (CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)')))) return 'браузер без backdrop-filter';
+  return '';
 }
-export const devClass = () => { const n = navigator; return deviceClass({ mem: +n.deviceMemory || 0, cores: +n.hardwareConcurrency || 0, lite: !!(html && html.classList.contains('lite')) }); };
+export function refractSupported() { return !unsupportedReason(); }
+const devInfo = () => { const n = navigator; return { mem: +n.deviceMemory || 0, cores: +n.hardwareConcurrency || 0, lite: !!(html && html.classList.contains('lite')) }; };
+export const devClass = () => deviceClass(devInfo());
 const mq = (q) => { try { return !!window.matchMedia(q).matches; } catch { return false; } };
 const calm = () => !mq('(prefers-reduced-motion: reduce)') && !mq('(prefers-reduced-transparency: reduce)');
+const calmWhy = () => (mq('(prefers-reduced-motion: reduce)') ? 'система просит уменьшить движение' : mq('(prefers-reduced-transparency: reduce)') ? 'система просит уменьшить прозрачность' : '');
+
+// Состояние для экрана настроек и журнала: {on, reason, count, class, strength}
+export function refractStatus() {
+  const cls = html ? devClass() : '', count = active.size;
+  let reason = unsupportedReason();
+  if (!reason && html) {
+    if (!html.hasAttribute('data-glass')) reason = 'стекло выключено';
+    else if (html.classList.contains('lite')) reason = 'экономия (html.lite)';
+    else if (calmWhy()) reason = calmWhy();
+    else if (!html.hasAttribute('data-lg')) reason = 'выключено переключателем';
+    else if (!started) reason = 'ещё не запущено';
+  }
+  return { on: !reason, reason, count, class: cls, strength };
+}
+let statusLogged = false;
+function logStatusOnce() { // правило 15: один раз при старте — что решили и на чём (устройство, WebView, память, ядра)
+  if (statusLogged || typeof navigator === 'undefined') return; statusLogged = true;
+  const st = refractStatus(), n = navigator, ua = (n.userAgent || '').replace(/^Mozilla\/5\.0 /, '').slice(0, 110);
+  log('glass', 'преломление при старте: ' + (st.on ? 'работает' : 'выключено — ' + st.reason) + ' · класс ' + (st.class || '?') + ' · сила ' + strength + ' · память ' + (n.deviceMemory || 'не сообщается') + ' ГБ · ядер ' + (n.hardwareConcurrency || 'не сообщается') + ' · ' + ua, st.on || /переключател|стекло выключено|ещё не запущено/.test(st.reason) ? 'i' : 'w');
+}
+export function setRefractStrength(v) {
+  const nv = normStrength(v); if (nv === strength) return;
+  strength = nv; if (started) schedule(0);
+}
 
 export function setRefract(on) {
   if (!html) return;
@@ -65,7 +98,7 @@ function sdRound(px, py, w, h, r) {
 // Две карты: смещение (R,G; нейтраль 128) и блик/тень по фаске: светлая сторона сверху-слева, тёмная снизу-справа — мягкие,
 // шириной в фаску, у самой кромки сходят на нет (не линия-обводка). Свет — из верхнего левого угла.
 const LX = -0.6, LY = -0.8;
-function makeMaps(w, h, radius, bezel, peak) {
+function makeMaps(w, h, radius, bezel, peak, sp) {
   const mk = () => { const c = doc.createElement('canvas'); c.width = w; c.height = h; return c; };
   const cd = mk(), cs = mk();
   const id = cd.getContext('2d').createImageData(w, h), is = cs.getContext('2d').createImageData(w, h);
@@ -75,10 +108,10 @@ function makeMaps(w, h, radius, bezel, peak) {
     let r = 128, g = 128, a = 0, v = 255;
     const depth = -dist;
     if (depth > 0 && depth < bezel) {
-      const t = depth / bezel, m = MAGS[Math.round(t * (MAGS.length - 1))];
+      const t = depth / bezel, m = Math.pow(MAGS[Math.round(t * (MAGS.length - 1))], sp.gamma);
       r = 128 - gx * m * 127; g = 128 - gy * m * 127;
       const k = gx * LX + gy * LY, fo = Math.pow(1 - t, 1.6) * Math.min(1, depth / 2.5); // у самого края — на нет (без линии)
-      if (k > 0) a = 255 * k * fo * 0.95; else { v = 0; a = 255 * -k * fo * 0.6; }
+      if (k > 0) a = 255 * k * fo * 0.95; else { v = 0; a = 255 * -k * fo * 0.45; }
     }
     id.data[o] = r; id.data[o + 1] = g; id.data[o + 2] = 128; id.data[o + 3] = 255;
     is.data[o] = v; is.data[o + 1] = v; is.data[o + 2] = v; is.data[o + 3] = Math.min(255, a);
@@ -89,10 +122,10 @@ function makeMaps(w, h, radius, bezel, peak) {
 
 // ---------- фильтры (кэш по ключу) ----------
 let svg = null; const cache = lruCache(); // key -> {id, node}; давнее вытесняется (glassutil.js)
-const specK = () => { // сила блика по теме: на тёмном мягче, на светлом ярче (белый на светлом и так слабее виден)
+const specK = (sv = strength) => { // сила блика по теме и силе преломления: на тёмном мягче, на светлом ярче (белый на светлом и так слабее виден)
   const th = html.getAttribute('data-theme');
   const dark = th === 'dark' || th === 'oled' || (!th && mq('(prefers-color-scheme: dark)'));
-  return dark ? 0.75 : 1.15;
+  return (dark ? 0.75 : 1.15) * strengthParams(sv).spec;
 };
 function container() {
   if (svg && svg.isConnected) return svg;
@@ -104,12 +137,12 @@ function container() {
   return svg;
 }
 function filterFor(w, h, r, big, ca) {
-  const key = lgKey(w, h, r, big, ca);
+  const key = lgKey(w, h, r, big, ca, strength);
   let e = cache.get(key); // get освежает ключ
   if (e) return e;
-  const bezel = bezelFor(w, h, big), peak = peakFor(bezel, big);
+  const bezel = bezelFor(w, h, big, strength), peak = peakFor(bezel, big, strength);
   const t0 = performance.now();
-  const m = makeMaps(w, h, r, bezel, peak);
+  const m = makeMaps(w, h, r, bezel, peak, strengthParams(strength));
   const id = 'lg-' + key;
   const host = container();
   const dm = (sc, res) => `<feDisplacementMap in="SourceGraphic" in2="d" scale="${sc.toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="${res}"/>`;
@@ -123,9 +156,9 @@ function filterFor(w, h, r, big, ca) {
     `<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
     `<feImage href="${m.disp}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="d"/>` + refr +
     `<feImage href="${m.spec}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="s0"/>` +
-    `<feComponentTransfer in="s0" result="s"><feFuncA type="linear" slope="${specK()}"/></feComponentTransfer>` +
+    `<feComponentTransfer in="s0" result="s"><feFuncA type="linear" slope="${specK(strength)}"/></feComponentTransfer>` +
     `<feComposite in="s" in2="refr" operator="over"/></filter>`);
-  e = { id, node: host.lastElementChild };
+  e = { id, node: host.lastElementChild, s: strength };
   cache.set(key, e);
   cache.trim(CACHE_MAX, (old) => inUse(old.id), (old) => old.node.remove());
   const ms = Math.round(performance.now() - t0);
@@ -133,7 +166,7 @@ function filterFor(w, h, r, big, ca) {
   return e;
 }
 const inUse = (id) => { for (const el of active.keys()) if (el.style.getPropertyValue('--lg-f') === 'url(#' + id + ')') return true; return false; };
-function retintAll() { if (!cache.size) return; const k = specK(); cache.values().forEach((e) => e.node.querySelectorAll('feFuncA').forEach((f) => f.setAttribute('slope', k))); }
+function retintAll() { if (!cache.size) return; cache.values().forEach((e) => { const k = specK(e.s); e.node.querySelectorAll('feFuncA').forEach((f) => f.setAttribute('slope', k)); }); }
 
 // ---------- цели ----------
 const active = new Map(); // el -> ключ фильтра
@@ -208,7 +241,7 @@ function sync() {
   let built = 0;
   for (const [el, m, it] of want) {
     const big = it.bigSel || it.big, withCa = ca && it.bigSel && m.rc.width * m.rc.height >= 20000;
-    const key = lgKey(m.w, m.h, m.r, big, withCa);
+    const key = lgKey(m.w, m.h, m.r, big, withCa, strength);
     if (active.get(el) === key) continue;
     if (!cache.has(key) && performance.now() - t0 > BUILD_MS) { schedule(60); continue; } // не копим долгий кадр: остальное — следующим проходом
     try {
@@ -235,7 +268,7 @@ function guard() {
     if (!why) { if (!reported) { reported = true; log('glass', 'преломление включено, кадры в норме (' + active.size + ' эл., ступень ' + level + ', класс ' + devClass() + ', медиана ' + med.toFixed(1) + ' мс при ≈ ' + Math.round(1000 / ref) + ' Гц)'); } finish(); return; }
     level = nextLevel(level);
     if (level >= 2) {
-      failed = true; setRefract(false); finish();
+      failed = true; failedWhy = why; setRefract(false); finish();
       log('glass', 'преломление выключено до перезапуска: ' + why, 'w');
     } else {
       log('glass', 'ступень 1: малые элементы без преломления, панели остаются: ' + why, 'w');
@@ -292,5 +325,6 @@ function watch() {
   hmo.observe(html, { attributes: true, attributeFilter: ['data-lg', 'data-glass', 'data-theme', 'class'] });
   try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retintAll); } catch { /* старый WebView */ }
   check();
+  setTimeout(logStatusOnce, 2500);
 }
 if (html) { if (doc.body) watch(); else if (typeof doc.addEventListener === 'function') doc.addEventListener('DOMContentLoaded', watch, { once: true }); }

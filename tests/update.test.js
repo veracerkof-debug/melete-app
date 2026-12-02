@@ -2,7 +2,7 @@
 // «Что нового» (whatsnew.js): что показать после обновления
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false }, registerPlugin: () => ({}) }));
-const { parseRelease, isNewer, due, modeOf, FILES } = await import('../src/core/update.js');
+const { parseRelease, isNewer, due, modeOf, FILES, autoInstallBlock, updAction, INSTALL_WAIT } = await import('../src/core/update.js');
 const { NEWS, unseen, lastNews } = await import('../src/core/whatsnew.js');
 
 const asset = (name, state = 'uploaded') => ({ name, state, size: 10, browser_download_url: 'https://github.com/veracerkof-debug/melete-app/releases/download/pre/' + name });
@@ -93,5 +93,40 @@ describe('инфографика обновления: этап цепочки',
     const d = updFlow({ st: 'down', info, f: 0.25 }); expect(d.pos).toBe(1.25); expect(d.p).toBe(25); expect(d.got).toBe(83);
     expect(updFlow({ st: 'down', info, f: 0.1, wait: true }).key).toBe('wait');
     expect(updFlow({ st: 'ready', info }).pos).toBe(2);
+  });
+});
+
+describe('update: установка после скачивания (слово автора 02.12.2026)', () => {
+  const ok = { platform: 'android' };
+  it('на экране и в тишине — ставится сама', () => {
+    expect(autoInstallBlock(ok)).toBe('');
+  });
+  it('игра, звук, запись, фон — не ставится сама (остаётся кнопка)', () => {
+    expect(autoInstallBlock({ ...ok, active: true })).toBe('session');
+    expect(autoInstallBlock({ ...ok, sounding: true })).toBe('sound');
+    expect(autoInstallBlock({ ...ok, recording: true })).toBe('rec');
+    expect(autoInstallBlock({ ...ok, hidden: true })).toBe('hidden');
+    expect(autoInstallBlock({ ...ok, installing: true })).toBe('busy');
+    expect(autoInstallBlock({ ...ok, ready: false })).toBe('notready');
+  });
+  it('запись важнее занятия; не Android — само не ставится', () => {
+    expect(autoInstallBlock({ ...ok, recording: true, active: true })).toBe('rec');
+    expect(autoInstallBlock({ platform: 'windows' })).toBe('platform');
+    expect(autoInstallBlock()).toBe('platform');
+  });
+  it('ожидание начала установки — не меньше 10 с и не больше минуты', () => {
+    expect(INSTALL_WAIT).toBeGreaterThanOrEqual(10000);
+    expect(INSTALL_WAIT).toBeLessThanOrEqual(60000);
+  });
+  it('этапы: новая → «Скачать новую версию» → скачивание → «Установка…» → «Установить»', () => {
+    const info = { build: 5 };
+    expect(updAction({ st: 'none' }).kind).toBe('none');
+    expect(updAction({ st: 'avail', info })).toEqual({ kind: 'get', key: 'upd.get' });
+    expect(updAction({ st: 'avail', info }, true).kind).toBe('none'); // «Потом»
+    expect(updAction({ st: 'down', f: 0.3 }).kind).toBe('down');
+    expect(updAction({ st: 'down', wait: true }).kind).toBe('wait');
+    expect(updAction({ st: 'ready', inst: 'run' })).toEqual({ kind: 'installing', key: 'upd.installing' });
+    expect(updAction({ st: 'ready', inst: 'stalled' })).toEqual({ kind: 'install', key: 'upd.install' });
+    expect(updAction({ st: 'ready' }).key).toBe('upd.install');
   });
 });

@@ -4,12 +4,14 @@
 import { t } from '../../i18n/index.js';
 import { esc, sheet, snav, seg, sw, toast } from '../../ui/index.js';
 import { VARIANTS, variant, setVariant } from '../variants.js';
+import { updAction } from '../update.js';
 
 const pct = (f) => Math.round((f || 0) * 100);
 
 function barHTML(s, U) {
   if (s.st === 'avail' && !U.skipped) return '<span class="grow">' + t('upd.avail', { n: s.info.build }) + '</span><button class="link" data-upd="skip">' + t('upd.later') + '</button><button class="btn fill sm" data-upd="get">' + t('upd.get') + '</button>';
   if (s.st === 'down') return '<span class="grow">' + (s.wait ? t('upd.wait') : t('upd.down', { p: pct(s.f) })) + '</span>' + (s.wait ? '<button class="link" data-upd="now">' + t('upd.mobileNow') + '</button>' : '<i class="updprog" style="--f:' + pct(s.f) + '%"></i>');
+  if (s.st === 'ready' && s.inst === 'run') return '<span class="grow">' + t('upd.installing') + '</span>';
   if (s.st === 'ready') return '<span class="grow">' + t(s.onClose ? 'upd.onClose' : 'upd.ready') + '</span><button class="btn fill sm" data-upd="install">' + t(s.onClose ? 'upd.now' : 'upd.install') + '</button>';
   return '';
 }
@@ -57,6 +59,7 @@ export function updFlow(s, now = Date.now()) {
     const f = Math.min(1, Math.max(0, s.f || 0));
     return { pos: 1 + f, key: s.wait ? 'wait' : 'load', p: pct(f), n: s.info && s.info.build, mb, got: mb ? Math.round(mb * f) : 0 };
   }
+  if (s.st === 'ready' && s.inst === 'run') return { pos: 3, key: 'inst', n: s.info && s.info.build, mb };
   if (s.st === 'ready') return { pos: 2, key: 'done', n: s.info && s.info.build, mb };
   if (s.st === 'avail' && s.info) return { pos: 1, key: 'ready', n: s.info.build, mb };
   if (b && (s.st === 'none' || s.st === 'checking' || s.st === 'err')) {
@@ -70,9 +73,9 @@ const FLOW_STEPS = ['build', 'ready', 'load', 'inst'];
 function flowHTML(s) {
   const fl = updFlow(s); if (!fl) return '';
   const cur = Math.floor(fl.pos + 1e-9), fill = Math.min(100, (fl.pos / 3) * 100);
-  const head = fl.key === 'build' ? t('upd.fl.hBuild', { n: fl.n }) : fl.key === 'ready' ? t('upd.fl.hReady', { n: fl.n }) : fl.key === 'done' ? t('upd.fl.hDone', { n: fl.n })
+  const head = fl.key === 'build' ? t('upd.fl.hBuild', { n: fl.n }) : fl.key === 'ready' ? t('upd.fl.hReady', { n: fl.n }) : fl.key === 'done' ? t('upd.fl.hDone', { n: fl.n }) : fl.key === 'inst' ? t('upd.installing')
     : fl.key === 'wait' ? t('upd.wait') : t('upd.fl.hLoad', { p: fl.p });
-  const sub = fl.key === 'build' ? t(fl.late ? 'upd.fl.bLate' : fl.queued ? 'upd.fl.bQ' : 'upd.fl.bSub', { m: fl.m, at: fl.at }) : fl.key === 'ready' ? (fl.mb ? t('upd.fl.hReadySub', { mb: fl.mb }) : t('upd.fl.hReadySub0')) : fl.key === 'done' ? t('upd.fl.hDoneSub')
+  const sub = fl.key === 'build' ? t(fl.late ? 'upd.fl.bLate' : fl.queued ? 'upd.fl.bQ' : 'upd.fl.bSub', { m: fl.m, at: fl.at }) : fl.key === 'ready' ? (fl.mb ? t('upd.fl.hReadySub', { mb: fl.mb }) : t('upd.fl.hReadySub0')) : fl.key === 'done' ? t('upd.fl.hDoneSub') : fl.key === 'inst' ? ''
     : fl.mb ? t('upd.fl.hLoadSub', { got: fl.got, mb: fl.mb }) : '';
   const big = fl.key === 'build' || fl.key === 'load' ? '<b class="updfl-p num">' + fl.p + '<small>%</small></b>' : '';
   return '<div class="updflow" role="group" aria-label="' + esc(head) + '"><div class="updfl-top"><div class="updfl-t"><b>' + esc(head) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>' + big + '</div>' +
@@ -94,7 +97,7 @@ function stateLine(s) {
   if (s.st === 'err') return s.limit > Date.now() ? t('upd.limit', { t: new Date(s.limit).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : t('upd.err');
   if (s.st === 'avail') return t('upd.avail', { n: s.info.build });
   if (s.st === 'down') return s.wait ? t('upd.wait') : t('upd.down', { p: pct(s.f) });
-  if (s.st === 'ready') return t('upd.ready');
+  if (s.st === 'ready') return t(s.inst === 'run' ? 'upd.installing' : 'upd.ready');
   return '';
 }
 
@@ -102,15 +105,16 @@ export function updateSheet(app) {
   const U = app.updater, st = app.store.state.settings;
   let un = null, tick = 0;
   const sh = sheet(() => {
-    const s = U.state, line = stateLine(s);
+    const s = U.state, line = stateLine(s), act = updAction(s);
     return snav(t('upd.title')) + (flowHTML(s) || statusCard(s, line)) +
       '<div class="group"><div class="cell"><span class="grow">' + t('upd.ver', { b: U.build || '—', ch: U.channel === 'dev' ? t('upd.dev') : t('upd.pre') }) + '</span></div>' +
-      '<div class="cellcol">' + seg('updMode', [['auto', t('upd.mAuto')], ['button', t('upd.mButton')]], U.mode, t('upd.mode')) + '<div class="segcap">' + t(U.mode === 'auto' ? (U.platform === 'android' ? 'upd.autoAnd' : 'upd.autoWin') : 'upd.btnHint') + '</div></div>' +
+      '<div class="cellcol">' + seg('updMode', [['auto', t('upd.mAuto')], ['button', t('upd.mButton')]], U.mode, t('upd.mode')) + '</div>' +
       (U.platform === 'android' ? '<div class="cell"><span class="grow">' + t('upd.mobile') + '<span class="psub">' + t('upd.mobileSub', { mb: s.info && s.info.size ? Math.round(s.info.size / 1048576) : 330 }) + '</span></span>' + sw('updMobile', !!st.updMobile, t('upd.mobile')) + '</div>' : '') +
       '<button class="cell act" data-u="check"' + (s.st === 'checking' || s.st === 'down' ? ' disabled' : '') + '>' + t('upd.check') + '</button>' +
-      (s.st === 'avail' ? '<button class="cell act" data-u="get">' + t('upd.get') + '</button>' : '') +
-      (s.st === 'ready' ? '<button class="cell act" data-u="install">' + t('upd.install') + '</button>' : '') +
-      '</div><p class="ftr">' + t('upd.hint') + '</p>';
+      (act.kind === 'get' ? '<button class="cell act" data-u="get">' + t(act.key) + '</button>' : '') +
+      (act.kind === 'install' ? '<button class="cell act" data-u="install">' + t(act.key) + '</button>' : '') +
+      (act.kind === 'installing' ? '<div class="cell"><span class="grow">' + t(act.key) + '</span></div>' : '') +
+      '</div>';
   }, (el) => {
     un = U.subscribe(() => sh.update());
     U.fresh(); // открыли «Обновления» — свежая проверка (не чаще раза в две минуты)

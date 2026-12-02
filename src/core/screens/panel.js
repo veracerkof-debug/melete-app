@@ -17,7 +17,8 @@ import { fullStems } from '../../audio/stems.js';
 import { sortable } from '../../ui/hold.js';
 import { isDesk } from '../../ui/desk.js';
 import { goalRing, FLAME } from '../../ui/cards.js';
-import { refractSupported } from '../../ui/liquidglass.js';
+import { refractSupported, refractStatus } from '../../ui/liquidglass.js';
+import { normStrength } from '../../ui/glassutil.js';
 import { wallState, wallChoose, wallSet, wallClear, normGlass, DIM_MAX, BLUR_MAX } from '../wallpaper.js';
 import { fmtDur } from '../format.js';
 import { dayKey, weekday, weekStart } from '../time.js';
@@ -412,6 +413,9 @@ function wallHTML(st) {
     (has ? sl('dim', g.dim, DIM_MAX, 'wall.dim') + sl('blur', g.blur, BLUR_MAX, 'wall.blur') : '') + '</div><p class="ftr">' + t('wall.hint') + (has ? ' ' + t('wall.theme') : '') + '</p>';
 }
 
+// Строка состояния преломления (правило 15): работает · N элементов / выключено: причина — из движка
+function glassRefStatus() { const r = refractStatus(); return esc(r.on ? t('glassr.on', { n: r.count }) : t('glassr.off', { why: r.reason })); }
+
 function lookHTML(app) {
   const st = app.store.state.settings;
   const monoLang = st.uiStyle === 'mono' && st.monoLang !== false, isMono = st.uiStyle === 'mono';
@@ -422,7 +426,7 @@ function lookHTML(app) {
     sizeHTML(app) +
     '<div class="group"><div class="cell"><span class="grow">' + t('caps.title') + '</span>' + psw('iconCaps', capsOn(st), t('caps.title')) + '</div></div><p class="ftr">' + t('caps.hint') + '</p>' +
     (isMono ? '' : '<div class="group"><div class="cell"><span class="grow">' + t('glass.title') + '</span>' + psw('glass', !!st.glass, t('glass.title')) + '</div></div><p class="ftr">' + t('glass.hint') + '</p>' +
-      (st.glass && refractSupported() ? '<div class="group"><div class="cell"><span class="grow">' + t('glassr.title') + '</span>' + psw('glassRefract', st.glassRefract !== false, t('glassr.title')) + '</div></div><p class="ftr">' + t('glassr.hint') + '</p>' : '') + (st.glass ? wallHTML(st) : '')) +
+      (st.glass ? '<div class="group"><div class="cell"><span class="grow">' + t('glassr.title') + '</span>' + psw('glassRefract', st.glassRefract !== false, t('glassr.title')) + '</div>' + (st.glassRefract !== false ? '<div class="cellcol">' + seg('glref', [['soft', t('glassr.soft')], ['normal', t('glassr.normal')], ['strong', t('glassr.strong')]], normStrength(st.glassRefStrength), t('glassr.strength')) + '</div>' : '') + '</div><p class="ftr">' + t('glassr.hint') + '</p><p class="ftr" data-glref-st>' + glassRefStatus() + '</p>' : '') + (st.glass ? wallHTML(st) : '')) +
     themeCards(st) +
         (!MONO_AVAILABLE ? '' : '<div class="hdr">' + t('mono.title') + '</div><div class="group"><div class="cellcol">' + seg('uistyle', [['default', t('mono.default')], ['mono', t('mono.name')]], st.uiStyle === 'mono' ? 'mono' : 'default', t('mono.title')) +
     '<div class="segcap">' + t('mono.hint') + '</div></div></div>') +
@@ -848,6 +852,7 @@ export function createPanel(app, onChange) {
       if (g('[data-brestart]')) { app.bible.setPlan(app.bible.st().plan, dayKeyOf(Date.now())); toast(t('church.restarted')); render(); onChange(); return; }
       if ((b = g('[data-appicon]'))) { app.store.state.settings.appIconOwn = true; setAppIcon(app.store.state.settings, b.dataset.appicon).then((ok) => { app.store.settingsChanged(); render(); toast(t(ok ? 'icon.done' : 'icon.fail')); }); return; }
       if ((b = g('[data-seg="hirefresh"] [data-v]'))) { app.store.state.settings.hiRefresh = b.dataset.v === '60' ? '60' : 'auto'; app.store.settingsChanged(); render(); return; }
+      if ((b = g('[data-seg="glref"] [data-v]'))) { app.store.state.settings.glassRefStrength = normStrength(b.dataset.v); applyTheme(app.store.state.settings); changed(); setTimeout(() => { const el = document.querySelector('[data-glref-st]'); if (el) el.innerHTML = glassRefStatus(); }, 900); return; }
       if ((b = g('[data-seg="glmode"] [data-v]'))) { app.store.state.settings.glassMode = b.dataset.v === 'frost' ? 'frost' : 'clear'; applyTheme(app.store.state.settings); changed(); return; }
       if (g('[data-wallpick]')) {
         wallChoose().then((f) => (f ? wallSet(f) : null)).then((r) => { if (!r) return; if (!r.ok) toast(t('wall.err.' + r.why)); applyTheme(app.store.state.settings); render(); }).catch((e) => { logErr('wall', e); toast(t('wall.err.read')); });

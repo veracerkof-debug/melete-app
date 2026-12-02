@@ -72,11 +72,20 @@ export function lruCache() {
 export const frameLimit = (ref) => (ref < 12 ? Math.min(24, Math.max(12, ref * 1.6)) : Math.max(24, ref * 1.6));
 
 // ---------- Преломление 2: класс устройства, бюджет, размеры фаски (чистое, проверяется tests/glassutil.test.js) ----------
-// Класс устройства: weak — преломление выключено совсем (html.lite, память ≤ 4 ГБ, ≤ 4 ядер); high — разрешена хроматическая
-// аберрация на крупных панелях (память ≥ 6 ГБ или не сообщается, ≥ 8 ядер); иначе normal.
-export function deviceClass({ mem = 0, cores = 0, lite = false } = {}) {
-  if (lite || (mem && mem <= 4) || (cores && cores <= 4)) return 'weak';
-  if (cores >= 8 && (!mem || mem >= 6)) return 'high';
+// Класс устройства: weak — преломление выключено совсем (html.lite, память ≤ 2 ГБ, ≤ 2 ядер); high — разрешена хроматическая
+// аберрация на крупных панелях (≥ 8 ядер, память ≥ 4 ГБ или не сообщается); иначе normal. Почему не строже (02.12.2026, «не вижу»):
+// Chrome округляет deviceMemory вниз до степени двойки и отдаёт ≤ 8, поэтому телефон на 6 ГБ сообщает 4, а на 3 ГБ — 2;
+// порог «≤ 4» отсекал почти все современные телефоны. Сомнение — в пользу «включить»: страхует откат по кадрам.
+export function weakReason({ mem = 0, cores = 0, lite = false } = {}) {
+  if (lite) return 'экономия (html.lite)';
+  if (mem && mem <= 2) return 'память ' + mem + ' ГБ (≤ 2)';
+  if (cores && cores <= 2) return 'ядер ' + cores + ' (≤ 2)';
+  return '';
+}
+export function deviceClass(d = {}) {
+  if (weakReason(d)) return 'weak';
+  const { mem = 0, cores = 0 } = d;
+  if (cores >= 8 && (!mem || mem >= 4)) return 'high';
   return 'normal';
 }
 // Бюджет одновременных линз. level — ступень отката: 0 всё, 1 только панели (малые сняты), 2 ничего
@@ -104,11 +113,22 @@ export function alphaOf(c) {
   const r = /^rgba\(\s*[^,]+,[^,]+,[^,]+,\s*([\d.]+)\s*\)$/.exec(c);
   return r ? Math.min(1, +r[1]) : 1;
 }
-// Размер фаски (px) и сила смещения на краю. big — панель или крупное; кромка 14–22 px у крупных, 8–10 у малых
-export function bezelFor(w, h, big) {
-  const m = Math.min(w, h);
-  const b = big ? Math.max(14, Math.min(22, Math.round(m * 0.3))) : Math.max(8, Math.min(10, Math.round(m * 0.22)));
+// Сила преломления (settings.glassRefStrength): soft — как было (02.12 утро), normal — вдвое сильнее, strong — по умолчанию:
+// фаска шире (малые 12–16 px, крупные 22–30), пик смещения в 2 раза больше, блик и тень — в 1.7 раза ярче; gamma < 1 расширяет
+// полосу сильного смещения (профиль Снеллиуса сам резко спадает от кромки, глазом читается только ближний пиксель).
+export const REF_STRENGTHS = ['soft', 'normal', 'strong'];
+export const normStrength = (v) => (REF_STRENGTHS.includes(v) ? v : 'strong');
+const SP = {
+  soft:   { small: [8, 10, 0.22],  big: [14, 22, 0.3],  peakS: 1.05, peakB: 1.2, spec: 1,   gamma: 1 },
+  normal: { small: [10, 14, 0.26], big: [18, 26, 0.34], peakS: 1.5,  peakB: 1.6, spec: 1.3, gamma: 0.85 },
+  strong: { small: [12, 16, 0.3],  big: [22, 30, 0.4],  peakS: 2.0,  peakB: 2.2, spec: 1.7, gamma: 0.7 },
+};
+export const strengthParams = (s) => SP[normStrength(s)];
+// Размер фаски (px) и сила смещения на краю. big — панель или крупное
+export function bezelFor(w, h, big, s = 'strong') {
+  const m = Math.min(w, h), [lo, hi, k] = strengthParams(s)[big ? 'big' : 'small'];
+  const b = Math.max(lo, Math.min(hi, Math.round(m * k)));
   return Math.max(4, Math.min(b, Math.floor(m / 2) - 1));
 }
-export const peakFor = (bezel, big) => Math.round(bezel * (big ? 1.2 : 1.05) * 10) / 10;
-export const lgKey = (w, h, r, big, ca) => w + 'x' + h + 'r' + r + (big ? 'B' : 's') + (ca ? 'c' : '');
+export const peakFor = (bezel, big, s = 'strong') => { const p = strengthParams(s); return Math.round(bezel * (big ? p.peakB : p.peakS) * 10) / 10; };
+export const lgKey = (w, h, r, big, ca, s = 'strong') => w + 'x' + h + 'r' + r + (big ? 'B' : 's') + (ca ? 'c' : '') + { soft: 'w', normal: 'n', strong: 'g' }[normStrength(s)];
