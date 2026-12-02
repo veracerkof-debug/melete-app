@@ -284,7 +284,7 @@ export function onVisibility(canvas, fn) {
 
 // Живой камень на холсте: сам медленно поворачивается, тянется пальцем; onTap — касание без поворота
 export function stoneView(canvas, { seed = 1, hours = 0, detail = 3, spin = true, onTap = null, key = null } = {}) {
-  let mesh = stoneMesh(seed, hours, detail), polish = wear(hours).edges, vx = 0, vy = 0, drag = null, raf = 0, lastT = 0;
+  let mesh = stoneMesh(seed, hours, detail), polish = wear(hours).edges, vx = 0, vy = 0, drag = null, raf = 0, lastT = 0, acc = 99;
   // положение, в котором камень оставили (для того же места: главная, шторка)
   let q = loadQ(key) || norm4(qmul(qaxis(1, 0, 0, 0.5), qaxis(0, 1, 0, 0.6)));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lite');
@@ -306,11 +306,15 @@ export function stoneView(canvas, { seed = 1, hours = 0, detail = 3, spin = true
     if (!canvas.isConnected) return;
     const dt = Math.min(50, lastT ? t - lastT : 16);
     lastT = t;
+    let auto = false;
     if (!drag) {
       if (Math.abs(vx) + Math.abs(vy) > 1e-4) { turn(vx * dt, vy * dt); vx *= 0.94; vy *= 0.94; }
-      else if (spin && !still) turn(-0.00012 * dt, 0.00004 * dt);
+      else if (spin && !still) { turn(-0.00012 * dt, 0.00004 * dt); auto = true; }
     }
-    draw();
+    // само вращается ~7°/с — 15 кадров в секунду хватает (каждый кадр считается попиксельно: на главной камень был главным
+    // потребителем в простое); при касании и разгоне после броска — каждый кадр. Угол копится по времени, скорость вращения прежняя
+    acc += dt;
+    if (!auto || acc >= 66) { acc = 0; draw(); }
     if (key) SAVED.set(key, q);
     if (spin && !still || drag || Math.abs(vx) + Math.abs(vy) > 1e-4) raf = requestAnimationFrame(frame);
   }

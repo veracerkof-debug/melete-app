@@ -7,7 +7,7 @@
 html[data-glass] :is(.mkdock, .glov, .glmel, .pdffbar, .stselbar, .vclvl, .bunpure, .nedpos, .lptkb, .wft),
 html[data-glass] .tview.pure .notes-root .atbar,
 html[data-glass] .pfull .notes-root .atbar {
-  background: linear-gradient(180deg, var(--gl-glow), transparent 70%), var(--gl-fill);
+  background: var(--gl-fill);
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
   border: var(--gl-rim);
   box-shadow: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo), var(--gl-shadow);
@@ -26,13 +26,13 @@ html[data-glass] :is(.nedpos, .wft, .lptkb) {
 
 /* Терменвокс: панели над картинкой камеры — тёмное стекло с белым текстом (контраст не зависит от кадра) */
 html[data-glass] .tmbar {
-  background: linear-gradient(180deg, rgba(255,255,255,.14), transparent 70%), rgba(18, 18, 22, .52) !important;
+  background: rgba(18, 18, 22, .52) !important;
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
   border: .5px solid rgba(255,255,255,.18);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.35), 0 10px 30px rgba(0,0,0,.35);
 }
 html[data-glass] :is(.tmgs, .tmlost) {
-  background: linear-gradient(180deg, rgba(255,255,255,.12), transparent 70%), rgba(18, 18, 22, .55);
+  background: rgba(18, 18, 22, .55);
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
   border: .5px solid rgba(255,255,255,.16);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 8px 24px rgba(0,0,0,.35);

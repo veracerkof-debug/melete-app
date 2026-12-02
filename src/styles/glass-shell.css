@@ -2,10 +2,7 @@
    Только при html[data-glass]; токены и фон — в glass.css. Размытие — на парящих панелях (вкладки, шторка/окно, toast, поиск,
    плашка); списки с текстом (.group, .card, .plan) — мягкая заливка без размытия. */
 
-/* ---- корни экранов прозрачны: виден фон-аврора body ---- */
-html[data-glass] .panel, html[data-glass] .tview, html[data-glass] .panel.bgp-on,
-html[data-glass] .selbar, html[data-glass] .selacts { background: transparent; }
-html[data-glass] .szfr, html[data-glass] .szin { background: transparent; }
+/* ---- корни экранов: непрозрачный --bg + фон-подложка ::before (glass-shine.css); фон переливов — только он ---- */
 
 /* ---- мягкая заливка без размытия: списки, карточки, группы настроек ---- */
 html[data-glass] :is(.group, .card, .hcard, .plan, .tcard2, .scard) {
@@ -15,25 +12,18 @@ html[data-glass] :is(.group, .card, .hcard, .plan, .tcard2, .scard) {
 }
 html[data-glass] :is(.group, .plan) { border-radius: 16px; }
 html[data-glass] :is(.card, .hcard) { border-radius: 20px; }
-html[data-glass] .tcard2 { background: linear-gradient(180deg, var(--gl-glow), transparent 75%), var(--gl-fill); }
 html[data-glass] .group .cell + .cell, html[data-glass] .group > * + * { border-color: color-mix(in srgb, var(--ink) 9%, transparent); }
-html[data-glass] .search, html[data-glass] .pill, html[data-glass] .addbtn, html[data-glass] .avatar {
-  background: color-mix(in srgb, var(--cell) 45%, transparent);
-  box-shadow: inset 0 1px 0 var(--gl-edge-lo), inset 0 -.5px 0 var(--gl-edge);
-}
-html[data-glass] .pill[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 
 /* ---- нижняя панель вкладок: парящая капсула ---- */
 html[data-glass] .tabbar {
   left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); padding-bottom: 0;
   border-radius: 28px; border: var(--gl-rim);
-  background: linear-gradient(180deg, var(--gl-glow), transparent 70%), var(--gl-fill-hi);
+  background: var(--gl-fill-hi);
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
   box-shadow: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo), var(--gl-shadow);
 }
 html[data-glass] .tabbar .in { max-width: 600px; }
 html[data-glass] .tab { border-radius: 22px; transition: transform var(--t-mid, 200ms) var(--e-spring, ease), background var(--t-mid, 200ms), color var(--t-mid, 200ms); }
-html[data-glass] .tab[aria-current="page"] { background: color-mix(in srgb, var(--tint) 16%, transparent); box-shadow: inset 0 1px 0 var(--gl-edge); }
 html[data-glass] .szin .tabbar { position: absolute; }
 html[data-glass] .wrap { padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px)); }
 html[data-glass] .fab { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
@@ -43,7 +33,7 @@ html[data-glass] .fab .btn { box-shadow: var(--gl-shadow); }
 html[data-glass] .snav { background: var(--gl-fill-hi); border-bottom: var(--gl-rim); }
 html[data-glass] .tvhd, html[data-glass] .navrow { background: transparent; }
 html[data-glass].dpro .dtop, html[data-glass].dpro .drail {
-  background: linear-gradient(180deg, var(--gl-glow), transparent 80%), var(--gl-fill-hi);
+  background: var(--gl-fill-hi);
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
   border-color: color-mix(in srgb, var(--ink) 11%, transparent);
   box-shadow: inset 0 -1px 0 var(--gl-edge-lo);
@@ -52,21 +42,18 @@ html[data-glass].dpro .dtop, html[data-glass].dpro .drail {
 /* ---- шторки и всплывающие окна ---- */
 html[data-glass] .scrim { background: color-mix(in srgb, var(--ink) 26%, transparent); }
 html[data-glass] .sheet {
-  background: linear-gradient(180deg, var(--gl-glow), transparent 55%), var(--gl-fill-hi);
+  background: var(--gl-fill-hi);
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
   border: var(--gl-rim); border-bottom: 0; border-radius: 28px 28px 0 0;
   box-shadow: inset 0 1px 0 var(--gl-edge), 0 -10px 40px color-mix(in srgb, var(--ink) 18%, transparent);
 }
 html[data-glass] .grab { background: color-mix(in srgb, var(--ink) 28%, transparent); }
-html[data-glass] .sheet .group, html[data-glass] .sheet .card, html[data-glass] .sheet .plan {
-  background: color-mix(in srgb, var(--cell) 55%, transparent); box-shadow: none;
-}
 @media (min-width: 700px) {
   html[data-glass] .sheet { border-radius: 26px; border-bottom: var(--gl-rim); }
 }
 html[data-glass] .ask { background: color-mix(in srgb, var(--ink) 26%, transparent); }
 html[data-glass] .alert {
-  background: linear-gradient(180deg, var(--gl-glow), transparent 60%), var(--gl-fill-hi);
+  background: var(--gl-fill-hi);
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
   border: var(--gl-rim); border-radius: 26px;
   box-shadow: inset 0 1px 0 var(--gl-edge), var(--gl-shadow);
@@ -79,7 +66,7 @@ html[data-glass] .hintpop {
 
 /* ---- toast ---- */
 html[data-glass] .toast {
-  background: linear-gradient(180deg, var(--gl-glow), transparent 80%), var(--gl-fill-hi);
+  background: var(--gl-fill-hi);
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
   border: var(--gl-rim); box-shadow: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo), var(--gl-shadow);
 }
@@ -87,19 +74,18 @@ html[data-glass] .toast {
 /* ---- окно поиска Ctrl K ---- */
 html[data-glass] .kpal { background: color-mix(in srgb, var(--ink) 24%, transparent); }
 html[data-glass] .kpalc {
-  background: linear-gradient(180deg, var(--gl-glow), transparent 50%), var(--gl-fill-hi);
+  background: var(--gl-fill-hi);
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
   border: var(--gl-rim); border-radius: 24px;
   box-shadow: inset 0 1px 0 var(--gl-edge), var(--gl-shadow);
 }
 html[data-glass] .kpals { border-bottom-color: color-mix(in srgb, var(--ink) 10%, transparent); }
-html[data-glass] .pli.on { background: color-mix(in srgb, var(--tint) 20%, transparent); box-shadow: inset 0 1px 0 var(--gl-edge); }
-html[data-glass].desk .deskfind, html[data-glass] .dfind { background: color-mix(in srgb, var(--cell) 45%, transparent); border-color: color-mix(in srgb, var(--ink) 11%, transparent); }
+html[data-glass].desk .deskfind, html[data-glass] .dfind { background: var(--gl-clear); border-color: color-mix(in srgb, var(--ink) 11%, transparent); }
 
 /* ---- плашка «Занятие» (миниплеер) ---- */
 html[data-glass] .minibar {
   bottom: calc(var(--tabh, 56px) + 18px + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(180deg, var(--gl-glow), transparent 80%), var(--gl-fill-hi);
+  background: var(--gl-fill-hi);
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
   border: var(--gl-rim); border-radius: 22px;
   box-shadow: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo), var(--gl-shadow);
@@ -111,7 +97,7 @@ html[data-glass] :is(.tab, .btn, .pill, .addbtn, .avatar, .tcard2, .minibar, .pl
 }
 html[data-glass] :is(.tab, .btn, .pill, .addbtn, .avatar, .tcard2, .minibar, .toastbtn, .scard):active { transform: var(--gl-press); }
 html[data-glass] .group a.cell, html[data-glass] .group button.cell { transition: background var(--t-mid, 200ms); }
-html[data-glass] .group .cell:active { background: color-mix(in srgb, var(--tint) 10%, transparent); }
+html[data-glass] .group .cell:active { background: var(--gl-clear-hi); }
 
 /* ---- слабый телефон: без размытия, плотная плоская панель ---- */
 html.lite[data-glass] :is(.tabbar, .sheet, .alert, .hintpop, .toast, .kpalc, .minibar, .dtop, .drail) {

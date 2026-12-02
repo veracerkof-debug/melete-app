@@ -1,6 +1,7 @@
 // «Жидкое стекло» — живое поведение: свет от пальца, капля активной вкладки, сближение плашки с панелью вкладок.
 // Работает только при html[data-glass]; при выключении снимает слушатели и убирает вставленные элементы (docs/glass/00-concept.md).
 import { log } from '../core/log.js';
+import { relevantRecords, frameOnce } from './glassutil.js';
 
 const LIGHT = '.tabbar,.minibar,.sdock,.toast,.sheet,.btn,.ic,.round,.pill,.tcard2';
 const PRESS = '.ic,.round,.toast,.sdock'; // у остальных упругое нажатие уже в glass-shell.css
@@ -9,7 +10,8 @@ const root = document.documentElement;
 
 let on = false;
 let down = null;      // { el, glow }
-let mo = null, ro = null, raf = 0;
+let mo = null, ro = null;
+const positioned = new WeakSet(); // элементы, у которых положение уже проверено (getComputedStyle на каждое касание не нужен)
 const lens = new Map(); // tabbar -> { el, x, w }
 
 const safe = (what, fn) => { try { return fn(); } catch (e) { try { log('glass', what + ': ' + (e && e.message), 'w'); } catch {} } };
@@ -31,11 +33,12 @@ function onDown(e) {
     const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
     el.style.setProperty('--gl-x', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
     el.style.setProperty('--gl-y', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
-    let glow = el.querySelector(':scope > .gl-glow');
-    if (!glow) { glow = document.createElement('span'); glow.className = 'gl-glow'; glow.setAttribute('aria-hidden', 'true'); el.appendChild(glow); }
-    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    let glow = el.querySelector(':scope > .gl-glow'), fresh = false;
+    if (!glow) { fresh = true; glow = document.createElement('span'); glow.className = 'gl-glow'; glow.setAttribute('aria-hidden', 'true'); el.appendChild(glow); }
+    if (!positioned.has(el)) { positioned.add(el); if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; }
     el.classList.add('gl-touch', 'gl-hold'); if (el.matches(PRESS)) el.classList.add('gl-pr');
-    void glow.offsetWidth; glow.classList.add('on');
+    if (fresh) void glow.offsetWidth; // принудительная раскладка нужна только новому свету — чтобы переход начался с нуля
+    glow.classList.add('on');
     down = { el, glow };
     document.addEventListener('pointerup', endTouch, true);
     document.addEventListener('pointercancel', endTouch, true);
@@ -74,7 +77,7 @@ function placeLens(bar, first) {
   st.x = x; st.w = w;
 }
 function syncBars() {
-  raf = 0; if (!on) return;
+  if (!on) return;
   safe('lens', () => {
     const bars = new Set(document.querySelectorAll('.tabbar'));
     for (const [bar, st] of lens) if (!bars.has(bar) || !bar.isConnected) { clearTimeout(st.t); st.el.remove(); bar.classList.remove('gl-has-lens'); lens.delete(bar); if (ro) ro.unobserve(bar); }
@@ -82,7 +85,11 @@ function syncBars() {
     near();
   });
 }
-function schedule() { if (on && !raf) raf = requestAnimationFrame(syncBars); }
+const frame = frameOnce(syncBars);
+function schedule() { if (on) frame.run(); }
+// страница меняется постоянно; вкладки и плашка нужны, когда они появились, исчезли или сменилась активная вкладка
+const NEED = '.tabbar,.minibar,.tab';
+const onMutate = (ms) => { if (relevantRecords(ms, { sel: NEED, attr: (m) => m.attributeName === 'aria-current' && !!m.target.classList && m.target.classList.contains('tab') })) schedule(); };
 
 /* ---- плашка над панелью вкладок: общее свечение, пока ближе 12 px ---- */
 function near() {
@@ -99,7 +106,7 @@ function near() {
 function start() {
   if (on) return; on = true;
   document.addEventListener('pointerdown', onDown, { passive: true, capture: true });
-  mo = new MutationObserver(schedule);
+  mo = new MutationObserver(onMutate);
   mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-current'] });
   if (typeof ResizeObserver !== 'undefined') ro = new ResizeObserver(schedule);
   window.addEventListener('resize', schedule); window.addEventListener('orientationchange', schedule);
@@ -112,7 +119,7 @@ function stop() {
   endTouch();
   if (mo) mo.disconnect(); if (ro) ro.disconnect(); mo = ro = null;
   window.removeEventListener('resize', schedule); window.removeEventListener('orientationchange', schedule);
-  if (raf) cancelAnimationFrame(raf); raf = 0;
+  frame.cancel();
   for (const [bar, st] of lens) { clearTimeout(st.t); st.el.remove(); bar.classList.remove('gl-has-lens'); }
   lens.clear();
   document.querySelectorAll('.gl-glow').forEach((n) => n.remove());

@@ -4,6 +4,7 @@
 // размера и не во время жеста. Не больше 3 преломляющих элементов; большие — без преломления.
 // Включается атрибутом html[data-lg] (ставит applyGlass в core/settings.js); при просадке кадров снимает его сам.
 import { log } from '../core/log.js';
+import { relevantRecords, lruCache } from './glassutil.js';
 
 const SELECTORS = [ // в порядке приоритета
   '.tabbar', '.minibar', '.sdock', '.toast', '.kpalc', '.alert', '.lybi', '.glov', '.mkdock',
@@ -79,7 +80,7 @@ function makeMaps(w, h, radius, bezel) {
 }
 
 // ---------- фильтры (кэш по ключу) ----------
-let svg = null; const cache = new Map(); // key -> {id, node, used}
+let svg = null; const cache = lruCache(); // key -> {id, node}; давнее вытесняется (glassutil.js)
 const specK = () => { // сила блика по теме: на тёмном мягче, на светлом ярче (белый на светлом и так слабее виден)
   const th = html.getAttribute('data-theme');
   const dark = th === 'dark' || th === 'oled' || (!th && mq('(prefers-color-scheme: dark)'));
@@ -96,8 +97,8 @@ function container() {
 }
 function filterFor(w, h, r) {
   const key = w + 'x' + h + 'r' + r;
-  let e = cache.get(key);
-  if (e) { cache.delete(key); cache.set(key, e); return e; }
+  let e = cache.get(key); // get освежает ключ
+  if (e) return e;
   const bezel = Math.max(8, Math.min(28, Math.round(Math.min(w, h) * 0.32)));
   const t0 = performance.now();
   const m = makeMaps(w, h, r, bezel);
@@ -112,17 +113,18 @@ function filterFor(w, h, r) {
     `<feComposite in="s" in2="refr" operator="over"/></filter>`);
   e = { id, node: host.lastElementChild };
   cache.set(key, e);
-  while (cache.size > CACHE_MAX) { const [k, old] = cache.entries().next().value; if (!inUse(old.id)) { old.node.remove(); cache.delete(k); } else break; }
+  cache.trim(CACHE_MAX, (old) => inUse(old.id), (old) => old.node.remove());
   const ms = Math.round(performance.now() - t0);
   if (ms > 120) log('glass', 'карта преломления ' + w + 'x' + h + ' заняла ' + ms + ' мс', 'w');
   return e;
 }
 const inUse = (id) => { for (const el of active.keys()) if (el.style.getPropertyValue('--lg-f') === 'url(#' + id + ')') return true; return false; };
-function retintAll() { const k = specK(); cache.forEach((e) => e.node.querySelectorAll('feFuncA').forEach((f) => f.setAttribute('slope', k))); }
+function retintAll() { if (!cache.size) return; const k = specK(); cache.values().forEach((e) => e.node.querySelectorAll('feFuncA').forEach((f) => f.setAttribute('slope', k))); }
 
 // ---------- цели ----------
 const active = new Map(); // el -> ключ
 let ro = null, timer = 0, busyUntil = 0, mo = null, hmo = null, started = false;
+const onResize = () => schedule(300);
 const q = SELECTORS.join(',');
 
 function measure(el) {
@@ -203,11 +205,12 @@ function on() {
   if (started) return; started = true;
   container();
   ro = new ResizeObserver(() => schedule(300));
-  mo = new MutationObserver(() => schedule());
+  // страница меняется постоянно (списки, счётчики, касания); просыпаемся только когда появилось или исчезло то, что преломляем
+  mo = new MutationObserver((ms) => { if (relevantRecords(ms, { sel: q })) schedule(); });
   mo.observe(doc.body, { childList: true, subtree: true });
   ['pointerdown', 'pointermove', 'touchmove', 'wheel'].forEach((ev) => addEventListener(ev, touch, { passive: true, capture: true }));
   addEventListener('scroll', touch, { passive: true, capture: true });
-  addEventListener('resize', () => schedule(300));
+  addEventListener('resize', onResize);
   schedule(0); guard();
 }
 function off() {
@@ -215,8 +218,11 @@ function off() {
   if (mo) mo.disconnect(); if (ro) ro.disconnect();
   ['pointerdown', 'pointermove', 'touchmove', 'wheel'].forEach((ev) => removeEventListener(ev, touch, true));
   removeEventListener('scroll', touch, true);
+  removeEventListener('resize', onResize);
   for (const el of [...active.keys()]) drop(el);
   active.clear(); clearTimeout(timer); timer = 0;
+  // фильтры и карты (data-URI холстов) не держим, пока стекло выключено — при включении соберутся заново
+  cache.clear((e) => e.node.remove()); if (svg) { svg.remove(); svg = null; }
 }
 function watch() {
   const check = () => { if (html.hasAttribute('data-lg') && (!calm() || html.classList.contains('lite'))) { html.removeAttribute('data-lg'); return; } if (html.hasAttribute('data-lg')) on(); else off(); };

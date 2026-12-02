@@ -1,7 +1,8 @@
 // «Жидкое стекло» — органы управления: подвижная пилюля сегментов и доля заливки ползунков (см. docs/glass/00-concept.md).
 // Работает только при html[data-glass]; при выключении стекла всё убирается. Сегменты перерисовываются render() —
 // наблюдатель один, на документ, пилюля вставляется заново, если её нет.
-let mo = null, raf = 0;
+import { relevantRecords, frameOnce } from './glassutil.js';
+let mo = null;
 
 const pct = (r) => {
   const min = +r.min || 0, max = r.max === '' ? 100 : +r.max || 100;
@@ -23,18 +24,21 @@ function segSync(seg) {
 }
 
 function pass() {
-  raf = 0;
   if (!document.documentElement.hasAttribute('data-glass')) return;
   document.querySelectorAll('.seg').forEach(segSync);
   document.querySelectorAll('input[type="range"]').forEach(rangeSync);
 }
-const later = () => { if (!raf) raf = requestAnimationFrame(pass); };
+const frame = frameOnce(pass);
+const later = () => frame.run();
+// нажатие вне сегментов ничего не меняет в них (смена выбора и перерисовка придут от наблюдателя) — раскладку не трогаем
+const onDown = (e) => { const t = e.target; if (t && t.closest && t.closest('.seg')) later(); };
 const onInput = (e) => { const t = e.target; if (t && t.matches && t.matches('input[type="range"]')) rangeSync(t); };
 
 function off() {
   if (mo) { mo.disconnect(); mo = null; }
   document.removeEventListener('input', onInput, true);
-  document.removeEventListener('pointerdown', later, true);
+  document.removeEventListener('pointerdown', onDown, true);
+  frame.cancel();
   window.removeEventListener('resize', later);
   document.querySelectorAll('.seg > .glpill').forEach((p) => p.remove());
   document.querySelectorAll('.seg.glp').forEach((s) => s.classList.remove('glp'));
@@ -42,14 +46,18 @@ function off() {
 }
 function on() {
   if (mo) return;
+  // просыпаемся только от нужного: сегменты, ползунки и их перерисовка; вставка света и пилюли самим стеклом — не повод
+  const seg = (n) => !!(n && n.closest && n.closest('.seg'));
   mo = new MutationObserver((ms) => {
-    for (const m of ms) {
-      if (m.type === 'attributes' || [...m.addedNodes].some((n) => n.nodeType === 1 && !(n.classList && n.classList.contains('glpill')))) { later(); return; }
-    }
+    if (relevantRecords(ms, {
+      sel: '.seg,input[type="range"]',
+      inside: seg,
+      attr: (m) => (m.attributeName === 'aria-pressed' ? seg(m.target) : m.target.type === 'range'),
+    })) later();
   });
   mo.observe(document.body || document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'value'] });
   document.addEventListener('input', onInput, true);
-  document.addEventListener('pointerdown', later, true);
+  document.addEventListener('pointerdown', onDown, true);
   window.addEventListener('resize', later);
   later();
 }

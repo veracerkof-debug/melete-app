@@ -97,6 +97,8 @@ button.cell:active, label.cell:active, .cell.act:active { background-color: var(
 #main.tab-enter :is(.tgrid, .slist, .qgrid, .mtools, .clist, .hscroll.catbar) > :nth-child(6) { animation-delay: 155ms; }
 #main.tab-enter :is(.tgrid, .slist, .qgrid, .mtools, .clist, .hscroll.catbar) > :nth-child(7) { animation-delay: 175ms; }
 #main.tab-enter :is(.tgrid, .slist, .qgrid, .mtools, .clist, .hscroll.catbar) > :nth-child(n+8) { animation-delay: 195ms; }
+/* волна — только для того, что на экране: у длинных списков (сотни песен) остальные строки не анимируются (400 анимаций на входе давили кадр) */
+#main.tab-enter :is(.slist, .clist) > :nth-child(n+25) { animation: none; }
 #main.tab-enter .empty { animation: m-pop var(--t-slow) var(--e-spring) backwards 80ms; }
 
 /* ---------- шторки и страницы профиля: группы поднимаются по очереди (только при открытии и переходе) ---------- */

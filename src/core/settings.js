@@ -159,12 +159,12 @@ const BG_KEYS = ['--bg', '--cell', '--ink', '--l2', '--l3', '--sep', '--fill', '
 // фоном из цветов выбранной палитры. Три цвета фона — акцент и два оттенка той же палитры (--g1..--g3, styles/glass.css).
 export const glassOn = (settings) => !!(settings && settings.glass) && !isMono(settings);
 function applyGlass(settings, de) {
-  if (!glassOn(settings)) { de.removeAttribute('data-glass'); de.removeAttribute('data-lg'); ['--g1', '--g2', '--g3'].forEach((k) => de.style.removeProperty(k)); return; }
+  if (!glassOn(settings)) { de.removeAttribute('data-glass'); de.removeAttribute('data-lg'); ['--g1', '--g2', '--g3', '--g4'].forEach((k) => de.style.removeProperty(k)); return; }
   de.setAttribute('data-glass', '');
   // Преломление кромки (ui/liquidglass.js): только Chromium, не на слабом телефоне, не после авто-отката
   if (settings.glassRefract !== false && refractSupported() && !de.classList.contains('lite')) de.setAttribute('data-lg', ''); else de.removeAttribute('data-lg');
   const a = ACCENT_HUE[settings.accent] || 'orange', i = Math.max(0, HUES_ORDER.indexOf(a)), n = HUES_ORDER.length;
-  [a, HUES_ORDER[(i + 3) % n], HUES_ORDER[(i + 9) % n]].forEach((h, k) => de.style.setProperty('--g' + (k + 1), hueColor(settings, h)));
+  [a, HUES_ORDER[(i + 3) % n], HUES_ORDER[(i + 9) % n], HUES_ORDER[(i + 6) % n]].forEach((h, k) => de.style.setProperty('--g' + (k + 1), hueColor(settings, h)));
 }
 const HUES_ORDER = ['orange', 'red', 'pink', 'purple', 'indigo', 'blue', 'cyan', 'teal', 'mint', 'green', 'yellow', 'brown'];
 export const capsOn = (settings) => (settings.iconCaps == null ? !(settings.profile && settings.profile.level === 'pro') : !!settings.iconCaps);

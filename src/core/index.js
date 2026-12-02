@@ -81,7 +81,6 @@ import { extendOutput } from './outputstub.js'; // дополнения над o
 import { createOutput, linkTransport } from './output.js';
 import { linkNow, acceptedLinks, subscribeLink, openLink, linkCanOpen } from './linkhub.js';
 import { mountUpdateBar } from './screens/update.js';
-import { initWhatsNew } from './screens/whatsnew.js';
 import { createDeskBg } from './deskbg.js';
 
 export function boot(root) {
@@ -417,7 +416,9 @@ export function boot(root) {
   if (restored && !store.state.settings.demo) removeDemoFiles(app).catch(() => {});
   // копии демо, вернувшиеся из папки или с другого устройства, — убрать (и из папки)
   app.files.ready.then(() => app.files.purge({ maxAge: 7 * 86400e3 })).then((n) => { if (n) log('files', 'корзина: насовсем убрано (старше недели) — ' + n); }).catch(() => {}); // корзина хранит неделю
-  app.files.ready.then(() => loadAllLangs()).then(() => cleanDemoCopies(app, CORE_DICTS)).then((n) => { if (n) { log('demo', 'убраны копии демо: ' + n); if (app.render) app.render(); } }).catch(() => {});
+  // не на пути запуска: словари всех языков (~120 КБ в сжатом виде) и обход файлов — когда главный поток свободен (замер: docs/tech/performance.md)
+  const idle = () => new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(() => ok(), { timeout: 8000 }) : setTimeout(ok, 4000)));
+  app.files.ready.then(() => idle()).then(() => loadAllLangs()).then(() => cleanDemoCopies(app, CORE_DICTS)).then((n) => { if (n) { log('demo', 'убраны копии демо: ' + n); if (app.render) app.render(); } }).catch(() => {});
   createMixerDrawer(app);
   // Играет, но не слышно (микшер, громкость устройства) — уведомление внизу
   initNoSound(app);
@@ -497,7 +498,8 @@ export function boot(root) {
   app.updater = createUpdater(app);
   mountUpdateBar(app);
   app.updater.auto();
-  initWhatsNew(app); // после обновления — «Что нового» один раз
+  // после обновления — «Что нового» один раз; записи новостей (~70 КБ, три языка) грузятся отдельным файлом, не при запуске
+  idle().then(() => import('./screens/whatsnew.js')).then((m) => m.initWhatsNew(app)).catch((e) => log('news', 'не загрузилось окно «Что нового» — ' + (e && (e.name || e.message) || e), 'w'));
   // прошлый запуск закрылся неожиданно — предложить отправить отчёт
   crashOffer(app);
   // касание названия раздела — его стих (в обоих видах)
