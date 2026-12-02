@@ -1,6 +1,6 @@
 // «Жидкое стекло»: чистые помощники (src/ui/glassutil.js) — фильтр записей наблюдателя, один вызов в кадр, кэш карт
 import { describe, it, expect } from 'vitest';
-import { isDecor, hitsSelector, relevantRecords, frameOnce, lruCache, frameLimit, deviceClass, weakReason, REF_STRENGTHS, normStrength, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, foldAt, fresnelAt, bodyFor, milkFor, mapScale, lgKey } from '../src/ui/glassutil.js';
+import { isDecor, hitsSelector, relevantRecords, frameOnce, lruCache, frameLimit, deviceClass, weakReason, REF_STRENGTHS, normStrength, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, foldAt, fresnelAt, bodyFor, milkFor, mapScale, lgKey, MAP_VER, mapStep, mapDim, mapRadius, mapKey, mapKeyVer, storePlan, GUARD, guardReady, judgeWindow, guardStep, retryDue } from '../src/ui/glassutil.js';
 
 // Лёгкая подделка элемента: класс, потомки, matches по простым селекторам «.a,.b»
 const el = (cls = '', kids = []) => {
@@ -177,3 +177,65 @@ describe('преломление 2: класс устройства и бюдж�
     expect(lgKey(370, 52, 26, true, true)).not.toBe(lgKey(370, 52, 26, true, false));
   });
 });
+
+describe('Преломление 5: карты без заморозки, кэш, умный откат (02.12.2026, журнал Honor)', () => {
+  it('округление карт: шаг 4 / 8 / 16 по размеру; близкие размеры карточек делят одну карту', () => {
+    expect(mapStep(60)).toBe(4); expect(mapStep(150)).toBe(8); expect(mapStep(300)).toBe(16);
+    expect(mapDim(44)).toBe(44); expect(mapDim(150)).toBe(152); expect(mapDim(388)).toBe(384); expect(mapDim(284)).toBe(288);
+    expect(mapDim(380)).toBe(mapDim(388)); expect(mapDim(392)).toBe(mapDim(396)); expect(mapDim(2)).toBe(8);
+    // растяжение карты в фильтре ≤ половины шага (≤ 8 px на 16-пиксельном шаге — до ~4 % у крупных)
+    for (let v = 40; v < 700; v++) expect(Math.abs(mapDim(v) - v)).toBeLessThanOrEqual(mapStep(v) / 2 + 1e-9);
+  });
+  it('радиус карты: шаг 4 (малые) и 8 (≥ 32), не больше половины меньшей стороны', () => {
+    expect(mapRadius(22, 44, 44)).toBe(22); expect(mapRadius(26, 380, 280)).toBe(28); expect(mapRadius(40, 380, 280)).toBe(40); expect(mapRadius(44, 380, 280)).toBe(48);
+    expect(mapRadius(60, 100, 40)).toBe(20); expect(mapRadius(0, 100, 40)).toBe(0);
+  });
+  it('масштаб карты: крупные (> 60 000 px²) — 1× даже на плотном экране; малые и средние — 2×', () => {
+    expect(mapScale(2.75, 388 * 284)).toBe(1); expect(mapScale(2.75, 368 * 120)).toBe(2); expect(mapScale(2.75, 60000)).toBe(2); expect(mapScale(2.75, 60001)).toBe(1); expect(mapScale(1, 100)).toBe(1);
+  });
+  it('ключ карты содержит версию алгоритма, размер, радиус, силу, матовость и масштаб — и не зависит от аберрации', () => {
+    const k = mapKey(384, 288, 28, true, 'strong', false, 1);
+    expect(k.startsWith('v' + MAP_VER + ':')).toBe(true); expect(mapKeyVer(k)).toBe(MAP_VER);
+    expect(mapKey(384, 288, 28, true, 'soft', false, 1)).not.toBe(k); expect(mapKey(384, 288, 28, true, 'strong', true, 1)).not.toBe(k);
+    expect(mapKey(384, 288, 28, true, 'strong', false, 2)).not.toBe(k); expect(mapKey(384, 288, 28, false, 'strong', false, 1)).not.toBe(k);
+    expect(mapKeyVer('lg-44x44')).toBe(0); expect(mapKeyVer('v4:1x1')).toBe(4);
+  });
+  it('кэш на диске: старые версии — на удаление первыми, потом давние сверх 12 МБ', () => {
+    const cur = (n) => mapKey(n, n, 8, false, 'strong', false, 2), M = 1024 * 1024;
+    const e = [{ k: 'v4:old', bytes: 1, t: 999 }, { k: cur(40), bytes: 5 * M, t: 10 }, { k: cur(44), bytes: 5 * M, t: 30 }, { k: cur(48), bytes: 5 * M, t: 20 }];
+    const drop = storePlan(e, 12 * M);
+    expect(drop).toContain('v4:old'); expect(drop).toContain(cur(40)); expect(drop).not.toContain(cur(44)); expect(drop).not.toContain(cur(48));
+    expect(storePlan([], 12 * M)).toEqual([]); expect(storePlan([{ k: cur(40), bytes: M, t: 1 }], 12 * M)).toEqual([]);
+  });
+  it('измерение кадров начинается только в покое: ≥ 6 с, после касания (или ≥ 15 с), карты не строятся и ≥ 1.5 с после, стекло уже показано', () => {
+    const ok = { age: 8000, touched: true, building: false, sinceBuild: 2000, active: 3 };
+    expect(guardReady(ok)).toBe(true);
+    expect(guardReady({ ...ok, age: 5000 })).toBe(false); expect(guardReady({ ...ok, touched: false })).toBe(false); expect(guardReady({ ...ok, touched: false, age: 15000 })).toBe(true);
+    expect(guardReady({ ...ok, building: true })).toBe(false); expect(guardReady({ ...ok, sinceBuild: 1000 })).toBe(false); expect(guardReady({ ...ok, sinceBuild: Infinity })).toBe(true);
+    expect(guardReady({ ...ok, active: 0 })).toBe(false);
+  });
+  const fr = (n, v) => Array(n).fill(v);
+  it('окно: кадры > 250 мс — аномалии и в медиану не входят; ≥ 3 аномалий — «не стекло» (defer)', () => {
+    const good = fr(60, 16.7), bad = [...fr(12, 16.7), ...fr(48, 60)]; // быстрые кадры задают частоту экрана (60 Гц)
+    expect(judgeWindow(good).kind).toBe('ok'); expect(judgeWindow(bad).kind).toBe('bad');
+    const w = judgeWindow([...good, 400, 900]); expect(w.kind).toBe('ok'); expect(w.anom).toBe(2); expect(w.med).toBeCloseTo(16.7);
+    expect(judgeWindow([...bad, 400, 900, 300]).kind).toBe('defer'); // даже при плохой медиане: это нагрузка приложения
+    expect(judgeWindow(fr(10, 16.7)).kind).toBe('few');
+    expect(judgeWindow([...fr(8, 16.7), ...fr(40, 130)]).kind).toBe('bad'); // журнал Honor: 117–134 мс без аномалий — всё ещё плохо (но только два окна подряд)
+  });
+  it('вердикт «плохо» — только при двух плохих окнах подряд; хорошее обнуляет, defer и few не считаются', () => {
+    let st = guardStep(0, 'bad'); expect(st).toEqual({ badRun: 1, action: 'again' });
+    expect(guardStep(1, 'bad')).toEqual({ badRun: 0, action: 'fail' });
+    expect(guardStep(1, 'ok')).toEqual({ badRun: 0, action: 'pass' });
+    expect(guardStep(1, 'defer')).toEqual({ badRun: 0, action: 'defer' });
+    expect(guardStep(1, 'few')).toEqual({ badRun: 1, action: 'redo' });
+    expect(GUARD.deferMs).toBe(30000); expect(GUARD.win).toBe(3000);
+  });
+  it('повтор после отката: один раз, не раньше чем через 2.5 мин и пока 20 с нет касаний', () => {
+    const b = { failedAt: 0, now: 160000, lastInput: 100000, retried: false };
+    expect(retryDue(b)).toBe(true);
+    expect(retryDue({ ...b, now: 100000 })).toBe(false); expect(retryDue({ ...b, lastInput: 150000 })).toBe(false); expect(retryDue({ ...b, retried: true })).toBe(false);
+    expect(retryDue({ ...b, now: 150000, lastInput: 0 })).toBe(true);
+  });
+});
+

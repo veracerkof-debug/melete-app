@@ -219,6 +219,14 @@ function sync() {
 }
 function schedule(ms = 220) { if (timer) return; timer = setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(sync, { timeout: 600 }) : sync()), ms); }
 const touch = () => { busyUntil = performance.now() + 250; };
+// Пауза преломления на время прокрутки (замер 02.12.2026: SVG-фильтр на движущихся карточках — главная цена кадра, 57 против 183 кадров за 4 с):
+// пока что-то движется и ещё 160 мс, у движущихся целей (не у панелей на месте) CSS оставляет только размытие; в покое искажение у кромки возвращается
+let movT = 0;
+const moving = () => {
+  busyUntil = performance.now() + 250;
+  if (!html.classList.contains('lg-moving')) html.classList.add('lg-moving');
+  clearTimeout(movT); movT = setTimeout(() => html.classList.remove('lg-moving'), 160);
+};
 
 // ---------- авто-откат по кадрам ----------
 // «Преломление 5» (02.12.2026, журнал Honor: карты по 140–200 мс на главном потоке + фоновая нагрузка после запуска были приняты
@@ -305,16 +313,17 @@ function on() {
   // страница меняется постоянно (списки, счётчики, касания); просыпаемся только когда появилось или исчезло то, что преломляем
   mo = new MutationObserver((ms) => { if (relevantRecords(ms, { sel: q })) schedule(); });
   mo.observe(doc.body, { childList: true, subtree: true });
-  ['pointerdown', 'pointermove', 'touchmove', 'wheel'].forEach((ev) => addEventListener(ev, touch, { passive: true, capture: true }));
-  addEventListener('scroll', touch, { passive: true, capture: true });
+  ['pointerdown', 'pointermove'].forEach((ev) => addEventListener(ev, touch, { passive: true, capture: true }));
+  ['touchmove', 'wheel', 'scroll'].forEach((ev) => addEventListener(ev, moving, { passive: true, capture: true }));
   addEventListener('resize', onResize);
   schedule(0); guard();
 }
 function off() {
   if (!started) return; started = false;
   if (mo) mo.disconnect(); if (ro) ro.disconnect(); if (io) io.disconnect(); io = null; seenEls.clear(); visible.clear();
-  ['pointerdown', 'pointermove', 'touchmove', 'wheel'].forEach((ev) => removeEventListener(ev, touch, true));
-  removeEventListener('scroll', touch, true);
+  ['pointerdown', 'pointermove'].forEach((ev) => removeEventListener(ev, touch, true));
+  ['touchmove', 'wheel', 'scroll'].forEach((ev) => removeEventListener(ev, moving, true));
+  clearTimeout(movT); html.classList.remove('lg-moving');
   removeEventListener('resize', onResize);
   for (const el of [...active.keys()]) drop(el);
   active.clear(); clearTimeout(timer); timer = 0;
