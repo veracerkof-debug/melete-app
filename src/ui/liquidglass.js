@@ -22,7 +22,7 @@ const html = doc && doc.documentElement;
 
 let strength = 'normal'; // settings.glassRefStrength: soft | normal | strong
 let started = false, off = '', failedWhy = '';
-const st = { baked: 0, hits: 0, idb: 0, swaps: 0, ms: 0, maxMs: 0, errors: 0, lastBatch: 0, wallMs: 0, wallVer: '', how: '', dec: 0, decMs: 0, syncN: 0, syncMs: 0, syncMax: 0, flushN: 0, flushMs: 0, flushMax: 0 };
+const st = { baked: 0, hits: 0, idb: 0, swaps: 0, ms: 0, maxMs: 0, errors: 0, lastBatch: 0, wallMs: 0, wallVer: '', how: '', dec: 0, decMs: 0, why: {}, syncN: 0, syncMs: 0, syncMax: 0, flushN: 0, flushMs: 0, flushMax: 0 };
 
 // ---------- пригодность ----------
 const mq = (s) => { try { return !!window.matchMedia(s).matches; } catch { return false; } };
@@ -52,7 +52,7 @@ export function refractStatus() {
   const avg = st.baked ? st.ms / st.baked : 0;
   const sy = st.syncN ? st.syncMs / st.syncN : 0, fl = st.flushN ? st.flushMs / st.flushN : 0, dc = st.dec ? st.decMs / st.dec : 0;
   return { on: !reason, reason, swaps: st.swaps, idb: st.idb, syncAvg: sy, syncMax: st.syncMax, flushAvg: fl, flushMax: st.flushMax, decAvg: dc, queue: queue.length, store: ringStoreInfo(), count: items + (st.hits ? ' · cache ' + st.hits : '') + (st.baked ? ' · bake ' + avg.toFixed(1) + ' ms' : ''), class: html ? devClass() : '', strength, rings: items, hits: st.hits, baked: st.baked, bakeAvg: avg, bakeMax: st.maxMs, how: st.how,
-    detail: items + ' эл.' + (st.hits ? ', из кэша ' + st.hits : '') + (st.baked ? ', перепечка ср. ' + avg.toFixed(1) + ' / макс ' + st.maxMs + ' мс' : '') + (st.idb ? ', из хранилища ' + st.idb : '') + ', выкладок ' + st.swaps + ' (проход ср. ' + fl.toFixed(1) + ' / макс ' + st.flushMax.toFixed(0) + ' мс), опрос ср. ' + sy.toFixed(1) + ' / макс ' + st.syncMax.toFixed(0) + ' мс, декод ср. ' + dc.toFixed(0) + ' мс' };
+    detail: items + ' эл.' + (st.hits ? ', из кэша ' + st.hits : '') + (st.baked ? ', перепечка ср. ' + avg.toFixed(1) + ' / макс ' + st.maxMs + ' мс' : '') + (st.idb ? ', из хранилища ' + st.idb : '') + ', выкладок ' + st.swaps + ' (проход ср. ' + fl.toFixed(1) + ' / макс ' + st.flushMax.toFixed(0) + ' мс), опросов ' + st.syncN + ' (ср. ' + sy.toFixed(1) + ' / макс ' + st.syncMax.toFixed(0) + ' мс), декод ср. ' + dc.toFixed(0) + ' мс, поводы опроса ' + JSON.stringify(st.why) };
 }
 export function setRefractStrength(v) { const nv = normStrength(v); if (nv === strength) return; strength = nv; if (started) { clearAll(); schedule(0); } }
 let wish = true;
@@ -86,8 +86,13 @@ async function buildWall(sp) {
   st.wallMs = Math.round(performance.now() - t0); st.wallVer = sp.ver;
   return { data: d.data, w: W, h: H, S, pad: PAD, ver: sp.ver, dark: sp.scrim === 0 };
 }
+// Чтение стилей <html> (getComputedStyle) заставляет браузер пересчитать стили всей страницы — делаем это только когда что-то могло поменяться
+// (атрибуты <html>, размер окна, тема системы), а не на каждый опрос (Стекло 7).
+let specCache = null, specDirty = true, candDirty = true, dark0 = false;
+const specTouch = () => { specDirty = true; };
+function specNow() { if (specDirty || !specCache) { specCache = wallSpec(); dark0 = darkRead(); specDirty = false; } return specCache; }
 async function ensureWall() {
-  const sp = wallSpec();
+  const sp = specNow();
   if (!sp) { wall = null; wallKey = ''; return null; }
   if (wall && wallKey === sp.ver) return wall;
   if (wallPromise && wallPromise.key === sp.ver) return wallPromise.p;
@@ -145,7 +150,7 @@ const queued = new Set();
 const ready = new Map(); // key -> url: готовые кольца, ждут пакетной выкладки (один проход за кадр, чтение до записи)
 const seenEls = new Set(), visible = new Set();
 const skip = new WeakSet(); // слот занят — не пробуем снова (до перезагрузки страницы)
-let io = null, ro = null, mo = null, hmo = null, timer = 0, movT = 0, moving = false, burst = 0, logT = 0, flushRaf = 0, pumpT = 0, lastDone = 0;
+let mqDark = null, io = null, ro = null, mo = null, hmo = null, timer = 0, movT = 0, moving = false, burst = 0, logT = 0, flushRaf = 0, pumpT = 0, lastDone = 0;
 
 function measure(el, needSlot) {
   const rc = el.getBoundingClientRect();
@@ -249,7 +254,7 @@ function flush() {
     jobs.push([el, k, url]);
   }
   const plan = [];
-  for (const [el, k, url] of jobs) { const m = measure(el, !rings.has(el)); if (m && keyOf(m) === k) plan.push([el, k, url, m]); else { want.delete(el); schedule(150); } }
+  for (const [el, k, url] of jobs) { const m = measure(el, !rings.has(el)); if (m && keyOf(m) === k) plan.push([el, k, url, m]); else { want.delete(el); schedule(150, 'flush'); } }
   for (const [el, k, url, m] of plan) show(el, k, url, m);
   const pend = new Set(); for (const [el, k] of want) { const r = rings.get(el); if (ready.has(k) && !(r && r.key === k)) pend.add(k); }
   for (const k of [...ready.keys()]) if (!pend.has(k)) ready.delete(k);
@@ -257,17 +262,19 @@ function flush() {
   if (ready.size) flushSoon();
 }
 const modeNow = () => (html.getAttribute('data-gmode') === 'frost' ? 'f' : 'c');
-const darkNow = () => (getComputedStyle(html).getPropertyValue('--gl-scrim') || '').trim() === 'black';
+const darkRead = () => (getComputedStyle(html).getPropertyValue('--gl-scrim') || '').trim() === 'black';
+const darkNow = () => dark0;
 function logSoon() { if (logT) return; logT = setTimeout(() => { logT = 0; const s = refractStatus(); log('glass', 'кромка: ' + s.detail + '; за последние перепечки ' + burst + ', ошибок ' + st.errors + ', очередь ' + queue.length + ', ' + (st.how || '—') + ', обои ' + st.wallMs + ' мс'); burst = 0; }, 2500); }
 
 function watchCandidates() {
+  if (!candDirty) return; candDirty = false;
   for (const el of seenEls) if (!el.isConnected) { seenEls.delete(el); visible.delete(el); if (io) io.unobserve(el); clearEl(el); }
   doc.querySelectorAll(q).forEach((el) => { if (!seenEls.has(el)) { seenEls.add(el); if (io) io.observe(el); } });
 }
 async function sync() {
   timer = 0;
   if (!started || !html.hasAttribute('data-lg')) return;
-  if (moving) { schedule(); return; }
+  if (moving) { schedule(200, 'moving'); return; }
   if (!html.hasAttribute('data-wall')) { if (rings.size) clearAll(); return; }
   const w = await ensureWall(); if (!w || !started) return;
   const t0 = performance.now();
@@ -310,31 +317,32 @@ async function sync() {
   const dt = performance.now() - t0; st.syncN++; st.syncMs += dt; st.syncMax = Math.max(st.syncMax, dt);
   flushSoon(); pump();
 }
-function schedule(ms = 200) { if (timer) return; timer = setTimeout(() => { timer = 0; (window.requestIdleCallback ? requestIdleCallback((d) => { sync().catch(fail); }, { timeout: 500 }) : sync().catch(fail)); }, ms); }
+function schedule(ms = 200, why = '') { if (timer) return; if (why) st.why[why] = (st.why[why] || 0) + 1; timer = setTimeout(() => { timer = 0; (window.requestIdleCallback ? requestIdleCallback((d) => { sync().catch(fail); }, { timeout: 500 }) : sync().catch(fail)); }, ms); }
 function fail(e) { log('glass', 'кромка: сбой прохода — ' + ((e && (e.stack || e.message)) || e), 'w'); }
 // Прокрутка: кольца НЕ скрываются и класс на <html> не ставится (это был лишний пересчёт стилей); пока идёт прокрутка, расчёт и выкладка стоят
 const onMove = () => {
   moving = true;
-  clearTimeout(movT); movT = setTimeout(() => { moving = false; schedule(0); flushSoon(); }, REST);
+  clearTimeout(movT); movT = setTimeout(() => { moving = false; schedule(0, 'rest'); flushSoon(); }, REST);
 };
-const onResize = () => schedule(250);
+const onResize = () => { specTouch(); schedule(250, 'resize'); };
 
 // ---------- запуск / остановка ----------
 function on() {
-  if (started) return; started = true; off = ''; failedWhy = '';
-  ro = new ResizeObserver(() => schedule(300));
-  io = new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target); } schedule(); });
-  mo = new MutationObserver((ms) => { if (relevantRecords(ms, { sel: q })) schedule(); });
+  if (started) return; started = true; off = ''; failedWhy = ''; specDirty = true; candDirty = true;
+  ro = new ResizeObserver(() => schedule(300, 'ro'));
+  io = new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target); } schedule(200, 'io'); });
+  mo = new MutationObserver((ms) => { if (relevantRecords(ms, { sel: q })) { candDirty = true; schedule(200, 'mo'); } });
   mo.observe(doc.body, { childList: true, subtree: true });
   ['touchmove', 'wheel', 'scroll'].forEach((ev) => addEventListener(ev, onMove, { passive: true, capture: true }));
   addEventListener('resize', onResize);
+  try { mqDark = matchMedia('(prefers-color-scheme: dark)'); mqDark.addEventListener('change', specTouch); } catch { mqDark = null; }
   log('glass', 'кромка запускается: ' + (canWorker() ? 'рабочий поток' : 'срезами на главном потоке') + ', сила ' + strength + ', класс ' + devClass());
   schedule(0);
 }
 function stop() {
   if (!started) return; started = false;
   if (mo) mo.disconnect(); if (ro) ro.disconnect(); if (io) io.disconnect(); io = null; seenEls.clear(); visible.clear();
-  ['touchmove', 'wheel', 'scroll'].forEach((ev) => removeEventListener(ev, onMove, true)); removeEventListener('resize', onResize);
+  ['touchmove', 'wheel', 'scroll'].forEach((ev) => removeEventListener(ev, onMove, true)); removeEventListener('resize', onResize); if (mqDark) { try { mqDark.removeEventListener('change', specTouch); } catch { /* уже */ } mqDark = null; }
   clearTimeout(movT); moving = false; clearTimeout(timer); timer = 0; clearTimeout(pumpT); pumpT = 0; if (flushRaf) { cancelAnimationFrame(flushRaf); flushRaf = 0; }
   clearAll(); cache.clear((rec) => { try { URL.revokeObjectURL(rec.url); } catch { /* уже */ } });
   wall = null; wallKey = ''; wallPromise = null; if (worker) { try { worker.terminate(); } catch { /* уже */ } worker = null; }
@@ -344,7 +352,7 @@ function watch() {
     const ok = html.hasAttribute('data-lg') && html.hasAttribute('data-glass') && !html.classList.contains('lite') && !calmWhy();
     if (ok) { on(); schedule(0); } else stop();
   };
-  hmo = new MutationObserver((ms) => { if (ms.some((m) => m.attributeName === 'data-gmode' || m.attributeName === 'data-theme')) { clearAll(); } check(); if (started) schedule(150); });
+  hmo = new MutationObserver((ms) => { specTouch(); if (ms.some((m) => m.attributeName === 'data-gmode' || m.attributeName === 'data-theme')) { clearAll(); } check(); if (started) schedule(150, 'html'); });
   hmo.observe(html, { attributes: true, attributeFilter: ['data-lg', 'data-glass', 'data-wall', 'data-wall-lum', 'data-theme', 'data-gmode', 'class', 'style'] });
   check();
 }
