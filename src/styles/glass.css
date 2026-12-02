@@ -23,7 +23,7 @@ html[data-glass] {
   --gl-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 14%, transparent);
   --gl-glow: transparent;                                             /* оттенка палитры на стекле нет (остался для старых ссылок) */
   --gl-r: 20px;
-  --gl-b1: 36%; --gl-b2: 28%; --gl-b3: 30%; --gl-b4: 24%;            /* сила пятен фона */
+  --gl-b1: 20%; --gl-b2: 0%; --gl-b3: 14%; --gl-b4: 0%;            /* сила пятен фона */
   --gl-band: 26%; --gl-band2: 30%;                                    /* диагональные полосы света на фоне */
   --gl-press: scale(.97);
 }
@@ -35,10 +35,10 @@ html[data-glass][data-theme="dark"], html[data-glass][data-theme="oled"], html[d
   --gl-fill: color-mix(in srgb, black 46%, transparent);
   --gl-fill-hi: color-mix(in srgb, black 58%, transparent);
   --gl-shadow: 0 12px 34px rgba(0, 0, 0, .5);
-  --gl-b1: 38%; --gl-b2: 30%; --gl-b3: 32%; --gl-b4: 26%;
+  --gl-b1: 24%; --gl-b2: 0%; --gl-b3: 16%; --gl-b4: 0%;
   --gl-band: 14%; --gl-band2: 26%;
 }
-html[data-glass][data-theme="paper"] { --gl-b1: 28%; --gl-b2: 22%; --gl-b3: 24%; --gl-b4: 18%; --gl-band: 18%; --gl-band2: 22%; }
+html[data-glass][data-theme="paper"] { --gl-b1: 15%; --gl-b2: 0%; --gl-b3: 11%; --gl-b4: 0%; --gl-band: 18%; --gl-band2: 22%; }
 @media (prefers-color-scheme: dark) {
   html[data-glass]:not([data-theme]) {
     --gl-clear: color-mix(in srgb, white 6%, transparent);
@@ -48,7 +48,7 @@ html[data-glass][data-theme="paper"] { --gl-b1: 28%; --gl-b2: 22%; --gl-b3: 24%;
     --gl-fill: color-mix(in srgb, black 46%, transparent);
     --gl-fill-hi: color-mix(in srgb, black 58%, transparent);
     --gl-shadow: 0 12px 34px rgba(0, 0, 0, .5);
-    --gl-b1: 38%; --gl-b2: 30%; --gl-b3: 32%; --gl-b4: 26%;
+    --gl-b1: 24%; --gl-b2: 0%; --gl-b3: 16%; --gl-b4: 0%;
     --gl-band: 14%; --gl-band2: 26%;
   }
 }
@@ -57,13 +57,8 @@ html[data-glass][data-theme="paper"] { --gl-b1: 28%; --gl-b2: 22%; --gl-b3: 24%;
    Лежит слоем ::before (position:fixed) за приложением: на body и на корне каждого экрана-перекрытия (glass-shine.css). */
 html[data-glass] {
   --gl-aurora:
-    linear-gradient(118deg, transparent 14%, color-mix(in srgb, white var(--gl-band), transparent) 27%, color-mix(in srgb, var(--g2) calc(var(--gl-band) * .5), transparent) 34%, transparent 46%),
-    linear-gradient(118deg, transparent 56%, color-mix(in srgb, var(--g4) var(--gl-band2), transparent) 68%, color-mix(in srgb, white calc(var(--gl-band) * .6), transparent) 76%, transparent 88%),
-    radial-gradient(75% 55% at 10% 6%, color-mix(in srgb, var(--g1) var(--gl-b1), transparent), transparent 70%),
-    radial-gradient(65% 50% at 94% 26%, color-mix(in srgb, var(--g2) var(--gl-b2), transparent), transparent 72%),
-    radial-gradient(70% 50% at 6% 58%, color-mix(in srgb, var(--g4) var(--gl-b4), transparent), transparent 72%),
-    radial-gradient(80% 60% at 32% 100%, color-mix(in srgb, var(--g3) var(--gl-b3), transparent), transparent 72%),
-    radial-gradient(60% 45% at 98% 86%, color-mix(in srgb, var(--g1) calc(var(--gl-b1) * .7), transparent), transparent 72%);
+    radial-gradient(90% 46% at 14% 0%, color-mix(in srgb, var(--g1) var(--gl-b1), transparent), transparent 72%),
+    radial-gradient(80% 42% at 92% 100%, color-mix(in srgb, var(--g3) var(--gl-b3), transparent), transparent 72%);
 }
 
 /* Общая панель-стекло: класс .gl-panel (не .gl — так зовётся обёртка глайдера) или «примесь» через переменные (поверхности подключают нужные селекторы в своих файлах) */

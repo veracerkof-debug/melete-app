@@ -55,7 +55,7 @@ html[data-glass] :is(.btn.fill, .ic.act, .ic.done, .session .shd .ic.sm.done, .h
 html[data-glass] :is(.tab[aria-current="page"], .seg button[aria-pressed="true"], .pli.on, [role="tab"][aria-selected="true"], .chip.on, .opt.on, .sel, .on.tcard2, .icopt.on, .pill[aria-pressed="true"],
   .session .sdock .tb[aria-selected="true"]) {
   background: var(--gl-sel); color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); font-weight: 650;
-  box-shadow: inset 0 0 0 1.5px var(--tint), inset 0 1px 0 var(--gl-edge);
+  box-shadow: inset 0 0 0 .5px color-mix(in srgb, white 55%, transparent), inset 0 1px 0 var(--gl-edge), inset 0 -8px 14px color-mix(in srgb, white 7%, transparent), 0 2px 8px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 html[data-glass] { --gl-sel: color-mix(in srgb, white 38%, transparent); }
 html[data-glass][data-theme="dark"], html[data-glass][data-theme="oled"], html[data-glass][data-ownbg="dark"] { --gl-sel: color-mix(in srgb, white 9%, transparent); }
