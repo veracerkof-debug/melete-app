@@ -1,6 +1,6 @@
 // «Жидкое стекло»: чистые помощники (src/ui/glassutil.js) — фильтр записей наблюдателя, один вызов в кадр, кэш карт
 import { describe, it, expect } from 'vitest';
-import { isDecor, hitsSelector, relevantRecords, frameOnce, lruCache, frameLimit } from '../src/ui/glassutil.js';
+import { isDecor, hitsSelector, relevantRecords, frameOnce, lruCache, frameLimit, deviceClass, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, lgKey } from '../src/ui/glassutil.js';
 
 // Лёгкая подделка элемента: класс, потомки, matches по простым селекторам «.a,.b»
 const el = (cls = '', kids = []) => {
@@ -108,4 +108,50 @@ describe('frameLimit', () => {
     expect(frameLimit(16.7)).toBe(26.72); expect(frameLimit(20)).toBe(32); expect(frameLimit(33.3)).toBeCloseTo(53.3, 1);
   });
   it('потолок на быстрых экранах — 24 мс', () => { expect(frameLimit(0.5)).toBe(12); expect(frameLimit(11.99)).toBeLessThanOrEqual(24); });
+});
+
+describe('преломление 2: класс устройства и бюджет', () => {
+  it('weak: lite, память ≤ 4, ядер ≤ 4', () => {
+    expect(deviceClass({ lite: true, mem: 8, cores: 8 })).toBe('weak');
+    expect(deviceClass({ mem: 4, cores: 8 })).toBe('weak');
+    expect(deviceClass({ mem: 8, cores: 4 })).toBe('weak');
+  });
+  it('normal и high', () => {
+    expect(deviceClass({ mem: 6, cores: 6 })).toBe('normal');
+    expect(deviceClass({ mem: 8, cores: 8 })).toBe('high');
+    expect(deviceClass({ cores: 8 })).toBe('high'); // память не сообщается
+    expect(deviceClass({})).toBe('normal');
+  });
+  it('бюджет: 3 крупных и 10 малых; weak и ступень 2 — ничего; ступень 1 — только крупные', () => {
+    expect(budgetFor('normal')).toEqual({ big: 3, small: 10 });
+    expect(budgetFor('high', 1)).toEqual({ big: 3, small: 0 });
+    expect(budgetFor('normal', 2)).toEqual({ big: 0, small: 0 });
+    expect(budgetFor('weak')).toEqual({ big: 0, small: 0 });
+    expect(nextLevel(0)).toBe(1); expect(nextLevel(1)).toBe(2); expect(nextLevel(2)).toBe(2);
+  });
+  it('pickTargets: крупные по приоритету, малые ближе к центру, включённые держатся', () => {
+    const items = [
+      { id: 'a', big: true, order: 1, dist: 5 }, { id: 'b', big: true, order: 0, dist: 9 }, { id: 'c', big: true, order: 2, dist: 1 }, { id: 'd', big: true, order: 3, dist: 0 },
+      { id: 's1', big: false, dist: 50 }, { id: 's2', big: false, dist: 10 }, { id: 's3', big: false, dist: 30, keep: true },
+    ];
+    expect(pickTargets(items, { big: 3, small: 2 })).toEqual(['b', 'a', 'c', 's3', 's2']);
+    expect(pickTargets(items, { big: 0, small: 0 })).toEqual([]);
+    expect(pickTargets(items, { big: 1, small: 0 })).toEqual(['b']);
+  });
+  it('listLike: строки списка не преломляем', () => { expect(listLike(5)).toBe(false); expect(listLike(9)).toBe(true); expect(listLike(30, 40)).toBe(false); });
+  it('alphaOf: rgba, rgb, color(srgb … / a), transparent', () => {
+    expect(alphaOf('rgba(0, 0, 0, 0.3)')).toBe(0.3); expect(alphaOf('rgb(1, 2, 3)')).toBe(1); expect(alphaOf('transparent')).toBe(0);
+    expect(alphaOf('color(srgb 0.4 0.6 0.6 / 0.298)')).toBeCloseTo(0.298); expect(alphaOf('color(srgb 1 1 1 / 50%)')).toBe(0.5);
+  });
+  it('bezelFor / peakFor: 14–22 у крупных, 8–10 у малых, не больше половины стороны', () => {
+    expect(bezelFor(370, 52, true)).toBe(16); expect(bezelFor(350, 100, true)).toBe(22);
+    expect(bezelFor(44, 44, false)).toBe(10); expect(bezelFor(228, 48, false)).toBe(10); expect(bezelFor(24, 24, false)).toBe(8);
+    expect(bezelFor(24, 24, true)).toBeLessThanOrEqual(11);
+    expect(peakFor(16, true)).toBeGreaterThan(peakFor(16, false));
+  });
+  it('lgKey: одинаковые кнопки — один ключ, крупные и с аберрацией — разные', () => {
+    expect(lgKey(44, 44, 22, false, false)).toBe(lgKey(44, 44, 22, false, false));
+    expect(lgKey(44, 44, 22, false, false)).not.toBe(lgKey(44, 44, 22, true, false));
+    expect(lgKey(370, 52, 26, true, true)).not.toBe(lgKey(370, 52, 26, true, false));
+  });
 });
