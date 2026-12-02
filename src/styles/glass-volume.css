@@ -1,0 +1,78 @@
+/* «Жидкое стекло 6» — ОБЪЁМ И ГРАНИЦЫ везде дешёвым CSS (02.12.2026, слова автора: «стекло ВЕЗДЕ, видны границы, кнопки и объём, всё оптимизировано»).
+   Журнал Honor: живой SVG-фильтр в backdrop-filter (feDisplacementMap) на движущихся элементах давал 33–50 мс на кадр. Теперь:
+   — backdrop-filter только у нескольких НЕПОДВИЖНЫХ панелей (вкладки, шторки, окна, toast), «Прозрачное» ≤ 3 px, «Матовое» ≤ 16 px;
+   — у всех остальных стеклянных элементов (кнопки, плитки, карточки, строки, поля) — кромка и объём только inset/outer box-shadow (без filter, без
+     полупрозрачных слоёв друг на друге, без анимации тени): светлая кромка сверху-слева → тёмная снизу-справа (1 px), внутренний свет и тень, мягкая тень;
+   — «искажение» кромки над обоями — запечённое кольцо (ui/ring.js, ::after/::before с --lg-ring), в покое; во время прокрутки остаётся только CSS-объём.
+   Токены собираются здесь один раз; «Плотный», «Повысить контраст» и слабый телефон — плоско (ниже). Только при html[data-glass]. Грузится ПОСЛЕДНИМ. */
+html[data-glass] {
+  --gv-hi: color-mix(in srgb, white 85%, transparent);                    /* светлая кромка сверху-слева */
+  --gv-lo: color-mix(in srgb, var(--ink) 34%, transparent);               /* тёмная кромка снизу-справа */
+  --gv-ring: color-mix(in srgb, var(--ink) 17%, transparent);             /* тонкий контур по всему краю: на светлых обоях прозрачное не теряется */
+  --gv-glow: color-mix(in srgb, white 34%, transparent);                  /* внутренний свет у верхней кромки */
+  --gv-shade: color-mix(in srgb, var(--ink) 11%, transparent);            /* внутренняя тень у нижней кромки */
+  --gv-drop: color-mix(in srgb, var(--ink) 22%, transparent);             /* мягкая внешняя тень */
+  --gv-edge: inset 0 0 0 .5px var(--gv-ring), inset 1px 1px 0 var(--gv-hi), inset -1px -1px 0 var(--gv-lo);
+  --gv-vol: inset 0 9px 11px -9px var(--gv-glow), inset 0 -7px 9px -7px var(--gv-shade);
+  --gv-btn: var(--gv-edge), var(--gv-vol), 0 2px 5px -2px var(--gv-drop);   /* кнопки, значки, пилюли */
+  --gv-tile: var(--gv-edge), var(--gv-vol), 0 5px 12px -7px var(--gv-drop); /* плитки, строки, карточки малые */
+  --gv-card: var(--gv-edge), var(--gv-vol), 6px 10px 22px -10px var(--gl-shc, var(--gv-drop));   /* большие карточки и группы */
+  --gv-panel: var(--gv-edge), var(--gv-vol), 0 10px 26px -10px var(--gv-drop);                    /* панели, шторки, окна */
+}
+html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) {
+  --gv-hi: color-mix(in srgb, white 46%, transparent);
+  --gv-lo: color-mix(in srgb, black 62%, transparent);
+  --gv-ring: color-mix(in srgb, white 13%, transparent);
+  --gv-glow: color-mix(in srgb, white 14%, transparent);
+  --gv-shade: color-mix(in srgb, black 34%, transparent);
+  --gv-drop: color-mix(in srgb, black 52%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-glass]:not([data-theme]) {
+    --gv-hi: color-mix(in srgb, white 46%, transparent); --gv-lo: color-mix(in srgb, black 62%, transparent); --gv-ring: color-mix(in srgb, white 13%, transparent);
+    --gv-glow: color-mix(in srgb, white 14%, transparent); --gv-shade: color-mix(in srgb, black 34%, transparent); --gv-drop: color-mix(in srgb, black 52%, transparent);
+  }
+}
+/* «Матовое»: ярче кромка — заливка плотная, без неё границы не видны */
+html[data-glass][data-gmode="frost"] { --gv-glow: color-mix(in srgb, white 24%, transparent); }
+
+/* ---- кнопки, значки, пилюли, сегменты, аватар: кромка + объём + мягкая тень (прежние «box-shadow: none» из glass-shine.css перекрыты) ---- */
+html[data-glass] :is(.btn:not(.fill), .ic:not(.act):not(.done):not(.plain), .round, .pill:not([aria-pressed="true"]), .addbtn, .icopt:not(.on), .avatar, .hfb:not(.main), .chip:not(.on), .opt:not(.on), .bpick, .btr, .bseln, .bmark:not(.on), .stbtn) { box-shadow: var(--gv-btn); }
+html[data-glass] .seg { box-shadow: var(--gv-edge), var(--gv-vol); }
+html[data-glass] :is(.group, .card, .hcard, .plan, .hfirst, .hcourse) :is(.btn:not(.fill), .ic:not(.act):not(.done):not(.plain), .round, .pill:not([aria-pressed="true"]), .addbtn, .icopt:not(.on), .chip:not(.on), .opt:not(.on)) { box-shadow: var(--gv-edge), var(--gv-vol); }
+/* главные действия: к своей тени добавляется кромка */
+html[data-glass] :is(.btn.fill, .ic.act, .ic.done, .session .shd .ic.sm.done, .hfb.main, .hcta, .nstart, .nbtn.pri, .crsgo, .cadd, .hstage, .tourbtn.next, .sbrk button[data-brk="go"], .sbrk button[data-brk="back"], .splan.due .spnext, .heavy a.cell) {
+  box-shadow: var(--gv-edge), inset 0 -8px 14px color-mix(in srgb, var(--tint) 16%, transparent), 0 6px 14px -6px color-mix(in srgb, var(--tint) 40%, transparent);
+}
+/* выбранное: светлая пилюля + кромка */
+html[data-glass] :is(.seg button[aria-pressed="true"], .pli.on, [role="tab"][aria-selected="true"], .chip.on, .opt.on, .sel, .on.tcard2, .icopt.on, .pill[aria-pressed="true"]) { box-shadow: var(--gl-sel-sh), var(--gv-edge); }
+html[data-glass] .seg.glp > button[aria-pressed="true"], html[data-glass][data-glass] .seg.glp > button[aria-pressed="true"] { box-shadow: none; }
+html[data-glass] .seg > .glpill { box-shadow: var(--gv-edge); }
+
+/* ---- плитки инструментов, строки песен и списков, карточки, группы ---- */
+html[data-glass] :is(.stile3, .tcard2, .scard, .tile) { box-shadow: var(--gv-tile); }
+html[data-glass] :is(.group, .card, .hcard, .plan, .hfirst, .hcourse) { box-shadow: var(--gv-card); }
+html[data-glass] .day.plan { box-shadow: none; }
+html[data-glass] .sheet :is(.group, .card, .plan) { box-shadow: var(--gv-edge); }   /* стекло на стекле — без тени */
+/* строки внутри групп (линии-разделители ячеек) — без объёма: объём у самой группы */
+/* ---- панели и шторки: кромка + объём (блюр уже есть у неподвижных панелей) ---- */
+html[data-glass] :is(.tabbar, .minibar, .sheet, .alert, .toast, .kpalc, .hintpop, .lybi, .slast, .sbrk, .mkdock, .glov, .glmel, .pdffbar, .stselbar, .vclvl, .bunpure, .nedpos, .lptkb, .wft, .updbar) { box-shadow: var(--gv-panel); }
+html[data-glass] .tabbar { box-shadow: var(--gv-edge), 0 -6px 18px -10px var(--gv-drop); }
+html[data-glass] .sheet { box-shadow: var(--gv-edge), 0 -8px 26px -12px var(--gv-drop); }
+/* поля: утоплены + кромка */
+html[data-glass] :is(.search, select, textarea, input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"])):not(.bare) { box-shadow: var(--gl-field-in), var(--gv-edge); }
+
+/* ---- Библия: кнопки поверх текста — плотнее заливка вместо размытия фона (кнопки двигаются вместе с текстом под полосой) ---- */
+html[data-glass] .bwrap { --bb: color-mix(in srgb, var(--bg) 62%, transparent); }
+html[data-glass][data-gmode="frost"] .bwrap { --bb: color-mix(in srgb, var(--bg) 78%, transparent); }
+html[data-glass] .bwrap .bbar :is(.ic:not(.act):not(.done):not(.plain), .bpick, .btr, .bseln, .bmark) { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--gv-btn); }
+html[data-glass] .sheet .snav, html[data-glass]:not(.lite) .sheet .snav { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ---- нажатое: объём сжимается (без анимации тени — меняется переходом на :active мгновенно) ---- */
+html[data-glass] :is(.btn, .ic, .round, .pill, .addbtn, .icopt, .tcard2, .stile3):active { box-shadow: var(--gv-edge), inset 0 2px 5px -1px var(--gv-shade); }
+
+/* ---- слабый телефон: плоско, оставляем одну кромку; «Плотный» и «Повысить контраст»: без объёма и теней ---- */
+html.lite[data-glass] { --gv-vol: 0 0 0 0 transparent; --gv-drop: transparent; }
+@media (prefers-reduced-transparency: reduce) { html[data-glass] { --gv-vol: 0 0 0 0 transparent; --gv-drop: transparent; --gv-glow: transparent; } }
+@media (prefers-contrast: more) { html[data-glass] { --gv-vol: 0 0 0 0 transparent; --gv-drop: transparent; --gv-hi: transparent; --gv-lo: transparent; --gv-ring: transparent; } }
+@media (forced-colors: active) { html[data-glass] * { box-shadow: none !important; } }

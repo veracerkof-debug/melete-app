@@ -60,9 +60,7 @@ html[data-glass] :is(.group, .card, .hcard, .plan, .hfirst, .hcourse, .stile3, .
 html[data-glass] :is(.stile3, .tcard2) { box-shadow: var(--gl-soft-in), 4px 8px 18px -8px var(--gl-shc); }
 html[data-glass] :is(.hfirst, .hcourse) { border-radius: 20px; }
 html[data-glass] .sheet :is(.group, .card, .plan) { background: var(--gl-clear-hi); box-shadow: none; }   /* стекло на стекле — без тени и оттенка */
-/* Строки списков и карточки — без размытия (слово автора 02.12.2026 вечером: blur только у парящих панелей; читаемость — затемнение обоев и цвет текста).
-   В «Матовом» на обоях под карточками размытие остаётся (там заливка плотная). На слабом телефоне и в «Плотном» — плотная плоская панель. */
-html[data-glass][data-gmode="frost"][data-wall] :is(.group, .card, .hcard, .plan, .tcard2, .scard, .hfirst, .hcourse, .stile3, .tile) { -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); }
+/* Строки списков и карточки — БЕЗ размытия (Стекло 6: backdrop-filter только у неподвижных панелей; в «Матовом» — плотнее заливка и диагональный свет). На слабом телефоне — плотная плоская панель. */
 html.lite[data-glass][data-wall] :is(.group, .card, .hcard, .plan, .tcard2, .scard) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--gl-fill-hi); }
 /* Текст прямо на обоях (заголовки разделов, «Готово», строка поиска): БЕЗ ореолов и теней (слово автора 02.12.2026 вечером) — читаемость даёт цвет текста темы и затемнение обоев (--gl-wall-dim). */
 html[data-glass][data-wall] { --gl-tintfill: color-mix(in srgb, var(--tint) var(--gl-tint-p), var(--gl-fill)); }
@@ -134,7 +132,6 @@ html[data-glass][data-gmode="frost"] .bwrap { --bb: color-mix(in srgb, var(--bg)
 html[data-glass]:has(.btab) body::before { display: none; }
 html[data-glass] .btab { background: var(--bg); }
 html[data-glass] .bwrap .bbar :is(.ic:not(.act):not(.done):not(.plain), .bpick, .btr, .bseln) { background: var(--bb); border: 0; box-shadow: none; color: var(--ink); }
-html[data-glass] .bwrap .bbar :is(.ic, .bpick, .btr, .bseln):not([data-lg-on]) { box-shadow: var(--gl-edge-weak); }
 html[data-glass] .bwrap .bbar .bmark.on { background: var(--gl-sel); color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); }
 html[data-glass] .bwrap :is(.bbook.cur, .bch.cur) { box-shadow: none; color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); font-weight: 700; }
 
@@ -175,7 +172,6 @@ html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-
     --gl-blur: none; --gl-blur-hi: none; --gl-fill: var(--cell); --gl-fill-hi: var(--cell); --gl-glow: transparent; --gl-edge: transparent;
     --gl-clear-b: var(--cell); --gl-clear: color-mix(in srgb, var(--ink) 6%, var(--cell)); --gl-clear-hi: color-mix(in srgb, var(--ink) 10%, var(--cell)); --gl-sel: color-mix(in srgb, var(--ink) 12%, var(--cell));
   }
-  html[data-glass][data-lg] [data-lg-on] { -webkit-backdrop-filter: none; backdrop-filter: none; }
   html[data-glass][data-glass][data-glass] .bwrap { --bb: var(--cell); }
   html[data-glass] :is(.gl-panel, [data-gl], .tabbar, .minibar, .sheet, .alert, .toast, .kpalc, .hintpop, .lybi, .slast, .sbrk, .mkdock, .glov, .glmel, .pdffbar, .stselbar, .vclvl, .bunpure, .nedpos, .wft, .lptkb, .splan, .sstage),
   html[data-glass] .session .sdock, html[data-glass] .session .pane.pfull > .pfbtn, html[data-glass] .session .shd :is(.ic.sm:not(.done), .pchip),
@@ -229,20 +225,7 @@ html.lite[data-glass] :is(.btn.fill, .ic.act, .ic.done, .hfb.main, .hcta, .nstar
 /* Слабый телефон: обои без размытия (filter на полноэкранном слое дорог), остальное как есть */
 html.lite[data-glass][data-wall] :is(body, .panel, .tview, .session, .szfr, .szin)::before { -webkit-filter: none; filter: none; }
 
-/* ===== Границы (слово автора 02.12.2026 поздно): «не свечение, а искажение изображения по краям» =====
-   У элементов С преломлением (движок ставит data-lg-on) никаких светящихся и контурных кромок: ни --gl-lip, ни бликов по краю, ни света/тени кромки.
-   У элементов БЕЗ преломления — очень слабая внутренняя граница --gl-edge-weak (инсет .5 px цвета текста, сила --gl-edge-weak-p в glass.css), чтобы
-   прозрачное не терялось на светлых обоях. Тени вниз остаются мягкими. Слабый телефон, «Плотный» и режим без движка: преломления нет — граница остаётся. */
-@media not (prefers-reduced-transparency: reduce) {
-  html[data-glass][data-lg]:not(.lite) [data-lg-on] {
-    --gl-lip: 0 0 0 0 transparent; --gl-soft-in: 0 0 0 0 transparent; --gl-spec: 0 0 0 0 transparent; --gl-edge: transparent; --gl-edge-lo: transparent;
-  }
-}
-/* кнопки, значки, сегменты, аватар: чистая прозрачность + слабая граница (без преломления). Внутри карточки, группы, шторки и панели границу даёт сам
-   контейнер — второй контур рядом был бы двойной границей (слово автора: «одна форма — один контур») */
-html[data-glass] :is(.btn:not(.fill), .ic:not(.act):not(.done):not(.plain), .round, .pill:not([aria-pressed="true"]), .addbtn, .icopt:not(.on), .seg, .avatar, .hfb:not(.main)):not([data-lg-on]):not(:is(.group, .card, .hcard, .plan, .hfirst, .hcourse, .tcard2, .sheet, .alert, .tabbar, .minibar, .toast, .bbar) *) { box-shadow: var(--gl-edge-weak); }
-html[data-glass] :is(.scard, .tile):not([data-lg-on]):not(:is(.group, .card, .hcard, .plan) *) { box-shadow: var(--gl-edge-weak); }
-html[data-glass] :is(.search, select, textarea):not([data-lg-on]) { box-shadow: var(--gl-field-in), var(--gl-edge-weak); }
+/* ===== Границы и объём — glass-volume.css (Стекло 6) ===== */
 /* дни недели на главной: одна форма — кольцо; плитки под кольцом (она попадала под правило .plan карточек) нет */
 html[data-glass] .day.plan { background: none; box-shadow: none; border: 0; border-radius: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* сегмент с подвижной капсулой (.glpill): выбранная кнопка сама без фона — иначе под капсулой лежала вторая форма (скруглённый прямоугольник) */

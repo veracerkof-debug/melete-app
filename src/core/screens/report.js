@@ -126,10 +126,12 @@ export async function crashOffer(app) {
     const real = x && (x.reason ? x.reason === 'crash' : x.java);
     const v = exitVerdict(x);
     log('app', 'прошлое закрытие: ' + v.text, v.lvl);
+    if (v.kind === 'oom') log('app', 'прошлый запуск закрыла система на экране', 'w');
     // не падение (закрыл человек, приложение было в фоне) — из счёта вылетов убрать; нехватка памяти — отдельно
     if (v.kind !== 'crash') { dCount('app.crash', -1); dCount(v.kind === 'oom' ? 'app.oom' : 'app.closed'); }
     if (!real) return;
   }
+  log('app', 'прошлый запуск закрылся неожиданно', 'w');
   setTimeout(() => {
     if (document.querySelector('.ask, .tosbox')) return; // поверх соглашения и других окон — не предлагать
     const d = document.createElement('div');

@@ -118,7 +118,8 @@ export function startLog(info = '') {
     log('js', errText(e.error || { name: 'Error', message: e.message + ' ' + String(e.filename || '').replace(/^[a-z]+:\/\/[^/]+/, '') + ':' + e.lineno }), 'e');
   }, true);
   addEventListener('unhandledrejection', (e) => log('js', 'promise ' + errText(e.reason), 'e'));
-  if (crashed) { log('app', 'прошлый запуск закрылся неожиданно', 'w'); dCount('app.crash'); }
+  // предупреждение «!» пишет crashOffer после того, как узнает причину (Android: смахнули задачу — не вылет, 02.12.2026)
+  if (crashed) { log('app', 'прошлый запуск оборвался — причина ниже'); dCount('app.crash'); }
   else if (updated) log('app', 'перезапуск после установки обновления');
   log('app', 'запуск ' + info);
 }

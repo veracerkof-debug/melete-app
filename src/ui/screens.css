@@ -474,14 +474,20 @@ html.tablabels:not(.desk) .tab::before{top:5px;margin-top:0;width:54px;height:30
 .updfl-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .updfl-t{min-width:0;display:flex;flex-direction:column;gap:2px}.updfl-t b{font-size:17px;line-height:1.2}.updfl-t span{font-size:14px;color:var(--l2)}
 .updfl-p{font-size:34px;font-weight:700;line-height:1;color:var(--tint-text,var(--tint))}.updfl-p small{font-size:16px;margin-left:2px}
-.updfl-track{position:relative;height:22px;margin:16px 11px 6px}
-.updfl-line{position:absolute;left:0;right:0;top:8px;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--tint) var(--f),var(--fill) var(--f));transition:background .4s}
-.updfl-n{position:absolute;top:0;left:calc(var(--i) * 33.3333%);width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--cell);border:3px solid var(--fill);box-sizing:border-box}
+/* Цепочка шагов: дорожка с плавной сплошной заливкой до текущего шага; завершённые — заполнены с галочкой, текущий — заливка с кольцом (без мигания),
+   будущие — пустые. Заливка растёт плавно (ширина), при reduce-motion — сразу */
+.updfl-track{position:relative;height:24px;margin:16px 12px 6px;--updtr:color-mix(in srgb,var(--ink) 14%,transparent)}
+.updfl-line,html[data-glass] .updflow .updfl-line{position:absolute;left:0;right:0;top:9px;height:6px;border-radius:3px;background:var(--updtr);overflow:hidden}
+.updfl-line::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--f);border-radius:3px;background:var(--tint);transition:width .7s cubic-bezier(.22,.61,.36,1)}
+.updfl-n,html[data-glass] .updflow .updfl-n{position:absolute;top:0;left:calc(var(--i) * 33.3333%);width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--cell);border:3px solid var(--updtr);box-sizing:border-box;transition:background .4s,border-color .4s,box-shadow .4s}
+html[data-glass] .updflow .updfl-n{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .updfl-n:last-child{left:100%}
-.updfl-n.done{background:var(--tint);border-color:var(--tint)}.updfl-n.cur{border-color:var(--tint);background:var(--cell)}
-.updfl-n.cur i{position:absolute;inset:3px;border-radius:50%;background:var(--tint);animation:updpulse 1.6s ease-in-out infinite}
-@keyframes updpulse{50%{transform:scale(.55);opacity:.6}}
-@media (prefers-reduced-motion:reduce){.updfl-n.cur i{animation:none}}
+.updfl-n i{position:absolute;inset:0;display:block}
+.updfl-n.done,html[data-glass] .updflow .updfl-n.done{background:var(--tint);border-color:var(--tint)}
+.updfl-n.done i::after{content:"";position:absolute;left:6px;top:2.5px;width:5px;height:9px;border:solid var(--on-tint,white);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.updfl-n.cur,html[data-glass] .updflow .updfl-n.cur{background:var(--tint);border-color:var(--tint);box-shadow:0 0 0 4px color-mix(in srgb,var(--tint) 24%,transparent)}
+.updfl-n.cur i::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--on-tint,white)}
+@media (prefers-reduced-motion:reduce){.updfl-line::after,.updfl-n{transition:none}}
 .updfl-lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--l2);margin:0 -4px}.updfl-lbl .cur{color:var(--ink);font-weight:600}
 .updfl-lbl span{flex:1;text-align:center}.updfl-lbl span:first-child{text-align:left;flex:none;width:25%}.updfl-lbl span:last-child{text-align:right;flex:none;width:25%}
 .updfl-note{margin-top:10px;padding-top:8px;border-top:1px solid var(--sep);font-size:13px;color:var(--l2)}
@@ -815,10 +821,8 @@ html.arrange .tabbar .tab[data-tab="home"],html.arrange .tabbar .tab[data-tab="t
 .updst{padding-bottom:16px}
 .updst.err .updfl-t b{color:var(--red)}
 .updst .updfl-t b::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--ok)}
-.updst.wait .updfl-t b::before{background:var(--tint);animation:updpulse 1.4s ease-in-out infinite}
+.updst.wait .updfl-t b::before{background:transparent;box-shadow:inset 0 0 0 2px var(--tint)}
 .updst.err .updfl-t b::before{background:var(--red)}
-@keyframes updpulse{50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){.updst.wait .updfl-t b::before{animation:none}}
 
 /* название-ссылка в шапке инструмента и списка студии (кнопка без рамки) */
 button.stitle2{background:none;border:0;color:var(--ink);font-family:inherit;min-height:40px;flex:1;min-width:0}
