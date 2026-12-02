@@ -80,9 +80,8 @@ html.lite[data-glass] { --gv-vol: 0 0 0 0 transparent; --gv-drop: transparent; }
 /* ---- запечённая кромка (ui/liquidglass.js: кольцо по обоям в --lg-ring; ставит data-lgr="a|b" на элемент со свободным ::after / ::before) ----
    Внутри кольца прозрачно. Кольцо остаётся видимым и при прокрутке (Стекло 7: скрытие/показ десятков элементов на каждую прокрутку давало
    пересчёт стилей и перекраску — подвисания «Среднего/Сильного»); отражение обоев обновляется после остановки, по одному-четыре кольца за кадр.
-   data-lgs — кольцо другого размера/радиуса, пока не готово новое. --lg-ring не наследуется (@property): запись у карточки не пересчитывает стили потомков.
+   data-lgs — кольцо другого размера/радиуса, пока не готово новое. @property для --lg-ring пробовали: замер показал +20 % времени главного потока (регистрация свойства удорожает каждый пересчёт стилей) — не используется.
    Слой чисто картиночный: без filter и backdrop-filter. */
-@property --lg-ring { syntax: "<image>"; inherits: false; initial-value: linear-gradient(transparent, transparent); }
 html[data-glass][data-lg] [data-lgr="a"]::after, html[data-glass][data-lg] [data-lgr="b"]::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: var(--lg-ring) 0 0 / 100% 100% no-repeat; opacity: 1;
