@@ -19,7 +19,7 @@ html[data-glass] :is(.btn.fill, .tab[aria-current="page"]) { font-weight: 700; }
 html[data-glass][data-glass][data-glass] { --l2: color-mix(in srgb, var(--ink) 92%, var(--bg)); }
 html[data-glass][data-glass][data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) { --l2: color-mix(in srgb, var(--ink) 94%, var(--bg)); }
 @media (prefers-color-scheme: dark) { html[data-glass][data-glass][data-glass]:not([data-theme]) { --l2: color-mix(in srgb, var(--ink) 94%, var(--bg)); } }
-html[data-glass] .tab, html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-mix(in srgb, var(--ink) 92%, var(--bg)); }
+html[data-glass] .tab:not([aria-current="page"]), html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: var(--ink); }
 html[data-glass] :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--ink) 84%, transparent); }
 html[data-glass] .tab { font-weight: 650; }
 
@@ -28,7 +28,7 @@ html[data-glass] .snav, html[data-glass] .session .snav { background: transparen
 /* шапка липкая: под ней прокручивается текст, поэтому лёгкое размытие позади со смазанным нижним краем (в покое не видно — под ней та же заливка шторки) */
 html[data-glass]:not(.lite) .sheet .snav {
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent);
+  -webkit-mask-image: linear-gradient(black 78%, transparent); mask-image: linear-gradient(black 78%, transparent);
 }
 html[data-glass] .grab { height: 4px; border-radius: 2px; margin-top: 8px; background: color-mix(in srgb, var(--ink) 34%, transparent); }
 html[data-glass] .sheetfoot { background: transparent; }
@@ -59,3 +59,8 @@ html[data-glass] .srow .sortsel { flex: none; max-width: 36%; text-align: left; 
 html[data-glass] .srow .search { min-width: 96px; }
 /* нативный поиск (крестик) не должен вылезать за край пилюли */
 html[data-glass] .search input { border-radius: 999px; }
+/* выбранная вкладка: акцент слабее, ближе к цвету текста (на неоновой палитре 50 % давали контраст 3.9) */
+html[data-glass] .tab[aria-current="page"], html[data-glass] .tab[aria-current="page"] :is(svg, .ico, .tl) { color: color-mix(in srgb, var(--tint-text) 28%, var(--ink)); }
+/* числа в плитках статистики и значок аватара: ближе к цвету текста (замер контраста: 3.5 и 1.6 на тёмной теме) */
+html[data-glass] .stile b { color: color-mix(in srgb, var(--tint-text) 40%, var(--ink)); }
+html[data-glass] .avatar { color: color-mix(in srgb, var(--tint-text) 25%, var(--ink)); }
