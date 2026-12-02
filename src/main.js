@@ -31,7 +31,8 @@ import './ui/glasstouch.js';
 import './ui/glasscontrols.js';
 
 // Слабый телефон (≤ 4 ГБ памяти): без размытия под панелями и без вечного вращения камня — меньше работы видеочипу (подвисания кадров до 2–3 с в отчёте 28.11.2026)
-try { if (navigator.deviceMemory && navigator.deviceMemory <= 4) document.documentElement.classList.add('lite'); } catch { /* */ }
+// Chrome округляет deviceMemory вниз до степени двойки (6 ГБ → 4), поэтому «слабый» — ≤ 2 ГБ, либо ≤ 4 ГБ и ≤ 4 ядер (иначе обычные телефоны на 6–8 ГБ лишались размытия и стекла)
+try { const m = navigator.deviceMemory, c = navigator.hardwareConcurrency || 8; if (m && (m <= 2 || (m <= 4 && c <= 4))) document.documentElement.classList.add('lite'); } catch { /* */ }
 installDesk(); // режим компьютера (html.desk) — до первой отрисовки
 // язык интерфейса — до первой отрисовки (без мелькания русского)
 loadLang(guessLang()).finally(() => boot(document.getElementById('app')));

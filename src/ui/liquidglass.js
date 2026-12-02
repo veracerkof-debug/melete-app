@@ -9,9 +9,9 @@ import { log } from '../core/log.js';
 import { relevantRecords, lruCache, frameLimit, deviceClass, weakReason, budgetFor, nextLevel, pickTargets, listLike, alphaOf, bezelFor, peakFor, foldAt, fresnelAt, bodyFor, milkFor, mapScale, lgKey, normStrength, strengthParams, BIG_AREA } from './glassutil.js';
 
 // Панели (крупное, приоритет по порядку) и малые цели (кнопки, значки, плитки). Строки списков не преломляем (listLike).
-const BIG_SEL = ['.tabbar', '.minibar', '.sdock', '.toast', '.kpalc', '.alert', '.lybi', '.glov', '.mkdock'];
+const BIG_SEL = ['.tabbar', '.minibar', '.sdock', '.toast', '.kpalc', '.alert', '.lybi', '.glov', '.mkdock', '.sheet', '.hcourse', '.hfirst', '.hcard', '.card', '.group', '.plan'];
 const SMALL_SEL = ['.tcard2', '.btn', '.pill', '.addbtn', '.round', '.icbtn', '.ic', '.bpick', '.btr', '.bmark', '.avatar'];
-const MAX_AREA = 90000, STEP = 4, CACHE_MAX = 28, BUILD_MS = 12;
+const MAX_AREA = 300000, STEP = 4, CACHE_MAX = 28, BUILD_MS = 12;
 const NS = 'http://www.w3.org/2000/svg';
 
 let failed = false; // авто-откат: до перезапуска не включать

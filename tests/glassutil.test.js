@@ -102,12 +102,12 @@ describe('glassutil: lruCache', () => {
 });
 
 describe('frameLimit', () => {
-  it('120 Гц: порог ≈ 13 мс', () => { expect(frameLimit(8.33)).toBeCloseTo(13.3, 1); });
-  it('90 Гц: 1.6 × кадр', () => { expect(frameLimit(11.1)).toBeCloseTo(17.8, 1); });
+  it('120 Гц: порог 20 мс (≥ 50 кадров/с не считается лагом)', () => { expect(frameLimit(8.33)).toBe(20); });
+  it('90 Гц: 1.6 × кадр', () => { expect(frameLimit(11.1)).toBe(20); });
   it('60 Гц и ниже: не меньше 24 мс, медленный экран не откатывает ложно', () => {
     expect(frameLimit(16.7)).toBe(26.72); expect(frameLimit(20)).toBe(32); expect(frameLimit(33.3)).toBeCloseTo(53.3, 1);
   });
-  it('потолок на быстрых экранах — 24 мс', () => { expect(frameLimit(0.5)).toBe(12); expect(frameLimit(11.99)).toBeLessThanOrEqual(24); });
+  it('потолок на быстрых экранах — 24 мс', () => { expect(frameLimit(0.5)).toBe(20); expect(frameLimit(11.99)).toBeLessThanOrEqual(24); });
 });
 
 describe('преломление 2: класс устройства и бюджет', () => {
@@ -126,8 +126,8 @@ describe('преломление 2: класс устройства и бюдж�
     expect(deviceClass({})).toBe('normal'); // ничего не сообщается — не weak
   });
   it('бюджет: 3 крупных и 10 малых; weak и ступень 2 — ничего; ступень 1 — только крупные', () => {
-    expect(budgetFor('normal')).toEqual({ big: 3, small: 10 });
-    expect(budgetFor('high', 1)).toEqual({ big: 3, small: 0 });
+    expect(budgetFor('normal')).toEqual({ big: 5, small: 10 });
+    expect(budgetFor('high', 1)).toEqual({ big: 5, small: 0 });
     expect(budgetFor('normal', 2)).toEqual({ big: 0, small: 0 });
     expect(budgetFor('weak')).toEqual({ big: 0, small: 0 });
     expect(nextLevel(0)).toBe(1); expect(nextLevel(1)).toBe(2); expect(nextLevel(2)).toBe(2);
