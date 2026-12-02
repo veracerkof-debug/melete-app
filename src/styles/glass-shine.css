@@ -66,11 +66,14 @@ html[data-glass][data-gmode="frost"][data-wall] :is(.group, .card, .hcard, .plan
 html.lite[data-glass][data-wall] :is(.group, .card, .hcard, .plan, .tcard2, .scard) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--gl-fill-hi); }
 /* Текст прямо на обоях (заголовки разделов, «Готово», строка поиска): БЕЗ ореолов и теней (слово автора 02.12.2026 вечером) — читаемость даёт цвет текста темы и затемнение обоев (--gl-wall-dim). */
 html[data-glass][data-wall] { --gl-tintfill: color-mix(in srgb, var(--tint) var(--gl-tint-p), var(--gl-fill)); }
+/* ---- «Матовое» (плитки центра управления Honor, 02.12.2026): заливка 18–30 %, мягкий диагональный свет (светлее сверху-слева), без контуров ---- */
+html[data-glass][data-gmode="frost"] { --gl-diag: linear-gradient(135deg, color-mix(in srgb, white 14%, transparent), transparent 62%); --gl-card-bg: var(--gl-diag); --gl-edge-weak-p: 0%; --gl-soft-in: none; }
 /* ---- кнопки, значки, плашки-действия, сегменты: чисто прозрачное стекло (без размытия — их много) ---- */
 html[data-glass] :is(.btn:not(.fill), .ic:not(.act):not(.done):not(.plain), .round, .pill:not([aria-pressed="true"]), .addbtn, .icopt:not(.on), .seg, .avatar, .hfb:not(.main)) {
   background: var(--gl-clear); border: 0;
   box-shadow: none;
 }
+html[data-glass][data-gmode="frost"] :is(.btn:not(.fill), .ic:not(.act):not(.done):not(.plain), .round, .pill:not([aria-pressed="true"]), .addbtn, .icopt:not(.on), .seg, .avatar, .hfb:not(.main)) { background: var(--gl-diag), var(--gl-clear); }
 /* сегмент — одна капсула (без внутренних границ); у «поиска» своя подложка */
 html[data-glass] .seg button:not([aria-pressed="true"]) { background: transparent; }
 html[data-glass] .ic.plain { background: none; box-shadow: none; border: 0; }
@@ -87,16 +90,22 @@ html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"
 @media (prefers-color-scheme: dark) { html[data-glass]:not([data-theme]) { --gl-btn-hi: linear-gradient(180deg, color-mix(in srgb, white 14%, transparent), transparent 40%); } }
 html[data-glass] :is(.btn.fill, .ic.act, .ic.done, .session .shd .ic.sm.done, .hfb.main, .hcta, .nstart, .nbtn.pri, .crsgo, .cadd, .hstage, .tourbtn.next, .sbrk button[data-brk="go"], .sbrk button[data-brk="back"], .splan.due .spnext, .heavy a.cell) :is(svg, .ico, span, small, b, i) { color: inherit; }
 
-/* ---- выбранное (слово автора 02.12.2026 вечером): чисто прозрачная капсула чуть светлее/темнее фона по теме, БЕЗ цветной обводки и колец;
-   цвет акцента — только в тексте и значке выбранного; невыбранные — без заливки ---- */
-html[data-glass] :is(.seg button[aria-pressed="true"], .pli.on, [role="tab"][aria-selected="true"], .chip.on, .opt.on, .sel, .on.tcard2, .icopt.on, .pill[aria-pressed="true"],
-  .session .sdock .tb[aria-selected="true"]) {
+/* ---- выбранное / включённое (Honor, «Экономия энергии», 02.12.2026): светлая СПЛОШНАЯ пилюля (светлая тема — белая 90 %, тёмная — белая 20 %), текст и значок
+   цвета --tint (смесь с цветом темы для контраста), без обводок и колец. Нижние вкладки приложения (.tab) и вкладки дока занятия — БЕЗ пилюли (слово автора):
+   только цвет значка и чёрточка ---- */
+html[data-glass] :is(.seg button[aria-pressed="true"], .pli.on, [role="tab"][aria-selected="true"], .chip.on, .opt.on, .sel, .on.tcard2, .icopt.on, .pill[aria-pressed="true"]) {
   background: var(--gl-sel); color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); font-weight: 650;
-  border: 0; box-shadow: none;
+  border: 0; box-shadow: var(--gl-sel-sh);
 }
-html[data-glass] { --gl-sel: color-mix(in srgb, var(--ink) 9%, transparent); }
-html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) { --gl-sel: color-mix(in srgb, white 14%, transparent); }
-@media (prefers-color-scheme: dark) { html[data-glass]:not([data-theme]) { --gl-sel: color-mix(in srgb, white 14%, transparent); } }
+html[data-glass] { --gl-sel: color-mix(in srgb, white 90%, transparent); --gl-sel-sh: 0 1px 6px -1px color-mix(in srgb, var(--ink) 24%, transparent); }
+html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) { --gl-sel: color-mix(in srgb, white 20%, transparent); --gl-sel-sh: none; }
+@media (prefers-color-scheme: dark) { html[data-glass]:not([data-theme]) { --gl-sel: color-mix(in srgb, white 20%, transparent); --gl-sel-sh: none; } }
+/* тёмная тема: пилюля — белая 20 %, цветной текст на ней не читается — текст цвета темы, жирный */
+html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) :is(.seg button[aria-pressed="true"], .seg.glp > button[aria-pressed="true"], .pli.on, [role="tab"][aria-selected="true"], .chip.on, .opt.on, .sel, .on.tcard2, .icopt.on, .pill[aria-pressed="true"]) { color: var(--ink); }
+@media (prefers-color-scheme: dark) { html[data-glass]:not([data-theme]) :is(.seg button[aria-pressed="true"], .seg.glp > button[aria-pressed="true"], .pli.on, [role="tab"][aria-selected="true"], .chip.on, .opt.on, .sel, .on.tcard2, .icopt.on, .pill[aria-pressed="true"]) { color: var(--ink); } }
+html[data-glass] .session .sdock .tb { position: relative; }
+html[data-glass] .session .sdock .tb[aria-selected="true"] { background: none; box-shadow: none; color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); font-weight: 650; }
+html[data-glass] .session .sdock .tb[aria-selected="true"]::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 16px; height: 3px; margin-left: -8px; border-radius: 2px; background: var(--tint); opacity: .9; pointer-events: none; }
 /* нижняя панель вкладок: внешняя капсула — прозрачное стекло; внутри ни второй капсулы, ни «пузыря» (убраны 02.12.2026 вечером).
    Выбранная вкладка — значок и подпись цвета --tint (смесь с цветом темы для контраста) и маленькая чёрточка под подписью, без фона */
 html[data-glass] .tab::before { display: none; }
@@ -176,6 +185,7 @@ html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-
   html[data-glass] :is(.group, .card, .hcard, .plan, .tcard2, .scard) { -webkit-backdrop-filter: none; backdrop-filter: none; background-image: none; background-color: var(--cell); }
   html[data-glass] :is(.btn:not(.fill), .ic:not(.act):not(.done):not(.plain), .round, .pill:not([aria-pressed="true"]), .addbtn, .icopt:not(.on), .seg, .search, .avatar) { background-image: none; background-color: var(--cell); }
   html[data-glass] { --gl-card-bg: none; --gl-btn-hi: none; --gl-soft-in: none; --gl-shc: transparent; --gl-field-in: none; }   /* «Плотный»: плоско */
+  html[data-glass][data-gmode="frost"] { --gl-diag: none; --gl-card-bg: none; }
   html[data-glass] :is(.tmbar, .tmgs, .tmlost) { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(18 18 22) !important; }
   html[data-glass], html[data-glass] body, html[data-glass] .session, html[data-glass] :is(.panel, .tview, .szfr, .szin) { background-image: none; background-color: var(--bg); }
   html[data-glass]:not([data-wall]) body::before, html[data-glass]:not([data-wall]) :is(.panel, .tview, .session, .szfr, .szin)::before { display: none; }
@@ -201,6 +211,7 @@ html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-
   }
   html[data-glass] :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--ink) 80%, transparent); }
   html[data-glass] { --gl-card-bg: none; --gl-btn-hi: none; --gl-soft-in: none; --gl-shc: transparent; }
+  html[data-glass][data-gmode="frost"] { --gl-diag: none; --gl-card-bg: none; }
   html[data-glass] :is(.search, select, textarea) { border: 1.5px solid color-mix(in srgb, var(--ink) 70%, transparent); }
   html[data-glass] :is(.tab[aria-current="page"], .seg button[aria-pressed="true"], .pli.on, [role="tab"][aria-selected="true"], .chip.on, .opt.on) { box-shadow: 0 0 0 2px var(--ink); }
 }
@@ -212,6 +223,7 @@ html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-
 
 /* Слабый телефон: плоско — без выпуклости кнопок, оттенка и тени карточек, без утопленности полей */
 html.lite[data-glass] { --gl-card-bg: none; --gl-btn-hi: none; --gl-soft-in: none; --gl-shc: transparent; --gl-field-in: none; }
+html.lite[data-glass][data-gmode="frost"] { --gl-diag: none; --gl-card-bg: none; }
 html.lite[data-glass] :is(.btn.fill, .ic.act, .ic.done, .hfb.main, .hcta, .nstart, .nbtn.pri, .crsgo, .cadd, .hstage, .tourbtn.next, .splan.due .spnext) { box-shadow: none; }
 
 /* Слабый телефон: обои без размытия (filter на полноэкранном слое дорог), остальное как есть */

@@ -30,44 +30,35 @@ html[data-glass] .sw input:active + i::after { width: 38px; height: 30px; top: .
 html[data-glass] .sw input:checked:active + i::after { transform: translateX(10px); }
 html[data-glass] .sw input:focus-visible + i { outline: 0; box-shadow: var(--gl-sunk), 0 0 0 3px color-mix(in srgb, var(--tint) 40%, transparent); }
 
-/* ---- ползунок (п. 2): утопленная канавка (тень сверху внутри, без рамки); заливка светится — светлая сердцевина + мягкий свет цвета --tint;
-   под ручкой слабый ореол; ручка — стеклянная капля с мягкой тенью и бликом, при касании растёт ---- */
+/* ---- ползунок (центр управления Honor, 02.12.2026): толстая стеклянная пилюля-канавка высотой 30 px, заливка — светлая «столбиком» до значения (--p, ставит
+   код), ручка — тонкая метка на конце заливки (цель касания — вся строка ≥ 40 px). Без цветного свечения; цвет акцента — в значке/подписи рядом ---- */
 html[data-glass] input[type="range"] {
   -webkit-appearance: none; appearance: none; background: transparent; min-height: 40px; cursor: pointer;
-  --gl-rt: color-mix(in srgb, var(--ink) 12%, transparent);
-  --gl-rg: inset 0 2px 3px color-mix(in srgb, black 30%, transparent), inset 0 -1px 0 color-mix(in srgb, white 9%, transparent);
+  --gl-rt: color-mix(in srgb, var(--ink) 15%, transparent);
+  --gl-rf: color-mix(in srgb, white 94%, transparent);
+  --gl-rg: inset 0 1px 3px color-mix(in srgb, black 18%, transparent);
 }
-/* строка «подпись … значение / дорожка» (ui.css): дорожка на всю ширину с боковыми отступами под ручку, высота касания ≥ 40 px */
+html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) input[type="range"] { --gl-rt: color-mix(in srgb, white 16%, transparent); --gl-rf: color-mix(in srgb, white 88%, transparent); }
+@media (prefers-color-scheme: dark) { html[data-glass]:not([data-theme]) input[type="range"] { --gl-rt: color-mix(in srgb, white 16%, transparent); --gl-rf: color-mix(in srgb, white 88%, transparent); } }
+/* строка «подпись … значение / дорожка» (ui.css): дорожка на всю ширину с боковыми отступами, высота касания ≥ 40 px */
 html[data-glass] .cell:has(> input.range):not(:has(> button)) > input.range { margin: 0 8px; min-height: 40px; }
 html[data-glass] input[type="range"]::-webkit-slider-runnable-track {
-  height: 7px; border-radius: 999px; background: var(--gl-rt); border: 0; box-shadow: var(--gl-rg);
+  height: 30px; border-radius: 999px; background: var(--gl-rt); border: 0; box-shadow: var(--gl-rg);
 }
 html[data-glass] input[type="range"][style*="--p"]::-webkit-slider-runnable-track {
-  background:
-    linear-gradient(90deg, color-mix(in srgb, white 55%, var(--tint)) var(--p), transparent var(--p)) 0 38% / 100% 36% no-repeat,
-    linear-gradient(90deg, var(--tint) var(--p), transparent var(--p)),
-    var(--gl-rt);
-  box-shadow: var(--gl-rg), 0 0 10px -2px color-mix(in srgb, var(--tint) 45%, transparent);
+  background: linear-gradient(90deg, var(--gl-rf) var(--p), transparent var(--p)), var(--gl-rt);
 }
-html[data-glass] input[type="range"]::-moz-range-track { height: 7px; border-radius: 999px; background: var(--gl-rt); box-shadow: var(--gl-rg); }
-html[data-glass] input[type="range"]::-moz-range-progress { height: 7px; border-radius: 999px; background: color-mix(in srgb, var(--tint) 88%, white); box-shadow: 0 0 10px -2px color-mix(in srgb, var(--tint) 45%, transparent); }
+html[data-glass] input[type="range"]::-moz-range-track { height: 30px; border-radius: 999px; background: var(--gl-rt); box-shadow: var(--gl-rg); }
+html[data-glass] input[type="range"]::-moz-range-progress { height: 30px; border-radius: 999px; background: var(--gl-rf); }
 html[data-glass] input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -9.5px; border-radius: 50%;
-  background: radial-gradient(120% 90% at 50% 8%, color-mix(in srgb, white 95%, transparent) 0, color-mix(in srgb, white 68%, transparent) 40%, color-mix(in srgb, white 38%, var(--cell)) 100%);
-  border: 0;
-  box-shadow: inset 0 2px 3px color-mix(in srgb, white 90%, transparent), inset 0 -4px 6px color-mix(in srgb, var(--ink) 14%, transparent), 0 4px 10px -1px var(--gl-drop), 0 8px 12px -6px color-mix(in srgb, var(--tint) 50%, transparent);
-  transition: transform .3s var(--e-spring), box-shadow .3s var(--e-out);
+  -webkit-appearance: none; appearance: none; width: 5px; height: 18px; margin-top: 6px; border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 55%, transparent); border: 0; box-shadow: none;
+  transition: transform .3s var(--e-spring);
 }
-html[data-glass] input[type="range"]::-moz-range-thumb {
-  width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, white 80%, var(--cell));
-  border: 0; box-shadow: 0 4px 10px -1px var(--gl-drop);
-}
-html[data-glass] input[type="range"]:active::-webkit-slider-thumb {
-  transform: scale(1.25);
-  box-shadow: inset 0 2px 3px color-mix(in srgb, white 90%, transparent), inset 0 -4px 6px color-mix(in srgb, var(--ink) 14%, transparent), 0 5px 12px -1px var(--gl-drop), 0 0 16px color-mix(in srgb, var(--tint) 55%, transparent);
-}
+html[data-glass] input[type="range"]::-moz-range-thumb { width: 5px; height: 18px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 55%, transparent); border: 0; }
+html[data-glass] input[type="range"]:active::-webkit-slider-thumb { transform: scaleY(1.25); }
 html[data-glass] input[type="range"]:focus-visible { outline: 0; }
-html[data-glass] input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: inset 0 2px 3px color-mix(in srgb, white 90%, transparent), 0 4px 10px -1px var(--gl-drop), 0 0 0 4px color-mix(in srgb, var(--tint) 40%, transparent), 0 0 14px color-mix(in srgb, var(--tint) 45%, transparent); }
+html[data-glass] input[type="range"]:focus-visible::-webkit-slider-runnable-track { box-shadow: var(--gl-rg), 0 0 0 3px color-mix(in srgb, var(--tint) 45%, transparent); }
 
 /* ---- сегменты: подвижная стеклянная пилюля (вставляет glasscontrols.js) ---- */
 html[data-glass] .seg.glp { position: relative; }
@@ -83,7 +74,7 @@ html[data-glass] .seg > .glpill.mv { transition: transform .45s var(--e-spring),
 
 /* слабый телефон, «Плотный», «Повысить контраст»: плоско — без свечения и глубоких теней (там возвращается рамка) */
 html.lite[data-glass] { --gl-sunk: none; }
-html.lite[data-glass] :is(.sw input:checked + i, input[type="range"][style*="--p"]::-webkit-slider-runnable-track) { box-shadow: none; }
+html.lite[data-glass] .sw input:checked + i { box-shadow: none; }
 @media (prefers-reduced-transparency: reduce) { html[data-glass] { --gl-sunk: none; } }
 @media (prefers-contrast: more) {
   html[data-glass] .sw i, html[data-glass] input[type="range"]::-webkit-slider-runnable-track { border: 1.5px solid color-mix(in srgb, var(--ink) 70%, transparent); }

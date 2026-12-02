@@ -13,9 +13,10 @@ html[data-glass] {
      у главных действий (тонированное стекло: --tint 22 % + яркая кромка) и выбранного.
      Режимы (html[data-gmode], ставит settings.js): «clear» (по умолчанию, почти без заливки, виден фон) и «frost» (матовое: плотнее, сильнее размытие).
      Числа режима — --gl-p-* и --gl-blur-px; готовые токены --gl-clear/--gl-fill/--gl-blur собираются ниже один раз. */
-  --gl-p-clear: 3%; --gl-p-clear-hi: 7%; --gl-p-fill: 10%; --gl-p-fill-hi: 14%;   /* доли заливки (02.12 вечер: «Прозрачное» — почти без заливки): кнопки/плитки, выбранное, панели и карточки с текстом, шторки/вкладки */
+  --gl-p-clear: 6%; --gl-p-clear-hi: 11%; --gl-p-fill: 10%; --gl-p-fill-hi: 14%;   /* доли заливки (02.12 вечер: «Прозрачное» — почти без заливки): кнопки/плитки, выбранное, панели и карточки с текстом, шторки/вкладки */
   --gl-opp-w: 0%; --gl-opp-mm: 8%;                                                /* добавка заливки на обоях / на обоях, контрастных теме (в «Матовом» плотнее) */
-  --gl-blur-px: 12px; --gl-blur-hi-px: 16px; --gl-sat: 150%; --gl-tint-p: 22%;
+  --gl-blur-px: 5px; --gl-blur-hi-px: 8px; --gl-sat: 115%; --gl-lg-blur: blur(3px) saturate(1.15);   /* 02.12 Honor: «Прозрачное» — почти чистое стекло (blur 3–5 px), вся «жидкость» на кромке */
+   --gl-tint-p: 22%;
   --gl-edge-p: 85%; --gl-edge-lo-p: 18%;                                          /* яркость светлой кромки и тёмной */
   --gl-edge-weak-p: 14%;                                                          /* сила слабой границы у элементов БЕЗ преломления (тюнинг: меняйте только её) */
   --gl-fill-base: var(--cell);                                                    /* цвет подложки панелей: светлая тема — клетка, тёмная — чёрный */
@@ -32,7 +33,7 @@ html[data-glass] {
 /* «Frosted»: плотнее, ровный матовый вид, размытие сильнее */
 html[data-glass][data-gmode="frost"] {
   --gl-p-clear: 22%; --gl-p-clear-hi: 32%; --gl-p-fill: 48%; --gl-p-fill-hi: 56%; --gl-opp-w: 8%; --gl-opp-mm: 30%; --gl-dim-c: 0;
-  --gl-blur-px: 28px; --gl-blur-hi-px: 36px; --gl-sat: 135%; --gl-tint-p: 26%; --gl-edge-p: 60%; --gl-edge-weak-p: 10%;
+  --gl-blur-px: 24px; --gl-blur-hi-px: 28px; --gl-sat: 130%; --gl-lg-blur: blur(24px) saturate(1.3); --gl-tint-p: 26%; --gl-edge-p: 60%; --gl-edge-weak-p: 10%;
 }
 /* тёмные темы */
 html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) {

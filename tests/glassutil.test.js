@@ -146,18 +146,20 @@ describe('преломление 2: класс устройства и бюдж�
     expect(alphaOf('rgba(0, 0, 0, 0.3)')).toBe(0.3); expect(alphaOf('rgb(1, 2, 3)')).toBe(1); expect(alphaOf('transparent')).toBe(0);
     expect(alphaOf('color(srgb 0.4 0.6 0.6 / 0.298)')).toBeCloseTo(0.298); expect(alphaOf('color(srgb 1 1 1 / 50%)')).toBe(0.5);
   });
-  it('bezelFor / peakFor: strong — малые 12–16, крупные 22–30, не больше половины стороны; soft — как было', () => {
-    expect(bezelFor(44, 44, false)).toBe(13); expect(bezelFor(120, 120, false)).toBe(16); expect(bezelFor(24, 24, false)).toBe(11);
-    expect(bezelFor(370, 52, true)).toBe(22); expect(bezelFor(350, 100, true)).toBe(30);
+  it('bezelFor / peakFor (Honor 02.12): strong — малые 8–12, крупные 14–20, не больше половины стороны; soft — уже', () => {
+    expect(bezelFor(44, 44, false)).toBe(9); expect(bezelFor(120, 120, false)).toBe(12); expect(bezelFor(24, 24, false)).toBe(8);
+    expect(bezelFor(370, 52, true)).toBe(14); expect(bezelFor(350, 100, true)).toBe(14); expect(bezelFor(340, 180, true)).toBe(20);
     expect(bezelFor(24, 24, true)).toBeLessThanOrEqual(11);
-    expect(bezelFor(370, 52, true, 'soft')).toBe(16); expect(bezelFor(350, 100, true, 'soft')).toBe(22); expect(bezelFor(44, 44, false, 'soft')).toBe(10);
+    expect(bezelFor(370, 52, true, 'soft')).toBe(10); expect(bezelFor(340, 180, true, 'soft')).toBe(14); expect(bezelFor(44, 44, false, 'soft')).toBe(7);
     expect(peakFor(16, true)).toBeGreaterThan(peakFor(16, false));
     expect(peakFor(16, true, 'strong')).toBeGreaterThan(1.8 * peakFor(16, true, 'soft'));
     expect(peakFor(16, true, 'normal')).toBeGreaterThan(peakFor(16, true, 'soft')); expect(peakFor(16, true, 'strong')).toBeGreaterThan(peakFor(16, true, 'normal'));
+    expect(peakFor(20, true, 'strong')).toBeGreaterThan(20); // пик больше фаски: ход выборки у кромки не монотонен — «сгиб» как у Honor
   });
   it('сила: три ступени, неизвестное — strong; ключ фильтра различает силу', () => {
     expect(REF_STRENGTHS).toEqual(['soft', 'normal', 'strong']); expect(normStrength(undefined)).toBe('strong'); expect(normStrength('x')).toBe('strong'); expect(normStrength('soft')).toBe('soft');
     expect(lgKey(44, 44, 22, false, false, 'soft')).not.toBe(lgKey(44, 44, 22, false, false, 'strong'));
+    expect(lgKey(44, 44, 22, false, false, 'strong', true)).not.toBe(lgKey(44, 44, 22, false, false, 'strong', false));
   });
   it('lgKey: одинаковые кнопки — один ключ, крупные и с аберрацией — разные', () => {
     expect(lgKey(44, 44, 22, false, false)).toBe(lgKey(44, 44, 22, false, false));

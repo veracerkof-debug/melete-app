@@ -72,20 +72,9 @@ export function setRefract(on) {
 }
 
 // ---------- карты ----------
-const convexSquircle = (x) => Math.pow(1 - Math.pow(1 - x, 4), 0.25);
-function table(n = 128, thickness = 40, ior = 1.5) { // закон Снеллиуса по профилю выпуклой фаски; x — глубина от края (0..1)
-  const mags = new Float32Array(n), f = convexSquircle;
-  for (let i = 0; i < n; i++) {
-    const x = i / (n - 1), d = 0.001;
-    const slope = (f(Math.min(1, x + d)) - f(Math.max(0, x - d))) / (2 * d) * 2.2;
-    const th1 = Math.atan(Math.abs(slope)), th2 = Math.asin(Math.sin(th1) / ior);
-    mags[i] = Math.tan(th1 - th2) * (f(x) * thickness + thickness * 0.5);
-  }
-  let max = 1e-6; for (const m of mags) if (m > max) max = m;
-  for (let i = 0; i < n; i++) mags[i] /= max;
-  return mags;
-}
-const MAGS = table();
+// Профиль как у папок Honor (docs/glass/05-references.md): у кромки фон берётся из глубины A·(1−t)^p (t — доля фаски от кромки),
+// ход выборки s(d) = d + A·(1−t)^p немонотонен (s' < 0 у самой кромки), поэтому полоса складывается и зеркально переворачивается — «сгиб».
+const FOLD = (t, p) => Math.pow(1 - t, p);
 function sdRound(px, py, w, h, r) {
   const qx = Math.abs(px - w / 2) - (w / 2 - r), qy = Math.abs(py - h / 2) - (h / 2 - r);
   const ox = Math.max(qx, 0), oy = Math.max(qy, 0);
@@ -95,23 +84,27 @@ function sdRound(px, py, w, h, r) {
   else if (qx > qy) { gx = Math.sign(px - w / 2); gy = 0; } else { gx = 0; gy = Math.sign(py - h / 2); }
   return { dist, gx, gy };
 }
-// Две карты: смещение (R,G; нейтраль 128) и блик/тень по фаске: светлая сторона сверху-слева, тёмная снизу-справа — мягкие,
-// шириной в фаску, у самой кромки сходят на нет (не линия-обводка). Свет — из верхнего левого угла.
+// Две карты: смещение (R,G; нейтраль 128) и свет кромки: тонкая яркая полоска 1–1.5 px у самого края (ярче сверху-слева), слабая тёмная
+// с противоположной стороны и лёгкая молочная подсветка по ширине фаски. Свет — из верхнего левого угла.
 const LX = -0.6, LY = -0.8;
-function makeMaps(w, h, radius, bezel, peak, sp) {
+function makeMaps(w, h, radius, bezel, peak, sp, frost) {
   const mk = () => { const c = doc.createElement('canvas'); c.width = w; c.height = h; return c; };
   const cd = mk(), cs = mk();
   const id = cd.getContext('2d').createImageData(w, h), is = cs.getContext('2d').createImageData(w, h);
+  const lineK = frost ? 0 : 1, washK = frost ? 0.4 : 1;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const o = (y * w + x) * 4;
     const { dist, gx, gy } = sdRound(x + 0.5, y + 0.5, w, h, radius);
     let r = 128, g = 128, a = 0, v = 255;
     const depth = -dist;
     if (depth > 0 && depth < bezel) {
-      const t = depth / bezel, m = Math.pow(MAGS[Math.round(t * (MAGS.length - 1))], sp.gamma);
+      const t = depth / bezel, m = FOLD(t, sp.gamma);
       r = 128 - gx * m * 127; g = 128 - gy * m * 127;
-      const k = gx * LX + gy * LY, fo = Math.pow(1 - t, 1.6) * Math.min(1, depth / 2.5); // у самого края — на нет (без линии)
-      if (k > 0) a = 255 * k * fo * 0.95; else { v = 0; a = 255 * -k * fo * 0.45; }
+      const k = gx * LX + gy * LY, kp = Math.max(k, 0);
+      const e = (depth - 0.8) / 0.75, line = Math.exp(-e * e) * Math.min(1, depth / 0.5);   // линия ≈ 1.5 px, у края не обрезана
+      const wash = 0.2 * washK * Math.pow(1 - t, 2) * (0.55 + 0.9 * kp);
+      if (k > 0) a = 255 * Math.min(1, lineK * line * (0.3 + 0.7 * k) * 0.95 + wash);
+      else { const dk = lineK * line * -k * 0.3; if (dk > wash * 0.5) { v = 0; a = 255 * dk; } else a = 255 * wash * 0.6; }
     }
     id.data[o] = r; id.data[o + 1] = g; id.data[o + 2] = 128; id.data[o + 3] = 255;
     is.data[o] = v; is.data[o + 1] = v; is.data[o + 2] = v; is.data[o + 3] = Math.min(255, a);
@@ -136,13 +129,14 @@ function container() {
   doc.body.appendChild(svg);
   return svg;
 }
+const frostNow = () => !!html && html.getAttribute('data-gmode') === 'frost'; // «Матовое»: кромка мягче, без яркой линии
 function filterFor(w, h, r, big, ca) {
-  const key = lgKey(w, h, r, big, ca, strength);
+  const fr = frostNow(), key = lgKey(w, h, r, big, ca, strength, fr);
   let e = cache.get(key); // get освежает ключ
   if (e) return e;
-  const bezel = bezelFor(w, h, big, strength), peak = peakFor(bezel, big, strength);
+  const bezel = bezelFor(w, h, big, strength), peak = peakFor(bezel, big, strength) * (fr ? 0.5 : 1);
   const t0 = performance.now();
-  const m = makeMaps(w, h, r, bezel, peak, strengthParams(strength));
+  const m = makeMaps(w, h, r, bezel, peak, strengthParams(strength), fr);
   const id = 'lg-' + key;
   const host = container();
   const dm = (sc, res) => `<feDisplacementMap in="SourceGraphic" in2="d" scale="${sc.toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="${res}"/>`;
@@ -201,7 +195,7 @@ function inList(el) {
   let n = 0; for (const c of par.children) if (c.matches(qSmall)) n++;
   return listLike(n);
 }
-function drop(el) { active.delete(el); el.removeAttribute('data-lg-on'); el.style.removeProperty('--lg-f'); if (ro) ro.unobserve(el); }
+function drop(el) { active.delete(el); el.removeAttribute('data-lg-on'); el.removeAttribute('data-lg-sm'); el.style.removeProperty('--lg-f'); if (ro) ro.unobserve(el); }
 function watchCandidates() { // новые кандидаты — под IntersectionObserver; ушедшие из документа — снять
   for (const el of seenEls) if (!el.isConnected) { seenEls.delete(el); visible.delete(el); if (io) io.unobserve(el); if (active.has(el)) drop(el); }
   doc.querySelectorAll(q).forEach((el) => { if (!seenEls.has(el)) { seenEls.add(el); if (io) io.observe(el); } });
@@ -241,13 +235,13 @@ function sync() {
   let built = 0;
   for (const [el, m, it] of want) {
     const big = it.bigSel || it.big, withCa = ca && it.bigSel && m.rc.width * m.rc.height >= 20000;
-    const key = lgKey(m.w, m.h, m.r, big, withCa, strength);
+    const key = lgKey(m.w, m.h, m.r, big, withCa, strength, frostNow());
     if (active.get(el) === key) continue;
     if (!cache.has(key) && performance.now() - t0 > BUILD_MS) { schedule(60); continue; } // не копим долгий кадр: остальное — следующим проходом
     try {
       const f = filterFor(m.w, m.h, m.r, big, withCa); built++;
       el.style.setProperty('--lg-f', 'url(#' + f.id + ')');
-      el.setAttribute('data-lg-on', '');
+      el.setAttribute('data-lg-on', ''); if (big) el.removeAttribute('data-lg-sm'); else el.setAttribute('data-lg-sm', ''); // малые в «Матовом» — размытие слабее (цена кадра)
       if (!active.has(el) && ro) ro.observe(el);
       active.set(el, key);
     } catch (e) { log('glass', 'не удалось собрать фильтр преломления ' + m.w + 'x' + m.h + ': ' + (e && e.message || e), 'w'); drop(el); }
@@ -321,8 +315,8 @@ function off() {
 }
 function watch() {
   const check = () => { if (html.hasAttribute('data-lg') && (!calm() || html.classList.contains('lite'))) { html.removeAttribute('data-lg'); return; } if (html.hasAttribute('data-lg')) on(); else off(); };
-  hmo = new MutationObserver((ms) => { if (ms.some((m) => m.attributeName === 'data-theme')) retintAll(); check(); });
-  hmo.observe(html, { attributes: true, attributeFilter: ['data-lg', 'data-glass', 'data-theme', 'class'] });
+  hmo = new MutationObserver((ms) => { if (ms.some((m) => m.attributeName === 'data-theme')) retintAll(); if (ms.some((m) => m.attributeName === 'data-gmode') && started) schedule(0); check(); });
+  hmo.observe(html, { attributes: true, attributeFilter: ['data-lg', 'data-glass', 'data-theme', 'data-gmode', 'class'] });
   try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retintAll); } catch { /* старый WebView */ }
   check();
   setTimeout(logStatusOnce, 2500);

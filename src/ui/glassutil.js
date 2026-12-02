@@ -113,15 +113,17 @@ export function alphaOf(c) {
   const r = /^rgba\(\s*[^,]+,[^,]+,[^,]+,\s*([\d.]+)\s*\)$/.exec(c);
   return r ? Math.min(1, +r[1]) : 1;
 }
-// Сила преломления (settings.glassRefStrength): soft — как было (02.12 утро), normal — вдвое сильнее, strong — по умолчанию:
-// фаска шире (малые 12–16 px, крупные 22–30), пик смещения в 2 раза больше, блик и тень — в 1.7 раза ярче; gamma < 1 расширяет
-// полосу сильного смещения (профиль Снеллиуса сам резко спадает от кромки, глазом читается только ближний пиксель).
+// Сила преломления (settings.glassRefStrength). Образец — папки и центр управления Honor MagicOS (02.12.2026, docs/glass/05-references.md):
+// внутри почти чистое стекло, вся «жидкость» — узкая полоса у кромки (фаска): малые 8–12 px, крупные 14–20 px, где фон «сгибается»:
+// смещение внутрь A(t) = пик · (1 − t)^gamma (t — глубина от кромки в долях фаски). Пик (peakS/peakB — доля фаски) выбран так, что
+// у кромки фон берётся из глубины A > 0 и ход выборки не монотонен: участок складывается и зеркально переворачивается, как у толстого стекла.
+// spec — множитель бликов кромки. soft — слабее, strong — по умолчанию.
 export const REF_STRENGTHS = ['soft', 'normal', 'strong'];
 export const normStrength = (v) => (REF_STRENGTHS.includes(v) ? v : 'strong');
 const SP = {
-  soft:   { small: [8, 10, 0.22],  big: [14, 22, 0.3],  peakS: 1.05, peakB: 1.2, spec: 1,   gamma: 1 },
-  normal: { small: [10, 14, 0.26], big: [18, 26, 0.34], peakS: 1.5,  peakB: 1.6, spec: 1.3, gamma: 0.85 },
-  strong: { small: [12, 16, 0.3],  big: [22, 30, 0.4],  peakS: 2.0,  peakB: 2.2, spec: 1.7, gamma: 0.7 },
+  soft:   { small: [6, 9, 0.16],   big: [10, 14, 0.09], peakS: 0.55, peakB: 0.6,  spec: 0.7, gamma: 3 },
+  normal: { small: [7, 10, 0.18],  big: [12, 17, 0.1],  peakS: 0.9,  peakB: 1.0,  spec: 0.85, gamma: 2.6 },
+  strong: { small: [8, 12, 0.2],   big: [14, 20, 0.11], peakS: 1.6,  peakB: 2.0,  spec: 1,    gamma: 2 },
 };
 export const strengthParams = (s) => SP[normStrength(s)];
 // Размер фаски (px) и сила смещения на краю. big — панель или крупное
@@ -131,4 +133,4 @@ export function bezelFor(w, h, big, s = 'strong') {
   return Math.max(4, Math.min(b, Math.floor(m / 2) - 1));
 }
 export const peakFor = (bezel, big, s = 'strong') => { const p = strengthParams(s); return Math.round(bezel * (big ? p.peakB : p.peakS) * 10) / 10; };
-export const lgKey = (w, h, r, big, ca, s = 'strong') => w + 'x' + h + 'r' + r + (big ? 'B' : 's') + (ca ? 'c' : '') + { soft: 'w', normal: 'n', strong: 'g' }[normStrength(s)];
+export const lgKey = (w, h, r, big, ca, s = 'strong', frost = false) => w + 'x' + h + 'r' + r + (big ? 'B' : 's') + (ca ? 'c' : '') + { soft: 'w', normal: 'n', strong: 'g' }[normStrength(s)] + (frost ? 'f' : '');
