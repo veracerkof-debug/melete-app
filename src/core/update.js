@@ -18,6 +18,7 @@ import { isDesktop } from './desktop.js';
 import { log, logErr, markUpdateQuit } from './log.js';
 import { t } from '../i18n/index.js';
 import { REC } from '../audio/recstate.js';
+import { classify, nextRetry, BG_WAIT } from './updretry.js';
 
 export const REPO = 'veracerkof-debug/melete-app';
 export const CHANNEL = typeof __CHANNEL__ !== 'undefined' && __CHANNEL__ === 'pre' ? 'pre' : 'dev';
@@ -177,7 +178,8 @@ export function createUpdater(app) {
       writeMem({ ...readMem(), at });
       const fresh = isNewer(info, BUILD);
       log('upd', 'проверка ' + CHANNEL + ': у нас ' + BUILD + ', на GitHub ' + (info ? info.build : '—') + (fresh ? ' — есть новая' : ''));
-      set({ st: fresh ? 'avail' : 'none', info: fresh ? info : null, at });
+      if (!fresh || (info && info.build !== failBuild)) { fails = 0; bgCount = 0; bgHold = false; clearRetry(); } // другая сборка — счёт сбоев сначала
+      set({ st: fresh ? 'avail' : 'none', info: fresh ? info : null, at, ...(fresh ? {} : { dlErr: null }) });
       const building = withBuild ? await fetchBuilding() : (fresh ? null : s.building || null);
       if (withBuild && building) log('upd', 'на GitHub собирается сборка ' + building.n + ', осталось около ' + Math.round(building.left / 60000) + ' мин');
       set({ building });
@@ -203,37 +205,90 @@ export function createUpdater(app) {
     Native.configure({ channel: CHANNEL, build: BUILD, apkName: FILES.android[CHANNEL], auto: mode() === 'auto',
       texts: { txtReadyT: x('upd.nt.ready'), txtReadyB: t('upd.nt.readyBody'), txtAvailT: x('upd.nt.avail'), txtAvailB: t('upd.nt.availBody'), chName: 'Melete · ' + t('upd.title') } }).catch(() => {});
   }
+  // Сбои скачивания: счётчик подряд идущих, срок следующей попытки, ждём возвращения на экран
+  let fails = 0, bgCount = 0, failBuild = 0, nextAt = 0, retryTimer = 0, bgHold = false, wasHidden = false, starting = false, dl = null;
+  const clearRetry = () => { clearTimeout(retryTimer); retryTimer = 0; nextAt = 0; };
+  const netInfo = () => {
+    const c = typeof navigator !== 'undefined' && navigator.connection;
+    return 'онлайн=' + (typeof navigator !== 'undefined' ? navigator.onLine : '?') + (c ? ', ' + (c.type || '') + (c.effectiveType ? '/' + c.effectiveType : '') : '');
+  };
+  // Единая обработка сбоя скачивания (правило 15): причина всегда, сколько получено, время, на экране ли, сеть, способ, номер попытки
+  function dlFail(raw, extra = '') {
+    clearInterval(poll);
+    const c = classify(raw), d = dl || {}, hidden = typeof document !== 'undefined' && document.hidden;
+    const bg = (hidden || wasHidden) && c.code !== 'space' && !c.code.startsWith('http-4') && bgCount < 3; // трижды подряд «из-за фона» — уже обычный сбой
+    const mb = (n) => (n > 0 ? (n / 1048576).toFixed(1) : '0');
+    const rep = 'получено ' + mb(d.got) + ' из ' + (d.total > 0 ? mb(d.total) : '?') + ' МБ, ' + Math.round((Date.now() - (d.t0 || Date.now())) / 1000) + ' с, '
+      + (hidden ? 'в фоне' : wasHidden ? 'на экране, но был в фоне' : 'на экране') + ', ' + netInfo() + ', ' + (d.how || '?') + ', попытка ' + (fails + (bg ? 0 : 1));
+    const build = s.info ? s.info.build : 0;
+    if (failBuild !== build) { fails = 0; failBuild = build; }
+    if (bg) { // ушли в фон — это не сбой сети: не считаем и не повторяем, пока не вернулись на экран
+      bgHold = true; bgCount++;
+      log('upd', 'скачивание прервано (приложение ушло в фон), код ' + c.code + ': ' + (raw || 'без текста') + extra + ' — ' + rep + '; повтор через ' + BG_WAIT / 1000 + ' с после возврата', 'w');
+      set({ st: 'avail', f: 0, wait: false, dlErr: { key: 'cut', code: 'bg', n: fails } });
+      if (typeof document !== 'undefined' && !document.hidden) resumeDl();
+      return;
+    }
+    fails++; bgCount = 0;
+    const nx = nextRetry(fails, c.code);
+    nextAt = nx.at;
+    log('upd', 'скачивание не удалось, код ' + c.code + ': ' + (raw || 'без текста') + extra + ' — ' + rep + '; повтор через ' + Math.round(nx.delay / 1000) + ' с', 'w');
+    set({ st: 'avail', f: 0, wait: false, dlErr: { key: c.key, code: c.code, n: fails, at: nx.at } });
+    clearTimeout(retryTimer);
+    if (mode() === 'auto') retryTimer = setTimeout(() => { retryTimer = 0; tryAuto(); }, nx.delay);
+  }
+  // Вернулись на экран после прерывания в фоне: ждём BG_WAIT и делаем одну попытку
+  function resumeDl() {
+    if (!bgHold) return;
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => { retryTimer = 0; if (typeof document !== 'undefined' && document.hidden) return; bgHold = false; if (s.st === 'avail' && mode() === 'auto') download({ auto: true, force: true }); }, BG_WAIT);
+  }
+  // Автоматическая попытка: не раньше срока, не в фоне после сбоя
+  function tryAuto() {
+    if (s.st !== 'avail' || !s.info || mode() !== 'auto') return;
+    if (typeof document !== 'undefined' && document.hidden && (fails || bgHold)) { bgHold = true; return; } // дождёмся возвращения на экран
+    download({ auto: true });
+  }
   function watch(id) {
     clearInterval(poll);
     poll = setInterval(async () => {
-      let r; try { r = await Native.status({ id }); } catch (e) { clearInterval(poll); logErr('upd', e); set({ st: 'avail' }); return; }
-      if (r.status === 'done') { clearInterval(poll); log('upd', 'скачано: сборка ' + (s.info && s.info.build)); set({ st: 'ready', f: 1 }); }
-      else if (r.status === 'fail') { clearInterval(poll); log('upd', 'скачивание не удалось: ' + (r.reason || ''), 'w'); set({ st: 'err' }); }
+      let r; try { r = await Native.status({ id }); } catch (e) { dlFail('status: ' + ((e && e.message) || e)); return; }
+      if (dl) { dl.got = r.got || 0; dl.total = r.total || 0; if (r.via) dl.how = r.via === 'own' ? 'мобильная, своё' : 'Wi-Fi, системный загрузчик'; }
+      if (r.status === 'done') { clearInterval(poll); fails = 0; bgCount = 0; bgHold = false; clearRetry(); log('upd', 'скачано: сборка ' + (s.info && s.info.build) + (dl ? ', ' + Math.round((dl.got || 0) / 1048576) + ' МБ за ' + Math.round((Date.now() - dl.t0) / 1000) + ' с' : '')); set({ st: 'ready', f: 1, dlErr: null }); }
+      else if (r.status === 'fail') dlFail(r.reason);
       else set({ f: r.total > 0 ? r.got / r.total : 0, wait: r.status === 'wait' });
     }, 1000);
   }
-  async function download({ mobile = !!app.store.state.settings.updMobile } = {}) {
-    if (s.st !== 'avail' || !s.info) return;
-    const pend = await adopt();
-    if (pend && pend.build === s.info.build && pend.state === 'ready') { log('upd', 'сборка ' + pend.build + ' уже скачана фоном'); set({ st: 'ready', f: 1 }); return; }
-    if (pend && pend.build === s.info.build && pend.state === 'down' && !mobile) { log('upd', 'сборка ' + pend.build + ' качается фоном — подхватываю'); set({ st: 'down', f: 0, wait: false }); dlId = pend.id; watch(pend.id); return; }
-    set({ st: 'down', f: 0, wait: false, inst: '' });
+  // auto — вызвано само (не кнопкой): уважает паузу после сбоя; force — одна попытка после возврата из фона; одно скачивание за раз
+  async function download({ mobile = !!app.store.state.settings.updMobile, auto = false, force = false } = {}) {
+    if (s.st !== 'avail' || !s.info || starting) return;
+    if (auto && !force && (nextAt > Date.now() || bgHold || retryTimer)) return;
+    starting = true;
     try {
-      if (platform === 'android') {
-        log('upd', 'скачивание: ' + (mobile ? 'любая сеть (своё)' : 'только Wi-Fi (системный загрузчик)'));
-        const { id } = await Native.download({ url: s.info.url, wifi: !mobile, build: s.info.build });
-        dlId = id;
-        watch(id);
-      } else {
-        const { invoke } = await import('@tauri-apps/api/core'), { listen } = await import('@tauri-apps/api/event');
-        const un = await listen('update-progress', (e) => set({ f: +e.payload || 0 }));
-        try { path = await invoke('update_download', { url: s.info.url }); } finally { un(); }
-        log('upd', 'скачано: сборка ' + s.info.build);
-        set({ st: 'ready', f: 1 });
-        // «автоматически»: поставится само при закрытии программы
-        if (mode() === 'auto') { await safeCopy(); await invoke('update_pending', { path }); set({ onClose: true }); }
-      }
-    } catch (e) { logErr('upd', e); set({ st: 'err' }); }
+      if (!auto) { clearRetry(); bgHold = false; }
+      wasHidden = typeof document !== 'undefined' && document.hidden;
+      const pend = await adopt();
+      if (pend && pend.build === s.info.build && pend.state === 'ready') { log('upd', 'сборка ' + pend.build + ' уже скачана фоном'); set({ st: 'ready', f: 1, dlErr: null }); return; }
+      if (pend && pend.build === s.info.build && pend.state === 'down' && !mobile) { log('upd', 'сборка ' + pend.build + ' качается фоном — подхватываю'); dl = { t0: Date.now(), how: 'Wi-Fi, системный загрузчик', got: 0, total: 0 }; set({ st: 'down', f: 0, wait: false }); dlId = pend.id; watch(pend.id); return; }
+      set({ st: 'down', f: 0, wait: false, inst: '' });
+      dl = { t0: Date.now(), how: mobile ? 'мобильная, своё' : 'Wi-Fi, системный загрузчик', got: 0, total: 0 };
+      try {
+        if (platform === 'android') {
+          log('upd', 'скачивание: ' + (mobile ? 'любая сеть (своё)' : 'только Wi-Fi (системный загрузчик)') + ', сборка ' + s.info.build + ', ' + (s.info.size ? Math.round(s.info.size / 1048576) + ' МБ' : 'размер ?') + ', ' + (auto ? 'само' : 'кнопка') + ', попытка ' + (fails + 1) + ', ' + (typeof document !== 'undefined' && document.hidden ? 'в фоне' : 'на экране') + ', ' + netInfo());
+          const { id } = await Native.download({ url: s.info.url, wifi: !mobile, build: s.info.build });
+          dlId = id;
+          watch(id);
+        } else {
+          const { invoke } = await import('@tauri-apps/api/core'), { listen } = await import('@tauri-apps/api/event');
+          const un = await listen('update-progress', (e) => set({ f: +e.payload || 0 }));
+          try { path = await invoke('update_download', { url: s.info.url }); } finally { un(); }
+          log('upd', 'скачано: сборка ' + s.info.build);
+          fails = 0; set({ st: 'ready', f: 1, dlErr: null });
+          // «автоматически»: поставится само при закрытии программы
+          if (mode() === 'auto') { await safeCopy(); await invoke('update_pending', { path }); set({ onClose: true }); }
+        }
+      } catch (e) { dlFail((e && e.message) || String(e), ' [' + ((e && e.name) || 'ошибка') + ']'); }
+    } finally { starting = false; }
   }
 
   // Перед установкой — копия данных: на устройстве (snapshots.js) и в папку Melete, если выбрана
@@ -328,18 +383,18 @@ export function createUpdater(app) {
       if (!platform || !BUILD) return;
       configure();
       adopt().then((pend) => { if (pend && pend.state === 'ready' && s.st === 'idle') set({ st: 'ready', f: 1, info: { build: pend.build, url: '', size: 0 } }); });
-      const go = () => { if (!due(readMem(), Date.now()) || s.st === 'ready' || s.st === 'down') return; check().then(() => { if (s.st === 'avail' && mode() === 'auto') download(); }).catch(() => {}); };
+      const go = () => { if (!due(readMem(), Date.now()) || s.st === 'ready' || s.st === 'down') return; check().then(() => { if (s.st === 'avail' && mode() === 'auto') tryAuto(); }).catch(() => {}); };
       setTimeout(go, 30000);
       setInterval(go, 10 * 60000);
       if (typeof document !== 'undefined') { hiddenAt = document.hidden ? Date.now() : 0; document.addEventListener('visibilitychange', () => { hiddenAt = document.hidden ? Date.now() : 0; if (document.hidden) setTimeout(quietTry, 46000); }); }
       setInterval(quietTry, 60000);
       let prevSt = ''; subs.add((st) => { const was = prevSt; prevSt = st && st.st; if (prevSt === 'ready' && was !== 'ready') setTimeout(() => autoInstall('после скачивания'), 1500); }); // скачалось — поставить, если никто не играет
       // при запуске скачанное фоном само НЕ ставится (окно установки не должно выскакивать, когда человек пришёл играть): на экране «Обновления» кнопка «Установить»
-      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) { setTimeout(go, 2000); resumed(); } });
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) { setTimeout(go, 2000); resumed(); resumeDl(); } });
     },
     // Проверка не удалась (нет сети, сеть переключилась) — повторить, когда сеть вернулась или приложение снова на экране;
     // «Обновления» открыты — проверить, если последняя проверка старше пары минут
-    retry() { if (platform && BUILD && s.st === 'err' && !(s.limit > Date.now())) check().then(() => { if (s.st === 'avail' && mode() === 'auto') download(); }).catch(() => {}); },
+    retry() { if (platform && BUILD && s.st === 'err' && !(s.limit > Date.now())) check().then(() => { if (s.st === 'avail' && mode() === 'auto') tryAuto(); }).catch(() => {}); },
     fresh() { if (platform && (s.st === 'idle' || s.st === 'none' || (s.st === 'err' && !(s.limit > Date.now()))) && Date.now() - (s.at || 0) > 120000) check({ building: true }); },
     // Касание уведомления: скачано — ставить сразу; иначе просто главная (там карточка). → 'allow' | 'ok' | null
     async tap() {
@@ -356,6 +411,7 @@ export function createUpdater(app) {
   if (platform && typeof window !== 'undefined') {
     window.addEventListener('online', () => setTimeout(() => api.retry(), 3000));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) api.retry(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && s.st === 'down') wasHidden = true; });
     const nc = typeof navigator !== 'undefined' && navigator.connection;
     if (nc && nc.addEventListener) nc.addEventListener('change', () => setTimeout(() => api.retry(), 3000));
   }

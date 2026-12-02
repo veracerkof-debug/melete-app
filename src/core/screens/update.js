@@ -9,7 +9,7 @@ import { updAction } from '../update.js';
 const pct = (f) => Math.round((f || 0) * 100);
 
 function barHTML(s, U) {
-  if (s.st === 'avail' && !U.skipped) return '<span class="grow">' + t('upd.avail', { n: s.info.build }) + '</span><button class="link" data-upd="skip">' + t('upd.later') + '</button><button class="btn fill sm" data-upd="get">' + t('upd.get') + '</button>';
+  if (s.st === 'avail' && !U.skipped) return '<span class="grow">' + (s.dlErr ? t('upd.why.' + s.dlErr.key) : t('upd.avail', { n: s.info.build })) + '</span><button class="link" data-upd="skip">' + t('upd.later') + '</button><button class="btn fill sm" data-upd="get">' + t('upd.get') + '</button>';
   if (s.st === 'down') return '<span class="grow">' + (s.wait ? t('upd.wait') : t('upd.down', { p: pct(s.f) })) + '</span>' + (s.wait ? '<button class="link" data-upd="now">' + t('upd.mobileNow') + '</button>' : '<i class="updprog" style="--f:' + pct(s.f) + '%"></i>');
   if (s.st === 'ready' && s.inst === 'run') return '<span class="grow">' + t('upd.installing') + '</span>';
   if (s.st === 'ready') return '<span class="grow">' + t(s.onClose ? 'upd.onClose' : 'upd.ready') + '</span><button class="btn fill sm" data-upd="install">' + t(s.onClose ? 'upd.now' : 'upd.install') + '</button>';
@@ -111,6 +111,7 @@ export function updateSheet(app) {
       '<div class="cellcol">' + seg('updMode', [['auto', t('upd.mAuto')], ['button', t('upd.mButton')]], U.mode, t('upd.mode')) + '</div>' +
       (U.platform === 'android' ? '<div class="cell"><span class="grow">' + t('upd.mobile') + '<span class="psub">' + t('upd.mobileSub', { mb: s.info && s.info.size ? Math.round(s.info.size / 1048576) : 330 }) + '</span></span>' + sw('updMobile', !!st.updMobile, t('upd.mobile')) + '</div>' : '') +
       '<button class="cell act" data-u="check"' + (s.st === 'checking' || s.st === 'down' ? ' disabled' : '') + '>' + t('upd.check') + '</button>' +
+      (act.kind === 'get' && s.dlErr ? '<div class="cell" role="status"><span class="grow">' + t('upd.why.' + s.dlErr.key) + '</span></div>' : '') +
       (act.kind === 'get' ? '<button class="cell act" data-u="get">' + t(act.key) + '</button>' : '') +
       (act.kind === 'install' ? '<button class="cell act" data-u="install">' + t(act.key) + '</button>' : '') +
       (act.kind === 'installing' ? '<div class="cell"><span class="grow">' + t(act.key) + '</span></div>' : '') +
