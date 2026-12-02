@@ -31,7 +31,7 @@ import { voice } from '../../audio/metronome.js';
 import { fmtDur } from '../../core/format.js';
 import { DEV } from '../../core/variants.js';
 import { WEB } from '../../core/platform.js';
-import { brokenCopies } from '../../core/brokencopies.js';
+import { junkCopies as brokenCopies } from '../../core/brokencopies.js';
 import { isVideo, VIDEO_EXT, addMark, markSpan, nearMark, currentMark } from './marks.js';
 
 import meta, { ICON } from './meta.js';
@@ -1171,8 +1171,8 @@ function controls() {
     stems: ctx.jobs ? icb('data-x="astems"', I.stems, t('stems.btn'), 'sm' + (mixActive(AU.cur) ? ' act' : '')) : '',
     // щелчки по долям записи (есть разбор) — кнопка-переключатель
     click: AU.cur.ana && Array.isArray(AU.cur.ana.beats) && AU.cur.ana.beats.length ? '<button class="ic sm' + (st().pclick ? ' act' : '') + '" data-x="aclick" aria-pressed="' + !!st().pclick + '" aria-label="' + t('pv.click') + '">' + I.click + '</button>' : '',
-    back: icb('data-x="aback"', I.back5, t('back5')),
-    fwd: icb('data-x="afwd"', I.fwd5, t('fwd5')),
+    back: icb('data-x="aback"', I.fwd5, t('back5')), // значки названы наоборот: у fwd5 стрелка против часовой (назад), у back5 — по часовой (вперёд)
+    fwd: icb('data-x="afwd"', I.back5, t('fwd5')),
     abb: '<button class="ic txt' + (ab === 'on' ? ' act' : '') + '" data-x="aab" aria-pressed="' + (ab === 'on') + '" aria-label="' + t('ab') + '">' + (ab === 'a' ? 'B?' : 'A–B') + '</button>',
     stepb: '<button class="ic txt sm' + (AU.step ? ' act' : '') + '" data-x="astep" aria-pressed="' + AU.step + '" aria-label="' + t('stepUp') + '">+5%↻</button>',
     list: icb('data-x="alist"', I.list, t('files.btn')),
@@ -1196,7 +1196,7 @@ function vinylHTML() {
   if (size === 'strip') return '<div class="srow2 vstrip">' + disc + '<div class="sgrow" style="min-width:0;text-align:left"><div class="aname">' + esc(tr.name) + '</div>' + time + '</div><div class="vrow tight">' + c.rate + '</div></div>';
   if (size === 'quarter') return '<div class="vq vqv">' + disc + time + '<div class="vrow tight">' + c.rate + '</div></div>';
   return '<div class="vwrap ' + size + '">' + c.back2 + '<div class="vtop"><div class="aname sgrow" style="text-align:left">' + esc(tr.name) + '</div>' + c.sty('sm') + '</div><div class="vbody">' + disc +
-    '<div class="vside">' + time + wformHTML('s') + marksHTML() + '<div class="vrow tight vrate">' + c.rate + '</div><div class="vrow tight vrate">' + c.key + '</div><div class="ctrl5 vctl">' + c.list + c.back + c.fwd + c.abb + '</div></div></div></div>';
+    '<div class="vside">' + time + wformHTML('s') + marksHTML() + '<div class="vrow tight vrate">' + c.rate + '</div><div class="vrow tight vrate">' + c.key + '</div><div class="ctrl5 vctl">' + c.abb + c.back + c.fwd + c.list + '</div></div></div></div>';
 }
 
 function playerHTML() {
@@ -1225,11 +1225,11 @@ function playerHTML() {
   const chips = (cls) => '<div class="chips nowrap afiles' + cls + '">' + sf.map((x) => '<button class="chip' + (x.id === AU.cur.id ? ' on' : '') + '" data-x="aload2" data-id="' + x.id + '">' + esc(x.name) + '</button>').join('') + '</div>';
   if (size === 'half') {
     return '<div class="ah2' + (AU.chfull && pview() === 'chords' ? ' chfull' : '') + '">' + c.back2 + '<div class="arow3">' + (sf.length > 1 ? chips(' sgrow') : '<div class="aname sgrow" style="text-align:left">' + esc(AU.cur.name) + '</div>') +
-      '<div class="vrow tight">' + c.rate + c.key + c.click + c.stems + c.sty('sm') + '</div></div>' + pviewHTML(c, d, true) + pswHTML() + '<div class="ctrl5">' +
-      c.list + c.back + c.play + c.fwd + c.abb + '</div></div>';
+      '<div class="vrow tight">' + c.rate + c.key + c.click + c.sty('sm') + '</div></div>' + pviewHTML(c, d, true) + pswHTML() + '<div class="ctrl5">' +
+      c.abb + c.back + c.play + c.fwd + c.list + '</div></div>';
   }
   return '<div class="mcard av pv' + (AU.chfull && pview() === 'chords' ? ' chfull' : '') + '" data-swtabs style="position:relative">' + c.sty('corner') + c.back2 + (sf.length > 1 ? chips('') : name) + pviewHTML(c, d, false) +
-    '<div class="vrow tight arow2">' + c.rate + c.key + c.stepb + c.click + c.stems + '</div>' + pswHTML() + wformHTML('s') + (pview() === 'wave' ? atimes(c, d) : '') + '<div class="ctrl5">' + c.list + c.back + c.play + c.fwd + c.abb + '</div></div>';
+    '<div class="vrow tight arow2">' + c.rate + c.key + c.click + (PVIEWS.includes('stems') ? '' : c.stems) + '</div>' + pswHTML() + wformHTML('s') + (pview() === 'wave' ? atimes(c, d) : '') + '<div class="ctrl5">' + c.abb + c.back + c.play + c.fwd + c.list + '</div></div>';
 }
 
 // строка времени: аккорд, положение, посередине — A–B, иначе подсказка волны (на волне) или тональность и темп (в других видах)
@@ -1244,10 +1244,10 @@ function videoHTML(c, name, all, sid) {
   if (size === 'quarter') return '<div class="vq vidq">' + vidbox('q') + wformHTML('s') + '<div class="srow2" style="flex:none">' + c.play + '<span class="l2 num" style="font-size:12px">' + c.time + '</span></div></div>';
   if (size === 'half') {
     return '<div class="ah2 vidh">' + c.back2 + '<div class="arow3"><div class="sgrow" style="min-width:0">' + head + '</div><div class="vrow tight">' + c.rate + c.key + '</div></div>' + vidbox('h') +
-      '<div class="wfbox vt">' + wformHTML('s') + '<span class="wft num">' + c.chord + c.time + '</span></div>' + marksHTML() + '<div class="ctrl5">' + c.list + c.back + c.play + c.fwd + c.abb + '</div></div>';
+      '<div class="wfbox vt">' + wformHTML('s') + '<span class="wft num">' + c.chord + c.time + '</span></div>' + marksHTML() + '<div class="ctrl5">' + c.abb + c.back + c.play + c.fwd + c.list + '</div></div>';
   }
   return '<div class="mcard av vidf">' + c.back2 + head + vidbox('f') + wformHTML('s') + atimes(c, d) + c.lyr + marksHTML() + '<div class="vrow tight arow2">' + c.rate + c.key + '</div><div class="vrow tight arow2">' + c.stepb + c.stems + '</div><div class="ctrl5">' +
-    c.list + c.back + c.play + c.fwd + c.abb + '</div></div>';
+    c.abb + c.back + c.play + c.fwd + c.list + '</div></div>';
 }
 
 function render() {
@@ -1429,8 +1429,8 @@ function trackSheet() {
   const body = () => {
     const all = tracks(), mine = sid ? all.filter((x) => inSong(x, sid)) : [], tot = all.reduce((s, x) => s + (x.size || 0), 0);
     return ui.snav(t(sid ? 'songAudio' : 'name')) + (sid
-      ? '<div class="group">' + mine.map((x) => trackRow(x, sid, 'song')).join('') + '<button class="cell act" data-tpick>' + t('pickFromLib') + '</button><button class="cell act" data-tadd>' +
-        t('uploadNew') + '</button></div><p class="ftr">' + t('newGoesBoth') + '</p>'
+      ? '<div class="group">' + mine.map((x) => trackRow(x, sid, 'song')).join('') + (mine.length ? '' : '<button class="cell act" data-tpick>' + t('pickFromLib') + '</button><button class="cell act" data-tadd>' +
+        t('uploadNew') + '</button>') + '</div>' + (mine.length ? '' : '<p class="ftr">' + t('newGoesBoth') + '</p>')
       : '<div class="group">' + all.map((x) => trackRow(x, null, 'lib')).join('') + '<button class="cell act" data-tadd>' + t('upload') + '</button></div>') +
       '<p class="ftr">' + (ctx.files.noDb ? t('noDb') : t('libInfo', { files: tn('files', all.length), mb: ctx.num(tot / MB, 1) })) + '</p>';
   };
@@ -1449,7 +1449,7 @@ function pickSheet(sid) {
   const { t, ui } = ctx;
   const body = () => {
     const cut = new Set(brokenCopies(ctx.files.list('audio')).map((x) => x.id)); // обрезанные копии в выборе не показываются
-    const rest = tracks().filter((x) => !inSong(x, sid) && !cut.has(x.id));
+    const rest = tracks().filter((x) => !(x.songs && x.songs.length) && !cut.has(x.id)); // только свободные записи: у чужой песни своя, в других песнях не всплывает
     return ui.snav(t('fromLib'), { left: '<button class="ic sm plain" data-back aria-label="' + t('back') + '">' + ui.icons.back + '</button>', right: '<span></span>' }) + '<div class="group">' +
       (rest.length ? rest.map((x) => trackRow(x, sid, 'pick')).join('') : '<div class="cell l2">' + t('allInSong') + '</div>') + '</div>';
   };

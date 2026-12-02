@@ -222,7 +222,7 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
   if (api.removeFile && risky(goneDir.length, dirEmpty)) out.held = (out.held ? out.held + ', ' : '') + 'folder:' + goneDir.length;
   else if (api.removeFile) for (const r of goneDir) { delete mem.seen[mem.files[r.id]]; delete mem.files[r.id]; await api.removeFile(r.id); r.gone = true; out.removedApp++; }
   if (mem.mfail) for (const id of Object.keys(mem.mfail)) if (!ids.has(id)) delete mem.mfail[id];
-  const known = new Set(recs.filter((r) => !r.gone).flatMap((r) => [r.name + '|' + (r.size || r.blob.size), fileNameOf(r) + '|' + (r.size || r.blob.size)]));
+  const known = new Set(recs.filter((r) => !r.gone).flatMap((r) => [r.name + '|' + (r.size || r.blob.size), fileNameOf(r) + '|' + (r.size || r.blob.size), baseName(fileNameOf(r)) + '|' + (r.size || r.blob.size)]));
   for (const r of recs) {
     if (r.gone) continue;
     if (mem.files[r.id] && (!api.removeFile || at(mem.files[r.id]))) continue; // на месте; нет файла, а удаление придержано — выгрузится заново
@@ -261,7 +261,7 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
       if (f.size === CHUNK && bigNames.has(baseName(f.name))) continue; // обрезанная копия нашего файла — в медиатеку не берём (перезапишется полной)
       if (no('skipName', f.name)) { try { await drv.remove(path); out.cleaned++; } catch { /* уже нет */ } delete mem.seen[path]; continue; }
       if (d && mem.seen[path] === f.size) continue;
-      const rec = known.has(f.name + '|' + f.size) ? null : { name: f.name, size: f.size, type: mimeOf(f.name), kind: kind === 'media' ? 'audio' : 'tab', ...(kind === 'pdf' ? { fmt: 'pdf' } : kind === 'tabs' ? { fmt: 'score' } : {}), songs: [], created: now };
+      const rec = known.has(f.name + '|' + f.size) || known.has(baseName(f.name) + '|' + f.size) ? null : { name: f.name, size: f.size, type: mimeOf(f.name), kind: kind === 'media' ? 'audio' : 'tab', ...(kind === 'pdf' ? { fmt: 'pdf' } : kind === 'tabs' ? { fmt: 'score' } : {}), songs: [], created: now };
       let u8 = null;
       if (rec || !d) u8 = await readAll(drv, path, f.size);
       if (rec) { rec.blob = new Blob([u8], { type: rec.type }); rec.id = await api.addFile(rec); known.add(f.name + '|' + f.size); out.read++; }

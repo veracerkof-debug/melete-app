@@ -10,6 +10,7 @@ import { uid } from './time.js';
 import { isDemoFile, isDemoName, isDemoSong, isDemoText } from './demo.js';
 import { CORE_DICTS, loadAllLangs } from '../i18n/index.js';
 import { log, logErr } from './log.js';
+import { junkCopies } from './brokencopies.js';
 import { toast } from '../ui/index.js';
 import { t } from '../i18n/index.js';
 
@@ -58,6 +59,8 @@ export function initFolder(app) {
     try {
       const mem = load(), r = await syncFolder(nativeDriver, mem, app.files.noDb ? { ...api, removeFile: null } : api); // без базы — без удалений
       keep(mem); last = Date.now();
+      // Обрезанные копии прежней сборки (ровно 768 КБ со счётчиком в имени) — в корзину сами, без вопросов (слово автора 02.12.2026): в корзине неделя, вернуть можно
+      try { const bad = junkCopies(app.files.list('audio')); if (bad.length) { const n = await app.files.trash(bad.map((x) => x.id), 'broken'); log('folder', 'копии-двойники и обрезки убраны в корзину сами: ' + n + ' (остались от прежней сборки; в корзине неделя)'); } } catch (e) { logErr('folder', e); }
       if (r.wrote || r.read || r.songs || r.texts || r.sorted || r.cleaned || r.removedDir || r.removedApp) log('folder', 'синхронизация: выгружено ' + r.wrote + ', принято файлов ' + r.read + ', песен ' + r.songs + ', текстов ' + r.texts + ', разложено ' + r.sorted + ', убрано демо ' + r.cleaned + ', удалено из папки ' + r.removedDir + ', из медиатеки ' + r.removedApp);
       if (r.healed) log('folder', 'перезаписано обрезанных копий файлов: ' + r.healed + ' (остались от прежней сборки)', 'w');
       if (r.failedFiles) {

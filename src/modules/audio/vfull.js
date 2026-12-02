@@ -22,7 +22,7 @@ export function openVideoFull(o) {
   const b = (x, ic, label, cls = '') => '<button class="vfb ' + cls + '" data-x="' + x + '" aria-label="' + esc(label) + '">' + ic + '</button>';
   root.innerHTML = '<div class="vfsv"></div><div class="vfsc on">' +
     '<div class="vfst">' + b('vfsx', IC.x, o.t('back')) + '<span class="vfsn">' + esc(o.name) + '</span></div>' +
-    '<div class="vfsm">' + b('vfsb', IC.back5, o.t('back5')) + b('vfsp', IC.play, o.t('playPause'), 'big') + b('vfsf', IC.fwd5, o.t('fwd5')) + '</div>' +
+    '<div class="vfsm">' + b('vfsb', IC.fwd5, o.t('back5')) + b('vfsp', IC.play, o.t('playPause'), 'big') + b('vfsf', IC.back5, o.t('fwd5')) + '</div>' +
     '<div class="vfsd"><span class="vfscur num">0:00</span><div class="vfsbar" role="slider" tabindex="0" aria-label="' + esc(o.t('seek')) + '"><i></i><b></b></div><span class="vfsdur num">0:00</span>' +
     '<span class="vfsrate">' + b('vfsr-', '<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>', o.t('slower'), 'sm') + '<button class="vfb txt" data-x="vfsr1" aria-label="' + esc(o.t('rate1')) + '"></button>' +
     b('vfsr+', '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>', o.t('faster'), 'sm') + '</span></div></div>';

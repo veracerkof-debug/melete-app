@@ -16,3 +16,13 @@ export function brokenCopies(recs) {
     return n === CUT_SIZE && (counted(r.name) || big.has(baseName(r.name)));
   });
 }
+
+// Копии-двойники с счётчиком в имени («Колокольчик — Бас (5).wav»): папка вернула наш же файл (дорожка, запись) под другим именем, и он
+// стал новой записью без пометки «дорожка» (журнал 02.12.2026). Двойник — запись без песен, со счётчиком в имени, у которой есть настоящая:
+// то же имя без счётчика и тот же размер (у дорожек — имя «<запись> — <часть>.wav»). Удалять — только в корзину.
+export function strayCopies(recs) {
+  const list = (recs || []).filter((r) => r && r.blob);
+  const real = new Set(list.filter((r) => !counted(r.name)).map((r) => baseName(r.name) + '|' + r.blob.size));
+  return list.filter((r) => !r.stem && counted(r.name) && !(r.songs && r.songs.length) && real.has(baseName(r.name) + '|' + r.blob.size));
+}
+export const junkCopies = (recs) => { const a = brokenCopies(recs), seen = new Set(a.map((r) => r.id)); return a.concat(strayCopies(recs).filter((r) => !seen.has(r.id))); };
