@@ -52,5 +52,5 @@
 ## Новые проверки 21.11.2026
 
 e2e: `groups.spec.js` (объединённые инструменты), `levels.spec.js` (уровни и «без прокрутки»), `palettes.spec.js` (семьи и контраст в 7 палитрах), `corner.spec.js` (углы, кнопка полного экрана),
-`cover.spec.js` (обложка), `pianoexpr.spec.js` (выразительность клавиши); юнит: `groups`, `corner`, `cover`, `earlevels`, `rhythmlevels`, `design-scale` (ратчет), `palettes` (семьи).
+`cover.spec.js` (обложка), `pianoexpr.spec.js` (выразительность клавиши), `stagekeys.spec.js` (выбор тональности песни в сет-листе и на сцене); юнит: `groups`, `corner`, `cover`, `earlevels`, `rhythmlevels`, `design-scale` (ратчет), `palettes` (семьи).
 Правило «без прокрутки»: `scrollHeight − clientHeight ≤ 1` у рабочего блока на 390×844 (`levels.spec.js`).
