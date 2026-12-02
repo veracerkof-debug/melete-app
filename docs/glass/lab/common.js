@@ -59,18 +59,19 @@ function makeIcons(stage) {
 
 // Прогон анимации: scroll — список едет под стеклом; move — стекло ездит над обоями. Возвращает массив отметок кадров.
 export function startDriver(scene, hooks = {}) {
-  const frames = []; window.__frames = frames; let t0 = 0, on = opts.scroll || opts.move || opts.perf;
+  const frames = []; window.__frames = frames; let t0 = 0, on = false, loop = false;
   const tick = (t) => {
-    if (!on) return; if (!t0) t0 = t; const s = (t - t0) / 1000; frames.push(t);
+    if (!on) { loop = false; return; } if (!t0) t0 = t; const s = (t - t0) / 1000; frames.push(t);
     if (opts.scroll && scene.content) scene.content.style.transform = `translate3d(0,${-(s * 140) % 1500}px,0)`;
     if (hooks.scroll) hooks.scroll((s * 140) % 1500);
     if (opts.move) { const dy = Math.sin(s * 2.2) * 70; scene.icons.style.transform = `translate3d(0,${dy}px,0)`; hooks.move && hooks.move(dy); }
     hooks.frame && hooks.frame(t);
     requestAnimationFrame(tick);
   };
-  window.__start = () => { frames.length = 0; t0 = 0; on = true; requestAnimationFrame(tick); };
+  const go = () => { on = true; if (!loop) { loop = true; requestAnimationFrame(tick); } };
+  window.__start = () => { frames.length = 0; t0 = 0; go(); };
   window.__stop = () => { on = false; return frames.slice(); };
-  if (on) requestAnimationFrame(tick);
+  if ((opts.scroll || opts.move) && !opts.perf) go();
 }
 
 export function listenParams(apply) {
