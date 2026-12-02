@@ -142,6 +142,9 @@ API хранилища (`createStore`): `state` — живой объект; п�
 
 Префикс `practice.v1` — наследство прототипа, `melete.` — новые ключи. Новый ключ — заводите с `melete.`.
 
+## Обои «Жидкого стекла» (02.12.2026, слово автора)
+`src/core/wallpaper.js`. Картинка — уменьшенный JPEG (до 1440 px по длинной стороне, q .82; `createImageBitmap` с resize, большое фото не раздувается) в IndexedDB **`melete.wall`** (хранилище `wall`, ключ `img`: `{ blob, lum, w, h, t }`), отдельно от `practice-audio`. Не в localStorage и **не синхронизируется** (большой, личный; в `SYNC_SETTINGS` ходят только `glassMode`, `glassWallDim`, `glassWallBlur`). В localStorage — маленькая метка `melete.wall` (`{lum}`): по ней видно, что обои есть, не открывая базу; без метки и без стекла код обоев не делает ничего. Подъём при запуске — после первого кадра (`wallEnsure`), `objectURL` освобождается при смене, удалении и выключении стекла. Сбой чтения базы — обычный фон и запись `log('wall', …, 'w')`; сбой записи (нет места, диск) — старые обои остаются, человеку тост `wall.err.*`.
+
 ## Резервная копия
 
 `core/backup.js` + `core/backupparts.js`. Копия — тот же JSON `practice.v1` с подписью `backupInfo: { by, at, app }`

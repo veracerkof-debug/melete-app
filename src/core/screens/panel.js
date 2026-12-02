@@ -18,6 +18,7 @@ import { sortable } from '../../ui/hold.js';
 import { isDesk } from '../../ui/desk.js';
 import { goalRing, FLAME } from '../../ui/cards.js';
 import { refractSupported } from '../../ui/liquidglass.js';
+import { wallState, wallChoose, wallSet, wallClear, normGlass, DIM_MAX, BLUR_MAX } from '../wallpaper.js';
 import { fmtDur } from '../format.js';
 import { dayKey, weekday, weekStart } from '../time.js';
 import {
@@ -400,6 +401,16 @@ function themeCards(st) {
     (mono ? '' : '<div class="hdr">' + t('look.style') + '</div><div class="thgrid two">' + ['paper', 'oled'].map((k) => card(k, 'data-skin="' + k + '"')).join('') + '</div>');
 }
 
+// «Жидкое стекло»: вид стекла и свои обои (core/wallpaper.js). Картинка — только на этом устройстве
+function wallHTML(st) {
+  const g = normGlass(st), w = wallState(), has = w.has, ar = (k) => ' aria-label="' + esc(t(k)) + '"';
+  const sl = (k, v, max, label) => '<label class="cell"><span class="grow">' + t(label) + '</span><input type="range" class="range" data-wallsl="' + k + '" min="0" max="' + max + '" step="1" value="' + v + '"' + ar(label) + '><b class="num" data-wallslv="' + k + '">' + v + (k === 'blur' ? ' px' : ' %') + '</b></label>';
+  return '<div class="group"><div class="cellcol">' + seg('glmode', [['clear', t('glassm.clear')], ['frost', t('glassm.frost')]], g.mode, t('glassm.title')) + '</div></div>' +
+    '<div class="group"><div class="cell"><span class="wallth" role="img"' + ar('wall.thumb') + ' style="flex:none;width:56px;height:56px;border-radius:14px;background:var(--fill) ' + (has ? 'url(&quot;' + w.url + '&quot;) center/cover' : '') + ';box-shadow:inset 0 0 0 1px var(--sep)"></span>' +
+    '<span class="grow">' + t('wall.title') + '</span><button class="lchip pick" data-wallpick>' + t(has ? 'wall.change' : 'wall.pick') + '</button>' + (has || w.flag ? '<button class="lchip pick" data-wallclear>' + t('wall.clear') + '</button>' : '') + '</div>' +
+    (has ? sl('dim', g.dim, DIM_MAX, 'wall.dim') + sl('blur', g.blur, BLUR_MAX, 'wall.blur') : '') + '</div><p class="ftr">' + t('wall.hint') + '</p>';
+}
+
 function lookHTML(app) {
   const st = app.store.state.settings;
   const monoLang = st.uiStyle === 'mono' && st.monoLang !== false, isMono = st.uiStyle === 'mono';
@@ -410,7 +421,7 @@ function lookHTML(app) {
     sizeHTML(app) +
     '<div class="group"><div class="cell"><span class="grow">' + t('caps.title') + '</span>' + psw('iconCaps', capsOn(st), t('caps.title')) + '</div></div><p class="ftr">' + t('caps.hint') + '</p>' +
     (isMono ? '' : '<div class="group"><div class="cell"><span class="grow">' + t('glass.title') + '</span>' + psw('glass', !!st.glass, t('glass.title')) + '</div></div><p class="ftr">' + t('glass.hint') + '</p>' +
-      (st.glass && refractSupported() ? '<div class="group"><div class="cell"><span class="grow">' + t('glassr.title') + '</span>' + psw('glassRefract', st.glassRefract !== false, t('glassr.title')) + '</div></div><p class="ftr">' + t('glassr.hint') + '</p>' : '')) +
+      (st.glass && refractSupported() ? '<div class="group"><div class="cell"><span class="grow">' + t('glassr.title') + '</span>' + psw('glassRefract', st.glassRefract !== false, t('glassr.title')) + '</div></div><p class="ftr">' + t('glassr.hint') + '</p>' : '') + (st.glass ? wallHTML(st) : '')) +
     themeCards(st) +
         (!MONO_AVAILABLE ? '' : '<div class="hdr">' + t('mono.title') + '</div><div class="group"><div class="cellcol">' + seg('uistyle', [['default', t('mono.default')], ['mono', t('mono.name')]], st.uiStyle === 'mono' ? 'mono' : 'default', t('mono.title')) +
     '<div class="segcap">' + t('mono.hint') + '</div></div></div>') +
@@ -796,6 +807,15 @@ export function createPanel(app, onChange) {
         const h = g.previousElementSibling; if (h && h.classList.contains('hdr')) h.hidden = !any;
       });
     });
+    // ползунки обоев: на ходу — сразу на экране, в настройки — по отпусканию
+    layer.addEventListener('input', (e) => {
+      const k = e.target.dataset && e.target.dataset.wallsl; if (!k) return;
+      const st = app.store.state.settings, v = +e.target.value;
+      if (k === 'dim') st.glassWallDim = v; else st.glassWallBlur = v;
+      const o = layer.querySelector('[data-wallslv="' + k + '"]'); if (o) o.textContent = v + (k === 'blur' ? ' px' : ' %');
+      applyTheme(st);
+    });
+    layer.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.wallsl) { app.store.settingsChanged(); onChange(); } });
     layer.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.owncolor) { ownSet(e.target); changed(); } });
     // «Вкладки»: удержать вкладку и вести вверх-вниз — новый порядок
     sortable(layer, '[data-tab-row]', 'data-tab-row', (ids) => { if (orderTabs(app.store, tabIds(app.store.state.settings), ids)) { render(); onChange(); } });
@@ -825,6 +845,12 @@ export function createPanel(app, onChange) {
       if (g('[data-bplanedit]')) { planSheet(app, () => { render(); onChange(); }, app.bible.st().plan); return; }
       if (g('[data-brestart]')) { app.bible.setPlan(app.bible.st().plan, dayKeyOf(Date.now())); toast(t('church.restarted')); render(); onChange(); return; }
       if ((b = g('[data-appicon]'))) { app.store.state.settings.appIconOwn = true; setAppIcon(app.store.state.settings, b.dataset.appicon).then((ok) => { app.store.settingsChanged(); render(); toast(t(ok ? 'icon.done' : 'icon.fail')); }); return; }
+      if ((b = g('[data-seg="glmode"] [data-v]'))) { app.store.state.settings.glassMode = b.dataset.v === 'frost' ? 'frost' : 'clear'; applyTheme(app.store.state.settings); changed(); return; }
+      if (g('[data-wallpick]')) {
+        wallChoose().then((f) => (f ? wallSet(f) : null)).then((r) => { if (!r) return; if (!r.ok) toast(t('wall.err.' + r.why)); applyTheme(app.store.state.settings); render(); }).catch((e) => { logErr('wall', e); toast(t('wall.err.read')); });
+        return;
+      }
+      if (g('[data-wallclear]')) { wallClear().then(() => { applyTheme(app.store.state.settings); render(); }); return; }
       if ((b = g('[data-seg="theme"] [data-v]'))) { app.store.state.settings.theme = b.dataset.v; applyTheme(app.store.state.settings); changed(); return; }
       if ((b = g('[data-seg="uistyle"] [data-v]'))) {
         const st = app.store.state.settings, was = st.uiStyle === 'mono' && st.monoLang !== false;

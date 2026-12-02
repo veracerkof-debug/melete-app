@@ -11,11 +11,21 @@ html[data-glass] :is(.panel, .tview, .session, .szfr, .szin)::before {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--gl-aurora);
 }
 html[data-glass] .panel::before { position: fixed; }   /* .panel прокручивается сама: подложка стоит, а не едет с текстом */
+/* Обои пользователя (html[data-wall], --gl-wall — хранилище обоев): тот же слой ::before, но с картинкой.
+   Скрим цвета темы (светлая — белый, тёмная — чёрный) долей --gl-wall-dim (+ поправка контрастных обоев), размытие --gl-wall-blur на самом слое.
+   Скорость: один слой, без background-attachment:fixed и без анимации; растр слоя один раз (filter не меняется после показа). inset -24px —
+   чтобы размытые края не светились. Без обоев — прежний фон (--gl-aurora). */
+html[data-glass][data-wall] :is(body, .panel, .tview, .session, .szfr, .szin)::before {
+  inset: -24px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--gl-scrim) calc((var(--gl-wall-dim, .28) + var(--gl-opp-dim) + var(--gl-dim-x)) * 100%), transparent), color-mix(in srgb, var(--gl-scrim) calc((var(--gl-wall-dim, .28) + var(--gl-opp-dim) + var(--gl-dim-x)) * 100%), transparent)),
+    var(--gl-wall) center / cover no-repeat;
+  -webkit-filter: blur(var(--gl-wall-blur, 0px)); filter: blur(var(--gl-wall-blur, 0px));
+}
 html[data-glass] .selbar, html[data-glass] .selacts { background: var(--gl-fill-hi); }
 
 /* ---- общая «чистая» кромка ---- */
 html[data-glass] {
-  --gl-lip: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo);
   --gl-lift: 0 3px 10px color-mix(in srgb, var(--ink) 9%, transparent);
 }
 
@@ -34,6 +44,12 @@ html[data-glass] :is(.group, .card, .hcard, .plan, .tcard2, .scard) {
 }
 html[data-glass] :is(.tcard2, .scard) { background: var(--gl-clear-hi); }
 html[data-glass] .sheet :is(.group, .card, .plan) { background: var(--gl-clear-hi); box-shadow: var(--gl-lip); }
+/* На обоях под карточками с текстом — размытие (картинка за текстом иначе рябит и роняет контраст): умеренное в clear, сильное в frost.
+   На слабом телефоне (html.lite) и в «Плотном» — без него (панели плотные). */
+html[data-glass][data-wall] :is(.group, .card, .hcard, .plan, .tcard2, .scard) { -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); }
+html.lite[data-glass][data-wall] :is(.group, .card, .hcard, .plan, .tcard2, .scard) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--gl-fill-hi); }
+/* «Clear» на обоях: подписи на кнопках/плитках без заливки — мягкая тень текста (0 1px 2px), только в clear и только там, где заливка слабая */
+html[data-glass]:not([data-gmode="frost"])[data-wall] :is(.btn:not(.fill), .pill, .chip, .tab, .icopt, .seg button, .addbtn) { text-shadow: 0 1px 2px color-mix(in srgb, var(--gl-scrim) 55%, transparent); }
 
 /* ---- кнопки, значки, плашки-действия, сегменты: чисто прозрачное стекло (без размытия — их много) ---- */
 html[data-glass] :is(.btn:not(.fill), .ic:not(.act):not(.done):not(.plain), .round, .pill:not([aria-pressed="true"]), .addbtn, .icopt:not(.on), .seg, .search, .avatar, .hfb:not(.main)) {
@@ -43,10 +59,10 @@ html[data-glass] :is(.btn:not(.fill), .ic:not(.act):not(.done):not(.plain), .rou
 html[data-glass] .seg button:not([aria-pressed="true"]) { background: transparent; }
 html[data-glass] .ic.plain { background: none; box-shadow: none; border: 0; }
 
-/* ---- главные кнопки: то же прозрачное стекло; цвет палитры — только в тексте/значке, кромке и свечении ---- */
+/* ---- главные действия: тонированное стекло (--tint 22 % по --gl-tintfill) + яркая кромка; остальные кнопки — чисто прозрачные ---- */
 html[data-glass] :is(.btn.fill, .ic.act, .ic.done, .session .shd .ic.sm.done, .hfb.main, .hcta, .nstart, .nbtn.pri, .crsgo, .cadd, .hstage, .tourbtn.next, .sbrk button[data-brk="go"], .sbrk button[data-brk="back"], .splan.due .spnext, .heavy a.cell) {
-  background: var(--gl-clear); color: color-mix(in srgb, var(--tint-text) 55%, var(--ink));
-  border: 1px solid color-mix(in srgb, var(--tint) 75%, transparent);
+  background: var(--gl-tintfill); color: color-mix(in srgb, var(--tint-text) 45%, var(--ink));
+  border: 1px solid color-mix(in srgb, var(--tint) 80%, white);
   box-shadow: var(--gl-lip), 0 0 14px color-mix(in srgb, var(--tint) 26%, transparent), var(--gl-lift);
 }
 html[data-glass] :is(.btn.fill, .ic.act, .ic.done, .session .shd .ic.sm.done, .hfb.main, .hcta, .nstart, .nbtn.pri, .crsgo, .cadd, .hstage, .tourbtn.next, .sbrk button[data-brk="go"], .sbrk button[data-brk="back"], .splan.due .spnext, .heavy a.cell) :is(svg, .ico, span, small, b, i) { color: inherit; }
@@ -57,9 +73,9 @@ html[data-glass] :is(.tab[aria-current="page"], .seg button[aria-pressed="true"]
   background: var(--gl-sel); color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); font-weight: 650;
   box-shadow: inset 0 0 0 .5px color-mix(in srgb, white 55%, transparent), inset 0 1px 0 var(--gl-edge), inset 0 -8px 14px color-mix(in srgb, white 7%, transparent), 0 2px 8px color-mix(in srgb, var(--ink) 8%, transparent);
 }
-html[data-glass] { --gl-sel: color-mix(in srgb, white 38%, transparent); }
-html[data-glass][data-theme="dark"], html[data-glass][data-theme="oled"], html[data-glass][data-ownbg="dark"] { --gl-sel: color-mix(in srgb, white 9%, transparent); }
-@media (prefers-color-scheme: dark) { html[data-glass]:not([data-theme]) { --gl-sel: color-mix(in srgb, white 9%, transparent); } }
+html[data-glass] { --gl-sel: color-mix(in srgb, white calc(var(--gl-p-clear-hi) * 2.2 + var(--gl-opp) / 2), transparent); }
+html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) { --gl-sel: color-mix(in srgb, white calc(var(--gl-p-clear-hi) * .85 + var(--gl-opp) / 2), transparent); }
+@media (prefers-color-scheme: dark) { html[data-glass]:not([data-theme]) { --gl-sel: color-mix(in srgb, white calc(var(--gl-p-clear-hi) * .85 + var(--gl-opp) / 2), transparent); } }
 html[data-glass] .tab[aria-current="page"] :is(svg, .ico, .tl) { color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); }
 html[data-glass] .seg.glp > button[aria-pressed="true"] { background: transparent; box-shadow: none; color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); }
 
@@ -102,11 +118,14 @@ html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-
   html[data-glass] .tview.pure .notes-root .atbar, html[data-glass] .pfull .notes-root .atbar, html[data-glass].dpro :is(.dtop, .drail) {
     -webkit-backdrop-filter: none; backdrop-filter: none; background-image: none; background-color: var(--cell);
   }
-  html[data-glass] :is(.group, .card, .hcard, .plan, .tcard2, .scard) { background-image: none; background-color: var(--cell); }
+  html[data-glass] :is(.group, .card, .hcard, .plan, .tcard2, .scard) { -webkit-backdrop-filter: none; backdrop-filter: none; background-image: none; background-color: var(--cell); }
   html[data-glass] :is(.btn:not(.fill), .ic:not(.act):not(.done):not(.plain), .round, .pill:not([aria-pressed="true"]), .addbtn, .icopt:not(.on), .seg, .search, .avatar) { background-image: none; background-color: var(--cell); }
   html[data-glass] :is(.tmbar, .tmgs, .tmlost) { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(18 18 22) !important; }
   html[data-glass], html[data-glass] body, html[data-glass] .session, html[data-glass] :is(.panel, .tview, .szfr, .szin) { background-image: none; background-color: var(--bg); }
-  html[data-glass] body::before, html[data-glass] :is(.panel, .tview, .session, .szfr, .szin)::before { display: none; }
+  html[data-glass]:not([data-wall]) body::before, html[data-glass]:not([data-wall]) :is(.panel, .tview, .session, .szfr, .szin)::before { display: none; }
+  /* обои в «Плотном»: остаются фоном, без размытия и приглушённые (панели плотные, картинка не мешает тексту) */
+  html[data-glass][data-wall] { --gl-dim-x: .22; }
+  html[data-glass][data-wall] :is(body, .panel, .tview, .session, .szfr, .szin)::before { -webkit-filter: none; filter: none; }
   html[data-glass] .gl-lens { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--gl-sel); }
   html[data-glass] .minibar.gl-near::after { display: none; }
 }
@@ -132,3 +151,6 @@ html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-
 @media (forced-colors: active) {
   html[data-glass] * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
+
+/* Слабый телефон: обои без размытия (filter на полноэкранном слое дорог), остальное как есть */
+html.lite[data-glass][data-wall] :is(body, .panel, .tview, .session, .szfr, .szin)::before { -webkit-filter: none; filter: none; }

@@ -8,17 +8,17 @@
    текст на стекле — тот же контраст, что без него (панель не прозрачнее 55 %). Файлы поверхностей: glass-shell.css (оболочка),
    glass-session.css (занятие), glass-tools.css (инструменты). */
 html[data-glass] {
-  /* Решение автора 02.12.2026: переливы — ТОЛЬКО фон (--gl-aurora, ниже); сами стеклянные элементы чисто прозрачные:
-     малая светлая/тёмная прозрачность, размытие фона, тонкая кромка (сверху ярче, снизу темнее), тень. Цвет палитры на элементе — только
-     у выбранного и главных кнопок: цветной текст/значок и тонкая кромка --tint, без заливки. */
-  --gl-blur: blur(22px) saturate(170%);
-  --gl-blur-hi: blur(30px) saturate(170%);                            /* панели с текстом: сильнее размытие — под ними не читается фон */
-  --gl-clear: color-mix(in srgb, white 14%, transparent);            /* кнопки, плитки: чистая прозрачность */
-  --gl-clear-hi: color-mix(in srgb, white 24%, transparent);         /* нажатое, выбранное: светлее */
-  --gl-fill: color-mix(in srgb, var(--cell) 34%, transparent);        /* панели и группы с текстом */
-  --gl-fill-hi: color-mix(in srgb, var(--cell) 50%, transparent);     /* шторки, окна, вкладки: больше текста — плотнее */
-  --gl-edge: color-mix(in srgb, white 70%, transparent);               /* кромка света сверху */
-  --gl-edge-lo: color-mix(in srgb, var(--ink) 10%, transparent);      /* тень кромки снизу */
+  /* Решение автора 02.12.2026: переливы — ТОЛЬКО фон (--gl-aurora, ниже) или обои пользователя (--gl-wall); стеклянные элементы чисто прозрачные:
+     малая прозрачность, размытие фона, кромка 1 px (сверху-слева светлая → снизу-справа тёмная) и мягкий блик сверху. Цвет палитры на элементе — только
+     у главных действий (тонированное стекло: --tint 22 % + яркая кромка) и выбранного.
+     Режимы (html[data-gmode], ставит settings.js): «clear» (по умолчанию, почти без заливки, виден фон) и «frost» (матовое: плотнее, сильнее размытие).
+     Числа режима — --gl-p-* и --gl-blur-px; готовые токены --gl-clear/--gl-fill/--gl-blur собираются ниже один раз. */
+  --gl-p-clear: 8%; --gl-p-clear-hi: 16%; --gl-p-fill: 22%; --gl-p-fill-hi: 34%;   /* доли заливки: кнопки, нажатое, панели, шторки с текстом */
+  --gl-blur-px: 14px; --gl-blur-hi-px: 20px; --gl-sat: 150%; --gl-tint-p: 22%;
+  --gl-edge-p: 85%; --gl-edge-lo-p: 18%;                                          /* яркость светлой кромки и тёмной */
+  --gl-fill-base: var(--cell);                                                    /* цвет подложки панелей: светлая тема — клетка, тёмная — чёрный */
+  --gl-scrim: white;                                                              /* скрим обоев по теме */
+  --gl-opp: 0%; --gl-opp-dim: 0; --gl-dim-x: 0;                                                  /* поправка, когда обои контрастируют с темой (data-wall-lum противоположна) */
   --gl-rim: .5px solid color-mix(in srgb, var(--ink) 11%, transparent);
   --gl-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 14%, transparent);
   --gl-glow: transparent;                                             /* оттенка палитры на стекле нет (остался для старых ссылок) */
@@ -27,30 +27,54 @@ html[data-glass] {
   --gl-band: 26%; --gl-band2: 30%;                                    /* диагональные полосы света на фоне */
   --gl-press: scale(.97);
 }
-html[data-glass][data-theme="dark"], html[data-glass][data-theme="oled"], html[data-glass][data-ownbg="dark"] {
-  --gl-clear: color-mix(in srgb, white 6%, transparent);
-  --gl-clear-hi: color-mix(in srgb, white 10%, transparent);
-  --gl-edge: color-mix(in srgb, white 26%, transparent);
-  --gl-edge-lo: color-mix(in srgb, black 42%, transparent);
-  --gl-fill: color-mix(in srgb, black 46%, transparent);
-  --gl-fill-hi: color-mix(in srgb, black 58%, transparent);
+/* «Frosted»: плотнее, ровный матовый вид, размытие сильнее */
+html[data-glass][data-gmode="frost"] {
+  --gl-p-clear: 22%; --gl-p-clear-hi: 32%; --gl-p-fill: 48%; --gl-p-fill-hi: 56%;
+  --gl-blur-px: 28px; --gl-blur-hi-px: 36px; --gl-sat: 135%; --gl-tint-p: 26%; --gl-edge-p: 60%;
+}
+/* тёмные темы */
+html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) {
+  --gl-p-clear: 6%; --gl-p-clear-hi: 11%; --gl-p-fill: 32%; --gl-p-fill-hi: 44%;
+  --gl-edge-p: 40%; --gl-edge-lo-p: 50%; --gl-fill-base: black; --gl-scrim: black;
   --gl-shadow: 0 12px 34px rgba(0, 0, 0, .5);
   --gl-b1: 24%; --gl-b2: 0%; --gl-b3: 16%; --gl-b4: 0%;
   --gl-band: 14%; --gl-band2: 26%;
 }
+html[data-glass][data-gmode="frost"]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) {
+  --gl-p-clear: 12%; --gl-p-clear-hi: 18%; --gl-p-fill: 52%; --gl-p-fill-hi: 62%; --gl-edge-p: 30%;
+}
 html[data-glass][data-theme="paper"] { --gl-b1: 15%; --gl-b2: 0%; --gl-b3: 11%; --gl-b4: 0%; --gl-band: 18%; --gl-band2: 22%; }
 @media (prefers-color-scheme: dark) {
   html[data-glass]:not([data-theme]) {
-    --gl-clear: color-mix(in srgb, white 6%, transparent);
-    --gl-clear-hi: color-mix(in srgb, white 10%, transparent);
-    --gl-edge: color-mix(in srgb, white 26%, transparent);
-    --gl-edge-lo: color-mix(in srgb, black 42%, transparent);
-    --gl-fill: color-mix(in srgb, black 46%, transparent);
-    --gl-fill-hi: color-mix(in srgb, black 58%, transparent);
+    --gl-p-clear: 6%; --gl-p-clear-hi: 11%; --gl-p-fill: 32%; --gl-p-fill-hi: 44%;
+    --gl-edge-p: 40%; --gl-edge-lo-p: 50%; --gl-fill-base: black; --gl-scrim: black;
     --gl-shadow: 0 12px 34px rgba(0, 0, 0, .5);
     --gl-b1: 24%; --gl-b2: 0%; --gl-b3: 16%; --gl-b4: 0%;
     --gl-band: 14%; --gl-band2: 26%;
   }
+  html[data-glass][data-gmode="frost"]:not([data-theme]) { --gl-p-clear: 12%; --gl-p-clear-hi: 18%; --gl-p-fill: 52%; --gl-p-fill-hi: 62%; --gl-edge-p: 30%; }
+}
+/* Обои, контрастные теме (светлые под тёмной темой и наоборот): скрим и заливка плотнее — текст читается на любых обоях.
+   Яркость обоев — data-wall-lum (ставит хранилище обоев). Тёмные обои под светлой темой / светлые под тёмной. */
+html[data-glass][data-wall][data-wall-lum="dark"]:not(:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"])) { --gl-opp: 22%; --gl-opp-dim: .24; }
+html[data-glass][data-wall][data-wall-lum="light"]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) { --gl-opp: 22%; --gl-opp-dim: .24; }
+@media (prefers-color-scheme: dark) {
+  html[data-glass][data-wall][data-wall-lum="light"]:not([data-theme]) { --gl-opp: 22%; --gl-opp-dim: .24; }
+  html[data-glass][data-wall][data-wall-lum="dark"]:not([data-theme]):not([data-ownbg="light"]) { --gl-opp: 0%; --gl-opp-dim: 0; }
+}
+/* готовые токены (собираются из чисел режима, темы и обоев) */
+html[data-glass] {
+  --gl-blur: blur(var(--gl-blur-px)) saturate(var(--gl-sat));
+  --gl-blur-hi: blur(var(--gl-blur-hi-px)) saturate(var(--gl-sat));
+  --gl-clear: color-mix(in srgb, white calc(var(--gl-p-clear) + var(--gl-opp) / 2), transparent);      /* кнопки, плитки: чистая прозрачность */
+  --gl-clear-hi: color-mix(in srgb, white calc(var(--gl-p-clear-hi) + var(--gl-opp) / 2), transparent); /* нажатое, выбранное, главные кнопки: светлее */
+  --gl-fill: color-mix(in srgb, var(--gl-fill-base) calc(var(--gl-p-fill) + var(--gl-opp)), transparent);         /* панели и группы с текстом */
+  --gl-fill-hi: color-mix(in srgb, var(--gl-fill-base) calc(var(--gl-p-fill-hi) + var(--gl-opp)), transparent);   /* шторки, окна, вкладки */
+  --gl-edge: color-mix(in srgb, white var(--gl-edge-p), transparent);                                   /* кромка света сверху-слева */
+  --gl-edge-lo: color-mix(in srgb, black var(--gl-edge-lo-p), transparent);                             /* тень кромки снизу-справа */
+  --gl-tintfill: color-mix(in srgb, var(--tint) var(--gl-tint-p), var(--gl-clear-hi));                  /* тонированное стекло главных действий */
+  --gl-spec: inset 0 9px 12px -9px color-mix(in srgb, white calc(var(--gl-edge-p) * .6), transparent);  /* мягкий блик у верхней кромки */
+  --gl-lip: inset 1px 1px 0 var(--gl-edge), inset -1px -1px 0 var(--gl-edge-lo), var(--gl-spec);        /* кромка: светлая сверху-слева → тёмная снизу-справа */
 }
 /* Фон — единственный источник цвета и переливов: четыре цвета палитры (--g1..--g4, settings.js: applyGlass) мягкими многоцветными пятнами
    и две широкие диагональные полосы света. Статичный: без анимации и без background-attachment:fixed (дорого при прокрутке в WebView).
@@ -66,7 +90,7 @@ html[data-glass] .gl-panel {
   background: var(--gl-fill);
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
   border: var(--gl-rim);
-  box-shadow: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo), var(--gl-shadow);
+  box-shadow: var(--gl-lip), var(--gl-shadow);
   border-radius: var(--gl-r);
 }
 

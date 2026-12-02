@@ -7,6 +7,7 @@
 //
 // run: --themes=light,dark,paper,oled  --palettes=classic,bright,pastel,neon,jewel  --glass=on,off  --accents=orange
 //      --emulate=reduced-transparency:reduce,contrast:more (системные настройки доступности)
+//      --wall=forest|sky|motley|dusk  --gmode=clear|frost  (обои и режим стекла: tools/glass-walls.mjs; имитация core/wallpaper.js)
 //      --screens=shell,modules   --mod-palettes=classic,neon (палитры, для которых гонять окна инструментов; остальным — только оболочку)
 //      --modules=metro,tuner,piano,drone,glider,theory   --url=http://localhost:5189   --shots=<папка> (скриншоты худших мест)
 // Контраст: текст скрывается (color: transparent), снимается экран, под каждым словом берутся пиксели фона (сетка точек),
@@ -15,6 +16,7 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { helpers } from '../tests/e2e/melete.js';
+import { applyWall } from './glass-walls.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -241,6 +243,7 @@ async function run() {
       let failed = null;
       try {
         await h.open({ settings, songs: SONGS });
+        if (opt.wall || opt.gmode) await applyWall(page, { wall: opt.wall, mode: opt.gmode || 'clear' });
         const doFocus = palette === 'classic' && accent === accents[0];
         if (screens.includes('shell')) {
           await measure(page, h, 'home', combo, res, doFocus);

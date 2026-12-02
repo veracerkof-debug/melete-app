@@ -12,7 +12,7 @@ html[data-glass] .session .sdock {
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
   border: var(--gl-rim);
   border-radius: 26px;
-  box-shadow: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo), var(--gl-shadow);
+  box-shadow: var(--gl-lip), var(--gl-shadow);
 }
 html[data-glass] .session .sdock .tbar { padding: 0 6px; }
 html[data-glass] .session .sdock .tb { border-radius: 18px; transition: transform .22s var(--e-spring, ease), background .15s, color .15s; }
@@ -31,7 +31,7 @@ html[data-glass] .session .shd .ic.sm,
 html[data-glass] .session .shd .pchip {
   background: var(--gl-fill);
   border-radius: 999px;
-  box-shadow: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo);
+  box-shadow: var(--gl-lip);
   transition: transform .22s var(--e-spring, ease);
 }
 html[data-glass] .session .shd .ic.sm:active, html[data-glass] .session .shd .pchip:active { transform: var(--gl-press); }
@@ -41,7 +41,7 @@ html[data-glass] .session .splan {
   background: var(--gl-fill);
   border: var(--gl-rim);
   border-radius: 16px;
-  box-shadow: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo);
+  box-shadow: var(--gl-lip);
 }
 html[data-glass] .session .splan.due { background: var(--gl-clear-hi); box-shadow: inset 0 0 0 1.5px var(--tint); }
 html[data-glass] .session .splan .spbar { border-radius: 0 2px 2px 0; }
@@ -74,7 +74,7 @@ html[data-glass] .lybi {
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
   border: var(--gl-rim);
   border-radius: 22px;
-  box-shadow: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo), var(--gl-shadow);
+  box-shadow: var(--gl-lip), var(--gl-shadow);
 }
 html[data-glass] .lybi button { border-radius: 999px; background: color-mix(in srgb, var(--ink) 10%, transparent); box-shadow: inset 0 1px 0 var(--gl-edge); transition: transform .22s var(--e-spring, ease); }
 html[data-glass] .lybi button:active { transform: var(--gl-press); }
@@ -86,12 +86,12 @@ html[data-glass] .slast, html[data-glass] .sbrk {
   background: var(--gl-fill-hi);
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
   border: var(--gl-rim);
-  box-shadow: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo), var(--gl-shadow);
+  box-shadow: var(--gl-lip), var(--gl-shadow);
 }
 html[data-glass] .slast { border-radius: 18px; border-left: 4px solid var(--tint); }
 html[data-glass] .sbrk button { box-shadow: inset 0 1px 0 var(--gl-edge); transition: transform .22s var(--e-spring, ease); }
 html[data-glass] .sbrk button:active { transform: var(--gl-press); }
-html[data-glass] .sstage { background: var(--gl-fill); box-shadow: inset 0 1px 0 var(--gl-edge), inset 0 -1px 0 var(--gl-edge-lo); }
+html[data-glass] .sstage { background: var(--gl-fill); box-shadow: var(--gl-lip); }
 
 /* Слабый телефон: без блюра, плотная плоская панель (dock, правка, подсказки, полный экран) */
 html.lite[data-glass] .session .sdock,
