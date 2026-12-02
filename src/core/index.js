@@ -416,8 +416,8 @@ export function boot(root) {
   if (restored && !store.state.settings.demo) removeDemoFiles(app).catch(() => {});
   // копии демо, вернувшиеся из папки или с другого устройства, — убрать (и из папки)
   app.files.ready.then(() => app.files.purge({ maxAge: 7 * 86400e3 })).then((n) => { if (n) log('files', 'корзина: насовсем убрано (старше недели) — ' + n); }).catch(() => {}); // корзина хранит неделю
-  // не на пути запуска: словари всех языков (~120 КБ в сжатом виде) и обход файлов — когда главный поток свободен (замер: docs/tech/performance.md)
-  const idle = () => new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(() => ok(), { timeout: 8000 }) : setTimeout(ok, 4000)));
+  // не на пути запуска: словари всех языков (~120 КБ в сжатом виде) и обход файлов — через 2,5 с, когда главный поток свободен (замер: docs/tech/performance.md)
+  const idle = () => new Promise((ok) => setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(() => ok(), { timeout: 5000 }) : ok()), 2500)); // 2,5 с после запуска, затем простой
   app.files.ready.then(() => idle()).then(() => loadAllLangs()).then(() => cleanDemoCopies(app, CORE_DICTS)).then((n) => { if (n) { log('demo', 'убраны копии демо: ' + n); if (app.render) app.render(); } }).catch(() => {});
   createMixerDrawer(app);
   // Играет, но не слышно (микшер, громкость устройства) — уведомление внизу
