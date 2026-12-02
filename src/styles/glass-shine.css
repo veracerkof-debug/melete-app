@@ -35,7 +35,7 @@ html[data-glass] :is(.tabbar, .minibar, .sheet, .alert, .toast, .kpalc, .hintpop
   border: var(--gl-rim);
 }
 html[data-glass] .sheet { border-bottom: 0; }
-html[data-glass] .tabbar { background: var(--gl-fill); }
+html[data-glass] .tabbar { background: var(--gl-fill-hi); }
 
 /* ---- списки, карточки, плитки: чистая прозрачность, кромка, тень ---- */
 html[data-glass] :is(.group, .card, .hcard, .plan, .tcard2, .scard, .hfirst, .hcourse, .stile3, .tile) {
@@ -86,6 +86,9 @@ html[data-glass] .tab[aria-current="page"] :is(svg, .ico, .tl) { color: color-mi
 html[data-glass] .tab[aria-current="page"]::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 16px; height: 3px; margin-left: -8px; border-radius: 2px; background: var(--tint); opacity: .9; pointer-events: none; }
 html[data-glass] .seg.glp > button[aria-pressed="true"] { background: transparent; box-shadow: none; color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); }
 
+/* кнопки-значки шапок (аватар, «добавить», «поделиться»): значок цвета ссылки — читается на любом месте обоев */
+html[data-glass] :is(.addbtn, .avatar) { color: color-mix(in srgb, var(--tint-text) 45%, var(--ink)); }
+
 /* значок «Оформление» в списке настроек: целиком цвета текста — контур и половина круга (без белой половины) */
 html[data-glass] .ticon svg.ic-look { color: var(--ink); }
 
@@ -111,21 +114,21 @@ html[data-glass] .bwrap :is(.bbook.cur, .bch.cur) { box-shadow: none; color: col
 /* вторичный текст (--l2) на стекле: ближе к основному цвету, иначе серый тонет в подсвеченном фоне; в tokens.css не меняется.
    Дубль [data-glass] поднимает вес правила выше темы (:root[data-theme=…] в tokens.css) */
 html[data-glass][data-glass] { --l2: color-mix(in srgb, var(--ink) 84%, var(--bg)); }
-html[data-glass][data-glass][data-theme="dark"], html[data-glass][data-glass][data-theme="oled"], html[data-glass][data-glass][data-ownbg="dark"] { --l2: color-mix(in srgb, var(--ink) 74%, var(--bg)); }
-@media (prefers-color-scheme: dark) { html[data-glass][data-glass]:not([data-theme]) { --l2: color-mix(in srgb, var(--ink) 74%, var(--bg)); } }
+html[data-glass][data-glass][data-theme="dark"], html[data-glass][data-glass][data-theme="oled"], html[data-glass][data-glass][data-ownbg="dark"] { --l2: color-mix(in srgb, var(--ink) 88%, var(--bg)); }
+@media (prefers-color-scheme: dark) { html[data-glass][data-glass]:not([data-theme]) { --l2: color-mix(in srgb, var(--ink) 88%, var(--bg)); } }
 /* подсказки полей: на стекле они были цветом линий (--l3) — почти невидимы */
-html[data-glass] :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--ink) 70%, transparent); opacity: 1; }
+html[data-glass] :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--ink) 78%, transparent); opacity: 1; }
 /* подписи вкладок темнее/светлее */
-html[data-glass] .tab { color: color-mix(in srgb, var(--ink) 72%, var(--bg)); }
+html[data-glass] .tab { color: color-mix(in srgb, var(--ink) 84%, var(--bg)); }
 html[data-glass] .tab[aria-current="page"] { color: color-mix(in srgb, var(--tint-text) 50%, var(--ink)); }
 /* ссылки-подписи (Готово, «Выбрать произведение ›») на фоне: цвет акцента темнее/светлее по теме */
-html[data-glass] :is(.link, .hcgo, .navrow button, .group button.cell.center) { color: color-mix(in srgb, var(--tint-text) 62%, var(--ink)); }
+html[data-glass] :is(.link, .hcgo, .navrow button, .group button.cell.center) { color: color-mix(in srgb, var(--tint-text) 45%, var(--ink)); }
 /* кнопки-значки в шапках (песни: «добавить», «поделиться», «ещё»): цель касания ≥ 40 px (правило 7 CLAUDE.md) */
 html[data-glass] .addbtn { min-width: 40px; min-height: 40px; }
 /* фокус клавиатуры в полях ввода на стекле: рамка акцентом (поле лежит в стеклянной ячейке, без неё фокус не виден) */
 html[data-glass] :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), textarea, select):focus-visible { outline: 2px solid var(--tint); outline-offset: 1px; }
 /* подписи вкладок дока занятия */
-html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-mix(in srgb, var(--ink) 78%, var(--bg)); }
+html[data-glass] .session .sdock .tb:not([aria-selected="true"]) { color: color-mix(in srgb, var(--ink) 84%, var(--bg)); }
 
 /* ===== «Плотный» режим по системным настройкам (без переключателя в приложении) =====
    «Уменьшить прозрачность» (prefers-reduced-transparency): панели без прозрачности и без размытия, плотная подложка, без фона-подложки —

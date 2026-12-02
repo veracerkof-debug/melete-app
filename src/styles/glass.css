@@ -19,7 +19,7 @@ html[data-glass] {
   --gl-edge-p: 85%; --gl-edge-lo-p: 18%;                                          /* яркость светлой кромки и тёмной */
   --gl-fill-base: var(--cell);                                                    /* цвет подложки панелей: светлая тема — клетка, тёмная — чёрный */
   --gl-scrim: white;                                                              /* скрим обоев по теме */
-  --gl-opp: 0%; --gl-opp-dim: 0; --gl-dim-x: 0;                                                  /* поправка, когда обои контрастируют с темой (data-wall-lum противоположна) */
+  --gl-opp: 0%; --gl-opp-dim: 0; --gl-dim-x: var(--gl-dim-c); --gl-dim-c: .2;                                                  /* поправка, когда обои контрастируют с темой (data-wall-lum противоположна) */
   --gl-rim: 0 solid transparent;                                       /* обводок нет (02.12 вечер): у стекла только искажение у края; «Повысить контраст» возвращает рамку */
   --gl-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 14%, transparent);
   --gl-glow: transparent;                                             /* оттенка палитры на стекле нет (остался для старых ссылок) */
@@ -30,12 +30,12 @@ html[data-glass] {
 }
 /* «Frosted»: плотнее, ровный матовый вид, размытие сильнее */
 html[data-glass][data-gmode="frost"] {
-  --gl-p-clear: 22%; --gl-p-clear-hi: 32%; --gl-p-fill: 48%; --gl-p-fill-hi: 56%; --gl-opp-w: 8%; --gl-opp-mm: 30%;
+  --gl-p-clear: 22%; --gl-p-clear-hi: 32%; --gl-p-fill: 48%; --gl-p-fill-hi: 56%; --gl-opp-w: 8%; --gl-opp-mm: 30%; --gl-dim-c: 0;
   --gl-blur-px: 28px; --gl-blur-hi-px: 36px; --gl-sat: 135%; --gl-tint-p: 26%; --gl-edge-p: 60%;
 }
 /* тёмные темы */
 html[data-glass]:is([data-theme="dark"], [data-theme="oled"], [data-ownbg="dark"]) {
-  --gl-p-clear: 3%; --gl-p-clear-hi: 7%; --gl-p-fill: 12%; --gl-p-fill-hi: 16%;
+  --gl-p-clear: 3%; --gl-p-clear-hi: 7%; --gl-p-fill: 14%; --gl-p-fill-hi: 18%;
   --gl-edge-p: 40%; --gl-edge-lo-p: 50%; --gl-fill-base: black; --gl-scrim: black;
   --gl-shadow: 0 12px 34px rgba(0, 0, 0, .5);
   --gl-b1: 24%; --gl-b2: 0%; --gl-b3: 16%; --gl-b4: 0%;
@@ -47,7 +47,7 @@ html[data-glass][data-gmode="frost"]:is([data-theme="dark"], [data-theme="oled"]
 html[data-glass][data-theme="paper"] { --gl-b1: 15%; --gl-b2: 0%; --gl-b3: 11%; --gl-b4: 0%; --gl-band: 18%; --gl-band2: 22%; }
 @media (prefers-color-scheme: dark) {
   html[data-glass]:not([data-theme]) {
-    --gl-p-clear: 3%; --gl-p-clear-hi: 7%; --gl-p-fill: 12%; --gl-p-fill-hi: 16%;
+    --gl-p-clear: 3%; --gl-p-clear-hi: 7%; --gl-p-fill: 14%; --gl-p-fill-hi: 18%;
     --gl-edge-p: 40%; --gl-edge-lo-p: 50%; --gl-fill-base: black; --gl-scrim: black;
     --gl-shadow: 0 12px 34px rgba(0, 0, 0, .5);
     --gl-b1: 24%; --gl-b2: 0%; --gl-b3: 16%; --gl-b4: 0%;
