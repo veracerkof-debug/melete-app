@@ -4,7 +4,7 @@
 // размера и не во время жеста. Не больше 3 преломляющих элементов; большие — без преломления.
 // Включается атрибутом html[data-lg] (ставит applyGlass в core/settings.js); при просадке кадров снимает его сам.
 import { log } from '../core/log.js';
-import { relevantRecords, lruCache } from './glassutil.js';
+import { relevantRecords, lruCache, frameLimit } from './glassutil.js';
 
 const SELECTORS = [ // в порядке приоритета
   '.tabbar', '.minibar', '.sdock', '.toast', '.kpalc', '.alert', '.lybi', '.glov', '.mkdock',
@@ -188,7 +188,7 @@ function guard() {
       if (t - t0 < 3000) { requestAnimationFrame(tick); return; }
       const s = frames.slice().sort((a, b) => a - b), med = s[s.length >> 1] || 0;
       const ref = s[Math.floor(s.length * 0.1)] || 16.7; // самые быстрые кадры ≈ частота экрана: на 30 Гц (экономия) порог выше, откат не срабатывает ложно
-      if (med > Math.max(24, ref * 1.6)) stop('медиана кадра ' + med.toFixed(1) + ' мс');
+      if (med > frameLimit(ref)) stop('медиана кадра ' + med.toFixed(1) + ' мс при частоте экрана ≈ ' + Math.round(1000 / ref) + ' Гц');
       else if (long >= 3) stop('длинных кадров > 100 мс: ' + long);
       else stop('');
     };

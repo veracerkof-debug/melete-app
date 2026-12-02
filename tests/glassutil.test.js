@@ -1,6 +1,6 @@
 // «Жидкое стекло»: чистые помощники (src/ui/glassutil.js) — фильтр записей наблюдателя, один вызов в кадр, кэш карт
 import { describe, it, expect } from 'vitest';
-import { isDecor, hitsSelector, relevantRecords, frameOnce, lruCache } from '../src/ui/glassutil.js';
+import { isDecor, hitsSelector, relevantRecords, frameOnce, lruCache, frameLimit } from '../src/ui/glassutil.js';
 
 // Лёгкая подделка элемента: класс, потомки, matches по простым селекторам «.a,.b»
 const el = (cls = '', kids = []) => {
@@ -99,4 +99,13 @@ describe('glassutil: lruCache', () => {
     const c = lruCache(), d = []; c.set('a', 1); c.set('b', 2); c.clear((v) => d.push(v));
     expect(d).toEqual([1, 2]); expect(c.size).toBe(0);
   });
+});
+
+describe('frameLimit', () => {
+  it('120 Гц: порог ≈ 13 мс', () => { expect(frameLimit(8.33)).toBeCloseTo(13.3, 1); });
+  it('90 Гц: 1.6 × кадр', () => { expect(frameLimit(11.1)).toBeCloseTo(17.8, 1); });
+  it('60 Гц и ниже: не меньше 24 мс, медленный экран не откатывает ложно', () => {
+    expect(frameLimit(16.7)).toBe(26.72); expect(frameLimit(20)).toBe(32); expect(frameLimit(33.3)).toBeCloseTo(53.3, 1);
+  });
+  it('потолок на быстрых экранах — 24 мс', () => { expect(frameLimit(0.5)).toBe(12); expect(frameLimit(11.99)).toBeLessThanOrEqual(24); });
 });

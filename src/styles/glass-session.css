@@ -29,9 +29,9 @@ html[data-glass] .session.rot:not(.toolmode) .sdock { margin: 6px 6px 6px 0; bor
 /* Шапка занятия: без подложки; кнопки и таймер — мягкие «таблетки» (без блюра) */
 html[data-glass] .session .shd .ic.sm,
 html[data-glass] .session .shd .pchip {
-  background: var(--gl-fill);
+  background: var(--gl-clear);
   border-radius: 999px;
-  box-shadow: var(--gl-lip);
+  box-shadow: none;
   transition: transform .22s var(--e-spring, ease);
 }
 html[data-glass] .session .shd .ic.sm:active, html[data-glass] .session .shd .pchip:active { transform: var(--gl-press); }
@@ -43,21 +43,20 @@ html[data-glass] .session .splan {
   border-radius: 16px;
   box-shadow: var(--gl-lip);
 }
-html[data-glass] .session .splan.due { background: var(--gl-clear-hi); box-shadow: inset 0 0 0 1.5px var(--tint); }
+html[data-glass] .session .splan.due { background: color-mix(in srgb, var(--tint) 14%, var(--gl-clear-hi)); box-shadow: none; }
 html[data-glass] .session .splan .spbar { border-radius: 0 2px 2px 0; }
 
 /* Окна в фокусе — тонкая подсветка кромки вместо плоской заливки; рабочая поверхность без стекла */
-html[data-glass] .session.solid .ws .pane.toolhost.focus { box-shadow: inset 0 1px 0 var(--gl-edge); }
+html[data-glass] .session.solid .ws .pane.toolhost.focus { box-shadow: var(--gl-lip); }
 
 /* Разделители окон и ручки: тонкая светлая линия со стеклянной «пилюлей» посередине */
-html[data-glass] .session .wsdiv span { background: color-mix(in srgb, var(--ink) 26%, transparent); box-shadow: 0 0 0 .5px var(--gl-edge); }
+html[data-glass] .session .wsdiv span { background: color-mix(in srgb, var(--ink) 26%, transparent) ; }
 html[data-glass] .session.solid .wsdiv span { background: color-mix(in srgb, var(--ink) 12%, transparent); box-shadow: none; }
 html[data-glass] .session.solid .wsdiv span::after {
   background: color-mix(in srgb, var(--ink) 34%, transparent);
-  box-shadow: 0 0 0 .5px var(--gl-edge);
   opacity: 1;
 }
-html[data-glass] .session .grip::before { background: color-mix(in srgb, var(--ink) 30%, transparent); box-shadow: 0 0 0 .5px var(--gl-edge); }
+html[data-glass] .session .grip::before { background: color-mix(in srgb, var(--ink) 30%, transparent) ; }
 html[data-glass] .session.solid .grip::before { background: color-mix(in srgb, var(--ink) 34%, transparent); opacity: 1; }
 html[data-glass] .session .wsdiv.active span, html[data-glass] .session .wsdiv:hover span,
 html[data-glass] .session.solid .wsdiv.active span::after, html[data-glass] .session.solid .wsdiv:hover span::after,
@@ -65,7 +64,7 @@ html[data-glass] .session .pane.focus .grip::before, html[data-glass] .session.s
 html[data-glass] .session .pfbtn:active { background: var(--gl-fill-hi); }
 html[data-glass] .session .pane.pfull > .pfbtn {
   background: var(--gl-fill); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
-  border: var(--gl-rim); box-shadow: inset 0 1px 0 var(--gl-edge), var(--gl-shadow);
+  border: var(--gl-rim); box-shadow: var(--gl-lip), var(--gl-shadow);
 }
 
 /* Плавающие панели правки раскладки: стекло; сами панели не перехватывают касания вокруг (контейнер .lybar/.lytray — none) */
@@ -76,10 +75,10 @@ html[data-glass] .lybi {
   border-radius: 22px;
   box-shadow: var(--gl-lip), var(--gl-shadow);
 }
-html[data-glass] .lybi button { border-radius: 999px; background: color-mix(in srgb, var(--ink) 10%, transparent); box-shadow: inset 0 1px 0 var(--gl-edge); transition: transform .22s var(--e-spring, ease); }
+html[data-glass] .lybi button { border-radius: 999px; background: color-mix(in srgb, var(--ink) 10%, transparent); box-shadow: none; transition: transform .22s var(--e-spring, ease); }
 html[data-glass] .lybi button:active { transform: var(--gl-press); }
-html[data-glass] .lybi .done { background: var(--gl-clear); color: color-mix(in srgb, var(--tint-text) 55%, var(--ink)); box-shadow: inset 0 0 0 1.5px var(--tint), 0 0 12px color-mix(in srgb, var(--tint) 24%, transparent); }
-html[data-glass] .lyh i, html[data-glass] .lyv i { box-shadow: 0 0 0 .5px var(--gl-edge), 0 1px 5px rgba(0,0,0,.3); }
+html[data-glass] .lybi .done { background: var(--gl-clear); color: color-mix(in srgb, var(--tint-text) 55%, var(--ink)); box-shadow: none; }
+html[data-glass] .lyh i, html[data-glass] .lyv i { box-shadow: 0 1px 5px rgba(0,0,0,.3); }
 
 /* Подсказки поверх поверхности: «В прошлый раз», «Перерыв?» — стекло, касания не перехватывают лишнего */
 html[data-glass] .slast, html[data-glass] .sbrk {
@@ -89,7 +88,7 @@ html[data-glass] .slast, html[data-glass] .sbrk {
   box-shadow: var(--gl-lip), var(--gl-shadow);
 }
 html[data-glass] .slast { border-radius: 18px; border-left: 4px solid var(--tint); }
-html[data-glass] .sbrk button { box-shadow: inset 0 1px 0 var(--gl-edge); transition: transform .22s var(--e-spring, ease); }
+html[data-glass] .sbrk button { box-shadow: none; transition: transform .22s var(--e-spring, ease); }
 html[data-glass] .sbrk button:active { transform: var(--gl-press); }
 html[data-glass] .sstage { background: var(--gl-fill); box-shadow: var(--gl-lip); }
 

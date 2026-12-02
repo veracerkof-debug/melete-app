@@ -29,7 +29,7 @@ export const SYNC_SETTINGS = Object.freeze([
 export const DEVICE_ONLY = Object.freeze([
   'sesDefV', // метка однократного применения умолчаний занятия (screens/session.js)
   'gdrive', 'gauth', 'classroom', 'student', 'folder', 'configured', 'sealed', 'updatedAt', 'demo',
-  'uiScale', 'deskBg', 'screenOn', 'appIcon', 'appIconOwn', 'guardShots', 'micPresence', 'calmColors', 'tabsBibleMid', 'trainSplit',
+  'uiScale', 'deskBg', 'screenOn', 'appIcon', 'appIconOwn', 'guardShots', 'hiRefresh', 'micPresence', 'calmColors', 'tabsBibleMid', 'trainSplit',
   'pcWork', 'pcStems', 'syncAuto', 'autoStems', 'autoPower', 'autoHq', 'autoAna', 'autoLyr', 'localSend', 'updMode', 'updMobile', 'upOk',
   'midiIn', 'midiOnly', 'rec', 'stageMix', 'stagePads', 'stagePedal', 'stageTap', 'stageDrums', 'stageWork', 'levelAsk',
   'guest', 'guestAudio', 'guestOn',

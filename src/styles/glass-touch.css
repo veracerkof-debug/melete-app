@@ -1,4 +1,4 @@
-/* «Жидкое стекло» — касание: свет от пальца, капля активной вкладки, сближение плашки с панелью; только при html[data-glass]; см. docs/glass/00-concept.md */
+/* «Жидкое стекло» — касание: свет от пальца, сближение плашки с панелью; только при html[data-glass]; см. docs/glass/00-concept.md */
 
 /* свет от пальца: мягкий блик внутри панели идёт за касанием (позиция — --gl-x/--gl-y, ставит glasstouch.js) */
 html[data-glass] .gl-hold { isolation: isolate; }
@@ -13,26 +13,8 @@ html[data-glass] .gl-pr { transition: scale .4s var(--e-spring, ease), transform
 html[data-glass] .gl-pr.gl-touch { scale: .97; }
 html[data-glass] .sdock.gl-pr.gl-touch, html[data-glass] .toast.gl-pr.gl-touch { scale: .985; }
 
-/* капля активной вкладки: стеклянная линза перетекает к новой вкладке пружиной и вытягивается по движению */
-html[data-glass] .tabbar .in { position: relative; }
-html[data-glass] .gl-lens {
-  position: absolute; left: 0; top: 0; pointer-events: none; border-radius: 22px; transform-origin: 50% 50%;
-  background: var(--gl-sel);
-  -webkit-backdrop-filter: blur(6px) saturate(1.5); backdrop-filter: blur(6px) saturate(1.5);
-  box-shadow: inset 0 0 0 .5px color-mix(in srgb, white 55%, transparent), inset 0 1px 0 var(--gl-edge), inset 0 -8px 14px color-mix(in srgb, white 7%, transparent), 0 3px 10px color-mix(in srgb, var(--ink) 9%, transparent);
-  scale: 1 1; opacity: 1;
-  transition: translate .5s var(--e-spring, cubic-bezier(.3, 1.35, .55, 1)), width .5s var(--e-spring, cubic-bezier(.3, 1.35, .55, 1)), scale .16s var(--e-out, ease-out), opacity .2s ease;
-}
-/* акцент капли — тонкая чёрточка цвета палитры внизу (вместо цветного пятна/рамки) */
-html[data-glass] .gl-lens::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 16px; height: 3px; margin-left: -8px; border-radius: 2px; background: var(--tint); opacity: .85; }
-html[data-glass] .gl-lens.gl-stretch { scale: 1.25 1; }
-html[data-glass] .gl-lens.gl-nofx { transition: none; }
-/* линза заменяет собственную подсветку вкладки (остаются цвет значка и подпись) */
-html[data-glass] .tabbar.gl-has-lens .tab[aria-current="page"] { background: transparent; box-shadow: none; }
-html.lite[data-glass] .gl-lens { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* «капли» активной вкладки больше нет (02.12.2026 вечером: внутри панели вкладок не должно быть второй капсулы) — выбранная вкладка помечена цветом и чёрточкой, glass-shine.css */
 @media (prefers-reduced-motion: reduce) {
-  html[data-glass] .gl-lens { transition: opacity .2s ease; }
-  html[data-glass] .gl-lens.gl-stretch { scale: 1 1; }
   html[data-glass] .gl-pr.gl-touch { scale: 1; }
 }
 

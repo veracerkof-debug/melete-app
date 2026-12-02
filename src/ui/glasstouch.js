@@ -1,4 +1,4 @@
-// «Жидкое стекло» — живое поведение: свет от пальца, капля активной вкладки, сближение плашки с панелью вкладок.
+// «Жидкое стекло» — живое поведение: свет от пальца, сближение плашки с панелью вкладок.
 // Работает только при html[data-glass]; при выключении снимает слушатели и убирает вставленные элементы (docs/glass/00-concept.md).
 import { log } from '../core/log.js';
 import { relevantRecords, frameOnce } from './glassutil.js';
@@ -12,7 +12,6 @@ let on = false;
 let down = null;      // { el, glow }
 let mo = null, ro = null;
 const positioned = new WeakSet(); // элементы, у которых положение уже проверено (getComputedStyle на каждое касание не нужен)
-const lens = new Map(); // tabbar -> { el, x, w }
 
 const safe = (what, fn) => { try { return fn(); } catch (e) { try { log('glass', what + ': ' + (e && e.message), 'w'); } catch {} } };
 
@@ -45,51 +44,16 @@ function onDown(e) {
   });
 }
 
-/* ---- капля активной вкладки ---- */
-function placeLens(bar, first) {
-  const tab = bar.querySelector('.tab[aria-current="page"]');
-  let st = lens.get(bar);
-  if (!tab) { if (st) st.el.style.opacity = '0'; return; }
-  const br = bar.getBoundingClientRect(), tr = tab.getBoundingClientRect();
-  if (!tr.width || !br.width) return;
-  if (!st) {
-    const el = document.createElement('div');
-    el.className = 'gl-lens gl-nofx'; el.setAttribute('aria-hidden', 'true');
-    bar.insertBefore(el, bar.firstChild);
-    st = { el, x: null, w: null, t: 0 }; lens.set(bar, st); first = true;
-  }
-  const x = Math.round(tr.left - br.left), w = Math.round(tr.width);
-  const el = st.el;
-  el.style.height = Math.round(tr.height) + 'px';
-  el.style.top = Math.round(tr.top - br.top) + 'px';
-  if (first || st.x === null) {
-    el.classList.add('gl-nofx');
-    el.style.translate = x + 'px 0'; el.style.width = w + 'px';
-    void el.offsetWidth; el.classList.remove('gl-nofx'); el.style.opacity = '';
-    bar.classList.add('gl-has-lens');
-  } else if (x !== st.x || w !== st.w) {
-    const dir = x > st.x ? 1 : -1;
-    el.style.transformOrigin = dir > 0 ? '0% 50%' : '100% 50%';
-    el.classList.add('gl-stretch');
-    clearTimeout(st.t); st.t = setTimeout(() => el.classList.remove('gl-stretch'), 170);
-    el.style.translate = x + 'px 0'; el.style.width = w + 'px'; el.style.opacity = '';
-  }
-  st.x = x; st.w = w;
-}
+/* ---- плашка у панели вкладок (капли активной вкладки больше нет: 02.12.2026 вечером, внутри панели не должно быть второй капсулы) ---- */
 function syncBars() {
   if (!on) return;
-  safe('lens', () => {
-    const bars = new Set(document.querySelectorAll('.tabbar'));
-    for (const [bar, st] of lens) if (!bars.has(bar) || !bar.isConnected) { clearTimeout(st.t); st.el.remove(); bar.classList.remove('gl-has-lens'); lens.delete(bar); if (ro) ro.unobserve(bar); }
-    bars.forEach((bar) => { if (ro && !lens.has(bar)) ro.observe(bar); placeLens(bar, false); });
-    near();
-  });
+  safe('near', near);
 }
 const frame = frameOnce(syncBars);
 function schedule() { if (on) frame.run(); }
-// страница меняется постоянно; вкладки и плашка нужны, когда они появились, исчезли или сменилась активная вкладка
-const NEED = '.tabbar,.minibar,.tab';
-const onMutate = (ms) => { if (relevantRecords(ms, { sel: NEED, attr: (m) => m.attributeName === 'aria-current' && !!m.target.classList && m.target.classList.contains('tab') })) schedule(); };
+// страница меняется постоянно; плашка нужна, когда она или панель вкладок появились или исчезли
+const NEED = '.tabbar,.minibar';
+const onMutate = (ms) => { if (relevantRecords(ms, { sel: NEED })) schedule(); };
 
 /* ---- плашка над панелью вкладок: общее свечение, пока ближе 12 px ---- */
 function near() {
@@ -107,7 +71,7 @@ function start() {
   if (on) return; on = true;
   document.addEventListener('pointerdown', onDown, { passive: true, capture: true });
   mo = new MutationObserver(onMutate);
-  mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-current'] });
+  mo.observe(document.body, { childList: true, subtree: true });
   if (typeof ResizeObserver !== 'undefined') ro = new ResizeObserver(schedule);
   window.addEventListener('resize', schedule); window.addEventListener('orientationchange', schedule);
   document.querySelectorAll('.tabbar').forEach((b) => ro && ro.observe(b));
@@ -120,8 +84,6 @@ function stop() {
   if (mo) mo.disconnect(); if (ro) ro.disconnect(); mo = ro = null;
   window.removeEventListener('resize', schedule); window.removeEventListener('orientationchange', schedule);
   frame.cancel();
-  for (const [bar, st] of lens) { clearTimeout(st.t); st.el.remove(); bar.classList.remove('gl-has-lens'); }
-  lens.clear();
   document.querySelectorAll('.gl-glow').forEach((n) => n.remove());
   document.querySelectorAll('.gl-near,.gl-touch,.gl-hold,.gl-pr').forEach((n) => n.classList.remove('gl-near', 'gl-touch', 'gl-hold', 'gl-pr'));
 }

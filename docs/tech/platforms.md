@@ -53,6 +53,7 @@
 | `Packs` | скачивание и проверка пакетов моделей | `core/packs.js` |
 | `SyncHttp`, `Mesh` (`MeshServer`) | HTTPS с закреплённым отпечатком; сервер связи в DEV | `core/sync.js` |
 | `Link` (`LinkPlugin`) | канал событий (DEV): длинное TLS-соединение с кадрами, `WifiLock` малой задержки | `core/link.js`, `docs/link.md` |
+| `Display` (`DisplayPlugin`) | частота обновления окна: режим экрана с максимальной частотой (120 Гц), откат на 60 при экономии заряда, слабом телефоне, выборе человека; `setRefresh({mode,lite})`, `info`, событие `refresh`; Java собрана `javac` против android-36, на устройстве не проверена | `core/display.js`, `docs/tech/performance.md` |
 | `Update` | установка обновления | `core/update.js` |
 | `Icon` (+ activity-ярлыки `Icon*.java`) | иконка приложения на выбор | `core/appicon.js` |
 | `Bridge` (`BridgeReceiver`) | мост с главным экраном Ἐλάχιστον | `core/bridge.js` |
