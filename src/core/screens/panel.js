@@ -25,7 +25,7 @@ import { dayKey, weekday, weekStart } from '../time.js';
 import {
   weekData, weekPlan, streakInfo, heatmap, weeklyTotals, monthSplit, totalTime, byTool, bySong, bySongField, byFreeTag, strictTime,
 } from '../stats.js';
-import { MONO_AVAILABLE, CORE_FEATURES, CHURCH_MODULES, isOn, setFeature, ACCENTS, accentColor, applyTheme, capsOn, applyScale, uiScale, autoScale, screenShort, layoutWidth, SCALE_MIN, scaleMax, SCALE_STEP, visibleTabs, hiddenTabs, editTabs, orderTabs, makeTab, unmakeTab, TABS_MAX, FIXED_TABS } from '../settings.js';
+import { MONO_AVAILABLE, CORE_FEATURES, CHURCH_MODULES, isOn, setFeature, ACCENTS, accentColor, applyTheme, RIM_ON, capsOn, applyScale, uiScale, autoScale, screenShort, layoutWidth, SCALE_MIN, scaleMax, SCALE_STEP, visibleTabs, hiddenTabs, editTabs, orderTabs, makeTab, unmakeTab, TABS_MAX, FIXED_TABS } from '../settings.js';
 import { scaleOf } from '../library.js';
 import { demoLeft, addDemo, removeDemo } from '../demo.js';
 import { isBackup } from '../store.js';
@@ -447,7 +447,7 @@ function lookHTML(app) {
     sizeHTML(app) +
     '<div class="group"><div class="cell"><span class="grow">' + t('caps.title') + '</span>' + psw('iconCaps', capsOn(st), t('caps.title')) + '</div></div><p class="ftr">' + t('caps.hint') + '</p>' +
     (isMono ? '' : '<div class="group"><div class="cell"><span class="grow">' + t('glass.title') + '</span>' + psw('glass', !!st.glass, t('glass.title')) + '</div></div><p class="ftr">' + t('glass.hint') + '</p>' +
-      (st.glass ? '<div class="group"><div class="cell"><span class="grow">' + t('glassr.title') + '<small class="wsub" data-glref-st>' + glassRefStatus() + '</small></span>' + psw('glassRefract', st.glassRefract !== false, t('glassr.title')) + '</div>' + (st.glassRefract !== false ? '<div class="cellcol">' + seg('glref', [['soft', t('glassr.soft')], ['normal', t('glassr.normal')], ['strong', t('glassr.strong')]], normStrength(st.glassRefStrength), t('glassr.strength')) + '</div>' : '') + '</div><p class="ftr">' + t('glassr.hint') + '</p>' : '') + (st.glass ? wallHTML(st) : '')) +
+      (st.glass && RIM_ON ? '<div class="group"><div class="cell"><span class="grow">' + t('glassr.title') + '<small class="wsub" data-glref-st>' + glassRefStatus() + '</small></span>' + psw('glassRefract', st.glassRefract !== false, t('glassr.title')) + '</div>' + (st.glassRefract !== false ? '<div class="cellcol">' + seg('glref', [['soft', t('glassr.soft')], ['normal', t('glassr.normal')], ['strong', t('glassr.strong')]], normStrength(st.glassRefStrength), t('glassr.strength')) + '</div>' : '') + '</div><p class="ftr">' + t('glassr.hint') + '</p>' : '') + (st.glass ? wallHTML(st) : '')) +
     themeCards(st) +
         (!MONO_AVAILABLE ? '' : '<div class="hdr">' + t('mono.title') + '</div><div class="group"><div class="cellcol">' + seg('uistyle', [['default', t('mono.default')], ['mono', t('mono.name')]], st.uiStyle === 'mono' ? 'mono' : 'default', t('mono.title')) +
     '<div class="segcap">' + t('mono.hint') + '</div></div></div>') +

@@ -164,7 +164,7 @@ function applyGlass(settings, de) {
   de.setAttribute('data-glass', '');
   // Преломление кромки (ui/liquidglass.js): только Chromium, не на слабом телефоне, не после авто-отката
   setRefractStrength(settings.glassRefStrength); setRefractWish(settings.glassRefract); // желание человека — для повторной попытки после отката по кадрам
-  if (settings.glassRefract !== false && refractSupported() && !de.classList.contains('lite')) de.setAttribute('data-lg', ''); else de.removeAttribute('data-lg');
+  if (RIM_ON && settings.glassRefract !== false && refractSupported() && !de.classList.contains('lite')) de.setAttribute('data-lg', ''); else de.removeAttribute('data-lg');
   const a = ACCENT_HUE[settings.accent] || 'orange', i = Math.max(0, HUES_ORDER.indexOf(a)), n = HUES_ORDER.length;
   [a, HUES_ORDER[(i + 3) % n], HUES_ORDER[(i + 9) % n], HUES_ORDER[(i + 6) % n]].forEach((h, k) => de.style.setProperty('--g' + (k + 1), hueColor(settings, h)));
   // Обои (core/wallpaper.js): режим стекла всегда, картинка — только если есть; без обоев база не открывается
@@ -172,6 +172,8 @@ function applyGlass(settings, de) {
 }
 const HUES_ORDER = ['orange', 'red', 'pink', 'purple', 'indigo', 'blue', 'cyan', 'teal', 'mint', 'green', 'yellow', 'brown'];
 export const capsOn = (settings) => (settings.iconCaps == null ? !(settings.profile && settings.profile.level === 'pro') : !!settings.iconCaps);
+// Кромка по обоям (кольцо, «Преломление кромки») отложена в архив по слову автора 02.12.2026: не работает как задумано. Движок и тесты на месте, UI скрыт; вернуть — RIM_ON = true и строка в panel.js (docs/archive/glass-rim.md)
+export const RIM_ON = false;
 export function applyTheme(settings, de = document.documentElement) {
   dropMono(settings);
   applyTheme.last = [settings, de];

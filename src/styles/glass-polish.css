@@ -38,3 +38,11 @@ html[data-glass][data-lg][data-lgk="soft"] { --gp-ra: 34%; --gp-rd: 22%; --gp-rw
 html[data-glass][data-lg][data-lgk="strong"] { --gp-ra: 60%; --gp-rd: 40%; --gp-rw: 4.8px; }
 html.lite[data-glass] { --gv-vol: 0 0 0 0 transparent; --gp-band: 0 0 0 0 transparent; --gv-card: var(--gv-edge); }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { html[data-glass], html[data-glass][data-lg] { --gv-vol: 0 0 0 0 transparent; --gp-band: 0 0 0 0 transparent; --gv-card: var(--gv-edge); } }
+
+/* Правки автора 02.12.2026 (экраны телефона): главная — ряд инструментов одной панелью (без второй «ногтевой» подложки под значком);
+   «Инструменты» — значки темнее и жирнее: на прозрачной плитке пастель не читалась */
+html[data-glass] .qgrid2 .qbtn .qic { background: none; }
+html[data-glass] .tcard2 .tci2 { color: color-mix(in srgb, var(--c) 62%, var(--ink)); }
+html[data-glass] .tcard2 .tci2 svg { stroke-width: 2.3; }
+html[data-glass] .qbtn .qic { color: color-mix(in srgb, var(--c, var(--tint)) 62%, var(--ink)); }
+html[data-glass] .qbtn .qic svg { stroke-width: 2.1; }

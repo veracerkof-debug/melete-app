@@ -79,8 +79,7 @@ function flowHTML(s) {
     : fl.mb ? t('upd.fl.hLoadSub', { got: fl.got, mb: fl.mb }) : '';
   const big = fl.key === 'build' || fl.key === 'load' ? '<b class="updfl-p num">' + fl.p + '<small>%</small></b>' : '';
   return '<div class="updflow" role="group" aria-label="' + esc(head) + '"><div class="updfl-top"><div class="updfl-t"><b>' + esc(head) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>' + big + '</div>' +
-    '<div class="updfl-track" style="--f:' + fill.toFixed(1) + '%"><i class="updfl-line"></i>' + FLOW_STEPS.map((k, i) => '<span class="updfl-n' + (i < cur ? ' done' : i === cur ? ' cur' : '') + '" style="--i:' + i + '"><i></i></span>').join('') + '</div>' +
-    '<div class="updfl-lbl">' + FLOW_STEPS.map((k, i) => '<span' + (i === cur ? ' class="cur"' : '') + '>' + esc(t('upd.fl.' + k)) + '</span>').join('') + '</div>' +
+    '<div class="updfl-track">' + FLOW_STEPS.map((k, i) => (i ? '<i class="updfl-seg" style="--f:' + (Math.min(1, Math.max(0, fl.pos - (i - 1))) * 100).toFixed(1) + '%"></i>' : '') + '<span class="updfl-n' + (i < cur ? ' done' : i === cur ? ' cur' : '') + '"><i></i>' + (i ? '<em>' + esc(t('upd.fl.' + k)) + '</em>' : '') + '</span>').join('') + '</div>' +
     (s.building && fl.key !== 'build' ? '<div class="updfl-note">' + esc(buildingLine(s.building)) + '</div>' : '') + '</div>';
 }
 // Статус всегда на виду (слово автора 22.11.2026): нет новой сборки — карточка «проверка / актуально / ошибка / лимит» вместо цепочки;
