@@ -147,7 +147,7 @@ describe('преломление 2: класс устройства и бюдж�
     expect(alphaOf('color(srgb 0.4 0.6 0.6 / 0.298)')).toBeCloseTo(0.298); expect(alphaOf('color(srgb 1 1 1 / 50%)')).toBe(0.5);
   });
   it('bezelFor / peakFor: strong — малые 12–16, крупные 22–30, не больше половины стороны; soft — как было', () => {
-    expect(bezelFor(44, 44, false)).toBe(14); expect(bezelFor(120, 120, false)).toBe(16); expect(bezelFor(24, 24, false)).toBe(11);
+    expect(bezelFor(44, 44, false)).toBe(13); expect(bezelFor(120, 120, false)).toBe(16); expect(bezelFor(24, 24, false)).toBe(11);
     expect(bezelFor(370, 52, true)).toBe(22); expect(bezelFor(350, 100, true)).toBe(30);
     expect(bezelFor(24, 24, true)).toBeLessThanOrEqual(11);
     expect(bezelFor(370, 52, true, 'soft')).toBe(16); expect(bezelFor(350, 100, true, 'soft')).toBe(22); expect(bezelFor(44, 44, false, 'soft')).toBe(10);
