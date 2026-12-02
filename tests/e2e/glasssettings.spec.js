@@ -38,3 +38,17 @@ test('стекло: подгруппа настроек появляется п�
   await expect(page.locator('[data-seg="glref"]')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+// строка состояния кромки обновляется сама и не врёт «не запущено», когда кромка работает
+test('стекло: строка состояния кромки — CSS и по обоям', async ({ page, melete, errors }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open({ settings: { glass: true } });
+  await melete.click('.avatar'); await page.waitForTimeout(500);
+  await page.click('[data-pp="look"]'); await page.waitForTimeout(700);
+  const st = page.locator('[data-glref-st]');
+  await expect(st).toContainText('Кромка:');
+  await expect(st).not.toContainText('не запущено');
+  await expect(st).toContainText('нет обоев'); // без обоев — только объём стекла
+  await expect(page.locator('[data-wallauto]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
