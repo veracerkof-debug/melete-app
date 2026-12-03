@@ -6,6 +6,7 @@
   "trashPurge": "Delete forever",
   "trashLeft": "days left: {n}",
   "trashEmpty": "Empty trash",
+  "trashEmptyShort": "Empty",
   "trashEmptyTitle": "Empty the trash forever?",
   "trashPurgeTitle": "Delete forever?",
   "trashPurgeText": "This cannot be undone.",

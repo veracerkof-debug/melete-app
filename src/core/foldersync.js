@@ -59,8 +59,9 @@ export function initFolder(app) {
     try {
       const mem = load(), r = await syncFolder(nativeDriver, mem, app.files.noDb ? { ...api, removeFile: null } : api); // без базы — без удалений
       keep(mem); last = Date.now();
-      // Обрезанные копии прежней сборки (ровно 768 КБ со счётчиком в имени) — в корзину сами, без вопросов (слово автора 02.12.2026): в корзине неделя, вернуть можно
-      try { const bad = junkCopies(app.files.list('audio')); if (bad.length) { const n = await app.files.trash(bad.map((x) => x.id), 'broken'); log('folder', 'копии-двойники и обрезки убраны в корзину сами: ' + n + ' (остались от прежней сборки; в корзине неделя)'); } } catch (e) { logErr('folder', e); }
+      // Остатки прежних сборок (обрезки 768 КБ и копии-двойники со счётчиком) — насовсем и без вопросов, одной пачкой (слово автора 03.12.2026)
+      try { const bad = junkCopies(app.files.list('audio')); if (bad.length) { await app.files.removeMany(bad.map((x) => x.id)); log('folder', 'остатки прежних сборок убраны из медиатеки: ' + bad.length + ' (обрезки и копии-двойники)'); } } catch (e) { logErr('folder', e); }
+      if (r.stubs || r.dups || r.rmFail) log('folder', 'папка: обрезков убрано ' + (r.stubs || 0) + ', двойников не принято ' + (r.dups || 0) + (r.rmFail ? ', не удалилось из папки ' + r.rmFail : ''), r.rmFail ? 'w' : 'i');
       if (r.wrote || r.read || r.songs || r.texts || r.sorted || r.cleaned || r.removedDir || r.removedApp) log('folder', 'синхронизация: выгружено ' + r.wrote + ', принято файлов ' + r.read + ', песен ' + r.songs + ', текстов ' + r.texts + ', разложено ' + r.sorted + ', убрано демо ' + r.cleaned + ', удалено из папки ' + r.removedDir + ', из медиатеки ' + r.removedApp);
       if (r.healed) log('folder', 'перезаписано обрезанных копий файлов: ' + r.healed + ' (остались от прежней сборки)', 'w');
       if (r.failedFiles) {

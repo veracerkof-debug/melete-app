@@ -155,6 +155,14 @@ async function removeWithStems(id) { // в корзину на неделю (с�
   const x = ctx.files.get(id), ids = [...stemsOf(ctx.files, id), ...(x ? variantsOf(x) : [])].map((r) => r.id);
   await ctx.files.trash([...ids, id], id);
 }
+// Много записей в корзину разом: дорожки и форматы каждой уходят с ней (метка by — своя запись), одна транзакция и одна перерисовка
+async function trashMany(xs) {
+  const stemMap = new Map();
+  for (const r of ctx.files.list('audio')) { const src = r.stem && r.stem.src; if (src) (stemMap.get(src) || stemMap.set(src, []).get(src)).push(r.id); }
+  const t = Date.now(); let n = 0;
+  for (const x of xs) n += await ctx.files.trash([x.id, ...(stemMap.get(x.id) || []), ...variantsOf(x).map((r) => r.id)], x.id, t);
+  return n;
+}
 // Удалить один формат. Исходный — его место занимает первый из сделанных (песни и метки переходят к нему)
 async function removeFormat(x, r) {
   if (r.id !== x.id) { await ctx.files.remove(r.id); return x; }
@@ -1103,16 +1111,13 @@ function libHTML() {
   const all = tracks(), tot = all.reduce((s, x) => s + (x.size || 0), 0), totd = all.reduce((s, x) => s + (x.dur || 0), 0), sel = ML.sel;
   if (sel) [...sel].forEach((id) => { if (!ctx.files.get(id)) sel.delete(id); });
   const allOn = sel && list.length && list.every((x) => sel.has(x.id));
-  const broken = sel ? [] : brokenCopies(ctx.files.list('audio'));
   const nTrash = sel ? 0 : trashHeads().length;
-  const bn = (broken.length ? '<div class="group"><button class="cell act" data-x="mlbroken">' + esc(t('brokenBanner', { n: broken.length })) + '</button></div>' : '') +
-    (nTrash ? '<div class="group"><button class="cell act" data-x="mltrash">' + esc(t('trashBanner', { n: nTrash })) + '</button></div>' : '');
-  let h = '<div class="medlib">' + bn + '<div class="mlhead">' + (sel
+  let h = '<div class="medlib"><div class="mlhead">' + (sel
     ? '<button class="link mlsall" data-x="mlsall">' + t(allOn ? 'selNone' : 'selAll') + '</button><b class="mlselt" aria-live="polite">' + t('selN', { n: sel.size }) + '</b><button class="link b" data-x="mlseloff">' + t('done') + '</button>'
     : '<label class="mlsearch">' + I.search + '<input type="search" data-mlq placeholder="' + t('search') + '" aria-label="' + t('search') + '" value="' + esc(ML.q) + '"></label>' +
       (all.length ? '<button class="link mlselon" data-x="mlselon">' + t('select') + '</button>' : '') + icb('data-x="aadd"', I.plus, t('addFile'), 'sm') + (DEV && ctx.hasTool('show') ? icb('data-x="ashow"', I.show, t('showBtn'), 'sm') : '')) + '</div>' +
     '<div class="mlbar"><div class="mlfil" role="group">' + (sess ? [['this', t('f.this')]] : []).concat([['all', t('f.all')], ['songs', t('f.songs')], ['free', t('f.free')]]).map(([k, n]) => '<button class="' + (ff === k ? 'on' : '') +
-      '" data-x="mlf" data-v="' + k + '" aria-pressed="' + (ff === k) + '">' + n + '</button>').join('') + '</div><select class="sortsel" data-mls aria-label="' + t('sort') + '">' +
+      '" data-x="mlf" data-v="' + k + '" aria-pressed="' + (ff === k) + '">' + n + '</button>').join('') + '</div>' + (nTrash ? '<button class="ic sm plain mltrb" data-x="mltrash" aria-label="' + esc(t('trashBanner', { n: nTrash })) + '" title="' + esc(t('trashBanner', { n: nTrash })) + '">' + I.trash + '<b class="num">' + nTrash + '</b></button>' : '') + '<select class="sortsel" data-mls aria-label="' + t('sort') + '">' +
     [['date', t('s.date')], ['name', t('s.name')], ['dur', t('s.dur')], ['size', t('s.size')]].map(([v, l]) => '<option value="' + v + '"' + (ML.sort === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' + catsHTML(cats);
   // записи MIDI (игра в пианино, глайдере, терменвоксе): касание — открыть инструмент и проиграть
   const midis = []; // медиатека — только аудио и видео (слово автора 01.12.2026); MIDI — в «Материалах», раздел «MIDI и DAW»
@@ -1727,7 +1732,7 @@ function trashSheet() {
   const left = (r) => Math.max(0, Math.ceil((r.trash.at + TRASH_DAYS * 86400e3 - Date.now()) / 86400e3));
   const body = () => {
     const L = trashHeads();
-    return ui.snav(t('trashTitle'), { right: L.length ? '<button class="link b r" data-tall="restore">' + esc(t('trashRestoreAll')) + '</button>' : '<span></span>' }) +
+    return ui.snav(t('trashTitle'), { right: L.length ? '<button class="link b r" data-tall="restore">' + esc(t('trashRestoreAll')) + '</button>' : '<span></span>', left: L.length ? '<button class="link l" data-tall="purge" style="color:var(--red)">' + esc(t('trashEmptyShort')) + '</button>' : '<span></span>' }) +
       (L.length ? '<div class="group">' + L.map((r) => '<div class="cell"><span class="grow" style="min-width:0"><div class="ttl">' + esc(r.name) + '</div><div class="st">' + sizeMb(r) + ' · ' + esc(t('trashLeft', { n: left(r) })) + '</div></span>' +
         '<button class="link" data-tr="' + r.id + '">' + esc(t('trashRestore')) + '</button><button class="ic sm" data-tx="' + r.id + '" aria-label="' + esc(t('trashPurge')) + '" style="color:var(--red)">' + I.minus + '</button></div>').join('') + '</div>' +
         '<div class="group" style="margin-top:12px"><button class="cell act" data-tall="purge" style="color:var(--red)">' + esc(t('trashEmpty')) + '</button></div><p class="ftr">' + esc(t('trashHint', { n: TRASH_DAYS })) + '</p>'
@@ -1744,27 +1749,13 @@ function trashSheet() {
   }));
 }
 
-// Обрезанные копии (core/brokencopies.js): убрать все сразу, после подтверждения
-async function removeBroken() {
-  const { t, ui } = ctx, xs = brokenCopies(ctx.files.list('audio'));
-  if (!xs.length || !(await ui.confirm(t('brokenTitle', { n: xs.length }), t('brokenText'), t('delete')))) return;
-  const t0 = Date.now();
-  for (const x of xs) {
-    if (AU.cur && AU.cur.id === x.id) { pl().pause(); AU.cur = null; }
-    await removeWithStems(x.id);
-  }
-  ctx.log('убраны обрезанные копии: ' + xs.length + ' за ' + (Date.now() - t0) + ' мс');
-  render();
-}
 async function removeSelected() {
   const { t, ui, tn } = ctx, xs = [...ML.sel].map((id) => ctx.files.get(id)).filter(Boolean);
   if (!xs.length || !(await ui.confirm(t('delSelTitle', { files: tn('files', xs.length) }), t('delText'), t('delete')))) return;
-  for (const x of xs) {
-    if (AU.cur && AU.cur.id === x.id) { pl().pause(); AU.cur = null; }
-    await removeWithStems(x.id);
-  }
+  if (AU.cur && xs.some((x) => x.id === AU.cur.id)) { pl().pause(); AU.cur = null; }
+  const t0 = Date.now(); await trashMany(xs);
   ML.sel = null;
-  ctx.log('в корзину: ' + xs.length);
+  ctx.log('в корзину: ' + xs.length + ' за ' + (Date.now() - t0) + ' мс');
   ctx.ui.toast(t('trashed', { n: xs.length }), { action: t('undo'), onAction: async () => { await ctx.files.restore(xs.flatMap((x) => trashGroup(x.id))); render(); } });
   render();
 }
@@ -1946,7 +1937,6 @@ function act(a, el) {
       render();
       break;
     }
-    case 'mlbroken': removeBroken(); break;
     case 'mltrash': trashSheet(); break;
     case 'mlsong': if (ML.sel && ML.sel.size) selSongsSheet(); break;
     case 'mldel': if (ML.sel && ML.sel.size) removeSelected(); break;

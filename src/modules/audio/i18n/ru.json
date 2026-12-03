@@ -56,6 +56,7 @@
   "trashPurge": "Убрать насовсем",
   "trashLeft": "ещё дней: {n}",
   "trashEmpty": "Очистить корзину",
+  "trashEmptyShort": "Очистить",
   "trashEmptyTitle": "Очистить корзину насовсем?",
   "trashPurgeTitle": "Убрать насовсем?",
   "trashPurgeText": "Вернуть будет нельзя.",

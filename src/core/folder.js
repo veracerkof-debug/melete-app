@@ -217,7 +217,7 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
   if (!dirEmpty && heldDir.length) goneDir = goneDir.filter((r) => !heldDir.includes(r));
   out.removedDir = 0; out.removedApp = 0;
   if (api.removeFile && risky(goneApp.length, appEmpty)) out.held = 'app:' + goneApp.length;
-  else if (api.removeFile) for (const id of goneApp) { const path = mem.files[id]; try { if (at(path)) { await drv.remove(path); out.removedDir++; const i = path.lastIndexOf('/'), d = path.slice(0, i); ls[d] = (ls[d] || []).filter((x) => x.name !== path.slice(i + 1)); } } catch { /* уже нет */ } delete mem.files[id]; delete mem.seen[path]; }
+  else if (api.removeFile) for (const id of goneApp) { const path = mem.files[id]; try { if (at(path)) { await drv.remove(path); out.removedDir++; const i = path.lastIndexOf('/'), d = path.slice(0, i); ls[d] = (ls[d] || []).filter((x) => x.name !== path.slice(i + 1)); } } catch (e) { out.rmFail = (out.rmFail || 0) + 1; continue; /* не удалился — запись о пути остаётся, повтор в следующий раз; иначе файл осиротеет и вернётся в медиатеку новой записью */ } delete mem.files[id]; delete mem.seen[path]; }
   if (api.removeFile && !dirEmpty && heldDir.length) out.held = (out.held ? out.held + ', ' : '') + 'folder-dir:' + heldDir.length;
   if (api.removeFile && risky(goneDir.length, dirEmpty)) out.held = (out.held ? out.held + ', ' : '') + 'folder:' + goneDir.length;
   else if (api.removeFile) for (const r of goneDir) { delete mem.seen[mem.files[r.id]]; delete mem.files[r.id]; await api.removeFile(r.id); r.gone = true; out.removedApp++; }
@@ -251,6 +251,7 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
     mem.files[r.id] = path; mem.seen[path] = r.blob.size;
   }
 
+  const recNames = new Set(recs.filter((r) => !r.gone).map((r) => baseName(safeName(fileNameOf(r)))));
   const bigNames = new Set(recs.filter((r) => !r.gone && r.blob.size > CHUNK).map((r) => baseName(safeName(fileNameOf(r)))));
   // 3. Новые файлы в папке → приложение. Из корня — ещё и раскладываются по подпапкам
   const mapped = new Set(Object.values(mem.files));
@@ -258,7 +259,18 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
     for (const f of ls[d] || []) {
       const kind = kindOfName(f.name), path = (d ? d + '/' : '') + f.name;
       if (!kind || kind === 'lyrics' || mapped.has(path)) continue;
-      if (f.size === CHUNK && bigNames.has(baseName(f.name))) continue; // обрезанная копия нашего файла — в медиатеку не берём (перезапишется полной)
+      // Копии-двойники и обрезки в медиатеку не берём никогда (слово автора 03.12.2026: «обрезков не должно быть нигде»):
+      // имя со счётчиком «(N)», а файл без счётчика уже есть (в папке или в медиатеке), либо ровно одна часть (768 КБ) при большом файле с тем же именем.
+      // Ровно 768 КБ со счётчиком или рядом с полным — это остаток старой обрезанной записи: убираем из папки, чтобы не лежал.
+      {
+        const bn = baseName(f.name), isCounted = bn !== f.name, baseInDir = (ls[d] || []).some((x) => x.name === bn) || known.has(bn + '|' + f.size) || recNames.has(bn);
+        const stub = f.size === CHUNK && (isCounted || bigNames.has(bn));
+        if (stub || (isCounted && baseInDir)) {
+          if (stub && (isCounted || baseInDir)) { try { await drv.remove(path); out.cleaned++; out.stubs = (out.stubs || 0) + 1; } catch { /* останется — не берём */ } }
+          else out.dups = (out.dups || 0) + 1;
+          continue;
+        }
+      }
       if (no('skipName', f.name)) { try { await drv.remove(path); out.cleaned++; } catch { /* уже нет */ } delete mem.seen[path]; continue; }
       if (d && mem.seen[path] === f.size) continue;
       const rec = known.has(f.name + '|' + f.size) || known.has(baseName(f.name) + '|' + f.size) ? null : { name: f.name, size: f.size, type: mimeOf(f.name), kind: kind === 'media' ? 'audio' : 'tab', ...(kind === 'pdf' ? { fmt: 'pdf' } : kind === 'tabs' ? { fmt: 'score' } : {}), songs: [], created: now };

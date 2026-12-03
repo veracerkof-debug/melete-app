@@ -54,6 +54,7 @@
   "trashPurge": "Butunlay o‘chirish",
   "trashLeft": "qolgan kun: {n}",
   "trashEmpty": "Savatni tozalash",
+  "trashEmptyShort": "Tozalash",
   "trashEmptyTitle": "Savat butunlay tozalansinmi?",
   "trashPurgeTitle": "Butunlay o‘chirilsinmi?",
   "trashPurgeText": "Qaytarib bo‘lmaydi.",

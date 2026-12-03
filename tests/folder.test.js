@@ -281,4 +281,20 @@ describe('сбой записи медиафайла', () => {
     broken = false;
     r = await syncFolder(drv, mem, app.api, t0 + 4 * 3600e3); expect(r.failedFiles).toBeUndefined(); expect(drv.fs['Media/Big.wav'].data.length).toBe(2000); expect(mem.mfail['f1']).toBeUndefined();
   });
+
+  it('копии-двойники и обрезки 768 КБ из папки в медиатеку не попадают, обрезки убираются из папки (03.12.2026)', async () => {
+    const CUT = 768 * 1024, big = new Uint8Array(CUT * 3);
+    const drv = memDrive({ 'Media/Song.mp3': { data: big, mtime: 1 }, 'Media/Song (3).mp3': { data: new Uint8Array(CUT), mtime: 2 }, 'Media/Song (7) (2).mp3': { data: new Uint8Array(5000), mtime: 3 }, 'Media/Other.mp3': { data: new Uint8Array(CUT), mtime: 4 }, 'Media/New.mp3': { data: new Uint8Array(900), mtime: 5 } });
+    const app = memApp(), mem = {};
+    app.files.push({ id: 'r1', name: 'Song.mp3', size: big.length, blob: new Blob([big]), kind: 'audio' });
+    mem.files = { r1: 'Media/Song.mp3' };
+    const r = await syncFolder(drv, mem, app.api);
+    expect(app.files.map((f) => f.name).sort()).toEqual(['New.mp3', 'Other.mp3', 'Song.mp3']); // двойники не взяты; чужие файлы — как обычно
+    expect(drv.fs['Media/Song (3).mp3']).toBeUndefined(); // обрезок убран из папки
+    expect(drv.fs['Media/Song (7) (2).mp3']).toBeDefined(); // двойник другого размера не трогаем, но и не берём
+    expect(r.stubs).toBe(1); expect(r.dups).toBe(1);
+    // второй раз — ничего нового
+    await syncFolder(drv, mem, app.api);
+    expect(app.files.length).toBe(3);
+  });
 });

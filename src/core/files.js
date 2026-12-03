@@ -47,6 +47,9 @@ export function createFiles({ indexedDB = globalThis.indexedDB, onWriteFail = ()
   // Поля, которые не сохраняем (служебные, на время работы)
   const clean = (r) => { const c = { ...r }; delete c._busy; delete c.unsaved; return c; };
 
+  // Пачка записей одной транзакцией (корзина, возврат): раньше шла по одной — 2–3 записи в секунду на сотнях файлов (отчёт 03.12.2026)
+  const putMany = (recs) => (recs.length ? tx('readwrite', (st) => { recs.forEach((r) => st.put(clean(r))); }).catch((e) => { if (isQuota(e)) onWriteFail(e, recs[0]); else onError('save', e, recs[0]); }) : Promise.resolve());
+  const delMany = (ids) => (ids.length ? tx('readwrite', (st) => { ids.forEach((id) => st.delete(id)); }).catch((e) => onError('remove', e, { id: ids[0] })) : Promise.resolve());
   const files = {
     noDb: false, // хранилище недоступно — файлы живут до перезагрузки
     ready: tx('readonly', (st) => st.getAll())
@@ -68,20 +71,20 @@ export function createFiles({ indexedDB = globalThis.indexedDB, onWriteFail = ()
         n.push(r);
       }
       emit();
-      for (const r of n) await tx('readwrite', (st) => st.put(clean(r))).catch((e) => onError('save', e, r));
+      await putMany(n);
       return n.length;
     },
     async restore(ids) {
       const list = [].concat(ids), n = [];
       for (const id of list) { const r = all.find((x) => x.id === id && x.trash); if (r) { delete r.trash; n.push(r); } }
       emit();
-      for (const r of n) await tx('readwrite', (st) => st.put(clean(r))).catch((e) => onError('save', e, r));
+      await putMany(n);
       return n.length;
     },
     // Насовсем: заданные записи из корзины или всё, что пролежало дольше maxAge мс
     async purge({ ids = null, maxAge = null, now = Date.now() } = {}) {
       const dead = all.filter((r) => r.trash && ((ids && ids.includes(r.id)) || (!ids && (maxAge == null || now - r.trash.at >= maxAge))));
-      for (const r of dead) await files.remove(r.id);
+      await files.removeMany(dead.map((r) => r.id));
       return dead.length;
     },
 
@@ -110,6 +113,13 @@ export function createFiles({ indexedDB = globalThis.indexedDB, onWriteFail = ()
       if (i >= 0) all.splice(i, 1);
       emit();
       return tx('readwrite', (st) => st.delete(id)).catch((e) => onError('remove', e, { id }));
+    },
+    // Много записей насовсем: один проход по списку, одна перерисовка, одна транзакция
+    removeMany(ids) {
+      const set = new Set(ids);
+      for (let i = all.length - 1; i >= 0; i--) if (set.has(all[i].id)) all.splice(i, 1);
+      emit();
+      return delMany([...set]);
     },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
   };
