@@ -721,7 +721,12 @@ async function engineLoad(t) {
       try {
         // волна — из того же раскодированного звука, что идёт в движок (второй раз файл не раскодируется)
         AU.eng.onPcm = set.length || isVideo(t) ? null : (L, R, sr) => { if (t.pkv !== PKV) { setPeaks(t, peaksOf([L, R], L.length, 32768), L.length / sr); if (AU.cur === t) repaintWave(); } };
-        if (set.length) { AU.partsFor = t; await AU.eng.loadParts(blobsOf(set), MT.isMt(t) ? MT.gains(t) : mixOf(t)); if (MT.isMt(t)) MT.applyEngine(AU.eng, t); } else { AU.partsFor = null; await AU.eng.load(t.blob); }
+        if (set.length && MT.isMt(t) && typeof AU.eng.loadMulti === 'function') { // мультитрек: дорожки по одной, с бюджетом памяти (src/audio/mtbudget.js, mtcore.js)
+          AU.partsFor = t;
+          const lvl = (r) => { const p = r.peaks; if (!p || !p.length) return undefined; let a = 0; for (let i = 0; i < p.length; i++) a += p[i]; return a / p.length; };
+          await AU.eng.loadMulti(set.map((r) => ({ key: r.stem.part, blob: r.blob, dur: r.dur, mono: r.stem.cls === 'click' || r.stem.cls === 'guide', level: lvl(r) })), { gains: MT.gains(t), how: 'плеер медиатеки' });
+          MT.applyEngine(AU.eng, t);
+        } else if (set.length) { AU.partsFor = t; await AU.eng.loadParts(blobsOf(set), MT.isMt(t) ? MT.gains(t) : mixOf(t)); if (MT.isMt(t)) MT.applyEngine(AU.eng, t); } else { AU.partsFor = null; await AU.eng.load(t.blob); }
         AU.eng.onPcm = null;
         if (needPeaks(t)) computePeaks(t); // дорожки или движок не отдал звук — посчитать отдельно
         if (AU.engFor !== t || AU.cur !== t) return false; // пока грузили — выбрали другое

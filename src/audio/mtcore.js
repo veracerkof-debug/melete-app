@@ -71,19 +71,24 @@ export function createMt({ c, backend, emit = () => {}, how = 'loadMulti' }) {
   const usedMB = () => { let u = 0; for (const k of Object.keys(slot)) if (slot[k].state === 'ready') u += slot[k].mb; return u; };
   function status(extra) {
     const per = {}, failed = [];
-    let audN = 0, full = 0, reduced = 0, skipped = 0, loaded = 0, loading = false;
+    let audN = 0, full = 0, reduced = 0, skipped = 0, loaded = 0, busy = false;
     for (const it of items) {
       const s = slot[it.key], a = isAud(it.key);
       per[it.key] = s.state === 'ready' ? s.form : s.state;
       if (s.state === 'error') failed.push({ key: it.key, reason: s.reason });
       if (s.state === 'ready') loaded++;
-      if (s.state === 'loading' || (a && s.state === 'off')) loading = true;
+      if (s.state === 'loading' || (a && s.state === 'off')) busy = true;
       if (!a) continue;
       audN++;
       if (s.state === 'nomem') skipped++;
       else if (s.state === 'ready') { if (s.form === 'full' || (s.form === 'mono' && s.natural)) full++; else reduced++; }
     }
-    return { n: items.length, audible: audN, loaded, full, reduced, skipped, failed, loading, usedMB: Math.round(usedMB() * 10) / 10, budgetMB: Math.round(usable), tracks: per, active, ...extra };
+    const errors = {};
+    for (const it of items) { const sl = slot[it.key]; if (sl.state === 'error') errors[it.key] = sl.reason || 'ошибка'; else if (sl.state === 'nomem' && isAud(it.key)) errors[it.key] = 'нет памяти'; }
+    let done = 0;
+    for (const it of items) { if (isAud(it.key) && ['ready', 'error', 'nomem'].includes(slot[it.key].state)) done++; }
+    // total — слышимых дорожек («full из total в полном качестве»), loading — доля готовых 0…1 (1 — всё готово), busy — идёт или ждёт раскодирование
+    return { n: items.length, total: audN, loading: audN ? done / audN : 1, errors, audible: audN, loaded, full, reduced, skipped, failed, busy, usedMB: Math.round(usedMB() * 10) / 10, budgetMB: Math.round(usable), tracks: per, active, ...extra };
   }
   const push = (extra) => { try { emit('mtstatus', status(extra)); } catch { /* слушатель — не главное */ } };
 
@@ -160,7 +165,7 @@ export function createMt({ c, backend, emit = () => {}, how = 'loadMulti' }) {
         else { reportProgress(); checkReady(); }
       } while (again && my === gen);
     } finally { if (my === gen) running = false; }
-    if (my === gen) { push(); if (!status().loading) finish(); }
+    if (my === gen) { push(); if (!status().busy) finish(); }
   }
   const kick = () => { if (!active) return; if (running) again = true; else pump().catch((e) => log('мультитрек', 'сбой планировщика: ' + errText(e), 'w')); };
 
@@ -300,8 +305,10 @@ export function createMt({ c, backend, emit = () => {}, how = 'loadMulti' }) {
 // Общий набор методов мультитрека для обоих плееров: get() даёт текущий mt (или null)
 export function attachMtApi(p, get) {
   const w = (f) => (...a) => { const m = get(); return m ? f(m, ...a) : undefined; };
-  p.setPan = w((m, k, v) => m.setTrack(k, { pan: v }));
-  p.setMute = w((m, k, b) => m.setTrack(k, { mute: b }));
+  // setPan(key, v) или setPan({ key: v, … }); так же setMute
+  const each = (m, k, v, f) => { if (k && typeof k === 'object') { const o = {}; for (const x of Object.keys(k)) o[x] = f(k[x]); m.setTracks(o); } else m.setTrack(k, f(v)); };
+  p.setPan = w((m, k, v) => each(m, k, v, (x) => ({ pan: x })));
+  p.setMute = w((m, k, b) => each(m, k, b, (x) => ({ mute: x })));
   p.setTrack = w((m, k, patch) => m.setTrack(k, patch));
   p.setSolo = w((m, set) => m.setSolo(set));
   p.setState = w((m, s) => { if (s && s.tracks) m.setTracks(s.tracks); if (s && s.solo) m.setSolo(s.solo); });

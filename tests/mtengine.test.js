@@ -47,7 +47,7 @@ function fakeBackend() {
   return b;
 }
 const items = (n, ids = null) => Array.from({ length: n }, (_, i) => ({ key: 'k' + i, blob: blob(ids ? ids[i] : i), dur: 4 }));
-async function idle(mt) { let calm = 0; for (let i = 0; i < 400 && calm < 4; i++) { await sleep(3); calm = mt.status().loading ? 0 : calm + 1; } }
+async function idle(mt) { let calm = 0; for (let i = 0; i < 400 && calm < 4; i++) { await sleep(3); calm = mt.status().busy ? 0 : calm + 1; } }
 
 describe('mtcore: загрузка', () => {
   it('грузит дорожки по одной, прогресс идёт 1…n, итог — все в полном качестве', async () => {

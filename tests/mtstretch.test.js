@@ -29,7 +29,7 @@ const ctx = (secs = 4) => ({
   },
 });
 const last = (name) => [...calls].reverse().find((x) => x[0] === name);
-async function idle(p) { let calm = 0; for (let i = 0; i < 300 && calm < 4; i++) { await sleep(3); calm = p.mtStatus() && p.mtStatus().loading ? 0 : calm + 1; } }
+async function idle(p) { let calm = 0; for (let i = 0; i < 300 && calm < 4; i++) { await sleep(3); calm = p.mtStatus() && p.mtStatus().busy ? 0 : calm + 1; } }
 
 describe('stretchplayer: мультитрек', () => {
   it('места под N дорожек, каждая переносом; моно — один буфер; громкости и панорама — по уровням слева/справа', async () => {
@@ -49,6 +49,9 @@ describe('stretchplayer: мультитрек', () => {
     p.setSolo(['k2']);
     expect(last('gains').slice(1)).toEqual([[0, 0, 0.5], [0, 0, 0.5]]);
     expect(p.hasParts()).toBe(true);
+    p.setPan({ k0: 0, k2: 1 }); // карта сразу (так зовёт вид микшера)
+    const st = p.mtStatus();
+    expect(st.total).toBe(1); expect(st.full).toBe(1); expect(st.n).toBe(3); expect(st.loading).toBe(1); expect(st.errors).toEqual({});
     p.destroy();
   });
   it('mute освобождает место в узле, включение раскодирует заново', async () => {
