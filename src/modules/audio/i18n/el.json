@@ -22,6 +22,10 @@
   "shareRec": "Κοινοποίηση",
   "shareFail": "Η κοινοποίηση απέτυχε",
   "selSend": "Send",
+  "selSongS": "Σε τραγούδια",
+  "selFolderS": "Σε φάκελο",
+  "selConvS": "Μορφή",
+  "selDelS": "Διαγραφή",
   "selConv": "Convert",
   "select": "Select",
   "videoAudio": "Audio from video",
@@ -88,5 +92,10 @@
   "mt.delTitle": "Αφαίρεση κομματιού;",
   "mt.delText": "Το «{name}» θα αφαιρεθεί από το σύνολο. Τα αρχικά κομμάτια δεν επηρεάζονται.",
   "mt.delYes": "Αφαίρεση",
-  "mt.delTrack": "Αφαίρεση κομματιού"
+  "mt.delTrack": "Αφαίρεση κομματιού",
+  "mt.volume": "Ένταση",
+  "mt.panning": "Πανόραμα",
+  "mt.only": "Μόνο αυτό",
+  "mt.reset": "Επαναφορά",
+  "mt.trackOpts": "Κομμάτι «{name}»: ένταση και πανόραμα"
 }

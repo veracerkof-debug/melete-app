@@ -61,6 +61,9 @@ const I = {
   flag: '<svg viewBox="0 0 24 24"><path d="M6 21V4M6 4h10l-2 3.5 2 3.5H6"/></svg>',
   full: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   sel: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8 12.3 2.8 2.7L16.2 9.5"/></svg>',
+  selSong: '<svg viewBox="0 0 24 24"><path d="M4 7h9M4 12h9M4 17h5"/><path d="M18 8v7.5"/><circle cx="15.5" cy="16" r="2.5"/></svg>',
+  selFolder: '<svg viewBox="0 0 24 24"><path d="M3.5 7.5V18a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5V9.5A1.5 1.5 0 0 0 19 8h-7l-2-2.5H5A1.5 1.5 0 0 0 3.5 7z"/></svg>',
+  selConv: '<svg viewBox="0 0 24 24"><path d="M5 9h13M15 5.5 18.5 9 15 12.5M19 15H6M9 11.5 5.5 15 9 18.5"/></svg>',
   trash: '<svg viewBox="0 0 24 24"><path d="M4.5 7h15M10 7V4.5h4V7M6.5 7l1 12.5h9l1-12.5"/></svg>',
   wave: '<svg viewBox="0 0 24 24"><path d="M3 12h2l2-5 3 10 3-7 2 4 2-2h4"/></svg>',
   text: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h12M4 16h16M4 21h8"/></svg>',
@@ -248,7 +251,7 @@ const keyName = (pc, minor) => (minor ? NOTE_m : NOTE_M)[((pc % 12) + 12) % 12] 
 const sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
 /* ---------- панель плеера: волна, дорожки, текст, аккорды ---------- */
 const PVIEWS = WEB ? ['wave'] : ['wave', 'stems', 'text', 'chords', 'sing']; // в веб-версии дорожек, текста, аккордов и «Петь» нет (разбор записи там не работает) — один вид, переключателя нет // «Петь» — караоке с оценкой (sing.js)
-const pview = () => (PVIEWS.includes(st().pview) ? st().pview : 'wave');
+const pview = () => (AU.cur && MT.isMt(AU.cur) && PVIEWS.includes('stems') ? 'stems' : PVIEWS.includes(st().pview) ? st().pview : 'wave'); // мультитрек — всегда вид «Дорожки», без переключателя (слово автора 03.12.2026)
 const PV = { cells: [], bars: [] }; // сетка аккордов: времена ячеек и номер такта каждой
 // Такты и доли записи: по сильным долям (rec.ana.downbeats), доли между ними — ячейки; без разбора — пусто
 function chordGrid(t) {
@@ -319,7 +322,7 @@ function stemsViewHTML(t) {
 }
 // переключатель видов — одной полосой над транспортом
 function pswHTML() {
-  if (PVIEWS.length < 2) return '';
+  if (PVIEWS.length < 2 || (AU.cur && MT.isMt(AU.cur))) return '';
   const tr = ctx.t, v = pview(), ic = { wave: I.wave, stems: I.stems, text: I.text, chords: I.chords, sing: I.sing };
   return '<div class="pvsw" role="tablist">' + PVIEWS.map((k) => '<button class="pvb' + (k === v ? ' on' : '') + '" role="tab" aria-selected="' + (k === v) + '" data-x="apv" data-v="' + k + '" aria-label="' + ctx.ui.esc(tr('pv.' + k)) + '">' + ic[k] + '<span>' + ctx.ui.esc(tr('pv.' + k)) + '</span></button>').join('') + '</div>';
 }
@@ -1176,9 +1179,9 @@ function libHTML() {
   h += '</div>';
   if (sel) {
     const n = sel.size ? '' : ' disabled';
-    h += '<div class="mlselbar"><button class="cell act" data-x="mlsong"' + n + '>' + t('toSongs') + '</button><button class="cell act" data-x="mlfolder"' + n + '>' + t('toFolder') + '</button>' +
-      '<button class="cell act" data-x="mlsend"' + n + '>' + t('selSend') + '</button><button class="cell act" data-x="mlconv"' + n + '>' + t('selConv') + '</button>' +
-      '<button class="ic sm mldel" data-x="mldel" aria-label="' + t('delSel') + '"' + n + '>' + I.trash + '</button></div>';
+    const ab = (x, ic, key, full) => '<button class="mlsa" data-x="' + x + '"' + n + ' aria-label="' + t(full) + '">' + ic + '<span>' + t(key) + '</span></button>';
+    h += '<div class="mlselbar">' + ab('mlsong', I.selSong, 'selSongS', 'toSongs') + ab('mlfolder', I.selFolder, 'selFolderS', 'toFolder') + ab('mlsend', I.share, 'selSend', 'selSend') + ab('mlconv', I.selConv, 'selConvS', 'selConv') +
+      '<button class="mlsa mldel" data-x="mldel" aria-label="' + t('delSel') + '"' + n + '>' + I.trash + '<span>' + t('selDelS') + '</span></button></div>';
   } else if (AU.cur) {
     h += '<div class="mlmini"><button class="mlmmain" data-x="mlopen" aria-label="' + t('openPlayer') + '">' + (isVideo(AU.cur) ? '<span class="vidbox mini"></span>' : artHTML(AU.cur, 'sm')) + '<span class="mltxt"><b>' + esc(AU.cur.name) +
       '</b><small><span id="acur" class="num">' + fmtT(pl().currentTime) + '</span>' + (AU.rate !== 1 ? ' · ' + rateTxt() : '') + '</small></span></button><button class="bigplay mlpl" data-x="aplay" id="aplay" aria-label="' +

@@ -290,6 +290,10 @@
   "convFail": "Konverter ochilmadi.",
   "shareAsHint": "Bu formatdagi fayl mediatekada ham paydo boʻladi",
   "selSend": "Yuborish",
+  "selSongS": "Qo‘shiqqa",
+  "selFolderS": "Papkaga",
+  "selConvS": "Format",
+  "selDelS": "O‘chirish",
   "selConv": "Konvertatsiya",
   "select": "Tanlash",
   "videoAudio": "Videodan tovush",
@@ -412,5 +416,10 @@
   "mt.delTitle": "Trek olib tashlansinmi?",
   "mt.delText": "«{name}» to‘plamdan olib tashlanadi. Asl treklarga tegilmaydi.",
   "mt.delYes": "Olib tashlash",
-  "mt.delTrack": "Trekni olib tashlash"
+  "mt.delTrack": "Trekni olib tashlash",
+  "mt.volume": "Ovoz",
+  "mt.panning": "Panorama",
+  "mt.only": "Faqat shu",
+  "mt.reset": "Tiklash",
+  "mt.trackOpts": "«{name}» treki: ovoz va panorama"
 }

@@ -150,15 +150,13 @@ export function createMt(deps) {
     return '<div class="mtpre hscroll" role="group" aria-label="' + esc(tr('mt.presets')) + '">' + chips + '</div>';
   }
   function laneHTML(t, r, size) {
-    const k = r.part, v = deps.mixVal(t, k), p = panOf(t, k), s = soloOf(t), nm = label(r.rec), full = size === 'full', added = !!r.rec.stem.added, ek = esc(k);
+    const k = r.part, v = deps.mixVal(t, k), s = soloOf(t), nm = label(r.rec), added = !!r.rec.stem.added, ek = esc(k);
     return '<div class="mtrow mtlane' + (added ? ' add' : '') + '" data-mt="' + ek + '" data-cls="' + r.cls + '">' +
       '<div class="mthd">' +
       '<span class="mtic" aria-hidden="true">' + (IC[r.cls] || IC.other) + '</span>' +
-      '<button class="mtnm" data-mtnm="' + ek + '"><span class="mtnt">' + esc(nm) + '</span><i class="mtwarn" aria-hidden="true">' + I.warn + '</i></button>' +
+      '<button class="mtnm" data-mtnm="' + ek + '" aria-haspopup="dialog" aria-label="' + esc(tr('mt.trackOpts', { name: nm })) + '"><span class="mtnt">' + esc(nm) + '</span><i class="mtwarn" aria-hidden="true">' + I.warn + '</i></button>' +
       '<span class="mtmsb"><button class="mtb mtm" data-mtm="' + ek + '" aria-pressed="' + (v === 0) + '" aria-label="' + esc(tr(v === 0 ? 'mt.unmute' : 'mt.mute', { name: nm })) + '">M</button>' +
       '<button class="mtb mts" data-mts="' + ek + '" aria-pressed="' + s.includes(k) + '" aria-label="' + esc(tr(s.includes(k) ? 'mt.unsolo' : 'mt.solo', { name: nm })) + '">S</button></span>' +
-      (full ? '<div class="mtpan" role="slider" tabindex="0" data-mtpan="' + ek + '" aria-label="' + esc(tr('mt.pan', { name: nm })) + '" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="' + Math.round(p * 100) + '"><u></u><i style="left:' + ((p + 1) * 50) + '%"></i><em aria-hidden="true">' + esc(tr('mt.panL')) + '</em><em class="r" aria-hidden="true">' + esc(tr('mt.panR')) + '</em></div>' : '') +
-      '<div class="mtfd" role="slider" tabindex="0" data-mtfd="' + ek + '" aria-label="' + esc(tr('mt.vol', { name: nm })) + '" aria-valuemin="0" aria-valuemax="150" aria-valuenow="' + pctOf(v) + '"><b style="height:' + (v / 1.5 * 100) + '%"></b><i></i><span class="mtv num" data-mtv="' + ek + '">' + pctOf(v) + '</span></div>' +
       '</div>' +
       '<div class="mtwv" data-mtwv="' + ek + '"><canvas aria-hidden="true"></canvas></div></div>';
   }
@@ -365,6 +363,30 @@ export function createMt(deps) {
     holdMenu(anchor, [{ label: tr('mt.fromFile'), run: () => pickFile(t) }, { label: tr('mt.fromLib'), run: () => pickLib(t) }], tr('mt.addTrack'));
   }
 
+  // Название — поле, как в студии: нажатие открывает шторку этой дорожки (громкость, панорама, «только эта», сброс, у добавленной — убрать)
+  function laneSheet(t, k) {
+    const { ui } = C(), rec = deps.rows(t).find((x) => x.stem.part === k); if (!rec) return;
+    const body = () => ui.snav(label(rec)) + '<div class="group">' +
+      '<div class="cellcol"><span>' + esc(tr('mt.volume')) + ' <b class="num" data-sv>' + pctOf(deps.mixVal(t, k)) + '</b></span><input type="range" min="0" max="150" step="1" value="' + pctOf(deps.mixVal(t, k)) + '" data-sheetvol aria-label="' + esc(tr('mt.vol', { name: label(rec) })) + '"></div>' +
+      '<div class="cellcol"><span>' + esc(tr('mt.panning')) + ' <b class="num" data-sp>' + Math.round(panOf(t, k) * 100) + '</b></span><input type="range" min="-100" max="100" step="1" value="' + Math.round(panOf(t, k) * 100) + '" data-sheetpan aria-label="' + esc(tr('mt.pan', { name: label(rec) })) + '"></div></div>' +
+      '<div class="group"><button class="cell act" data-sheetonly>' + esc(tr('mt.only')) + '</button><button class="cell act" data-sheetreset>' + esc(tr('mt.reset')) + '</button>' +
+      (rec.stem.added ? '<button class="cell act danger" data-sheetdel>' + esc(tr('mt.delTrack')) + '</button>' : '') + '</div>';
+    ui.sheet(body, (el, sh) => {
+      const upd = () => { const r = V.root; if (r) refresh(r, t); };
+      const sync = () => { const v = el.querySelector('[data-sheetvol]'), p = el.querySelector('[data-sheetpan]'); if (v) { v.value = pctOf(deps.mixVal(t, k)); el.querySelector('[data-sv]').textContent = v.value; } if (p) { p.value = Math.round(panOf(t, k) * 100); el.querySelector('[data-sp]').textContent = p.value; } };
+      el.addEventListener('input', (e) => {
+        const v = e.target.closest('[data-sheetvol]'), p = e.target.closest('[data-sheetpan]');
+        if (v) { setVol(t, k, clamp(+v.value / 100, 0, 1.5)); el.querySelector('[data-sv]').textContent = v.value; upd(); }
+        else if (p) { savePan(t, k, +p.value / 100); deps.apply(t); el.querySelector('[data-sp]').textContent = p.value; upd(); }
+      });
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('[data-sheetonly]')) { saveSolo(t, soloOnly(soloOf(t), k)); deps.apply(t); upd(); sh.close(); }
+        else if (e.target.closest('[data-sheetreset]')) { deps.mixSet(t, k, 1); savePan(t, k, 0); deps.apply(t); upd(); sync(); }
+        else if (e.target.closest('[data-sheetdel]')) { sh.close(); removeTrack(t, rec); }
+      });
+    });
+  }
+
   /* ----- привязка событий к хосту плеера (один раз) ----- */
   function bind(host) {
     if (host.__mt) return () => {}; host.__mt = true;
@@ -385,7 +407,7 @@ export function createMt(deps) {
       else if (d.mtnm) {
         const row = b.closest('.mtlane'), r = deps.rows(t).find((x) => x.stem.part === d.mtnm);
         if (row && row.classList.contains('err')) { C().ui.toast(tr('mt.err', { name: label(r), why: row.dataset.why || '?' })); log('причина показана: ' + d.mtnm + ' — ' + row.dataset.why, 'w'); }
-        else if (r && r.stem.added) holdMenu(b, [{ label: tr('mt.delTrack'), danger: true, run: () => removeTrack(t, r) }], label(r)); // добавленную вручную можно убрать
+        else if (r) laneSheet(t, d.mtnm);
       }
     });
     on(host, 'input', (e) => { const t = deps.cur(), m = e.target.closest('[data-mtmaster]'); if (t && m) { saveMaster(t, +m.value / 100); deps.apply(t); upd(t); } });

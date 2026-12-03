@@ -259,6 +259,9 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
   }
 
   const recNames = new Set(api.files().filter((r) => !r.gone && r.blob).map((r) => baseName(safeName(fileNameOf(r)))));
+  // Двойник «Имя (N).ext» не берём и тогда, когда запись с таким именем (без счётчика и расширения) уже есть, даже если размер или расширение другие (звуки пульта «Смех (3).mp3» возвращались в медиатеку, слово автора 03.12.2026)
+  const stemOf = (n) => baseName(n).replace(/\.[^./]*$/, '').toLowerCase();
+  const recStems = new Set(api.files().map((r) => stemOf(safeName(fileNameOf(r)))));
   const bigNames = new Set(recs.filter((r) => !r.gone && r.blob.size > CHUNK).map((r) => baseName(safeName(fileNameOf(r)))));
   // 3. Новые файлы в папке → приложение. Из корня — ещё и раскладываются по подпапкам
   const mapped = new Set(Object.values(mem.files));
@@ -270,7 +273,7 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
       // имя со счётчиком «(N)», а файл без счётчика уже есть (в папке или в медиатеке), либо ровно одна часть (768 КБ) при большом файле с тем же именем.
       // Ровно 768 КБ со счётчиком или рядом с полным — это остаток старой обрезанной записи: убираем из папки, чтобы не лежал.
       {
-        const bn = baseName(f.name), isCounted = bn !== f.name, baseInDir = (ls[d] || []).some((x) => x.name === bn) || known.has(bn + '|' + f.size) || recNames.has(bn);
+        const bn = baseName(f.name), isCounted = bn !== f.name, baseInDir = (ls[d] || []).some((x) => x.name === bn) || known.has(bn + '|' + f.size) || recNames.has(bn) || (bn !== f.name && recStems.has(stemOf(f.name)));
         const stub = f.size === CHUNK && (isCounted || bigNames.has(bn));
         if (stub || (isCounted && baseInDir)) {
           if (stub && (isCounted || baseInDir)) { try { await drv.remove(path); out.cleaned++; out.stubs = (out.stubs || 0) + 1; } catch { /* останется — не берём */ } }

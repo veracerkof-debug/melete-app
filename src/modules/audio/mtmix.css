@@ -2,8 +2,8 @@
    Цвета — токены темы и палитры (без #hex); «Жидкое стекло» — через --gv-*. */
 .pstems.mt{display:flex;flex-direction:column;overflow:hidden;padding:0;min-height:200px}
 .mtmix{display:flex;flex-direction:column;gap:6px;min-height:0;flex:1;width:100%}
-.mtmix.full{--mth:150px;--mtlh:72px}
-.mtmix.half{--mth:124px;--mtlh:52px}
+.mtmix.full{--mth:112px;--mtlh:68px}
+.mtmix.half{--mth:104px;--mtlh:52px}
 .mtbar{display:flex;align-items:center;gap:6px;flex:none;min-width:0}
 .mtpre{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;padding:2px 0;scrollbar-width:none}
 .mtpre::-webkit-scrollbar{display:none}
@@ -27,35 +27,20 @@
 .mtlane[data-cls=strings]{--mc:color-mix(in srgb,var(--c-ear) 55%,var(--ok))}
 .mtlane[data-cls=click],.mtlane[data-cls=guide],.mtlane[data-cls=other]{--mc:var(--l2)}
 .mthd{position:sticky;left:0;z-index:6;flex:none;width:var(--mth);box-sizing:border-box;padding:2px 4px 2px 6px;display:grid;column-gap:4px;row-gap:0;align-items:center;
-  grid-template-columns:minmax(0,1fr) 30px;grid-template-rows:auto auto auto;grid-template-areas:"nm fd" "ms fd" "pan fd";background:var(--cell);border-right:1px solid var(--sep)}
-.mtmix.half .mthd{grid-template-rows:auto auto;grid-template-areas:"nm fd" "ms fd"}
+  grid-template-columns:1fr;grid-template-rows:1fr auto;grid-template-areas:"nm" "ms";background:var(--cell);border-right:1px solid var(--sep)}
 .mtic{display:none}
-.mtnm{grid-area:nm;display:flex;align-items:center;gap:4px;min-width:0;min-height:22px;text-align:left;font-weight:600;font-size:13px;color:inherit;background:none;touch-action:manipulation;padding:0}
+.mtnm{grid-area:nm;display:flex;align-items:center;gap:6px;min-width:0;min-height:30px;text-align:left;font-weight:600;font-size:13px;color:inherit;background:var(--fill2);border-radius:8px;touch-action:manipulation;padding:0 8px;margin-top:4px}
 .mtnm::before{content:"";flex:none;width:8px;height:8px;border-radius:4px;background:var(--mc)}
 .mtnt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .mtwarn{display:none;color:var(--red);flex:none}
 .mtwarn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mtlane.err .mtwarn{display:inline-flex}
 .mtlane.err .mtnt{color:var(--red)}
-.mtmsb{grid-area:ms;display:flex;gap:6px}
-.mtb{position:relative;width:38px;height:28px;border-radius:8px;font-weight:700;font-size:13px;color:var(--ink);background:var(--fill2);touch-action:manipulation}
+.mtmsb{grid-area:ms;display:flex;gap:6px;padding:4px 0}
+.mtb{position:relative;flex:1;min-width:0;height:28px;border-radius:8px;font-weight:700;font-size:13px;color:var(--ink);background:var(--fill2);touch-action:manipulation}
 .mtb::after{content:"";position:absolute;inset:-6px -2px}
 .mtm[aria-pressed=true]{background:var(--red);color:var(--on-tint)}
 .mts[aria-pressed=true]{background:var(--tint);color:var(--on-tint)}
-/* панорама: ручка вдоль полоски, центр — засечка */
-.mtpan{grid-area:pan;position:relative;height:20px;margin:0 8px;touch-action:none;cursor:ew-resize}
-.mtpan::after{content:"";position:absolute;inset:-6px -10px}
-.mtpan u{position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1px;border-radius:2px;background:var(--fill2)}
-.mtpan u::before{content:"";position:absolute;left:50%;top:-3px;width:1px;height:9px;background:var(--l2)}
-.mtpan i{position:absolute;top:50%;width:12px;height:12px;margin:-5px 0 0 -6px;border-radius:6px;background:var(--mc);box-shadow:0 0 0 2px var(--cell)}
-.mtpan em{position:absolute;top:-1px;left:-9px;font-style:normal;font-size:12px;line-height:12px;color:var(--l2)}
-.mtpan em.r{left:auto;right:-9px}
-/* громкость: вертикальная ручка, смахнуть вверх-вниз; засечка — 100 % */
-.mtfd{grid-area:fd;position:relative;align-self:stretch;margin:3px 0;border-radius:8px;background:var(--fill2);overflow:hidden;touch-action:none;cursor:ns-resize}
-.mtfd::after{content:"";position:absolute;inset:0 -4px}
-.mtfd b{position:absolute;left:0;right:0;bottom:0;background:var(--mc);opacity:.7}
-.mtfd i{position:absolute;left:0;right:0;bottom:66.67%;height:1px;background:var(--ink);opacity:.55}
-.mtv{position:absolute;left:0;right:0;top:2px;text-align:center;font-size:12px;font-weight:700;color:var(--ink);pointer-events:none}
 /* волна — блок цвета класса, как клип в студии; рисуется один раз на полосу (canvas), без перерисовки по кадрам */
 .mtwv{position:relative;flex:1;min-width:0;margin:3px 4px 3px 3px;border-radius:10px;overflow:hidden;color:var(--mc);background:color-mix(in srgb,var(--mc) 15%,var(--cell));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mc) 40%,transparent);touch-action:pan-y;cursor:pointer}
 .mtwv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -85,11 +70,11 @@ html[data-glass] .mtlane.sl .mthd{box-shadow:var(--gv-tile),inset 3px 0 0 var(--
 html[data-glass] .mtwv{box-shadow:var(--gv-edge)}
 html[data-glass] .mtrt span{color:var(--ink)}
 @media (prefers-reduced-transparency:reduce){.mthd,.mtrul{background:var(--cell)}}
-/* низкое окно (телефон в альбомной ориентации): полосы ниже, панорамы нет — дорожек видно больше */
+/* низкое окно (телефон в альбомной ориентации): полосы ниже — дорожек видно больше */
 @media (max-height:480px){
   .mtmix.full{--mtlh:46px}
-  .mtmix.full .mthd{grid-template-rows:auto auto;grid-template-areas:"nm fd" "ms fd"}
-  .mtmix.full .mtpan{display:none}
   .mtb{height:24px}
-  .mtnm{min-height:18px}
+  .mtnm{min-height:22px}
 }
+/* шторка дорожки: ползунки на всю ширину */
+.cellcol input[data-sheetvol],.cellcol input[data-sheetpan]{width:100%;accent-color:var(--tint)}

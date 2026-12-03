@@ -17,7 +17,8 @@ test('мультитрек: наборы по классам, M, S, панора
   await melete.free('F', ['audio']);
   await melete.click('[data-x="mlplay"][data-id="mt1"]'); await page.waitForTimeout(1000);
   await melete.click('[data-x="mlopen"]'); await page.waitForTimeout(600);
-  await melete.click('[data-x="apv"][data-v="stems"]'); await page.waitForTimeout(600);
+  await page.waitForTimeout(600);
+  await expect(page.locator('.pvsw')).toHaveCount(0); // у мультитрека переключателя видов нет — всегда «Дорожки»
   await expect(page.locator('.mtrow')).toHaveCount(4);
   await expect(page.locator('.mtrow[data-cls="guitar"] .mtnt')).toHaveText('EG 1');
   await expect(page.locator('.mtrow .mtwv canvas')).toHaveCount(4); // волна у каждой полосы
@@ -44,17 +45,17 @@ test('мультитрек: наборы по классам, M, S, панора
   await expect(page.locator('.mtrow.sil')).toHaveCount(3);
   await page.locator('[data-mts="mt-vox"]').click();
   await expect(page.locator('.mtrow.sil')).toHaveCount(0);
-  // панорама хранится (с клавиатуры: стрелка вправо у ручки)
-  await page.locator('[data-mtpan="mt-vox"]').focus(); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(300);
+  // громкость и панорама — в шторке дорожки (нажатие на название); в шапке полосы только название, M и S
+  await expect(page.locator('.mtrow[data-mt="mt-vox"] .mtfd, .mtrow[data-mt="mt-vox"] .mtpan')).toHaveCount(0);
+  await page.locator('.mtrow[data-mt="mt-vox"] .mtnm').click(); await page.waitForTimeout(400);
+  await page.locator('[data-sheetpan]').fill('20'); await page.waitForTimeout(300);
   const pan = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('practice.v1.tools') || '{}'); return s.audio && s.audio.ppan; });
   expect(JSON.stringify(pan)).toContain('0.2');
-  // громкость: смахивание вверх по ручке громкости, двойное касание — 100 %
-  await page.evaluate(() => { document.querySelector('[data-mtbox]').scrollTop = 0; }); await page.waitForTimeout(200);
-  const fd = page.locator('[data-mtfd="mt-eg1"]'), bb = await fd.boundingBox();
-  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height * 0.6); await page.mouse.down(); await page.mouse.move(bb.x + bb.width / 2, bb.y + 2, { steps: 5 }); await page.mouse.up();
-  expect(+(await fd.getAttribute('aria-valuenow'))).toBeGreaterThan(100);
-  await page.mouse.dblclick(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(200);
-  expect(+(await fd.getAttribute('aria-valuenow'))).toBe(100);
+  await page.locator('[data-sheetvol]').fill('120'); await page.waitForTimeout(300);
+  await expect(page.locator('[data-sv]')).toHaveText('120');
+  await page.locator('[data-sheetreset]').click(); await page.waitForTimeout(200);
+  await expect(page.locator('[data-sv]')).toHaveText('100');
+  await page.keyboard.press('Escape'); await page.mouse.click(195, 30); await page.waitForTimeout(500);
   // перемотка касанием волны: бегунок уходит вправо
   const wv = page.locator('[data-mtwv="mt-drums"]'), wb = await wv.boundingBox(), ph = page.locator('.mtph');
   await page.mouse.click(wb.x + wb.width * 0.75, wb.y + wb.height / 2); await page.waitForTimeout(400);
@@ -72,12 +73,12 @@ test('мультитрек: наборы по классам, M, S, панора
   await expect(page.locator('.ask .alert')).toBeVisible(); // длина не та — предупреждение
   await page.locator('.ask [data-k="no"]').click(); await page.waitForTimeout(500);
   await expect(page.locator('.mtrow')).toHaveCount(5);
-  await page.locator('.mtrow.add .mtnm').click(); await page.waitForTimeout(300); // у добавленной — меню «Убрать дорожку»
-  await expect(page.locator('.hmenu button')).toHaveCount(1);
-  await page.locator('.hmenu button').click(); await page.locator('.ask [data-k="yes"]').click(); await page.waitForTimeout(1500);
+  await page.locator('.mtrow.add .mtnm').click(); await page.waitForTimeout(400); // у добавленной в шторке — «Убрать дорожку»
+  await expect(page.locator('[data-sheetdel]')).toHaveCount(1);
+  await page.locator('[data-sheetdel]').click(); await page.locator('.ask [data-k="yes"]').click(); await page.waitForTimeout(1500);
   await expect(page.locator('.mtrow')).toHaveCount(4);
-  await page.locator('.mtrow[data-mt="mt-drums"] .mtnm').click(); await page.waitForTimeout(300);
-  await expect(page.locator('.hmenu')).toHaveCount(0); // исходную дорожку отсюда не убрать
+  await page.locator('.mtrow[data-mt="mt-drums"] .mtnm').click(); await page.waitForTimeout(400);
+  await expect(page.locator('[data-sheetdel]')).toHaveCount(0); // исходную дорожку отсюда не убрать
   // размер «половина» (если окно есть) — без панорамы не проверяем здесь: компактный вид в юнит-тестах CSS
   expect(errors).toEqual([]);
 });
@@ -100,7 +101,6 @@ test('мультитрек: zip → набор → вид «Дорожки» →
   const id = await page.evaluate(() => { const app = window.__melete || window.app; return app.files.list('audio').find((r) => r.mt).id; });
   await melete.click('[data-x="mlplay"][data-id="' + id + '"]'); await page.waitForTimeout(1200);
   await melete.click('[data-x="mlopen"]'); await page.waitForTimeout(600);
-  await melete.click('[data-x="apv"][data-v="stems"]'); await page.waitForTimeout(800);
   await expect(page.locator('.mtrow')).toHaveCount(4);
   await page.locator('[data-x="aplay"]').first().click().catch(() => {}); await page.waitForTimeout(1500);
   await page.locator('[data-mtp="rhythm"]').click(); await page.waitForTimeout(500);

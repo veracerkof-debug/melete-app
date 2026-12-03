@@ -291,6 +291,10 @@
   "convFail": "The converter did not open.",
   "shareAsHint": "The file in this format is also added to the library",
   "selSend": "Send",
+  "selSongS": "To songs",
+  "selFolderS": "To folder",
+  "selConvS": "Format",
+  "selDelS": "Delete",
   "selConv": "Convert",
   "select": "Select",
   "videoAudio": "Audio from video",
@@ -413,5 +417,10 @@
   "mt.delTitle": "Remove the track?",
   "mt.delText": "“{name}” will be removed from the set. The original tracks are not affected.",
   "mt.delYes": "Remove",
-  "mt.delTrack": "Remove track"
+  "mt.delTrack": "Remove track",
+  "mt.volume": "Volume",
+  "mt.panning": "Pan",
+  "mt.only": "Solo this only",
+  "mt.reset": "Reset",
+  "mt.trackOpts": "Track “{name}”: volume and pan"
 }
