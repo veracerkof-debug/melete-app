@@ -18,7 +18,11 @@ const SLICE = 1 << 20;
 const yieldUI = () => new Promise((r) => setTimeout(r, 0));
 const i16 = (v) => (v >= 1 ? 32767 : v <= -1 ? -32768 : (v * 32767) | 0);
 const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-const errText = (e) => String((e && (e.name || e.message)) || e);
+const errText = (e) => {
+  if (!e) return 'ошибка';
+  const n = e.name && e.name !== 'Error' ? e.name : '', m = e.message ? String(e.message).slice(0, 120) : '';
+  return (n && m ? n + ': ' + m : n || m || String(e)).slice(0, 160);
+};
 
 // AudioBuffer → часть для движка нужной формы; куски по SLICE отсчётов, между ними отдаём поток (экран не замирает).
 // → { L, R, len, div, level } — level: среднеквадратичный уровень по выборке (для выбора «слабых» при нехватке памяти)
@@ -235,7 +239,7 @@ export function createMt({ c, backend, emit = () => {}, how = 'loadMulti' }) {
       onProgress = opts.onProgress || null; lastProg = ''; readyDone = false; finished = false; tStart = nowMs();
       const dm = opts.deviceMemory != null ? opts.deviceMemory : (typeof navigator !== 'undefined' ? navigator.deviceMemory : undefined);
       budget = opts.budgetMB > 0 ? opts.budgetMB : budgetOf({ deviceMemory: dm });
-      usable = Math.max(16, budget - Math.min(budget * 0.5, transientMB(dur, c.sampleRate)));
+      usable = Math.max(1, budget - Math.min(budget * 0.5, transientMB(dur, c.sampleRate)));
       const ready = new Promise((r) => { readyResolve = r; });
       const done = new Promise((r) => { doneResolve = r; });
       mt.done = done;

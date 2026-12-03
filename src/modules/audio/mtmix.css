@@ -28,7 +28,7 @@
 .mtlv{grid-area:lv;height:36px;display:flex;align-items:center;touch-action:none;cursor:ns-resize;color:var(--mc)}
 .mtlv svg{width:100%;height:14px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}
 .mtv{grid-area:v;text-align:right;font-size:13px;color:var(--l2)}
-.mtb{min-width:40px;min-height:40px;font-weight:700;font-size:14px}
+.mtb{min-width:40px;min-height:40px;font-weight:700;font-size:14px;background:var(--fill2)}
 .mtm{grid-area:m}.mts{grid-area:s}
 .mtm[aria-pressed=true]{background:var(--red);color:var(--on-tint)}
 .mts[aria-pressed=true]{background:var(--tint);color:var(--on-tint)}
