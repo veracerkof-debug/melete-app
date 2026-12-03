@@ -22,6 +22,7 @@ import { createBufferPlayer } from '../../audio/bufferplayer.js';
 import { modesHere, estimateSec, hqVocalsModel } from '../../audio/stems.js';
 import { estimateLyricsSec, lineAt, lyricsText, toLrc } from '../../audio/lyrics.js';
 import { stemsOf, notesOf, denoisedOf } from '../../core/jobs.js';
+import { readZip, importSet, looksLikeSet, AUDIO_EXT as MT_EXT, mimeOf as mtMime } from '../../core/multitrack.js';
 import { estimateDenoiseSec } from '../../audio/denoise.js';
 import { estimateYmtSec } from '../../audio/ymt.js';
 import { projectFromSong, isEmptyProject } from '../../music/project.js';
@@ -32,6 +33,7 @@ import { fmtDur } from '../../core/format.js';
 import { DEV } from '../../core/variants.js';
 import { WEB } from '../../core/platform.js';
 import { junkCopies as brokenCopies } from '../../core/brokencopies.js';
+import { createMt } from './mtmix.js';
 import { isVideo, VIDEO_EXT, addMark, markSpan, nearMark, currentMark } from './marks.js';
 
 import meta, { ICON } from './meta.js';
@@ -73,14 +75,14 @@ const AU = { el: null, cur: null, url: null, rate: 1, a: null, b: null, loop: fa
 // Дорожки записи (src/core/jobs.js: файлы с stem.src — эта запись); набор — выбранный режим (st().pmode[id]),
 // иначе режим с наибольшим числом дорожек; версия — выбранная (st().pver[id]: 'hq' | 'std'), иначе улучшенная, если есть
 const PART_ORDER = ['vocals', 'inst', 'drums', 'bass', 'guitar', 'piano', 'other'];
-const byPart = (a, b) => PART_ORDER.indexOf(a.stem.part) - PART_ORDER.indexOf(b.stem.part);
+const byPart = (a, b) => (a.stem.mode === 'mt' && b.stem.mode === 'mt' ? (a.stem.order || 0) - (b.stem.order || 0) : PART_ORDER.indexOf(a.stem.part) - PART_ORDER.indexOf(b.stem.part)); // мультитрек — по порядку импорта
 const stemSets = (t) => { const by = {}; (t && ctx ? stemsOf(ctx.files, t.id) : []).forEach((r) => { (by[(r.stem.mode || '4') + (r.stem.hq ? 'hq' : '')] ??= []).push(r); }); return by; };
 const verOf = (t) => ((st().pver || {})[t.id] === 'std' ? 'std' : 'hq');
 function stemsFor(t, mode = null, ver = null) {
   if (!t || !ctx) return [];
   const by = stemSets(t), want = mode || (st().pmode || {})[t.id], v = ver || verOf(t);
   const pick = (m) => (v === 'hq' ? by[m + 'hq'] || by[m] : by[m] || by[m + 'hq']);
-  const best = (want && pick(want)) || Object.values(by).sort((a, b) => b.length - a.length)[0] || [];
+  const best = (want && pick(want)) || by.mt || Object.values(by).sort((a, b) => b.length - a.length)[0] || [];
   return best.sort(byPart);
 }
 const hasVer = (t, mode, hq) => !!stemSets(t)[mode + (hq ? 'hq' : '')];
@@ -98,7 +100,7 @@ function mixToggle(t, k) { const was = mixVal(t, k); if (was === 0) mixSet(t, k,
 function mixApply(t) {
   ctx.store.save();
   // на ходу громкость дорожки меняется сразу, на каждое движение ползунка (пересведение без разрыва); пауза — только перед перезагрузкой
-  if (AU.cur === t && AU.engOn && AU.partsFor === t && mixActive(t)) { clearTimeout(mixTm); AU.eng.setMix(mixOf(t)); return; }
+  if (AU.cur === t && AU.engOn && AU.partsFor === t && (mixActive(t) || MT.isMt(t))) { clearTimeout(mixTm); if (MT.isMt(t)) MT.applyEngine(AU.eng, t); else AU.eng.setMix(mixOf(t)); return; }
   clearTimeout(mixTm);
   mixTm = setTimeout(async () => {
     if (AU.cur !== t) return;
@@ -107,6 +109,10 @@ function mixApply(t) {
     render();
   }, 200);
 }
+// Мультитрек (mtmix.js): дорожки с mode 'mt'; список дорожек кэшируется на 300 мс (вид пересчитывает его на каждое движение пальца)
+const MTC = { t: null, at: 0, v: [] };
+const mtRows = (t) => { if (!t) return []; const now = performance.now(); if (MTC.t === t && now - MTC.at < 300) return MTC.v; const s = stemsFor(t); MTC.t = t; MTC.at = now; return (MTC.v = s.length && s[0].stem.mode === 'mt' ? s : []); };
+const MT = createMt({ ctx: () => ctx, st: () => st(), cur: () => AU.cur, rows: mtRows, mixSet, mixVal, apply: (t) => mixApply(t), eng: () => AU.eng });
 const PART_ICON = {
   vocals: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg>',
   inst: '<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
@@ -301,6 +307,7 @@ function stemsViewHTML(t) {
     const j = ctx.jobs && ctx.jobs.current && ctx.jobs.current.id === t.id && ctx.jobs.current.kind === 'stems' ? ctx.jobs.current : null;
     return '<div class="pview pempty"><span>' + ui.esc(j ? tr('job.' + j.stage) + (j.frac ? ' · ' + Math.round(j.frac * 100) + ' %' : '') : tr(ctx.auto && ctx.auto.waitsPc && ctx.auto.waitsPc(t) ? 'pv.pcWait' : ctx.jobs && ctx.jobs.supported() ? 'pv.noStems' : ctx.jobs && ctx.jobs.pack && ctx.jobs.pack() ? 'stems.packHint' : 'stems.web')) + '</span>' + (ctx.jobs && ctx.jobs.supported() && !j ? '<button class="btn sm" data-x="astems">' + ui.esc(tr('stems.go', { t: fmtT(estimateSec(t.dur || 60, (ctx.auto && ctx.auto.mode()) || '4', !!(ctx.auto && ctx.auto.hq()))) })) + '</button>' : ctx.jobs && ctx.jobs.pack && ctx.jobs.pack() ? '<button class="btn sm" data-x="astems">' + ui.esc(tr('pack.get')) + '</button>' : '') + '</div>';
   }
+  if (MT.isMt(t)) return '<div class="pview pstems mt">' + MT.html(t, size === 'full' ? 'full' : 'half') + '</div>';
   return '<div class="pview pstems">' + stemRowsHTML(t, set) + '<div class="row pstbtns"><button class="btn sm" data-x="astems">' + ui.esc(tr('stems.btn')) + '</button>' + (mixActive(t) ? '<button class="btn sm" data-x="asreset">' + ui.esc(tr('stems.reset')) + '</button>' : '') + '</div></div>';
 }
 // переключатель видов — одной полосой над транспортом
@@ -707,14 +714,14 @@ async function engineLoad(t) {
       })();
       AU.eng = await AU.engP;
     }
-    const set = mixActive(t) ? stemsFor(t) : [], key = t.id + ':' + set.map((r) => r.id).join(',');
+    const set = mixActive(t) || MT.isMt(t) ? stemsFor(t) : [], key = t.id + ':' + set.map((r) => r.id).join(',');
     if (AU.loadP && AU.loadKey === key) return AU.loadP; // та же запись уже грузится — одна загрузка на всех
     AU.engFor = t; AU.loadKey = key;
     AU.loadP = (async () => {
       try {
         // волна — из того же раскодированного звука, что идёт в движок (второй раз файл не раскодируется)
         AU.eng.onPcm = set.length || isVideo(t) ? null : (L, R, sr) => { if (t.pkv !== PKV) { setPeaks(t, peaksOf([L, R], L.length, 32768), L.length / sr); if (AU.cur === t) repaintWave(); } };
-        if (set.length) { AU.partsFor = t; await AU.eng.loadParts(blobsOf(set), mixOf(t)); } else { AU.partsFor = null; await AU.eng.load(t.blob); }
+        if (set.length) { AU.partsFor = t; await AU.eng.loadParts(blobsOf(set), MT.isMt(t) ? MT.gains(t) : mixOf(t)); if (MT.isMt(t)) MT.applyEngine(AU.eng, t); } else { AU.partsFor = null; await AU.eng.load(t.blob); }
         AU.eng.onPcm = null;
         if (needPeaks(t)) computePeaks(t); // дорожки или движок не отдал звук — посчитать отдельно
         if (AU.engFor !== t || AU.cur !== t) return false; // пока грузили — выбрали другое
@@ -1220,9 +1227,10 @@ function playerHTML() {
   }
   const c = controls(), d = pl().duration || 0, name = '<div class="aname">' + esc(AU.cur.name) + '</div>';
   if (isVideo(AU.cur)) return videoHTML(c, name, all, sid);
-  if (size === 'quarter') return '<div class="vq">' + name + wformHTML('q') + '<div class="l2" style="font-size:12px">' + c.time + '</div>' + c.play + '<div class="vrow tight">' + c.rate + '</div></div>';
+  const mtc = MT.isMt(AU.cur) ? MT.compactHTML(AU.cur) : '';
+  if (size === 'quarter') return '<div class="vq">' + name + wformHTML('q') + mtc + '<div class="l2" style="font-size:12px">' + c.time + '</div>' + c.play + '<div class="vrow tight">' + c.rate + '</div></div>';
   if (size === 'strip') {
-    return '<div class="vs"><div class="srow2" style="flex:none">' + name + '<span class="sgrow"></span><span class="l2" style="font-size:12px">' + c.time + '</span></div>' + wformHTML('s') +
+    return '<div class="vs"><div class="srow2" style="flex:none">' + name + '<span class="sgrow"></span><span class="l2" style="font-size:12px">' + c.time + '</span></div>' + wformHTML('s') + mtc +
       '<div class="srow2" style="flex:none">' + c.back + c.play + c.fwd + '<span class="sgrow"></span><div class="vrow tight">' + c.rate + '</div></div></div>';
   }
   if (style() === 'vinyl') return vinylHTML();
@@ -1856,15 +1864,81 @@ function probe(f) {
   });
 }
 
+
+/* ---------- мультитрек (03.12.2026): набор дорожек одной песни; устройство — docs/tech/audio.md ---------- */
+let mtBusy = false;
+async function mtDecode(blob) { // 44,1 кГц: декодер сам приводит частоту, сведение складывается без пересчёта
+  const C = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext, oc = new C(2, 1, 44100);
+  const buf = await oc.decodeAudioData(await blob.arrayBuffer()), ch = [];
+  for (let c = 0; c < buf.numberOfChannels; c++) ch.push(buf.getChannelData(c));
+  return { ch, sr: buf.sampleRate, dur: buf.duration };
+}
+async function addMultitrack(entries, src, archive, sid) {
+  if (mtBusy) { ctx.ui.toast(ctx.t('mt.busy')); return null; }
+  mtBusy = true;
+  const signal = { aborted: false }, t0 = Date.now();
+  const folder = ML.cat !== 'all' && ctx.folders.list().some((fd) => fd.id === ML.cat) ? ML.cat : null;
+  try {
+    const r = await importSet({ entries, src, archive, songId: sid, folder }, { files: ctx.files, decode: mtDecode, peaks: (ch, len) => peaksOf(ch, len), pkv: PKV, signal, log: ctx.log,
+      removeSet: removeWithStems,
+      onProgress: (p) => ctx.ui.toast(ctx.t(p.stage === 'mix' ? 'mt.mixing' : 'mt.progress', { i: p.i, n: p.n, name: p.name }), { action: ctx.t('mt.cancel'), onAction: () => { signal.aborted = true; } }),
+      onDuplicate: async (d) => (await ctx.ui.confirm(ctx.t('mt.dupTitle'), ctx.t('mt.dupText', { name: d.name }), ctx.t('mt.replace'))) ? 'replace' : 'skip' });
+    if (r.status === 'ok') {
+      ctx.ui.toast(r.failed.length ? ctx.t('mt.partial', { n: r.n, bad: r.failed.length }) : ctx.t('mt.done', { n: r.n }));
+      const x = ctx.files.get(r.id);
+      if (x) { load(x); ML.view = 'player'; }
+    } else if (r.status === 'fail') ctx.ui.toast(ctx.t('mt.fail'));
+    else if (r.status === 'cancel') ctx.ui.toast(ctx.t('mt.cancelled'));
+    return r;
+  } catch (e) {
+    ctx.log('мультитрек: сбой добавления: ' + String(e && e.message || e) + ', ' + (Date.now() - t0) + ' мс', 'e');
+    ctx.ui.toast(ctx.t('mt.fail'));
+    return null;
+  } finally { mtBusy = false; render(); }
+}
+// Из выбранных файлов вынимает мультитреки; возвращает то, что осталось добавить как обычные файлы
+async function multitrackFirst(fs, sid) {
+  const rest = [];
+  const zips = fs.filter((f) => /\.zip$/i.test(f.name) || f.type === 'application/zip'), plain = fs.filter((f) => !zips.includes(f));
+  for (const z of zips) {
+    ctx.log('добавление zip: ' + z.name + ', ' + z.size + ' байт');
+    ctx.ui.toast(ctx.t('mt.reading', { name: z.name }));
+    let zr;
+    try { zr = await readZip(z, { log: ctx.log }); } catch (e) { ctx.log('zip не разобран: ' + z.name + ' — ' + String(e && e.message || e), 'w'); ctx.ui.toast(ctx.t('mt.zipFail')); continue; }
+    if (zr.errors.length) ctx.log('в zip не вынулось: ' + zr.errors.map((x) => x.name + ' (' + x.why + ')').join('; ').slice(0, 300), 'w');
+    if (zr.entries.length >= 2) await addMultitrack(zr.entries, 'zip', z.name, sid);
+    else if (zr.entries.length === 1) { const e = zr.entries[0]; rest.push(new File([e.blob], e.name.split('/').pop(), { type: e.type })); }
+    else ctx.ui.toast(ctx.t('notMedia'));
+  }
+  const audio = plain.filter((f) => /^audio\//.test(f.type) || MT_EXT.test(f.name));
+  if (audio.length >= 3) {
+    const durs = [];
+    for (const f of audio) { const p = await probe(f); durs.push(p && p.dur ? { dur: p.dur } : null); }
+    const g = looksLikeSet(durs);
+    if (g.ok) {
+      const names = g.idx.map((i) => audio[i].name);
+      if (await ctx.ui.confirm(ctx.t('mt.askTitle'), ctx.t('mt.askText', { n: g.idx.length }), ctx.t('mt.open'))) {
+        const set = g.idx.map((i) => audio[i]);
+        ctx.log('набор из файлов: ' + names.join(', ').slice(0, 300));
+        await addMultitrack(set.map((f) => ({ name: f.name, blob: f, size: f.size, type: f.type || mtMime(f.name) })), 'files', null, sid);
+        return [...rest, ...plain.filter((f) => !set.includes(f))];
+      }
+    }
+  }
+  return [...rest, ...plain];
+}
+
 // Можно выбрать сразу много файлов — аудио и видео вперемешку
 let dropSong = null; // песня для брошенных файлов («Добавить» в материалах песни)
 async function onFile(e) {
-  const fs = [...e.target.files];
+  let fs = [...e.target.files];
   e.target.value = '';
   if (!fs.length) return;
   const sid = dropSong || curSong(), ids = [];
   dropSong = null;
   let lost = false, first = null;
+  fs = await multitrackFirst(fs, sid); // .zip с дорожками и наборы одной длительности — мультитрек; остальное идёт обычным путём
+  if (!fs.length) return;
   ctx.log('добавление файлов: ' + fs.length + ' шт. (' + fs.map((f) => f.name + ', ' + (f.type || '?') + ', ' + f.size + ' байт').join('; ').slice(0, 300) + '), к песне: ' + (sid || 'нет') + ', папка медиатеки: ' + ML.cat);
   for (const f of fs) {
     if (!/^(audio|video)\//.test(f.type) && !VIDEO_EXT.test(f.name) && !/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac)$/i.test(f.name)) continue;
@@ -1980,6 +2054,7 @@ function act(a, el) {
 function bind() {
   const on = (el, ev, fn, o) => { el.addEventListener(ev, fn, o); offs.push(() => el.removeEventListener(ev, fn, o)); };
   // удержание строки — выбор нескольких файлов (вместо отдельной кнопки); дальше — касания по строкам
+  offs.push(MT.bind(host)); // мультитрек: наборы, M/S, панорама, смахивание по уровню
   onHold(host, '.mlcat[data-cu]', (el) => folderMenu(el.dataset.v));
   onHold(host, '.mlmain[data-x="mlplay"], .mlmain[data-x="mlsel"]', (el) => { if (!ML.sel) ML.sel = new Set(); ML.sel.add(el.dataset.id); render(); });
   onHold(host, '[data-cx]', (el) => { const c = AU.cur && chordsOf(AU.cur)[+el.dataset.cx]; if (c) { pl().currentTime = c.t; CL.last = -1; chordSheet(c.t); } }); // аккорд: удержание — правка
@@ -2114,7 +2189,7 @@ export default {
     ensureEl(c);
     input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'audio/*,video/*';
+    input.accept = 'audio/*,video/*,.zip,application/zip';
     input.multiple = true;
     input.hidden = true;
     input.addEventListener('change', onFile);

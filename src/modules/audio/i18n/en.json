@@ -350,5 +350,21 @@
   "ch.copyErr": "Could not copy",
   "ch.added": "Added: {name}",
   "ch.noText": "No chords",
-  "ch.noSongs": "No songs in the library"
+  "ch.noSongs": "No songs in the library",
+  "mt.askTitle": "Open as multitrack?",
+  "mt.askText": "{n} files of the same length. “Cancel” adds them separately.",
+  "mt.open": "Multitrack",
+  "mt.reading": "Reading archive: {name}",
+  "mt.progress": "Reading set {i}/{n}: {name}",
+  "mt.mixing": "Mixing for playback…",
+  "mt.cancel": "Cancel",
+  "mt.cancelled": "Adding the set was cancelled",
+  "mt.done": "Multitrack added: {n} tracks",
+  "mt.partial": "Multitrack added: {n} tracks, {bad} could not be read",
+  "mt.fail": "Set was not added",
+  "mt.zipFail": "Could not read the archive",
+  "mt.busy": "A set is already being added",
+  "mt.dupTitle": "This set already exists",
+  "mt.dupText": "“{name}” is already in the library. Replace it with the new one? “Cancel” keeps the old one.",
+  "mt.replace": "Replace"
 }

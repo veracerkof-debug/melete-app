@@ -349,5 +349,21 @@
   "ch.copyErr": "Nusxalab bo‘lmadi",
   "ch.added": "Qo‘shildi: {name}",
   "ch.noText": "Akkord yo‘q",
-  "ch.noSongs": "Kutubxonada qo‘shiq yo‘q"
+  "ch.noSongs": "Kutubxonada qo‘shiq yo‘q",
+  "mt.askTitle": "Multitrek sifatida ochilsinmi?",
+  "mt.askText": "Davomiyligi bir xil {n} ta fayl. «Bekor qilish» — alohida qoʻshish.",
+  "mt.open": "Multitrek",
+  "mt.reading": "Arxiv oʻqilmoqda: {name}",
+  "mt.progress": "Toʻplam oʻqilmoqda {i}/{n}: {name}",
+  "mt.mixing": "Tinglash uchun aralashtirilmoqda…",
+  "mt.cancel": "Bekor qilish",
+  "mt.cancelled": "Toʻplam qoʻshish bekor qilindi",
+  "mt.done": "Multitrek qoʻshildi: {n} ta trek",
+  "mt.partial": "Multitrek qoʻshildi: {n} ta trek, {bad} tasi oʻqilmadi",
+  "mt.fail": "Toʻplam qoʻshilmadi",
+  "mt.zipFail": "Arxivni oʻqib boʻlmadi",
+  "mt.busy": "Toʻplam allaqachon qoʻshilmoqda",
+  "mt.dupTitle": "Bunday toʻplam bor",
+  "mt.dupText": "«{name}» mediatekada bor. Yangisi bilan almashtirilsinmi? «Bekor qilish» — eskisi qoladi.",
+  "mt.replace": "Almashtirish"
 }

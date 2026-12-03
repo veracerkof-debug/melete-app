@@ -1,0 +1,56 @@
+/* Мультитрек: вид «Дорожки» (mtmix.js). Цвета — от токенов темы и палитры (без #hex); «Жидкое стекло» — через те же кнопки и --gv-*. */
+.pstems.mt{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.mtmix{display:flex;flex-direction:column;gap:6px;min-height:0;flex:1;width:100%}
+.mtpre{display:flex;gap:6px;overflow-x:auto;flex:none;padding:2px 0;scrollbar-width:none}
+.mtpre::-webkit-scrollbar{display:none}
+.mtp{flex:none;min-height:40px;white-space:nowrap}
+.mtpadd{color:var(--tint-text)}
+.mtlist{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:4px;align-content:start}
+.mtrow{--mc:var(--l2);position:relative;display:grid;align-items:center;column-gap:6px;row-gap:0;padding:2px 6px;border-radius:10px;background:var(--fill);color:var(--ink);
+  grid-template-columns:26px minmax(0,1fr) 66px 30px 40px 40px;grid-template-areas:"ic nm lv v m s" "vol vol vol pan pan pan"}
+.mtmix.half .mtrow{grid-template-columns:24px minmax(0,1.2fr) minmax(64px,1fr) 28px 40px 40px;grid-template-areas:"ic nm vol v m s"}
+.mtmix.half .mtlv,.mtmix.half .mtpanw{display:none}
+.mtrow[data-cls=drums]{--mc:var(--c-tech)}
+.mtrow[data-cls=bass]{--mc:var(--tint)}
+.mtrow[data-cls=guitar]{--mc:var(--c-read)}
+.mtrow[data-cls=keys]{--mc:var(--c-ear)}
+.mtrow[data-cls=vocals]{--mc:var(--ok)}
+.mtrow[data-cls=strings]{--mc:color-mix(in srgb,var(--c-ear) 55%,var(--ok))}
+.mtrow[data-cls=click],.mtrow[data-cls=guide],.mtrow[data-cls=other]{--mc:var(--l2)}
+.mtic{grid-area:ic;color:var(--mc);display:flex}
+.mtic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mtnm{grid-area:nm;min-height:40px;min-width:0;display:flex;align-items:center;gap:4px;text-align:left;font-weight:600;font-size:14px;color:inherit;background:none;touch-action:manipulation}
+.mtnt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtwarn{display:none;color:var(--red)}
+.mtwarn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mtrow.err .mtwarn{display:inline-flex}
+.mtrow.err .mtnt{color:var(--red)}
+.mtlv{grid-area:lv;height:36px;display:flex;align-items:center;touch-action:none;cursor:ns-resize;color:var(--mc)}
+.mtlv svg{width:100%;height:14px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}
+.mtv{grid-area:v;text-align:right;font-size:13px;color:var(--l2)}
+.mtb{min-width:40px;min-height:40px;font-weight:700;font-size:14px}
+.mtm{grid-area:m}.mts{grid-area:s}
+.mtm[aria-pressed=true]{background:var(--red);color:var(--on-tint)}
+.mts[aria-pressed=true]{background:var(--tint);color:var(--on-tint)}
+.mtvol{grid-area:vol;width:100%;height:30px;accent-color:var(--mc);margin:0;touch-action:pan-y}
+.mtpanw{grid-area:pan;display:flex;align-items:center;gap:4px;font-size:12px;color:var(--l2);min-width:0}
+.mtpan{flex:1;min-width:0;height:30px;margin:0;accent-color:var(--l2);touch-action:pan-y}
+.mtrow.mu .mtnt,.mtrow.mu .mtlv,.mtrow.mu .mtic{opacity:.5}
+.mtrow.sil{opacity:.55}
+.mtrow.sl{box-shadow:inset 0 0 0 2px var(--tint)}
+.mtstat{flex:none;min-height:0;font-size:13px;text-align:center}
+.mtstat:empty{display:none}
+.mthint{flex:none;margin:0;font-size:12px;text-align:center}
+.mtmix.half .mthint,.mtmix.mini .mthint{display:none}
+/* quarter / strip: только наборы и общая громкость */
+.mtmix.mini{flex:none;gap:4px}
+.mtmaster{display:flex;align-items:center;gap:6px;min-height:40px}
+.mtmi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mtmaster input{flex:1;min-width:60px;accent-color:var(--tint)}
+.pane.strip .mtmix.mini,.srow2 .mtmix.mini{flex-direction:row;align-items:center}
+.pane.strip .mtmix.mini .mtpre,.srow2 .mtmix.mini .mtpre{flex:1;min-width:0}
+.pane.strip .mtmaster,.srow2 .mtmaster{flex:0 0 96px}
+/* «Жидкое стекло»: строки — плитки с кромкой, текст читается по --ink */
+html[data-glass] .mtrow{box-shadow:var(--gv-tile)}
+html[data-glass] .mtrow.sl{box-shadow:var(--gv-tile),inset 0 0 0 2px var(--tint)}
+html[data-glass] .mtv,html[data-glass] .mtpanw{color:var(--ink)}

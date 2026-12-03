@@ -40,7 +40,7 @@ function registerWorkletProcessor(Module, audioNodeKey) {
 			this.audioBuffersEnd = 0; // just to be helpful
 			// Melete (правка 5): дорожки записи живут в узле (Int16 L/R одной длины), смесь считается здесь на каждом
 			// кванте с громкостями gains (цель gainsT, сглаживание ~50 мс) — смена громкости дорожки мгновенна и без разрыва
-			this.parts = null; this.partLen = 0; this.gains = []; this.gainsT = [];
+			this.parts = null; this.partLen = 0; this.gains = []; this.gainsT = []; this.gainsR = []; this.gainsRT = []; // gainsR — правый канал (панорама мультитрека)
 			
 			this.timeIntervalSamples = sampleRate*0.1;
 			this.timeIntervalCounter = 0;
@@ -172,10 +172,34 @@ function registerWorkletProcessor(Module, audioNodeKey) {
 					this.parts = parts && parts.length ? parts : null;
 					this.partLen = this.parts ? this.parts[0].L.length : 0;
 					this.gains = (gains || []).slice(); this.gainsT = (gains || []).slice();
+					this.gainsR = this.gains.slice(); this.gainsRT = this.gains.slice();
 					this.audioBuffersEnd = this.partLen;
 					return this.partLen/sampleRate;
 				},
-				setGains: gains => { this.gainsT = (gains || []).slice(); },
+				// Melete: громкости дорожек; второй массив — правый канал (панорама), нет — как левый
+				setGains: (gains, gainsR) => { this.gainsT = (gains || []).slice(); this.gainsRT = (gainsR || gains || []).slice(); },
+				// Melete: мультитрек — N мест под дорожки (пустые), len — длина в отсчётах; дорожки вносятся по одной (putPart)
+				// и выносятся (dropPart) без пересоздания остальных; часть { L, R, div } — Int16, R === L у моно, div 2 — данные вдвое реже
+				allocParts: (n, len) => {
+					this.audioBuffers = []; this.audioBuffersStart = 0;
+					this.parts = new Array(Math.max(1, n | 0)).fill(null);
+					this.partLen = Math.max(0, len | 0);
+					this.gains = new Array(this.parts.length).fill(0); this.gainsT = this.gains.slice();
+					this.gainsR = this.gains.slice(); this.gainsRT = this.gains.slice();
+					this.audioBuffersEnd = this.partLen;
+					return this.partLen/sampleRate;
+				},
+				putPart: (i, part) => {
+					if (!this.parts || !part || !part.L) return this.partLen/sampleRate;
+					if (!part.R) part.R = part.L;
+					part.div = part.div === 2 ? 2 : 1;
+					this.gains[i] = 0; this.gainsR[i] = 0; // входит с тишины, громкость доедет за ~50 мс
+					this.parts[i] = part;
+					let len = part.div === 2 ? (part.len || part.L.length*2) : part.L.length;
+					if (len > this.partLen) { this.partLen = len; this.audioBuffersEnd = len; }
+					return this.partLen/sampleRate;
+				},
+				dropPart: i => { if (this.parts) { this.parts[i] = null; this.gains[i] = 0; this.gainsR[i] = 0; } return true; },
 				addBuffers: sampleBuffers => {
 					this.parts = null; this.partLen = 0;
 					sampleBuffers = [].concat(sampleBuffers);
@@ -331,14 +355,28 @@ function registerWorkletProcessor(Module, audioNodeKey) {
 						let g = this.gains[p] || 0, gt = this.gainsT[p] || 0;
 						g += (gt - g)*0.15; if (Math.abs(gt - g) < 1e-4) g = gt;
 						this.gains[p] = g;
+						let r = this.gainsR[p] || 0, rt = this.gainsRT[p] || 0;
+						r += (rt - r)*0.15; if (Math.abs(rt - r) < 1e-4) r = rt;
+						this.gainsR[p] = r;
 					}
 					buffers.forEach((buffer, c) => {
 						buffer.fill(0);
 						for (let p = 0; p < parts.length; p++) {
-							let g = this.gains[p]/32767;
+							let part = parts[p];
+							if (!part) continue; // место пусто (мультитрек: дорожка ещё не загружена или освобождена)
+							let g = (c === 0 ? this.gains[p] : this.gainsR[p])/32767;
 							if (!g) continue;
-							let src = c === 0 ? parts[p].L : parts[p].R;
-							for (let i = i0; i < i1; i++) buffer[i - startS] += src[i]*g;
+							let src = c === 0 ? part.L : part.R;
+							if (part.div === 2) { // половинная частота: между отсчётами — среднее (линейная интерполяция)
+								let n2 = src.length, e = Math.min(i1, part.len || n2*2);
+								for (let i = i0; i < e; i++) {
+									let k = i >> 1, a = src[k];
+									buffer[i - startS] += ((i & 1) ? (a + (k + 1 < n2 ? src[k + 1] : a))*0.5 : a)*g;
+								}
+							} else {
+								let e = Math.min(i1, src.length);
+								for (let i = i0; i < e; i++) buffer[i - startS] += src[i]*g;
+							}
 						}
 					});
 					wasmModule._seek(this.bufferLength, currentMapSegment.rate);
