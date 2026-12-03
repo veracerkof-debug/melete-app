@@ -201,7 +201,14 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
   // 2. Зеркало (слово автора 11.11.2026): медиатека и папка — одно и то же. Удалено в медиатеке — убрать из папки;
   // удалено в папке — убрать из медиатеки; остальное — выгрузить. Защита от потери: если пропало сразу много (папку
   // сменили, доступ потерян, база не прочиталась) — ничего не удаляется, только в журнал (out.held)
-  const recs = api.files().filter((r) => r.blob && dirOfRec(r) && !no('skipFile', r));
+  // Дорожки (stem) в папку не пишутся (решение 03.12.2026): их можно посчитать заново, а копии по 5–30 МБ каждая плодили «(N)»-двойники
+  // и возвращались в медиатеку новыми записями. Ушедшие в папку раньше — убираем оттуда (только свои, по карте mem.files)
+  for (const r of api.files()) {
+    if (!r.stem || !mem.files[r.id]) continue;
+    const path = mem.files[r.id];
+    try { if (at(path)) { await drv.remove(path); out.cleaned++; const i = path.lastIndexOf('/'), d = path.slice(0, i); ls[d] = (ls[d] || []).filter((x) => x.name !== path.slice(i + 1)); } delete mem.files[r.id]; delete mem.seen[path]; out.stemsOut = (out.stemsOut || 0) + 1; } catch { /* останется, повтор в следующий раз */ }
+  }
+  const recs = api.files().filter((r) => r.blob && !r.stem && dirOfRec(r) && !no('skipFile', r));
   const ids = new Set(api.files().map((r) => r.id));
   const goneApp = Object.keys(mem.files).filter((id) => !ids.has(id));
   let goneDir = recs.filter((r) => mem.files[r.id] && !at(mem.files[r.id]));
@@ -251,7 +258,7 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
     mem.files[r.id] = path; mem.seen[path] = r.blob.size;
   }
 
-  const recNames = new Set(recs.filter((r) => !r.gone).map((r) => baseName(safeName(fileNameOf(r)))));
+  const recNames = new Set(api.files().filter((r) => !r.gone && r.blob).map((r) => baseName(safeName(fileNameOf(r)))));
   const bigNames = new Set(recs.filter((r) => !r.gone && r.blob.size > CHUNK).map((r) => baseName(safeName(fileNameOf(r)))));
   // 3. Новые файлы в папке → приложение. Из корня — ещё и раскладываются по подпапкам
   const mapped = new Set(Object.values(mem.files));

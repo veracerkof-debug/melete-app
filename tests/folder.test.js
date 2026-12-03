@@ -297,4 +297,17 @@ describe('сбой записи медиафайла', () => {
     await syncFolder(drv, mem, app.api);
     expect(app.files.length).toBe(3);
   });
+
+  it('дорожки (stem) в папку не пишутся, ушедшие раньше — убираются из неё (03.12.2026)', async () => {
+    const drv = memDrive({ 'Media/Song — Вокал.wav': { data: new Uint8Array(2000), mtime: 1 } });
+    const app = memApp(), mem = { files: { st1: 'Media/Song — Вокал.wav' } };
+    app.files.push({ id: 'st1', name: 'Song — Вокал.wav', size: 2000, blob: new Blob([new Uint8Array(2000)]), kind: 'audio', stem: { src: 'r1', part: 'vocals' } }, { id: 'r1', name: 'Song.mp3', size: 5, blob: new Blob(['abcde']), kind: 'audio' });
+    const r = await syncFolder(drv, mem, app.api);
+    expect(drv.fs['Media/Song — Вокал.wav']).toBeUndefined();
+    expect(drv.fs['Media/Song.mp3']).toBeDefined();
+    expect(r.stemsOut).toBe(1);
+    expect(app.files.length).toBe(2); // записи остались в приложении
+    await syncFolder(drv, mem, app.api);
+    expect(app.files.length).toBe(2);
+  });
 });
