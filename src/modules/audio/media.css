@@ -220,3 +220,29 @@
 /* Корзина — маленький значок со счётчиком в полосе фильтров, рядом с сортировкой (слово автора 03.12.2026) */
 .mltrb{position:relative;flex:none;color:var(--l2)}
 .mltrb b{position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--fill);color:var(--ink);font-size:10px;line-height:16px;text-align:center;font-weight:600}
+
+/* Мультитрек в списке (03.12.2026): другая категория — свой цвет (--mtc), значок «лестница полос» и стопка цветных полосок по классам дорожек */
+:root{--mtc:color-mix(in srgb,var(--c-ear) 55%,var(--ok))}
+.mlart.mt{background:color-mix(in srgb,var(--mtc) 16%,var(--cell));color:var(--mtc);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--mtc) 42%,transparent)}
+.mlart.mt .mtst{display:flex;align-items:flex-end;justify-content:center;gap:2px;width:68%;height:62%}
+.mlart.sm.mt .mtst{gap:1.5px}
+.mlart.mt .mtst i{flex:1;min-width:0;height:var(--l,100%);border-radius:2px;background:var(--bc,var(--mtc))}
+.mlart.mt .mtst i[data-c=drums]{--bc:var(--c-tech)}
+.mlart.mt .mtst i[data-c=bass]{--bc:var(--tint)}
+.mlart.mt .mtst i[data-c=guitar]{--bc:var(--c-read)}
+.mlart.mt .mtst i[data-c=keys]{--bc:var(--c-ear)}
+.mlart.mt .mtst i[data-c=vocals]{--bc:var(--ok)}
+.mlart.mt .mtst i[data-c=strings]{--bc:color-mix(in srgb,var(--c-ear) 55%,var(--ok))}
+.mlart.mt .mtst i[data-c=click],.mlart.mt .mtst i[data-c=guide],.mlart.mt .mtst i[data-c=other]{--bc:var(--l2)}
+.mlrow.mt{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--mtc) 70%,transparent)}
+.mlrow.mt .mltxt small{color:color-mix(in srgb,var(--mtc) 35%,var(--l2))}
+.mlrow.mt.cur{background:color-mix(in srgb,var(--mtc) 10%,transparent)}
+.mlrow.mt.cur .mltxt b{color:var(--ink)}
+.mlcat.mtc{color:color-mix(in srgb,var(--mtc) 70%,var(--ink))}
+html:not([data-glass]) .mlcat.mtc.on{background:var(--mtc);color:var(--on-tint)}
+html:not([data-glass]) .mlcat.mtc.on small{color:inherit}
+/* шапка открытого плеера: маленький значок перед названием (маска — те же полосы, что и в значке категории) */
+.aname.mtn::before{content:"";display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px;background:var(--mtc);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M4 6.5h9M4 12h16M4 17.5h6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M4 6.5h9M4 12h16M4 17.5h6'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-glass] .mlart.mt{background:color-mix(in srgb,var(--mtc) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mtc) 55%,transparent),inset 0 1px 0 color-mix(in srgb,white 30%,transparent)}
+html[data-glass] .mlrow.mt{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--mtc) 80%,transparent)}
+.mlcat.mtc.on{box-shadow:inset 0 0 0 1.5px var(--mtc)}

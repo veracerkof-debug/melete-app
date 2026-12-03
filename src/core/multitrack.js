@@ -20,13 +20,13 @@ const W = (re) => new RegExp('(^|[^a-zа-яё0-9])(?:' + re + ')', 'i');
 const RULES = [
   ['click', W('click|клик|metronome|метроном|кликт')],
   ['guide', W('guide|guid|cue(?![a-z])|count(?![a-z])|гид|подсказ|отсчёт|отсчет')],
-  ['drums', W('drums?|ударн|kick|snare|hi-?hats?|toms?|perc(ussion)?|перкус|cymbals?|overheads?|oh(?![a-zа-яё])')],
+  ['drums', W('drums?|ударн|kick|snare|hi-?hats?|toms?|perc(ussion)?|перкус|cymbals?|overheads?|oh(?![a-zа-яё])|tamb(ourine)?|shakers?|claps?|congas?|bongos?|cowbell|loops?(?=.*(drum|beat))')],
   ['bass', W('bass|бас(?![а-яё]*\\s*вокал)')],
-  ['keys', W('keys?|keyboards?|piano|пиан|клавиш|synths?|синт|organ|орган|rhodes|wurli|pads?(?![a-z])|кейс')],
+  ['keys', W('keys?|keyboards?|piano|пиан|клавиш|synths?|синт|organ|орган|rhodes|wurli(tzer)?|clav(inet)?|mellotron|harpsichord|pads?(?![a-z])|ambient|atmos|кейс')],
   ['guitar', W('guitars?|гитар|eg(?![a-zа-яё])|ag(?![a-zа-яё])|gtr|acoustic|electric|электро|акуст|banjo|ukulele|укулеле')],
-  ['strings', W('strings?|струн|violins?|скрип|cellos?|виолонч|orch(estra)?|оркестр|brass|horns?|trumpets?|духов|sax(?![a-z])|flute|флейт')],
+  ['strings', W('strings?|струн|violins?|скрип|cellos?|виолонч|orch(estra)?|оркестр|brass|horns?|trumpets?|духов|sax(?![a-z])|flute|флейт|trombones?|tuba|clarinet|oboe|bassoon|viola|harp(?![a-z])|string-?ens')],
   ['choir', W('choir|choral|хор|crowd|congregation|audience')],
-  ['vocals', W('vocals?|vox|вокал|lead|bgvs?|bv(?![a-z])|backing|back|бэк|бек|солист|voice|голос|harmony|гармони|singers?')],
+  ['vocals', W('vocals?|vox|вокал|lead|bgvs?|bgv|bvs?(?![a-z])|backing|back|бэк|бек|солист|voice|голос|harmony|гармони|singers?|gang')],
 ];
 const num = (s) => { const m = /(?:^|[\s_\-.(])(\d{1,2})\s*\)?\s*$/.exec(String(s).trim()); return m ? +m[1] : 0; };
 
@@ -43,6 +43,16 @@ export function classify(name) {
   else if (cls === 'guitar' && n === 1) out.pan = -0.3;
   else if (cls === 'guitar' && n === 2) out.pan = 0.3;
   return out;
+}
+
+// «Умное имя» дорожки: без мусора («_Stem», «Audio», номера дорожки в начале, расширение), читаемо; оригинал хранится в stem.orig
+const JUNK = /(?:^|[\s\-_.])(?:stems?|audio|bounce|bounced|export(?:ed)?|render(?:ed)?|print|printed|mixdown|wav|mp3)(?=$|[\s\-_.])/gi;
+export function smartName(raw) {
+  let s = baseName(raw).replace(/_/g, ' ').replace(JUNK, ' ').replace(/^\s*\d{1,3}\s*[-.)\s]+(?=\D)/, '').replace(/\s*\(\d\)\s*$/, '').replace(/[\s\-.]+$/, '').replace(/^[\s\-.]+/, '').replace(/\s{2,}/g, ' ').trim();
+  if (!s) return baseName(raw).trim() || String(raw || '');
+  // всё строчными или ПРОПИСНЫМИ длиной больше трёх букв — к Виду Заголовка; короткие (EG, AG, BGV) остаются как есть
+  s = s.split(' ').map((w) => (w.length > 3 && (w === w.toLowerCase() || w === w.toUpperCase()) && /^[a-zа-яё]/i.test(w) ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w)).join(' ');
+  return s;
 }
 
 /* ---------- имена: общий префикс, песня, тональность, темп ---------- */
@@ -174,7 +184,7 @@ export function findDuplicate(files, incoming) {
   const sig = sigOf(incoming);
   for (const m of files.list('audio')) {
     if (!m.mt) continue;
-    const tr = files.list('audio').filter((r) => r.stem && r.stem.mt && r.stem.src === m.id);
+    const tr = files.list('audio').filter((r) => r.stem && r.stem.mt && r.stem.src === m.id && !r.stem.added).map((r) => ({ name: r.stem.orig || r.name, size: r.size })); // добавленные вручную в сравнении не участвуют
     if (tr.length && sigOf(tr) === sig) return m;
   }
   return null;
@@ -198,8 +208,8 @@ export function wav16(L, R, sr) {
 
 /* ---------- импорт набора ---------- */
 
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const slugOf = (s) => String(s).toLowerCase().replace(/[^a-z0-9а-яё]+/gi, '-').replace(/^-+|-+$/g, '') || 'track';
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+export const slugOf = (s) => String(s).toLowerCase().replace(/[^a-z0-9а-яё]+/gi, '-').replace(/^-+|-+$/g, '') || 'track';
 
 // Сводит накоплением: каждая дорожка — декодировать, прибавить в общий буфер, отпустить. Клик и гид в сведение не идут.
 // params: { entries:[{name, blob, size, type?, dur?}], src:'zip'|'files', archive?:string, songId?, folder? }
@@ -221,11 +231,11 @@ export async function importSet(params, deps) {
   const mainId = uid(), made = [], failed = [];
   const slugs = new Set();
   const specs = entries.map((e, i) => {
-    const label = names[i] || baseName(e.name), c = classify(label);
+    const label = smartName(names[i] || baseName(e.name)), c = classify(label);
     let slug = slugOf(label), k = 2;
     while (slugs.has(slug)) slug = slugOf(label) + '-' + k++;
     slugs.add(slug);
-    return { e, label, c, slug };
+    return { e, label, c, slug, orig: baseName(e.name) };
   }).sort((a, b) => a.c.order - b.c.order || a.label.localeCompare(b.label, undefined, { numeric: true }));
   specs.forEach((s, i) => { s.order = i; });
   log('мультитрек: старт, способ ' + src + ', дорожек ' + n + ', песня «' + meta.name + '»' + (meta.tempo ? ', ' + meta.tempo + ' bpm' : '') + (meta.key ? ', ' + meta.key : ''));
@@ -241,10 +251,10 @@ export async function importSet(params, deps) {
   try {
     for (let i = 0; i < specs.length; i++) {
       if (signal && signal.aborted) { await undo(); log('мультитрек: отменён на ' + i + '/' + n + ', дорожки убраны'); return { status: 'cancel' }; }
-      const { e, label, c, slug, order } = specs[i], t1 = Date.now();
+      const { e, label, c, slug, order, orig } = specs[i], t1 = Date.now();
       onProgress({ i: i + 1, n, name: label, stage: 'decode' });
       const rec = { id: uid(), name: label, kind: 'audio', songs: songId ? [songId] : [], created: Date.now(), blob: e.blob, type: e.type || e.blob.type || mimeOf(e.name), size: e.size || e.blob.size,
-        video: false, stem: { src: mainId, part: 'mt-' + slug, mode: 'mt', mt: true, label, cls: c.cls, order } };
+        video: false, stem: { src: mainId, part: 'mt-' + slug, mode: 'mt', mt: true, label, cls: c.cls, order, orig } };
       if (c.pan != null) rec.stem.pan = c.pan;
       if (folder) rec.folder = folder;
       let why = '';

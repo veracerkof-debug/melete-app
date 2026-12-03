@@ -240,6 +240,7 @@
   "cat.dict": "Recorder",
   "cat.pads": "Pads",
   "cat.video": "Video",
+  "cat.mt": "Multitracks",
   "tc.title": "Timecodes",
   "tc.mark": "Mark {n}",
   "lay.up": "Move up",

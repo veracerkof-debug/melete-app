@@ -34,6 +34,7 @@ import { DEV } from '../../core/variants.js';
 import { WEB } from '../../core/platform.js';
 import { junkCopies as brokenCopies } from '../../core/brokencopies.js';
 import { createMt } from './mtmix.js';
+import { isMtMain, mtInfo, mtSub } from './mtlist.js';
 import { isVideo, VIDEO_EXT, addMark, markSpan, nearMark, currentMark } from './marks.js';
 
 import meta, { ICON } from './meta.js';
@@ -112,7 +113,13 @@ function mixApply(t) {
 // Мультитрек (mtmix.js): дорожки с mode 'mt'; список дорожек кэшируется на 300 мс (вид пересчитывает его на каждое движение пальца)
 const MTC = { t: null, at: 0, v: [] };
 const mtRows = (t) => { if (!t) return []; const now = performance.now(); if (MTC.t === t && now - MTC.at < 300) return MTC.v; const s = stemsFor(t); MTC.t = t; MTC.at = now; return (MTC.v = s.length && s[0].stem.mode === 'mt' ? s : []); };
-const MT = createMt({ ctx: () => ctx, st: () => st(), cur: () => AU.cur, rows: mtRows, mixSet, mixVal, apply: (t) => mixApply(t), eng: () => AU.eng });
+const MT = createMt({ ctx: () => ctx, st: () => st(), cur: () => AU.cur, rows: mtRows, mixSet, mixVal, apply: (t) => mixApply(t), eng: () => AU.eng,
+  pos: () => pl().currentTime || 0, dur: () => pl().duration || 0, seek: (s) => { pl().currentTime = Math.max(0, s); CL.last = -1; },
+  // волна и длина добавляемой дорожки: раскодировать и посчитать пики тем же расчётом, что у остальных записей
+  analyze: async (blob) => { const d = await mtDecode(blob); return { dur: d.dur, peaks: peaksOf(d.ch, d.ch[0].length), pkv: PKV }; },
+  // набор изменился (добавлена или убрана дорожка): перезагрузить дорожки в движок с того же места
+  reload: (t) => { MTC.t = null; if (AU.cur === t) { AU.partsFor = null; mixApply(t); } },
+  libList: (t) => ctx.files.list('audio').filter((r) => !r.stem && !r.mt && !isVideo(r) && r.id !== t.id).sort((a, b) => (b.created || 0) - (a.created || 0)) });
 const PART_ICON = {
   vocals: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg>',
   inst: '<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
@@ -1042,6 +1049,11 @@ async function sweepCovers() {
 }
 
 function artHTML(t, cls) {
+  if (isMtMain(t)) { // мультитрек: стопка цветных полосок по классам дорожек, свой цвет
+    const inf = mtInfo(t, stemsFor(t));
+    return '<span class="mlart mt ' + (cls || '') + '">' + '<span class="mtst" aria-hidden="true">' + inf.stripes.map((b) => '<i data-c="' + b.cls + '" style="--l:' + b.l + '%"></i>').join('') + '</span>' +
+      (AU.cur && AU.cur.id === t.id && !pl().paused ? '<i class="eq"><b></b><b></b><b></b></i>' : '') + '</span>';
+  }
   const pk = t.peaks && t.peaks.length ? t.peaks : null;
   let p = '';
   if (pk) p = artPath(pk);
@@ -1146,13 +1158,15 @@ function libHTML() {
     h += '<div class="mlist">' + list.map((x) => {
       const sn = songTitles(x), cur = AU.cur && AU.cur.id === x.id, mk = (x.marks || []).length;
       const vs = variantsOf(x), fm = vs.length ? [x, ...vs].map(fmtOf).join(' + ') : '';
-      const info = [x.dur ? fmtT(x.dur) : '', anaTxt(x), stemsTxt(x), sizeMb(x), fm, mk ? t('marksN', { n: mk }) : '', sn.join(', ')].filter(Boolean).join(' · ');
+      const mtm = isMtMain(x);
+      const info = mtm ? mtSub(x, mtInfo(x, stemsFor(x)).n, t, ctx.tn, [x.dur ? fmtT(x.dur) : '', anaTxt(x), sizeMb(x), mk ? t('marksN', { n: mk }) : '', sn.join(', ')])
+        : [x.dur ? fmtT(x.dur) : '', anaTxt(x), stemsTxt(x), sizeMb(x), fm, mk ? t('marksN', { n: mk }) : '', sn.join(', ')].filter(Boolean).join(' · ');
       if (sel) {
         const on = sel.has(x.id);
-        return '<div class="mlrow' + (on ? ' cur' : '') + '"><button class="mlmain" data-x="mlsel" data-id="' + x.id + '" role="checkbox" aria-checked="' + on + '"><span class="mlchk' + (on ? ' on' : '') + '">' +
+        return '<div class="mlrow' + (on ? ' cur' : '') + (mtm ? ' mt' : '') + '"><button class="mlmain" data-x="mlsel" data-id="' + x.id + '" role="checkbox" aria-checked="' + on + '"><span class="mlchk' + (on ? ' on' : '') + '">' +
           (on ? ctx.ui.icons.check : '') + '</span>' + artHTML(x) + '<span class="mltxt"><b>' + esc(x.name) + '</b><small>' + info + '</small></span></button></div>';
       }
-      return '<div class="mlrow' + (cur ? ' cur' : '') + '"><button class="mlmain" data-x="mlplay" data-id="' + x.id + '" aria-label="' + t(cur && !pl().paused ? 'pauseX' : 'playX', { name: x.name }) +
+      return '<div class="mlrow' + (cur ? ' cur' : '') + (mtm ? ' mt' : '') + '"><button class="mlmain" data-x="mlplay" data-id="' + x.id + '" aria-label="' + t(cur && !pl().paused ? 'pauseX' : 'playX', { name: x.name }) +
         '">' + artHTML(x) + '<span class="mltxt"><b>' + esc(x.name) + '</b><small>' + info +
         '</small></span></button><button class="ic sm plain mlmore" data-x="mlmenu" data-id="' + x.id + '" aria-label="' + t('fileActions', { name: x.name }) + '">' + I.more + '</button></div>';
     }).join('') + '</div>';
@@ -1230,7 +1244,7 @@ function playerHTML() {
     return '<div class="aempty"><div class="aeico">' + ICON + '</div><div class="aet">' + t(sid ? 'songEmpty' : 'emptyLib') + '</div><div class="ael">' + t('emptyText') + '</div><div class="group aeg">' +
       '<button class="cell act" data-x="aadd">' + t('upload') + '</button>' + (all.length && sid ? '<button class="cell act" data-x="apick">' + t('pickFromLib') + '</button>' : '') + '</div></div>';
   }
-  const c = controls(), d = pl().duration || 0, name = '<div class="aname">' + esc(AU.cur.name) + '</div>';
+  const c = controls(), d = pl().duration || 0, name = '<div class="aname' + (isMtMain(AU.cur) ? ' mtn' : '') + '">' + esc(AU.cur.name) + '</div>';
   if (isVideo(AU.cur)) return videoHTML(c, name, all, sid);
   const mtc = MT.isMt(AU.cur) ? MT.compactHTML(AU.cur) : '';
   if (size === 'quarter') return '<div class="vq">' + name + wformHTML('q') + mtc + '<div class="l2" style="font-size:12px">' + c.time + '</div>' + c.play + '<div class="vrow tight">' + c.rate + '</div></div>';
@@ -1242,7 +1256,7 @@ function playerHTML() {
   const sf = sid ? all.filter((x) => inSong(x, sid)) : [];
   const chips = (cls) => '<div class="chips nowrap afiles' + cls + '">' + sf.map((x) => '<button class="chip' + (x.id === AU.cur.id ? ' on' : '') + '" data-x="aload2" data-id="' + x.id + '">' + esc(x.name) + '</button>').join('') + '</div>';
   if (size === 'half') {
-    return '<div class="ah2' + (AU.chfull && pview() === 'chords' ? ' chfull' : '') + '">' + c.back2 + '<div class="arow3">' + (sf.length > 1 ? chips(' sgrow') : '<div class="aname sgrow" style="text-align:left">' + esc(AU.cur.name) + '</div>') +
+    return '<div class="ah2' + (AU.chfull && pview() === 'chords' ? ' chfull' : '') + '">' + c.back2 + '<div class="arow3">' + (sf.length > 1 ? chips(' sgrow') : '<div class="aname sgrow' + (isMtMain(AU.cur) ? ' mtn' : '') + '" style="text-align:left">' + esc(AU.cur.name) + '</div>') +
       '<div class="vrow tight">' + c.rate + c.key + c.click + c.sty('sm') + '</div></div>' + pviewHTML(c, d, true) + pswHTML() + '<div class="ctrl5">' +
       c.abb + c.back + c.play + c.fwd + c.list + '</div></div>';
   }
@@ -1281,6 +1295,7 @@ function render() {
   keep.forEach(([e, y]) => { if (e.isConnected) e.scrollTop = y; });
   inner.forEach(([q, y]) => { const e = y && host.querySelector(q); if (e) e.scrollTop = y; });
   place();
+  MT.mount(host); // мультитрек: волны, шкала, бегунок после перерисовки
   setTimeout(sweepCovers, 1500); // тихий проход: обложки у уже загруженных треков
 }
 
@@ -1784,7 +1799,7 @@ async function removeSelected() {
 const catLabel = (c) => (c.id === 'all' || c.auto ? ctx.t('cat.' + c.id) : c.name || '');
 function catsHTML(cats) {
   const { t } = ctx;
-  return '<div class="chips nowrap mlcats" role="group" aria-label="' + t('folders') + '">' + cats.map((c) => '<button class="chip mlcat' + (ML.cat === c.id ? ' on' : '') + '" data-x="mlcat" data-v="' + c.id + '"' + (c.id !== 'all' && !c.auto ? ' data-cu="1"' : '') + ' aria-pressed="' + (ML.cat === c.id) + '">' + esc(catLabel(c)) + ' <small>' + c.n + '</small></button>').join('') +
+  return '<div class="chips nowrap mlcats" role="group" aria-label="' + t('folders') + '">' + cats.map((c) => '<button class="chip mlcat' + (c.id === 'mt' ? ' mtc' : '') + (ML.cat === c.id ? ' on' : '') + '" data-x="mlcat" data-v="' + c.id + '"' + (c.id !== 'all' && !c.auto ? ' data-cu="1"' : '') + ' aria-pressed="' + (ML.cat === c.id) + '">' + esc(catLabel(c)) + ' <small>' + c.n + '</small></button>').join('') +
     '<button class="chip" data-x="mlcatadd" aria-label="' + t('folderNew') + '">+</button></div>';
 }
 function folderNameSheet(initial, ok) {

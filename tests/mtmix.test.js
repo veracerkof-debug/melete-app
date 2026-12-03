@@ -1,6 +1,7 @@
 // Вид мультитрека (src/modules/audio/mtmix.js): чистая логика — наборы по классам, solo, панорама, мини-уровень
 import { describe, it, expect } from 'vitest';
-import { PRESETS, applyPreset, audibleGains, audibleClasses, normPan, soloToggle, soloOnly, miniPeaks, volFromDrag, clsOf, isMtSet } from '../src/modules/audio/mtmix.js';
+import { PRESETS, applyPreset, audibleGains, audibleClasses, normPan, soloToggle, soloOnly, miniPeaks, volFromDrag, clsOf, isMtSet, fitsLength, insertOrder, uniqueSlug, tickStep, fmtClock } from '../src/modules/audio/mtmix.js';
+import { classify, smartName } from '../src/core/multitrack.js';
 
 const rows = [
   { part: 'mt-drums', cls: 'drums' }, { part: 'mt-bass', cls: 'bass' }, { part: 'mt-eg1', cls: 'guitar' }, { part: 'mt-eg2', cls: 'guitar' },
@@ -73,5 +74,44 @@ describe('панорама, уровень, жест', () => {
   });
   it('набор — только если все дорожки mode mt', () => {
     expect(isMtSet([{ stem: { mode: 'mt' } }])).toBe(true); expect(isMtSet([{ stem: { mode: '4' } }])).toBe(false); expect(isMtSet([])).toBe(false);
+  });
+});
+
+describe('добавление дорожки', () => {
+  it('длина: в пределах ±2 с подходит, дальше — нет; без длины не спорим', () => {
+    expect(fitsLength(180, 181.9)).toBe(true); expect(fitsLength(180, 178)).toBe(true); expect(fitsLength(180, 182.5)).toBe(false); expect(fitsLength(60, 180)).toBe(false);
+    expect(fitsLength(0, 180)).toBe(true); expect(fitsLength(180, 0)).toBe(true);
+  });
+  const set = [{ stem: { order: 0, cls: 'click' } }, { stem: { order: 1, cls: 'drums' } }, { stem: { order: 2, cls: 'bass' } }, { stem: { order: 3, cls: 'vocals' } }].map((rec) => ({ rec, part: 'x' }));
+  it('место новой дорожки: после своего класса, остальные порядки не трогаются', () => {
+    expect(insertOrder(set, 'drums')).toBe(1.5); expect(insertOrder(set, 'keys')).toBe(2.5); expect(insertOrder(set, 'other')).toBe(3.5); expect(insertOrder(set, 'click')).toBe(0.5);
+    expect(insertOrder([], 'bass')).toBe(0);
+  });
+  it('ключ дорожки уникален', () => {
+    expect(uniqueSlug(['mt-drums'], 'Drums')).toBe('mt-drums-2'); expect(uniqueSlug(['mt-drums', 'mt-drums-2'], 'Drums')).toBe('mt-drums-3'); expect(uniqueSlug([], 'EG 1')).toBe('mt-eg-1');
+  });
+});
+describe('шкала времени', () => {
+  it('шаг делений растёт с короткой шириной и убывает с масштабом', () => {
+    expect(tickStep(180, 300)).toBeGreaterThan(tickStep(180, 1200)); expect(tickStep(180, 300) * 1).toBeGreaterThanOrEqual(30);
+    expect(fmtClock(65)).toBe('1:05'); expect(fmtClock(-3)).toBe('0:00');
+  });
+});
+describe('классы и умные имена мультитрека', () => {
+  const c = (n) => classify(n).cls;
+  it('английские названия', () => {
+    ['Lead', 'BGV', 'BGVS', 'Backing Vocals'].forEach((n) => expect(c(n)).toBe('vocals'));
+    expect(c('Choir')).toBe('choir');
+    ['AG', 'EG 1', 'Acoustic Guitar', 'Electric Guitar'].forEach((n) => expect(c(n)).toBe('guitar'));
+    ['Synth Pad', 'Organ', 'Rhodes', 'Wurlitzer', 'Piano', 'Keys 2'].forEach((n) => expect(c(n)).toBe('keys'));
+    ['Perc', 'Shaker', 'Tambourine'].forEach((n) => expect(c(n)).toBe('drums'));
+    ['Click Track', 'Cue', 'Guide'].forEach((n) => expect(['click', 'guide']).toContain(c(n)));
+    ['Strings', 'Brass', 'Trombone'].forEach((n) => expect(c(n)).toBe('strings'));
+    expect(c('Electric Bass')).toBe('bass'); expect(c('Acoustic Piano')).toBe('keys');
+  });
+  it('умное имя: мусор убран, оригинал не нужен для коротких', () => {
+    expect(smartName('01_Drums_Stem.wav')).toBe('Drums'); expect(smartName('bass_stem')).toBe('Bass'); expect(smartName('EG 1')).toBe('EG 1');
+    expect(smartName('Click Track.wav')).toBe('Click Track'); expect(smartName('KEYS 2')).toBe('Keys 2'); expect(smartName('lead vocal (1).mp3')).toBe('Lead Vocal');
+    expect(smartName('___')).toBeTruthy();
   });
 });
