@@ -1,17 +1,18 @@
 /* Мультитрек: вид «Дорожки» (mtmix.js) — полосы с волнами, как в студии: шапка слева, общая шкала времени, один бегунок.
    Цвета — токены темы и палитры (без #hex); «Жидкое стекло» — через --gv-*. */
-.pstems.mt{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.pstems.mt{display:flex;flex-direction:column;overflow:hidden;padding:0;min-height:200px}
 .mtmix{display:flex;flex-direction:column;gap:6px;min-height:0;flex:1;width:100%}
-.mtmix.full{--mth:150px;--mtlh:76px}
-.mtmix.half{--mth:124px;--mtlh:54px}
-.mtpre{display:flex;gap:6px;overflow-x:auto;flex:none;padding:2px 0;scrollbar-width:none}
+.mtmix.full{--mth:150px;--mtlh:72px}
+.mtmix.half{--mth:124px;--mtlh:52px}
+.mtbar{display:flex;align-items:center;gap:6px;flex:none;min-width:0}
+.mtpre{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;padding:2px 0;scrollbar-width:none}
 .mtpre::-webkit-scrollbar{display:none}
 .mtp{flex:none;min-height:40px;white-space:nowrap}
 .mtpadd{color:var(--tint-text)}
 .mtbox{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;position:relative;border-radius:10px;scrollbar-width:thin}
 .mtin{position:relative;display:flex;flex-direction:column;min-width:100%}
 /* шкала времени: липнет к верху, её подпись-угол — к левому краю */
-.mtrul{position:sticky;top:0;z-index:7;display:flex;height:22px;flex:none;background:color-mix(in srgb,var(--cell) 94%,transparent);touch-action:pan-x}
+.mtrul{position:sticky;top:0;z-index:7;display:flex;height:22px;flex:none;background:var(--cell);touch-action:pan-x}
 .mtrh{position:sticky;left:0;z-index:2;flex:none;width:var(--mth);background:inherit}
 .mtrt{position:relative;flex:1;min-width:0;overflow:hidden}
 .mtrt span{position:absolute;top:0;height:100%;padding-left:4px;border-left:1px solid var(--sep);font-size:12px;line-height:22px;color:var(--l2);white-space:nowrap}
@@ -26,7 +27,7 @@
 .mtlane[data-cls=strings]{--mc:color-mix(in srgb,var(--c-ear) 55%,var(--ok))}
 .mtlane[data-cls=click],.mtlane[data-cls=guide],.mtlane[data-cls=other]{--mc:var(--l2)}
 .mthd{position:sticky;left:0;z-index:6;flex:none;width:var(--mth);box-sizing:border-box;padding:2px 4px 2px 6px;display:grid;column-gap:4px;row-gap:0;align-items:center;
-  grid-template-columns:minmax(0,1fr) 30px;grid-template-rows:auto auto auto;grid-template-areas:"nm fd" "ms fd" "pan fd";background:color-mix(in srgb,var(--cell) 94%,transparent);border-right:1px solid var(--sep)}
+  grid-template-columns:minmax(0,1fr) 30px;grid-template-rows:auto auto auto;grid-template-areas:"nm fd" "ms fd" "pan fd";background:var(--cell);border-right:1px solid var(--sep)}
 .mtmix.half .mthd{grid-template-rows:auto auto;grid-template-areas:"nm fd" "ms fd"}
 .mtic{display:none}
 .mtnm{grid-area:nm;display:flex;align-items:center;gap:4px;min-width:0;min-height:22px;text-align:left;font-weight:600;font-size:13px;color:inherit;background:none;touch-action:manipulation;padding:0}
@@ -66,13 +67,10 @@
 /* бегунок: один элемент, двигается transform */
 .mtph{position:absolute;top:0;bottom:0;left:0;width:2px;margin-left:-1px;z-index:5;background:var(--tint);pointer-events:none;will-change:transform;transform:translate3d(-9999px,0,0)}
 .mtph::before{content:"";position:absolute;top:0;left:-4px;border:5px solid transparent;border-top-color:var(--tint);border-bottom:0}
-.mtfoot{flex:none;display:flex;align-items:center;gap:8px;min-height:40px}
-.mtadd{min-height:40px;display:inline-flex;align-items:center;gap:6px}
-.mtadd svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.mtstat{flex:1;min-width:0;font-size:13px;text-align:right}
+.mtadd{flex:none;width:40px;height:40px}
+.mtadd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.mtstat{flex:none;font-size:13px;text-align:center}
 .mtstat:empty{display:none}
-.mthint{flex:none;margin:0;font-size:12px;text-align:center}
-.mtmix.half .mthint,.mtmix.mini .mthint{display:none}
 /* quarter / strip: только наборы и общая громкость */
 .mtmix.mini{flex:none;gap:4px}
 .mtmaster{display:flex;align-items:center;gap:6px;min-height:40px}
@@ -85,6 +83,13 @@
 html[data-glass] .mthd{box-shadow:var(--gv-tile)}
 html[data-glass] .mtlane.sl .mthd{box-shadow:var(--gv-tile),inset 3px 0 0 var(--tint)}
 html[data-glass] .mtwv{box-shadow:var(--gv-edge)}
-html[data-glass] .mtrul{background:color-mix(in srgb,var(--cell) 80%,transparent)}
 html[data-glass] .mtrt span{color:var(--ink)}
 @media (prefers-reduced-transparency:reduce){.mthd,.mtrul{background:var(--cell)}}
+/* низкое окно (телефон в альбомной ориентации): полосы ниже, панорамы нет — дорожек видно больше */
+@media (max-height:480px){
+  .mtmix.full{--mtlh:46px}
+  .mtmix.full .mthd{grid-template-rows:auto auto;grid-template-areas:"nm fd" "ms fd"}
+  .mtmix.full .mtpan{display:none}
+  .mtb{height:24px}
+  .mtnm{min-height:18px}
+}

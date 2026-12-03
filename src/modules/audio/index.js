@@ -1261,7 +1261,7 @@ function playerHTML() {
       c.abb + c.back + c.play + c.fwd + c.list + '</div></div>';
   }
   return '<div class="mcard av pv' + (AU.chfull && pview() === 'chords' ? ' chfull' : '') + '" data-swtabs style="position:relative">' + c.sty('corner') + c.back2 + (sf.length > 1 ? chips('') : name) + pviewHTML(c, d, false) +
-    '<div class="vrow tight arow2">' + c.rate + c.key + c.click + (PVIEWS.includes('stems') ? '' : c.stems) + '</div>' + pswHTML() + wformHTML('s') + (pview() === 'wave' ? atimes(c, d) : '') + '<div class="ctrl5">' + c.abb + c.back + c.play + c.fwd + c.list + '</div></div>';
+    '<div class="vrow tight arow2">' + c.rate + c.key + c.click + (PVIEWS.includes('stems') ? '' : c.stems) + '</div>' + pswHTML() + (pview() === 'stems' && MT.isMt(AU.cur) ? '' : wformHTML('s')) + (pview() === 'wave' ? atimes(c, d) : '') + '<div class="ctrl5">' + c.abb + c.back + c.play + c.fwd + c.list + '</div></div>';
 }
 
 // строка времени: аккорд, положение, посередине — A–B, иначе подсказка волны (на волне) или тональность и темп (в других видах)

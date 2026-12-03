@@ -165,11 +165,11 @@ export function createMt(deps) {
   // size: 'full' (всё), 'half' (волны ниже, без панорамы)
   function html(t, size = 'full') {
     const rows = ofRows(t);
-    return '<div class="mtmix ' + (size === 'full' ? 'full' : 'half') + '" data-mtmix="' + esc(t.id) + '">' + presetsHTML() +
+    return '<div class="mtmix ' + (size === 'full' ? 'full' : 'half') + '" data-mtmix="' + esc(t.id) + '"><div class="mtbar">' + presetsHTML() +
+      '<button class="ic mtadd" data-mtadd aria-label="' + esc(tr('mt.addTrack')) + '" title="' + esc(tr('mt.addTrack')) + '">' + I.plus + '</button></div>' +
       '<div class="mtbox" data-mtbox><div class="mtin" data-mtin><div class="mtrul" data-mtrul><span class="mtrh"></span><div class="mtrt" data-mtrt></div></div>' +
       rows.map((r) => laneHTML(t, r, size)).join('') + '<i class="mtph" data-mtph aria-hidden="true"></i></div></div>' +
-      '<div class="mtfoot"><button class="btn sm mtadd" data-mtadd>' + I.plus + '<span>' + esc(tr('mt.addTrack')) + '</span></button><div class="mtstat l2" data-mtstat role="status" aria-live="polite"></div></div>' +
-      '<p class="mthint l2">' + esc(tr('mt.hint')) + '</p></div>';
+      '<div class="mtstat l2" data-mtstat role="status" aria-live="polite"></div></div>';
   }
   // quarter / strip: только наборы и общая громкость
   function compactHTML(t) {
