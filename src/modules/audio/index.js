@@ -1259,7 +1259,14 @@ function render() {
   if (!host || !ctx) return;
   // Во весь экран — элемент не трогаем, перерисуем по выходу
   if (AU.fso && AU.fso.isOpen()) return;
+  // Прокрутка списка не сбрасывается перерисовкой (отчёт 03.12.2026: в медиатеке на сотнях файлов всё время кидало наверх — перерисовка
+  // шла от каждого события базы: синхронизация, дорожки, очистка). Запоминаем положение у хоста и у ближайших прокручиваемых предков
+  const keep = [];
+  for (let e = host, n = 0; e && n < 4; e = e.parentElement, n++) if (e.scrollTop) keep.push([e, e.scrollTop]);
+  const inner = ['.medlib', '.mlist'].map((q) => [q, (host.querySelector(q) || {}).scrollTop || 0]); // прокручивается сам список внутри хоста — он пересоздаётся
   host.innerHTML = playerHTML();
+  keep.forEach(([e, y]) => { if (e.isConnected) e.scrollTop = y; });
+  inner.forEach(([q, y]) => { const e = y && host.querySelector(q); if (e) e.scrollTop = y; });
   place();
   setTimeout(sweepCovers, 1500); // тихий проход: обложки у уже загруженных треков
 }
@@ -2115,7 +2122,9 @@ export default {
     if (dropped) { const fs = dropped; dropped = null; c.files.ready.then(() => { if (host) onFile({ target: { files: fs } }); }); }
     render();
     bind();
-    offs.push(c.files.subscribe(() => { if (!document.activeElement?.hasAttribute?.('data-mlq')) render(); }));
+    { let rt = 0; // события базы приходят пачками — одна перерисовка на пачку (не больше раза в 250 мс)
+      offs.push(c.files.subscribe(() => { if (rt) return; rt = setTimeout(() => { rt = 0; if (!document.activeElement?.hasAttribute?.('data-mlq')) render(); }, 250); }));
+      offs.push(() => clearTimeout(rt)); }
     if (c.jobs) offs.push(c.jobs.subscribe((j) => { if (!j) render(); }));
     c.files.ready.then(render);
     if (c.output && c.output.subscribe) offs.push(c.output.subscribe(() => remoteSync()));
