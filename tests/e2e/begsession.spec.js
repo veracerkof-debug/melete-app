@@ -54,22 +54,21 @@ test('новичок: «Играть» — занятие без урока, о�
   await expect(page.locator('.session')).toHaveCount(0);
 });
 
-test('новичок: «Неделя» и «Ещё» по макетам', async ({ page, melete, errors }) => {
+test('новичок: «Неделя» по макету, «Ещё» — обычные настройки, режим переключается на обычный (решение 05.12.2026)', async ({ page, melete, errors }) => {
   await melete.open({ settings: BEG });
   await page.click('.bgweek');
   await expect(page.locator('.bgbars .bgbar2')).toHaveCount(7);
   await expect(page.locator('.bgp')).toContainText('Без серий');
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: 'test-results/beg-week.png' });
+  await melete.click('[data-act="pclose"]');
   await page.click('.tabbar [data-act="panel"]');
-  await expect(page.locator('.bgp .bgcell')).toHaveCount(5);
-  await expect(page.locator('.bgp')).toContainText('Больше инструментов');
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: 'test-results/beg-more.png' });
-  await page.click('.bgp [data-act="begall"]'); // «Настройки» — полный список
+  await expect(page.locator('.bgp .bgcell')).toHaveCount(0); // коротких страниц «Ещё» больше нет — настройки как у всех
   await expect(page.locator('.panel .cell').first()).toBeVisible();
-  await melete.click('[data-act="pclose"]'); // полный список — обычная панель поверх
-  await expect(page.locator('.bgnext')).toBeVisible();
+  await page.click('[data-pp="me"]'); await page.waitForTimeout(300);
+  await expect(page.locator('[data-seg="melevel"]')).toBeVisible();
+  await page.click('[data-seg="melevel"] [data-v="amateur"]'); await page.waitForTimeout(300);
+  await melete.click('[data-act="pclose"]'); await page.waitForTimeout(400);
+  await expect(page.locator('.bgnext')).toHaveCount(0); // обычная главная вместо главной новичка
+  expect(errors).toEqual([]);
 });
 
 test('любитель: занятие прежнее (окна и панель инструментов)', async ({ page, melete, errors }) => {
