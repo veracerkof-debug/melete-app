@@ -22,13 +22,13 @@ const MIX = ['up', 'updown', 'broken', 'alberti', 'pedal', 'arc', 'wave', 'open'
 export const RATES = { '1/4': 1, '1/8': 2, '1/8t': 3, '1/16': 4 }; // нот на долю
 export const ARP_SOUNDS = ['wkpad', 'wfelt', 'fmep', 'bell', 'sine', 'wflute', 'piano', 'organ']; // любой звук пианино; первыми — мягкие
 
-// Громкость ползунком 0…1: LVL0 — прежний фон (0 дБ), вниз до −18 дБ, вверх до +12 дБ
+// Громкость ползунком 0…1: LVL0 — прежний фон (0 дБ), вниз до −36 дБ (было −18: тише сделать было нельзя, слово автора 05.12.2026), вверх до +12 дБ
 export const RANGE_MIN = 24, RANGE_MAX = 96, RANGE_SPAN = 7; // C1…C7; не уже квинты
 export const LVL0 = 0.4;
-export const lvlDb = (v) => (v >= LVL0 ? ((v - LVL0) / (1 - LVL0)) * 12 : ((v - LVL0) / LVL0) * 18);
-// крайняя левая четверть до −18 дБ плавно уходит в полную тишину (раньше ползунок кончался на −18 дБ и совсем не выключал)
+export const lvlDb = (v) => (v >= LVL0 ? ((v - LVL0) / (1 - LVL0)) * 12 : ((v - LVL0) / LVL0) * 36);
+// крайняя левая четверть до −36 дБ плавно уходит в полную тишину (раньше ползунок кончался на −18 дБ и совсем не выключал)
 export const lvlGain = (v) => (v <= 0 ? 0 : Math.pow(10, lvlDb(v) / 20) * Math.min(1, v / 0.1));
-const dbLvl = (db) => Math.max(0, Math.min(1, db >= 0 ? LVL0 + (db / 12) * (1 - LVL0) : LVL0 + (db / 18) * LVL0));
+const dbLvl = (db) => Math.max(0, Math.min(1, db >= 0 ? LVL0 + (db / 12) * (1 - LVL0) : LVL0 + (db / 36) * LVL0));
 
 export function normalizeArp(a = {}) {
   const o = { ...a };

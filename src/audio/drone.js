@@ -42,7 +42,7 @@ export function applyFactory(d, sound = d.sound, all = false) {
   return d;
 }
 export const markEdit = (d, k) => { (d.edits ||= {})[k] = true; }; // громкость слоёв по умолчанию (как было до отдельных ползунков)
-export const CUT_LO = [20, 400], CUT_HI = [3000, 16000]; // пределы срезов «Низ» и «Верх», Гц
+export const CUT_LO = [20, 400], CUT_HI = [1500, 16000]; // пределы срезов «Низ» и «Верх», Гц
 export const ROOM_DB = -2; // «Место под голос»: мягкий провал на ~2 кГц (слово автора 29.11.2026)
 // параметр к значению за ~30 мс; запланированное раньше (нарастание при старте) снимается, текущее значение остаётся
 const smooth = (p, v, now) => { p.cancelScheduledValues(now); p.setValueAtTime(p.value, now); p.setTargetAtTime(v, now, 0.03); };
@@ -152,12 +152,13 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440 }) {
   let chain = null;
   function chainFor(c) {
     if (!chain || chain.c !== c) {
-      const inG = c.createGain(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), pk = c.createBiquadFilter();
+      const inG = c.createGain(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), lp2 = c.createBiquadFilter(), pk = c.createBiquadFilter();
       hp.type = 'highpass'; hp.frequency.value = 10; hp.Q.value = 0.5;
-      lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = 0.5;
+      lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = 0.54; // срез «Верх» — два звена подряд (24 дБ/окт., Баттерворт): одно звено (12 дБ/окт.) почти не гасило звон (слово автора 05.12.2026)
+      lp2.type = 'lowpass'; lp2.frequency.value = 20000; lp2.Q.value = 1.31;
       pk.type = 'peaking'; pk.frequency.value = 2000; pk.Q.value = 0.8; pk.gain.value = 0;
-      inG.connect(hp).connect(lp).connect(pk);
-      chain = { c, inG, hp, lp, pk, dest: null };
+      inG.connect(hp).connect(lp).connect(lp2).connect(pk);
+      chain = { c, inG, hp, lp, lp2, pk, dest: null };
       dr.cuts(true);
     }
     const dest = out();
@@ -345,6 +346,7 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440 }) {
       const d = normalizeDrone(getSettings()), t = chain.c.currentTime, tau = now ? 0.001 : 0.08;
       chain.hp.frequency.setTargetAtTime(d.lcOn ? d.lc : 10, t, tau);
       chain.lp.frequency.setTargetAtTime(d.hcOn ? d.hc : 20000, t, tau);
+      chain.lp2.frequency.setTargetAtTime(d.hcOn ? d.hc : 20000, t, tau);
       chain.pk.gain.setTargetAtTime(d.room ? ROOM_DB : 0, t, tau * 1.2);
     },
     // Громкость слоёв (низкий / средний / высокий): плавно, голоса не пересоздаются

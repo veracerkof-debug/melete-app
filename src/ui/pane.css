@@ -162,6 +162,7 @@
 .ssl b{font-weight:600;color:var(--tint-text)}
 .sslider .range{width:100%}
 .sslider.cell .ssl{gap:8px;flex:none}
+.sslider.cell{padding:9px 14px} /* ползунок в группе — с полями, как у соседних строк */
 .shfield{display:block;width:100%;padding:12px 14px;font:500 16px var(--font);background:transparent;color:var(--ink);border:0;border-radius:0}
 .shfield.area{min-height:110px;resize:vertical;line-height:1.4}
 .lsec{display:inline-block;margin:6px 0 2px;padding:1px 10px;border-radius:8px;border-left:3px solid var(--sc);background:color-mix(in srgb,var(--sc) 20%,transparent);color:var(--sc);font-family:system-ui,sans-serif;font-size:.78em;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.5}
