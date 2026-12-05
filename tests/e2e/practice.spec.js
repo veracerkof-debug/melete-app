@@ -157,7 +157,7 @@ test('отчёт для педагога: из статистики — карт
 // сыграна — снова «Свободная практика»; цель действует только сегодня
 test('цель на день: выбор в панели «Сегодня», кнопка «Начать «песня»», убрать', async ({ page, melete, errors }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await melete.open({ songs: [{ id: 's1', title: 'Каприс 24', artist: 'Паганини', createdAt: 1 }, { id: 's2', title: 'Blackbird', createdAt: 2 }] });
+  await melete.open({ settings: { home: { v: 2, off: ['voice'] } }, songs: [{ id: 's1', title: 'Каприс 24', artist: 'Паганини', createdAt: 1 }, { id: 's2', title: 'Blackbird', createdAt: 2 }] }); // панель «Сегодня» по умолчанию убрана — здесь включена
   await expect(page.locator('.hstart .hcta')).toContainText('Свободная практика');
   await expect(page.locator('.hcourse [data-act="goal"]')).toContainText('Цели нет');
   await page.click('.hcourse [data-act="goal"]'); await page.waitForTimeout(400);

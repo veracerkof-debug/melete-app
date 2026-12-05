@@ -244,6 +244,7 @@ export function createShell(app, root) {
     else if (d.act === 'selmode') { view.sel = new Set(); view.selAnchor = ''; render(); }
     else if (d.act === 'selinv') { invertSel(view.sel, shownIds()); render(); }
     else if (d.act === 'selset') { if (view.sel && view.sel.size) import('./setlists.js').then((m) => m.addToSetlist(app, [...view.sel], () => { if (!view.sel || !view.sel.size) return; view.sel = null; render(); })); }
+    else if (d.act === 'songfilter') import('./songs.js').then((m) => m.songFilterSheet(app, view, render));
     else if (d.act === 'setlists') import('./setlists.js').then((m) => m.setlistsSheet(app, { onDone: render }));
     else if (d.act === 'songsets') { const s0 = app.store.songById(d.sid); import('./setlists.js').then((m) => m.setlistsSheet(app, { q: s0 ? s0.title : '' })); }
     else if (d.act === 'seldone') { view.sel = null; render(); }

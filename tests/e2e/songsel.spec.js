@@ -36,13 +36,13 @@ test('песни: дубли — фильтр, «Выбрать лишние» �
   await page.evaluate(() => { const b = [...document.querySelectorAll('[data-tab="library"], [data-go="library"]')][0]; b && b.click(); });
   await page.waitForTimeout(600);
   await expect(page.locator('button.stile3')).toHaveCount(4);
-  await page.selectOption('[data-input="flt"]', 'x:dup'); await page.waitForTimeout(300);
+  await page.click('[data-act="songfilter"]'); await page.click('[data-sf="flt:x:dup"]'); await page.waitForTimeout(300);
   await expect(page.locator('button.stile3')).toHaveCount(3); // три «Альфы»
   await page.click('[data-act="dupsel"]'); await page.waitForTimeout(300);
   await expect(page.locator('.selbar .selt')).toContainText('2'); // лишних две
   await page.click('[data-act="seldel"]'); await page.waitForTimeout(300);
   await page.click('.ask [data-k="yes"]'); await page.waitForTimeout(500);
-  await page.selectOption('[data-input="flt"]', ''); await page.waitForTimeout(300);
+  await page.click('[data-act="songfilter"]'); await page.click('[data-sf="flt:"]'); await page.waitForTimeout(300);
   await expect(page.locator('button.stile3')).toHaveCount(2);
   expect(errors).toEqual([]);
 });

@@ -101,7 +101,7 @@ export function streakPill(app, extra = '') {
 
 /* ---------- блоки главной: порядок, размер, что показывать (settings.home) ---------- */
 // Долгое нажатие на блок — меню у блока (меньше, больше, выше, ниже, убрать); всё вместе — «Профиль → Главный экран»
-export const HOME_BLOCKS = ['first', 'voice', 'week', 'study', 'start', 'quick', 'league', 'reading', 'review', 'events', 'songs'];
+export const HOME_BLOCKS = ['first', 'voice', 'week', 'today', 'study', 'start', 'quick', 'league', 'reading', 'review', 'events', 'songs'];
 export const HOME_SIZES = ['s', 'm', 'l']; // прежние три ступени читаются как масштаб; ручка в правке пишет число
 const ZMIN = 0.7, ZMAX = 1.4, ZSTEP = { s: 0.86, m: 1, l: 1.16 };
 export const clampZoom = (v) => Math.min(ZMAX, Math.max(ZMIN, Math.round(v * 100) / 100));
@@ -111,10 +111,14 @@ export function homeLayout(st) {
   // новые блоки — на своё место по умолчанию
   HOME_BLOCKS.forEach((k, i) => { if (!order.includes(k)) order.splice(Math.min(i, order.length), 0, k); });
   // по умолчанию маскот на главной молчит: он — в уведомлениях (решение автора); включить — «Главный экран»
-  return { order, off: new Set((h.off || (beginnerOf(st) ? ['voice', 'league', 'review', 'events', 'reading'] : ['voice'])).filter((k) => HOME_BLOCKS.includes(k))), size: h.size || {} };
+  // панель «Сегодня» (галочки дня) по умолчанию убрана у всех (слово автора 05.12.2026: давит, «будто ничего не сделал»); вернуть — в правке главной.
+  // Раскладка версии < 2 (до этого решения) читается так же: «Сегодня» убрана, остальное как было
+  const off = new Set((h.off || (beginnerOf(st) ? ['voice', 'league', 'review', 'events', 'reading'] : ['voice'])).filter((k) => HOME_BLOCKS.includes(k)));
+  if (!(h.v >= 2)) off.add('today');
+  return { order, off, size: h.size || {} };
 }
 export function setHomeLayout(st, L) {
-  st.home = { order: L.order.slice(), off: [...L.off], size: Object.fromEntries(Object.entries(L.size).filter(([k, v]) => HOME_BLOCKS.includes(k) && (typeof v === 'number' ? Math.abs(zoomOf(v) - 1) >= 0.03 : v !== 'm'))) };
+  st.home = { v: 2, order: L.order.slice(), off: [...L.off], size: Object.fromEntries(Object.entries(L.size).filter(([k, v]) => HOME_BLOCKS.includes(k) && (typeof v === 'number' ? Math.abs(zoomOf(v) - 1) >= 0.03 : v !== 'm'))) };
 }
 // Правка главной прямо на ней (как рабочий стол телефона): удержание любого блока — режим правки; у каждого блока —
 // меньше, больше, убрать; блоки переставляются пальцем, щипок двумя пальцами — размер; внизу — убранные блоки
@@ -327,7 +331,8 @@ export function homeHTML(app) {
     (wp.now ? '<button class="hlink" data-pp="stats">' + esc(offText(wp.now)) + ' ›</button>' : '') + '</div>';
   P.league = gemIn ? '' : gemRow(app);
   P.reading = ''; // чтение дня — строка виджета «Сегодня» (P.study), слово автора 30.11.2026
-  P.study = (plain ? '' : courseHTML(app, dayGoal, dayDone)) + homeworkCard(app) + classCard(app); // у ученика — «Домашка» от учителя, у учителя — сводка по ученикам // учёба: учебник, слух, ритм — часы в неделю
+  P.today = plain ? '' : courseHTML(app, dayGoal, dayDone); // виджет «Сегодня» — отдельный блок, по умолчанию убран
+  P.study = homeworkCard(app) + classCard(app); // у ученика — «Домашка» от учителя, у учителя — сводка по ученикам // учёба: учебник, слух, ритм — часы в неделю
   // Главная кнопка — свободная практика (слово автора 25.11.2026); есть цель на сегодня и она не сыграна — «Начать «название»», рядом
   // маленькая «Свободно»; рядом всегда «Сцена». Отдельной полосы «Сцена» нет
   const PL = '<i class="bareic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></i>';

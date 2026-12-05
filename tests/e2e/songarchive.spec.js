@@ -13,7 +13,7 @@ test('песни: в архив из карточки, видна в фильт�
   await hold('Бета'); await more('В архив');
   await expect(page.locator('button.stile3')).toHaveCount(2);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('practice.v1')).songs.find((s) => s.id === 'q1').archived)).toBe(true);
-  await page.locator('select[data-input="flt"]').selectOption('x:arch'); await page.waitForTimeout(400);
+  await page.click('[data-act="songfilter"]'); await page.click('[data-sf="flt:x:arch"]'); await page.waitForTimeout(400);
   await expect(page.locator('button.stile3')).toHaveCount(1);
   await hold('Бета'); await more('Вернуть из архива');
   await expect(page.locator('button.stile3')).toHaveCount(3);

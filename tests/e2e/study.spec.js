@@ -4,7 +4,7 @@
 import { test, expect } from './melete.js';
 
 test('учёба: строки, открыть главу, часы в неделю', async ({ page, melete, errors }) => {
-  await melete.open({ settings: { study: { goals: { ear: 60 } } } });
+  await melete.open({ settings: { home: { v: 2, off: ['voice'] }, study: { goals: { ear: 60 } } } });
   await expect(page.locator('.hcourse .hcrow[data-k="ear"]')).toHaveCount(1);
   await expect(page.locator('.hcourse .hcrow[data-act="study"]')).toHaveCount(1);
   await melete.click('.hcourse .hcrow[data-k="ear"]'); await page.waitForTimeout(1000);
@@ -24,7 +24,7 @@ test('учёба: строки, открыть главу, часы в неде�
 // 14.11.2026 («виджет» слуха, ритма, вокала, учебника): любое сочетание, цифры недели, расписание и «без цели»
 test('«Мои занятия»: вокал, расписание на сегодня, строка без цели, любое сочетание', async ({ page, melete, errors }) => {
   const slot = { id: 'p1', days: [0, 1, 2, 3, 4, 5, 6], from: '23:00', to: '23:30', title: '', tool: 'vocal' }; // каждый день вечером
-  await melete.open({ settings: { study: { goals: { vocal: 60 }, show: { ear: 1 } }, plan: { slots: [slot], off: [], once: {} } } });
+  await melete.open({ settings: { home: { v: 2, off: ['voice'] }, study: { goals: { vocal: 60 }, show: { ear: 1 } }, plan: { slots: [slot], off: [], once: {} } } });
   await expect(page.locator('.hcourse .hcrow[data-act="study"]')).toHaveCount(2); // выбрали два из четырёх — два и видно (виджет «Сегодня»)
   const v = page.locator('.hcourse .hcrow[data-k="vocal"]');
   await expect(v).toContainText('Вокал');
@@ -39,7 +39,7 @@ test('«Мои занятия»: вокал, расписание на сего�
 // Отступ между «Быстрым доступом» и карточкой учёбы (отчёт автора, сборка 317): блоки главной лежат в разных <section>,
 // сосед-селектор между ними не работал, карточка прилипала к плиткам.
 test('главная: между быстрым доступом и учёбой есть зазор', async ({ page, melete, errors }) => {
-  await melete.open({ settings: { study: { goals: { ear: 60 } } } });
+  await melete.open({ settings: { home: { v: 2, off: ['voice'] }, study: { goals: { ear: 60 } } } });
   const gap = await page.evaluate(() => {
     const q = document.querySelector('.qgrid').getBoundingClientRect(), s = document.querySelector('.hcourse').getBoundingClientRect();
     return Math.max(s.top - q.bottom, q.top - s.bottom); // блоки могут стоять в любом порядке: зазор между ними, а не знак

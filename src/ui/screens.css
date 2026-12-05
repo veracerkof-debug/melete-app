@@ -130,9 +130,9 @@ html.desk .dlist .slist>.stile3{contain-intrinsic-size:auto 54px}
 .lchip.sm{min-height:19px;padding:0 7px;font-size:11px}
 .lchip.big{min-height:34px;font-size:16px;padding:0 16px}
 .lchip.off{background:var(--fill);color:var(--ink)}
-.catrow{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 6px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.catrow{display:flex;flex-wrap:wrap;gap:4px;padding:6px 2px 14px;margin:0 -2px} /* категории в ширину экрана, не уезжают за край (слово автора 05.12.2026); снизу — воздух до первой песни */
 .catrow::-webkit-scrollbar{display:none}
-.catrow .catp{flex:none;min-height:36px;padding:0 14px;font-size:14px}
+.catrow .catp{flex:none;min-height:32px;padding:0 10px;font-size:13px;border-radius:8px}
 .pickline{margin:12px 2px 0}.pickline .lchip{min-height:34px;padding:0 14px;font-size:14px}
 .lchip.pick:not(.on){background:color-mix(in srgb,var(--c) 14%,var(--cell));color:var(--ink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 45%,transparent)}
 .lchip.off.on{background:var(--ink);color:var(--bg)}
@@ -1130,8 +1130,8 @@ html.lite .gem .gsp,html.lite .mascot .mbob,html.lite .mascot .mblink{animation:
 .usbl b{font-size:12px;font-variant-numeric:tabular-nums;color:var(--l2);min-width:64px;text-align:right;font-weight:600}
 /* Неделя на главной: кольца по видам занятий (30.11.2026) */
 .hweek .day.wk{gap:3px;position:relative}
-.hweek .day.wk .d{width:34px;height:34px;background:none!important;border:0!important;box-shadow:none;position:relative}
-.hweek .day.wk .d svg{width:34px;height:34px;display:block}
+.hweek .day.wk .d{width:44px;height:44px;background:none!important;border:0!important;box-shadow:none;position:relative}
+.hweek .day.wk .d svg{width:44px;height:44px;display:block}
 .hweek .day.wk .wb{fill:none;stroke:var(--fill);stroke-width:5}
 .hweek .day.wk.rest .wb{stroke:var(--l3);stroke-width:1.5;stroke-dasharray:2.5 3.5;opacity:.7}
 .hweek .day.wk.off .wb{stroke:var(--l3);stroke-width:1.5;opacity:.5}
@@ -1232,3 +1232,8 @@ html:not(.desk) #main.wtools .tgrid .tcard2.thid .tcn2{font-weight:600}
 .tgrid[data-d="r"] .tci2{flex:none;width:clamp(24px,70cqh,44px);height:clamp(24px,70cqh,44px)}
 .tgrid[data-d="r"] .tcb{flex:1;width:auto;min-width:0;justify-content:center}
 .tgrid[data-d="r"] .tcn2{--nfs:clamp(12px,22cqh,14px)}
+
+/* песни: малая кнопка «Сортировка и фильтр» и подпись «Сет-листы» вместо выпадающих списков */
+.slsrow .sfbtn{flex:none}
+.slsrow .sfbtn.on{color:var(--tint-text);box-shadow:inset 0 0 0 2px var(--tint)}
+.slsrow .slword{flex:none;min-height:40px;padding:0 14px;font-size:15px;font-weight:700}

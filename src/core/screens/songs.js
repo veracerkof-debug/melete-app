@@ -29,12 +29,33 @@ const chipHTML = (it, cls, attrs) => '<span class="lchip ' + (cls || '') + '" st
 const diffLabel = (d) => t('diff.' + d);
 const TAG_IC = '<svg viewBox="0 0 16 16"><path d="M2.5 3.5h5l6 6-4 4-6-6z" fill="none"/><circle cx="5.3" cy="6.2" r=".9"/></svg>';
 const SL_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11M4 12h11M4 17h7"/><path d="M19 15V6l-3 1"/><circle cx="17.5" cy="16" r="2"/></svg>';
+const SF_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>';
 const ADD_IC = '<svg viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></svg>';
 
 /* ---------- список ---------- */
 
 // Импорт: стрелка в лоток
 const IMPORT_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg>';
+
+// Шторка «Сортировка и фильтр»: порядок и что показать — своими кнопками, без системных выпадающих списков
+export function songFilterSheet(app, view, rerender) {
+  const o = view.fopts || { cur: '', dups: 0, arch: 0, genres: [], tags: [] };
+  const row = (attr, on, label) => '<button class="cell" ' + attr + ' role="radio" aria-checked="' + on + '"><span class="grow" style="text-align:left">' + esc(label) + '</span>' + (on ? icons.check : '') + '</button>';
+  const chip = (attr, on, label) => '<button type="button" class="lchip pick ck' + (on ? ' on' : '') + '" ' + attr + ' aria-pressed="' + on + '" style="--c:var(--tint);--t:var(--on-tint)">' + esc(label) + '</button>';
+  const api = sheet(() => snav(t('songs.sortFilter')) + '<div class="hdr">' + t('songs.sort') + '</div><div class="group" role="radiogroup">' +
+    SORTS.map((v) => row('data-sf="sort:' + v + '"', view.sort === v, t('sort.' + v))).join('') + '</div>' +
+    '<div class="hdr">' + t('songs.filter') + '</div><div class="group" role="radiogroup">' + row('data-sf="flt:"', o.cur === '', t('songs.all')) +
+    (o.dups ? row('data-sf="flt:x:dup"', o.cur === 'x:dup', t('songs.dups') + ' · ' + o.dups) : '') + (o.arch ? row('data-sf="flt:x:arch"', o.cur === 'x:arch', t('songs.arch') + ' · ' + o.arch) : '') + '</div>' +
+    (o.genres.length ? '<div class="hdr">' + t('libm.genres') + '</div><div class="cellcol"><div class="pickrow">' + o.genres.map((g) => chip('data-sf="flt:g:' + esc(g) + '"', o.cur === 'g:' + g, g)).join('') + '</div></div>' : '') +
+    (o.tags.length ? '<div class="hdr">' + t('libm.tags') + '</div><div class="cellcol"><div class="pickrow">' + o.tags.map((x) => chip('data-sf="flt:t:' + esc(x.id) + '"', o.cur === 't:' + x.id, '#' + x.name)).join('') + '</div></div>' : ''),
+  (el) => el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sf]'); if (!b) return;
+    const [k, ...r] = b.dataset.sf.split(':'), v = r.join(':');
+    if (k === 'sort') view.sort = v;
+    else { view.dup = v === 'x:dup'; view.arch = v === 'x:arch'; view.sel = null; view.genre = v.startsWith('g:') ? v.slice(2) : ''; view.tag = v.startsWith('t:') ? v.slice(2) : ''; }
+    api.close(); rerender();
+  }));
+}
 
 export function libraryHTML(app, view) {
   const L = ensureLib(app.store.state, t), all = app.store.songs(), arch = app.store.archivedSongs(), st = app.store.state.settings;
@@ -62,15 +83,13 @@ export function libraryHTML(app, view) {
   const list = view.dup ? list0.filter(({ s }) => dupIds.has(s.id)).sort((a, b) => (nmz(a.s.title) + nmz(a.s.artist)).localeCompare(nmz(b.s.title) + nmz(b.s.artist)) || (a.s.createdAt || 0) - (b.s.createdAt || 0)) : list0;
   // категории, жанры и теги — не полосой над списком, а одним выбором рядом с поиском (экран не перегружен); категория песни — точка у названия
   const cur = view.arch ? 'x:arch' : view.dup ? 'x:dup' : view.genre ? 'g:' + view.genre : view.tag ? 't:' + view.tag : '';
-  const opt = (v, label) => '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(label) + '</option>';
-  const grp = (label, items) => items.length ? '<optgroup label="' + esc(label) + '">' + items.join('') + '</optgroup>' : '';
-  const fsel = '<select class="sortsel" data-input="flt" aria-label="' + t('songs.filter') + '">' + opt('', t('songs.all')) + (dupIds.size ? opt('x:dup', t('songs.dups') + ' · ' + dupIds.size) : '') + (arch.length ? opt('x:arch', t('songs.arch') + ' · ' + arch.length) : '') +
-    grp(t('libm.genres'), usedGenres.map((g) => opt('g:' + g.name, g.name))) +
-    grp(t('libm.tags'), usedTags.map((x) => opt('t:' + x.id, '#' + x.name))) + '</select>';
-  const slBtn = view.sel instanceof Set ? '' : '<button class="ic sm slbtn" data-act="setlists" aria-label="' + t('sl.title') + '">' + SL_IC + '</button>';
+  // фильтр и сортировка — одна малая кнопка (слово автора 05.12.2026: выпадающие списки на весь экран не вписывались в дизайн); сет-листы — крупной подписью
+  view.fopts = { cur, dups: dupIds.size, arch: arch.length, genres: usedGenres.map((g) => g.name), tags: usedTags.map((x) => ({ id: x.id, name: x.name })) };
+  const slBtn = view.sel instanceof Set ? '' : '<button class="btn sm fill slbtn slword" data-act="setlists">' + t('sl.title') + '</button>';
+  const sfOn = cur !== '' || view.sort !== 'title';
+  const sfBtn = '<button class="ic sm sfbtn' + (sfOn ? ' on' : '') + '" data-act="songfilter" aria-label="' + esc(t('songs.sortFilter')) + '" title="' + esc(t('songs.sortFilter')) + '">' + SF_IC + '</button>';
   h += '<div class="srow slsrow"><label class="search"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input type="search" placeholder="' + t('songs.search') + '" aria-label="' + t('songs.searchAria') + '" value="' + esc(view.q) + '" data-input="q"></label>' +
-    fsel +
-    '<select class="sortsel" data-input="sort" aria-label="' + t('songs.sort') + '">' + SORTS.map((v) => '<option value="' + v + '"' + (view.sort === v ? ' selected' : '') + '>' + t('sort.' + v) + '</option>').join('') + '</select>' + slBtn + '</div>';
+    sfBtn + slBtn + '</div>';
   // категории — таблетками под поиском (слово автора 02.12.2026: церковь, работа, университет, выступление, саморазвитие — на виду, а не в выпадающем списке)
   const catItems = L.cats.map((c) => ({ id: c.id, name: c.name, color: c.color, n: countInCat(songs, c.id) })).filter((x) => x.n > 0 || view.cat === x.id), nNone = countInCat(songs, '');
   if (catItems.length && !view.dup) {
