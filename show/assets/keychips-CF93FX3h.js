@@ -1,0 +1,1 @@
+import{o as e}from"./ui-Cs_HKGF4.js";var t=(t,n)=>t.keys.map(r=>{let i=(t.kpick||t.keys[0])===r;return`<button type="button" class="lchip pick ck`+(i?` on`:``)+`" `+n+`="`+e(r)+`" aria-pressed="`+i+`" style="--c:var(--tint);--t:var(--on-tint)">`+e(r)+`</button>`}).join(``);export{t};
