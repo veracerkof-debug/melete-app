@@ -16,10 +16,12 @@ export const FACTORY = {
   glass: { bright: 0.6, move: 0.5, width: 0.7, fade: 2, rev: 0.4, hall: 0.5, shimmer: 0.2, layerVol: { 2: 1, 3: 0.8, 4: 0.6 } },
   choir: { bright: 0.5, move: 0.5, width: 0.55, fade: 2.2, rev: 0.42, hall: 0.5, shimmer: 0, layerVol: { 2: 1, 3: 0.8, 4: 0.6 } },
   organ: { bright: 0.45, move: 0.4, width: 0.3, fade: 1.6, rev: 0.35, hall: 0.45, shimmer: 0, layerVol: { 2: 1, 3: 0.8, 4: 0.5 } },
+  // «Поклонение»: низкий слой тише (под ним — бас), середина и верхний слой ведут; медленное вступление и большой зал
+  worship: { bright: 0.5, move: 0.55, width: 0.65, fade: 2.5, rev: 0.4, hall: 0.65, shimmer: 0.15, layerVol: { 2: 0.25, 3: 1, 4: 0.9 } },
 };
 export const FACTORY_KEYS = ['bright', 'move', 'width', 'fade', 'rev', 'hall', 'shimmer', 'layerVol'];
 export const SOUNDS = Object.fromEntries(Object.entries(FACTORY).map(([k, f]) => [k, f.bright])); // яркость по умолчанию
-const AIRS = { warm: 'pwarm', glass: 'pglass', choir: 'pchoir', organ: 'porgan' };
+const AIRS = { warm: 'pwarm', glass: 'pglass', choir: 'pchoir', organ: 'porgan', worship: 'pworship' };
 // Прежние id (до 29.11.2026) → новые: сохранённые настройки, пресеты и сцены не ломаются
 export const SOUND_MIGRATE = { wair: 'warm', wlight: 'glass', wwarm: 'warm', wchoir: 'choir', soft: 'warm', bow: 'warm', pad: 'warm', tanpura: 'warm' };
 // Созвучия: интервалы от нажатой ноты

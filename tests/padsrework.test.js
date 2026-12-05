@@ -6,8 +6,8 @@ import { AIR } from '../src/audio/airsound.js';
 
 // «Пэды: пять тембров, громкость слоёв, диапазон на мини-пианино» (29.11.2026; шимер — слой, тембров четыре)
 describe('тембры пэдов: миграция', () => {
-  it('четыре тембра, прежние id переводятся', () => {
-    expect(Object.keys(SOUNDS)).toEqual(['warm', 'glass', 'choir', 'organ']);
+  it('пять тембров, прежние id переводятся', () => {
+    expect(Object.keys(SOUNDS)).toEqual(['warm', 'glass', 'choir', 'organ', 'worship']); // пятый — «Поклонение» (05.12.2026)
     const want = { wair: 'warm', wlight: 'glass', wwarm: 'warm', wchoir: 'choir', soft: 'warm', bow: 'warm', glass: 'glass', choir: 'choir', pad: 'warm', tanpura: 'warm', нет: 'warm' };
     for (const [old, nw] of Object.entries(want)) expect(normalizeDrone({ sound: old, layers: { 3: true } }).sound).toBe(nw);
     expect(Object.keys(SOUND_MIGRATE)).toEqual(expect.arrayContaining(['wair', 'wlight', 'wwarm', 'wchoir', 'soft', 'bow', 'pad', 'tanpura']));

@@ -4,7 +4,7 @@ export const LS_T = 'practice.v1.tools';
 
 // 'tanpura' — прежний звук: normalizeDrone переводит его в мягкий пэд с арпеджиатором
 // новые — warm, glass, choir, organ; прежние id остаются допустимыми: normalizeDrone переводит их на новые (audio/drone.js)
-export const DRONE_SOUNDS = ['warm', 'glass', 'choir', 'organ', 'wair', 'wlight', 'wwarm', 'wchoir', 'soft', 'bow', 'tanpura', 'pad'];
+export const DRONE_SOUNDS = ['warm', 'glass', 'choir', 'organ', 'worship', 'wair', 'wlight', 'wwarm', 'wchoir', 'soft', 'bow', 'tanpura', 'pad'];
 
 export function deviceDefaults() {
   return {

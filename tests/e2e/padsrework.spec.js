@@ -26,7 +26,7 @@ test('пэды: четыре тембра, тонкая настройка на 
     for (const k of Object.keys(window.__calls)) { const f = d[k].bind(d); d[k] = (...a) => { window.__calls[k]++; return f(...a); }; }
   });
   await page.click(T + '[data-x="dset"]');
-  await expect(page.locator('.sheet .dsb')).toHaveCount(4);
+  await expect(page.locator('.sheet .dsb')).toHaveCount(5);
   await expect(page.locator('.sheet details.dfine')).toHaveCount(1);
   await page.click('.sheet details.dfine summary');
   await expect(page.locator('.sheet [data-dk="shimmer"]')).toBeVisible();
