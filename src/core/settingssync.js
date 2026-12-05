@@ -21,7 +21,7 @@ export const SYNC_SETTINGS = Object.freeze([
   'tabs', 'tabsOff', 'tabMods', 'dockOrder', 'toolsTab', 'quick', 'home',
   'goalMin', 'days', 'todayGoal', 'begMin', 'breakMin', 'remind', 'scale', 'trackMode', 'autoTrack',
   'metro', 'metroAdj', 'presets', 'quoteBooks', 'qsets', 'routines', 'mediaFolders', 'study', 'plan', 'midiSpeed', 'ensClean',
-  'noSoundNote', 'askIdle', 'rankNote', 'firstHide',
+  'noSoundNote', 'askIdle', 'rankNote', 'firstHide', 'songOpen',
   'ear', 'beat', 'vocal', 'theory', // данные модулей (ctx.data()): статистика и свои настройки
 ]);
 

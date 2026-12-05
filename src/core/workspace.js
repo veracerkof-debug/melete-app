@@ -42,7 +42,22 @@ export const wsKey = (a) => (!a ? 'free' : a.type === 'song' ? 'song:' + a.songI
 
 // Раскладка для сессии a; новая берётся из свободной практики. desk — компьютер (ui/desk.js): первая раскладка —
 // два окна рядом, метроном и табы с нотами (на большом экране одно окно на всю ширину пустует)
-export function getWS(device, a, { desk = false } = {}) {
+// Что открыть при первом входе в песню (слово автора 05.12.2026): по материалам, одним окном, без метронома «на всякий случай» — он в одно нажатие.
+// mode: auto (запись или мультитрек — медиатека; иначе текст и аккорды, табы — ноты; иначе только темп — метроном), notes, audio, metro,
+// both (как раньше: ноты и метроном в двух окнах). has — { media, text, tabs, bpm }. null — раскладка по умолчанию (HH: ноты, метроном, записи)
+export const SONG_OPEN = ['auto', 'notes', 'audio', 'metro', 'both'];
+export function songStart(mode, has = {}) {
+  const m = SONG_OPEN.includes(mode) ? mode : 'auto';
+  if (m === 'both') return null;
+  const one = (id) => ({ layout: 'F', ratio: 0.6, panes: [id].concat(START_PANES.concat(DEFAULT_PANES).filter((x, i, a) => x !== id && a.indexOf(x) === i)), focus: 0 });
+  if (m !== 'auto') return one(m);
+  if (has.media) return one('audio');
+  if (has.text || has.tabs) return one('notes');
+  if (has.bpm) return one('metro');
+  return null;
+}
+
+export function getWS(device, a, { desk = false, start = null } = {}) {
   device.wsMap ??= {};
   const k = wsKey(a);
   let w = device.wsMap[k];
@@ -52,7 +67,7 @@ export function getWS(device, a, { desk = false } = {}) {
       // занятие с песней всегда открывается с набором (слово автора 02.12.2026): материалы — текст и аккорды — и метроном в двух окнах, медиатека рядом
       // (в ленте и третьей в списке); раскладка свободной практики к песням не переносится. Свободная практика и прочее — своя раскладка человека, если была
       const base = k.startsWith('song:') ? null : device.wsMap.free || device.ws;
-      w = base ? clone(base) : { layout: 'HH', ratio: 0.6, panes: START_PANES.concat(DEFAULT_PANES.filter((x) => !START_PANES.includes(x))), focus: 0 };
+      w = start && k.startsWith('song:') ? clone(start) : base ? clone(base) : { layout: 'HH', ratio: 0.6, panes: START_PANES.concat(DEFAULT_PANES.filter((x) => !START_PANES.includes(x))), focus: 0 };
     }
     device.wsMap[k] = w;
   }

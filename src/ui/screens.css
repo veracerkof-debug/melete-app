@@ -1237,3 +1237,13 @@ html:not(.desk) #main.wtools .tgrid .tcard2.thid .tcn2{font-weight:600}
 .slsrow .sfbtn{flex:none}
 .slsrow .sfbtn.on{color:var(--tint-text);box-shadow:inset 0 0 0 2px var(--tint)}
 .slsrow .slword{flex:none;min-height:40px;padding:0 14px;font-size:15px;font-weight:700}
+
+/* «Первое занятие»: компактно, на всю ширину карточки (слово автора 05.12.2026: огромный баннер, воздуха по бокам, ничем не воспользоваться) */
+.hfirst{align-items:stretch;min-height:0;padding:12px;gap:6px;border-radius:16px}
+.hfirst .hfh{font-size:18px}
+.hfirst .hfp{font-size:13px}
+.hfirst .hfgo{grid-template-columns:1fr 1fr;gap:6px;margin-top:2px}
+.hfirst .hfb{min-height:46px;padding:6px 10px;border-radius:12px}
+.hfirst .hfb b{font-size:14px}
+.hfirst .hfb small{font-size:11px}
+.hfirst .hfskip{min-height:32px}

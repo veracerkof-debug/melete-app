@@ -227,6 +227,7 @@ function weekHTML(app) {
     '<div class="cell"><span class="grow">' + t('solid.title') + '</span>' + psw('solidView', st.solidView !== false, t('solid.title')) + '</div></div>' +
     '<div class="hdr">' + t('track.title') + '</div><div class="group"><div class="cellcol">' + seg('track', [['normal', t('track.mode.normal')], ['strict', t('track.mode.strict')]], trackMode(st), t('track.title')) + '</div>' +
     '<div class="cell"><span class="grow">' + t('presence.title') + '</span>' + psw('micPresence', !!st.micPresence, t('presence.title')) + '</div></div>' +
+    '<div class="hdr">' + t('sopen.title') + '</div><div class="group"><div class="cellcol">' + seg('sopen', [['auto', t('sopen.auto')], ['notes', t('sopen.notes')], ['audio', t('sopen.audio')], ['metro', t('sopen.metro')], ['both', t('sopen.both')]], st.songOpen || 'auto', t('sopen.title')) + '<div class="segcap">' + t('sopen.hint') + '</div></div></div>' +
     '<div class="hdr">' + t('brk.title') + '</div><div class="group"><div class="cellcol">' + seg('brk', [['0', t('brk.off')], ['45', '45'], ['50', '50'], ['60', '60'], ['90', '90']], String(st.breakMin === 0 ? 0 : +st.breakMin || 50), t('brk.title')) + '</div></div>' +
     '<div class="hdr">' + t('calm.title') + '</div><div class="group"><div class="cellcol">' + seg('calm', [['0', t('brk.off')], ['30', '30'], ['45', '45'], ['60', '60'], ['120', '120']], String(st.calmView === false ? 0 : +st.calmSec || 45), t('calm.title')) + '</div></div>' +
     // в режиме «Только инструменты» функции ядра (ударный режим, значок) и так выключены — переключатели не нужны
@@ -873,6 +874,7 @@ export function createPanel(app, onChange) {
       if (g('[data-bplanedit]')) { planSheet(app, () => { render(); onChange(); }, app.bible.st().plan); return; }
       if (g('[data-brestart]')) { app.bible.setPlan(app.bible.st().plan, dayKeyOf(Date.now())); toast(t('church.restarted')); render(); onChange(); return; }
       if ((b = g('[data-appicon]'))) { app.store.state.settings.appIconOwn = true; setAppIcon(app.store.state.settings, b.dataset.appicon).then((ok) => { app.store.settingsChanged(); render(); toast(t(ok ? 'icon.done' : 'icon.fail')); }); return; }
+      if ((b = g('[data-seg="sopen"] [data-v]'))) { app.store.state.settings.songOpen = ['auto', 'notes', 'audio', 'metro', 'both'].includes(b.dataset.v) ? b.dataset.v : 'auto'; app.store.settingsChanged(); render(); return; }
       if ((b = g('[data-seg="hirefresh"] [data-v]'))) { app.store.state.settings.hiRefresh = b.dataset.v === '60' ? '60' : 'auto'; app.store.settingsChanged(); render(); return; }
       if ((b = g('[data-seg="glref"] [data-v]'))) { app.store.state.settings.glassRefStrength = normStrength(b.dataset.v); applyTheme(app.store.state.settings); changed(); setTimeout(() => { const el = document.querySelector('[data-glref-st]'); if (el) el.innerHTML = glassRefStatus(); }, 900); return; }
       if ((b = g('[data-seg="glmode"] [data-v]'))) { app.store.state.settings.glassMode = b.dataset.v === 'frost' ? 'frost' : 'clear'; applyTheme(app.store.state.settings); changed(); return; }

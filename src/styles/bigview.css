@@ -44,3 +44,9 @@
 .bgmorebox .bgsc{grid-column:1/-1}
 [data-z] .sgpfx-more{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:var(--sp-1) var(--sp-3)}
 [data-z] .sgpfx-more>.sgpfc,.sgpfx-more>.bgmore,.sgpfx-more>.bgmorebox{grid-column:1/-1}
+/* ряды большого вида внутри нижней полосы сцены не распирают её (жалоба автора 05.12.2026: «после правки всё едет»): сжимаются и переносятся */
+.sgbar .bgx{flex:1 1 0;min-width:0;max-width:100%}
+.sgbar{min-width:0;max-width:100%}
+/* три ручки громкости большого вида — столбиком в ширину блока, не в ряд (в ряд они уходили за край экрана) */
+.bgx.bgmix{display:grid;grid-template-columns:minmax(0,1fr);width:100%;box-sizing:border-box}
+.bgx.bgmix .sgpfs{width:100%;min-width:0;box-sizing:border-box}

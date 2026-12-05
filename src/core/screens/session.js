@@ -9,7 +9,7 @@ import { GROUP_MEMBERS } from '../mergemap.js';
 import { t } from '../../i18n/index.js';
 import { log } from '../log.js';
 import { esc, icb, sheet, snav, toast, leave, icons, sw } from '../../ui/index.js';
-import { songMaterials } from '../materials.js';
+import { songMaterials, songMedia } from '../materials.js';
 import { SESSION_HIDE } from '../groups.js';
 import { warmupOffer, warmEligible } from './warmup.js';
 import { warmPending } from '../warmplan.js';
@@ -24,7 +24,7 @@ import {
 } from '../session.js';
 import {
   getWS, fixWS, settle, tooSmall, fits, lsizes, lpos, halves, snapFracs, snapTo, stripH, setLayout, closePane, swapHalves, assign, swapPanes, dropTool, addPane, sizeOf, clampFrac, visible,
-  fitOf,
+  fitOf, songStart,
 } from '../workspace.js';
 import { modules, moduleById } from '../../modules/index.js';
 import { mountModule, moduleName, navOf } from '../modules.js';
@@ -261,12 +261,22 @@ export function createSessionScreen(app) {
 
   /* ---------- экран ---------- */
   function open() { return bareScope(() => openNow()); }
+  // первое окно песни — по её материалам и настройке «Песня открывается с» (workspace.js: songStart)
+  function songStartFor(sg) {
+    if (!sg) return null;
+    try {
+      const mat = songMaterials(app, sg), has = { media: songMedia(app, sg).length > 0, text: mat.some((x) => x.kind === 'text'), tabs: mat.some((x) => x.kind === 'tab' || x.kind === 'midi'), bpm: +(sg.targetBpm || sg.currentBpm) > 0 };
+      const r = songStart(st().songOpen, has);
+      log('ses', 'песня открывается: ' + (r ? r.panes[0] : 'как прежде') + ' (способ ' + (st().songOpen || 'auto') + '; запись ' + has.media + ', текст ' + has.text + ', табы ' + has.tabs + ', темп ' + has.bpm + ')');
+      return r;
+    } catch (e) { log('ses', 'выбор окон песни не удался: ' + (e && e.message), 'w'); return null; }
+  }
   function openNow() {
     if (!app.active) return;
     if (layer) return;
     if (app.active.beg && begUiOn(st(), isDesk())) return openBeg(app.active);
     const a = app.active, tm = a.type === 'tool', hide = st().showClock === false || !!st().toolsOnly;
-    w = fixWS(getWS(device, a, { desk: isDesk() }), sessionGroups(st(), song(), curType()), a, minOf);
+    w = fixWS(getWS(device, a, { desk: isDesk(), start: !isDesk() && a.type === 'song' ? songStartFor(song()) : null }), sessionGroups(st(), song(), curType()), a, minOf);
     layer = document.createElement('div');
     layer.innerHTML = '<div class="session' + (tm ? ' toolmode' : '') + (solidOn() ? ' solid' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(t('ses.aria')) + '"><div class="sin">' +
       '<div class="shd">' + icb('data-s="hide"', IC.down, t('ses.hide'), 'sm') +
