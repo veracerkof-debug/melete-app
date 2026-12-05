@@ -9,7 +9,8 @@ import { weekdays } from './common.js';
 import { loadBook, begLog, lessonsSince, lessonChords, lessonInst } from '../beginner.js';
 
 // Новичок на телефоне, не «Только инструменты» и не «Минимал»: короткие страницы вместо длинной панели
-export const begPanelOn = (st, desk = false) => ((st.profile || {}).level) === 'beginner' && !st.toolsOnly && st.uiStyle !== 'mono' && !desk;
+// Настройки новичка — те же страницы, что у всех (слово автора 05.12.2026: «я потерялся в этих режимах»); короткие «Ещё» и «Неделя» больше не подменяют их
+export const begPanelOn = () => false;
 
 const CH = '<span class="bgmut" aria-hidden="true">›</span>';
 

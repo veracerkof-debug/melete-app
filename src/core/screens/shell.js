@@ -9,7 +9,7 @@ import { deleteSong, archiveSongs } from '../library.js';
 import { log } from '../log.js';
 import { addDemo, removeDemo } from '../demo.js';
 import { TAB_ICONS, tabIds, tabModuleOf, tabIcon, isPage } from './common.js';
-import { moduleById } from '../../modules/index.js';
+import { moduleById, modules } from '../../modules/index.js';
 import { mountModule, moduleName } from '../modules.js';
 import { visibleTabs, orderTabs } from '../settings.js';
 import { createArrange } from './arrange.js';
@@ -323,6 +323,7 @@ export function createShell(app, root) {
     else if (d.openTool && isPage(d.openTool)) go(d.openTool); // «Календарь», «Песни» значком — своя страница
     else if (d.openTool) openToolView(app, d.openTool, render);
     else if (d.act === 'begstart') startBeg(app, true);
+    else if (d.act === 'begnormal') import('../profile.js').then((m) => { if (m.switchLevel(app, 'amateur', modules.map((x) => x.id))) { toast(t('beg.nowNormal')); render(); } });
     else if (d.act === 'free') { if (begBarOn(app.store.state.settings)) startBeg(app, false); else app.startSession('free'); } // новичок: занятие по плану (время с главной)
     else if (d.act === 'stage') import('./stage.js').then((m) => m.stagePick(app));
     else if (d.act === 'addSong') songForm(app, null, (id) => go('library', id));

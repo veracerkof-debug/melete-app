@@ -47,7 +47,7 @@ import { displayAvailable, refreshMode, displayInfo } from '../display.js';
 import { helpOf, showHelp, resetHelp, coreHelp, coreTopic, CORE_TOPICS } from '../help.js';
 import { freeTagName, trackMode } from '../session.js';
 import { dockGroups } from './session.js';
-import { INSTRUMENTS, PRIOR_MAX, gemSec, saveProfile, newProfile } from '../profile.js';
+import { INSTRUMENTS, PRIOR_MAX, LEVELS, gemSec, saveProfile, newProfile, switchLevel } from '../profile.js';
 import { APP_ICON_IDS, appIconSVG } from '../../ui/appicons.js';
 import { iconOf, setAppIcon } from '../appicon.js';
 import { mountStones } from './home.js';
@@ -207,6 +207,7 @@ function meHTML(app) {
     '<div class="group"><label class="cell"><span class="grow">' + t('ob.name') + '</span><input class="inp" data-me="name" maxlength="40" placeholder="' + t('ob.namePh') + '" aria-label="' + t('ob.name') + '" value="' + esc(p.name) + '"></label></div>' +
     '<div class="hdr">' + t('ob.instTitle') + '</div><div class="group"><div class="cellcol"><div class="pickrow">' + INSTRUMENTS.map((k) => chip('data-meinst="' + k + '"', p.instruments.includes(k), t('inst.' + k))).join('') + '</div></div></div>' +
     // уровень — только при регистрации: он настраивает инструменты, а не значится в профиле (решение автора)
+    '<div class="hdr">' + t('me.mode') + '</div><div class="group"><div class="cellcol">' + seg('melevel', LEVELS.map((l) => [l, t('level.' + l)]), p.level, t('me.mode')) + '<div class="segcap">' + t('me.modeHint') + '</div></div></div>' +
     '<div class="hdr">' + t('ob.expTitle') + '</div><div class="group"><label class="cell"><span class="grow">' + t('ob.hours') + '</span><input class="inp num" data-me="priorHours" type="number" inputmode="numeric" min="0" max="' + PRIOR_MAX + '" placeholder="0" aria-label="' + t('ob.hours') + '" value="' + (p.priorHours || '') + '"></label></div>' +
     '<p class="ftr">' + t('me.hint') + '</p>' +
     // свои песни, сборники цитат, профиль — файлом (его может собрать нейросеть по инструкции)
@@ -905,6 +906,7 @@ export function createPanel(app, onChange) {
       if (g('.owsw')) return; // кружок своего цвета — открывает выбор цвета, а не палитру
       if ((b = g('[data-pal]'))) { app.store.state.settings.palette = b.dataset.pal; applyTheme(app.store.state.settings); changed(); return; }
       if ((b = g('[data-acc]'))) { app.store.state.settings.accent = b.dataset.acc; applyTheme(app.store.state.settings); changed(); return; }
+      if ((b = g('[data-seg="melevel"] [data-v]'))) { if (switchLevel(app, b.dataset.v, modules.map((m) => m.id))) { render(); onChange(); app.render && app.render(); } return; }
       if ((b = g('[data-meinst]'))) {
         const p = { ...newProfile(), ...(app.store.state.settings.profile || {}) }, k = b.dataset.meinst;
         p.instruments = p.instruments.includes(k) ? p.instruments.filter((x) => x !== k) : [...p.instruments, k];

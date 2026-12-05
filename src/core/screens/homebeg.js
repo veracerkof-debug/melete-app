@@ -28,6 +28,7 @@ export function homeBeginnerHTML(app) {
     '<div class="bgey l bgqh">' + esc(t('beg.quick')) + '</div><div class="bggrid">' + TILES.map((x) => begTile(st, x)).join('') + '</div>' +
     '<button class="bgcard bgweek" data-pp="bweek" aria-label="' + esc(t('home.stats')) + '"><span class="bgwl"><span class="bgey l">' + esc(t('beg.week')) + '</span>' +
     '<span class="bgbig num">' + esc(fmtDur(w.total)) + ' <small>' + esc(t('home.of', { goal: fmtDur(goal) })) + '</small></span></span><span class="bgdots">' + dots + '</span></button>' +
+    '<button class="link bgmode" data-act="begnormal">' + esc(t('beg.toNormal')) + '</button>' +
     '<i hidden data-bgp="' + p + '"></i></div>';
 }
 
