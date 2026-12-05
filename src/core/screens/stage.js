@@ -10,7 +10,7 @@ import { holdScreen } from '../screenon.js';
 import '../../ui/stage.css';
 import '../../ui/stagefit.css';
 import { t } from '../../i18n/index.js';
-import { esc, sheet, snav, sw, toast, confirm, icons } from '../../ui/index.js';
+import { esc, sheet, snav, sw, toast, icons } from '../../ui/index.js';
 import { lyricsHTML } from '../../music/lyrics.js';
 import { keyLabel, shiftKey, parseNote } from '../../music/transpose.js';
 import { itemOf, keysLine, pickPatch, setItem, setSongs, tracksOf, barSec, resumeOk, chordsAbove, TR_MAX, capoClamp, WORK, workEvent, toggleWorkSong, tapTempo } from '../stage.js';
@@ -849,7 +849,7 @@ export function openStage(app, evId, i = 0) {
       else if (a === 'mix') mixSheet();
       else if (a === 'tap') tap();
       else if (a === 'panic') panic();
-      else if (a === 'exit') confirm(t('stage.exitTitle'), t('stage.exitText'), t('stage.exitYes')).then((ok) => ok && close());
+      else if (a === 'exit') close(); // без вопроса «Выйти со сцены?» (слово автора 05.12.2026): всё звучащее останавливается
     } else if ((b = e.target.closest('[data-sgt]'))) toggle(b.dataset.sgt);
     else if ((b = e.target.closest('[data-sgbank]'))) { sd().bank = b.dataset.sgbank; S.bank = b.dataset.sgbank; app.saveDevice(); render(); }
     else if ((b = e.target.closest('[data-sgtab]'))) { S.scoreId = b.dataset.sgtab; S.scoreKind = null; render(); }
@@ -985,6 +985,12 @@ export function openStage(app, evId, i = 0) {
   addEventListener('keydown', onKey);
   S.el.addEventListener('scroll', onUserScroll, true);
   onHold(S.el, '.sgsongs, .sghead', (el) => stageMenu(el));
+  // удержание кнопки сет-листов — состав прямо на сцене: добавить, убрать, переставить, тональность, капо, темп (слово автора 05.12.2026)
+  onHold(S.el, '[data-sg="sets"]', () => {
+    const back = () => { S.i = Math.max(0, Math.min(list().length - 1, S.i)); if (!list().length) close(true); else render(); };
+    if (evId === WORK) { workSheet(app, back); return; }
+    import('./setlists.js').then((m) => m.setlistEditor(app, evId, { onChange: () => { S.i = Math.max(0, Math.min(list().length - 1, S.i)); }, onClose: back }));
+  });
   onHold(S.el, '.sgpad[data-pad]', (el) => { if (quiet()) return; const p = SM.padById(sd(), el.dataset.pad); if (p) padOne(p); });
   // раскладка: удержать блок — выше / ниже, мельче / крупнее, скрыть (src/ui/layout.js); пэды, клавиши, крутилки, темп, перемотка — со своими жестами, меню у них не открывается
   S.layCtl = bindLayout(S.el, () => ({ lay: layOf(), ids: ['main', 'seek', 'player', 'padfx', 'tempo', 'chips', 'keys', 'pads', 'bar'], name: (id) => t('lay.s.' + id), save: () => app.store.save(), render, t, defaults: stageDefaults,

@@ -74,7 +74,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
     const it = itemOf(e, s, audioFiles(app)), open = S.open === s.id;
     const sub = [keysLine(it), it.bpm ? it.bpm + ' bpm' : '', it.dur ? fmtDur(it.dur) : '', it.note].filter(Boolean).join(' · ');
     const panel = open ? '<div class="slx">' + (it.keys.length > 1 ? '<div class="slcell"><div class="pickrow" role="group" aria-label="' + esc(t('stage.keyOf')) + '">' + keyChips(it, 'data-slkp') + '</div></div>' : '') + line(t('stage.tr'), stp('tr', (it.trUser > 0 ? '+' : '') + it.trUser, t('stage.tr'), !it.srcKey), it.key ? keyLabel(it.key) : t('stage.noKey')) +
-      line(t('stage.bpm'), stp('bpm', it.bpm || '—', t('stage.bpm'))) + line(t('stage.dur'), stp('dur', fmtDur(it.dur), t('stage.dur'))) +
+      line(t('stage.capo'), stp('capo', s.capo ? s.capo : '—', t('stage.capo'))) + line(t('stage.bpm'), stp('bpm', it.bpm || '—', t('stage.bpm'))) + line(t('stage.dur'), stp('dur', fmtDur(it.dur), t('stage.dur'))) +
       '<label class="slcell"><input class="inp left" data-slnote maxlength="300" placeholder="' + esc(t('stage.notePh')) + '" aria-label="' + esc(t('stage.noteHdr')) + '" value="' + esc(it.note) + '"></label>' +
       '<div class="slacts"><button type="button" class="btn" data-slmv="-1"' + (i ? '' : ' disabled') + ' aria-label="' + esc(t('stage.up')) + '">' + IC.up + '</button>' +
       '<button type="button" class="btn" data-slmv="1"' + (i < n - 1 ? '' : ' disabled') + ' aria-label="' + esc(t('stage.down')) + '">' + IC.down + '</button>' +
@@ -169,7 +169,8 @@ export function setlistEditor(app, evId = null, opts = {}) {
       if ((b = g('[data-slst]'))) {
         const s = store.songById(S.open); if (!s) return;
         const it = itemOf(e, s, audioFiles(app)), d = +b.dataset.d, big = ev2.shiftKey;
-        if (b.dataset.slst === 'bpm') setItem(e, s.id, { bpm: (it.bpm || 90) + d * (big ? 10 : 1) });
+        if (b.dataset.slst === 'capo') { const v = Math.max(0, Math.min(7, (+s.capo || 0) + d)); if (v) s.capo = v; else delete s.capo; s.updatedAt = store.now(); store.save(); } // капо — свойство песни (как в «Тексте и аккордах»)
+        else if (b.dataset.slst === 'bpm') setItem(e, s.id, { bpm: (it.bpm || 90) + d * (big ? 10 : 1) });
         else if (b.dataset.slst === 'dur') setItem(e, s.id, { dur: Math.max(0, it.dur + d * (big ? 60 : 15)) });
         else setItem(e, s.id, { tr: Math.max(-TR_MAX, Math.min(TR_MAX, it.trUser + d)) });
         save(); sh.update(); return;

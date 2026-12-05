@@ -2309,6 +2309,7 @@
   "stage.countSub": "one bar of click, then the backing track",
   "stage.keyHdr": "Key and pad",
   "stage.tr": "Transpose",
+  "stage.capo": "Capo",
   "stage.noKey": "key unknown — set it in the song",
   "stage.keyOf": "Song key",
   "stage.pad": "Pad",

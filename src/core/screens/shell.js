@@ -196,6 +196,7 @@ export function createShell(app, root) {
     const changed = view.tab !== tab || (view.song || null) !== (song || null);
     view.tab = tabIds(app.store.state.settings).includes(tab) ? tab : tabsNow()[0];
     view.song = song || null;
+    if (changed) view.q = ''; // поиск не висит после ухода со списка или из песни (слово автора 05.12.2026)
     render();
     window.scrollTo(0, 0);
     if (changed) enter();
