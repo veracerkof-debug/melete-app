@@ -50,3 +50,7 @@
 /* три ручки громкости большого вида — столбиком в ширину блока, не в ряд (в ряд они уходили за край экрана) */
 .bgx.bgmix{display:grid;grid-template-columns:minmax(0,1fr);width:100%;box-sizing:border-box}
 .bgx.bgmix .sgpfs{width:100%;min-width:0;box-sizing:border-box}
+/* альбомная ориентация: общая громкость в нижней полосе сжимается, а не выходит за край (844×390 — на 7 px) */
+.sgbar .sgmaster{flex:1 1 0;min-width:0;max-width:100%}
+.sgbar .sgmaster>*{min-width:0}
+.sgbar .sgmaster .sgrng{flex:1 1 0;width:auto;min-width:0}
