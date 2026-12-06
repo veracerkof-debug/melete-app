@@ -1,0 +1,1 @@
+import{y as e}from"./i18n-D8DcJzwJ.js";import{o as t}from"./ui-Bxa5gjT_.js";var n=`Μελέτη`,r=(r=``)=>`<button class="logo`+(r?` `+r:``)+`" data-act="name" aria-label="`+t(e(`name.aria`))+`"><span lang="el"><span class="lg0">`+n[0]+`</span>`+n.slice(1)+`</span></button>`;export{r as t};
