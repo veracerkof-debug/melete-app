@@ -204,9 +204,9 @@ test('сцена: кнопки арпеджиатора и глайдера у �
   const ap = await page.locator('[data-sgap="arp"]').boundingBox(), bpm = await page.locator('.sgbpm').boundingBox();
   expect(ap.x).toBeLessThan(bpm.x); // слева от метронома
   await page.click('[data-sgap="arp"]'); await page.waitForTimeout(200);
-  await expect(page.locator('[data-sgap="arp"].on')).toHaveCount(1);
+  await expect(page.locator('[data-sgap="arp"].armed')).toHaveCount(1);
   await page.click('[data-sgap="glide"]'); await page.waitForTimeout(200);
-  await expect(page.locator('[data-sgap="glide"].on')).toHaveCount(1);
+  await expect(page.locator('[data-sgap="glide"].armed')).toHaveCount(1);
   const a = await page.evaluate(() => window.__melete.device.drone.arp);
   expect(a.on).toBe(true); expect(a.glide.on).toBe(true);
   await page.click('[data-sgap="arp"]'); await page.waitForTimeout(200);
