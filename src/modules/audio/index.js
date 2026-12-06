@@ -1142,7 +1142,7 @@ function libHTML() {
   let h = '<div class="medlib"><div class="mlhead">' + (sel
     ? '<button class="link mlsall" data-x="mlsall">' + t(allOn ? 'selNone' : 'selAll') + '</button><b class="mlselt" aria-live="polite">' + t('selN', { n: sel.size }) + '</b><button class="link b" data-x="mlseloff">' + t('done') + '</button>'
     : '<label class="mlsearch">' + I.search + '<input type="search" data-mlq placeholder="' + t('search') + '" aria-label="' + t('search') + '" value="' + esc(ML.q) + '"></label>' +
-      (all.length ? '<button class="link mlselon" data-x="mlselon">' + t('select') + '</button>' : '') + icb('data-x="aadd"', I.plus, t('addFile'), 'sm') + (DEV && ctx.hasTool('show') ? icb('data-x="ashow"', I.show, t('showBtn'), 'sm') : '')) + '</div>' +
+      (pool.length ? '<button class="link mlselon" data-x="mlselon">' + t('select') + '</button>' : '') + icb('data-x="aadd"', I.plus, t('addFile'), 'sm') + (DEV && ctx.hasTool('show') ? icb('data-x="ashow"', I.show, t('showBtn'), 'sm') : '')) + '</div>' +
     '<div class="mlbar"><div class="mlfil" role="group">' + (sess ? [['this', t('f.this')]] : []).concat([['all', t('f.all')], ['songs', t('f.songs')], ['free', t('f.free')]]).map(([k, n]) => '<button class="' + (ff === k ? 'on' : '') +
       '" data-x="mlf" data-v="' + k + '" aria-pressed="' + (ff === k) + '">' + n + '</button>').join('') + '</div>' + (nTrash ? '<button class="ic sm plain mltrb" data-x="mltrash" aria-label="' + esc(t('trashBanner', { n: nTrash })) + '" title="' + esc(t('trashBanner', { n: nTrash })) + '">' + I.trash + '<b class="num">' + nTrash + '</b></button>' : '') + '<select class="sortsel" data-mls aria-label="' + t('sort') + '">' +
     [['date', t('s.date')], ['name', t('s.name')], ['dur', t('s.dur')], ['size', t('s.size')]].map(([v, l]) => '<option value="' + v + '"' + (ML.sort === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' + catsHTML(cats);
@@ -1154,8 +1154,8 @@ function libHTML() {
       '<span class="mltxt"><b>' + esc(nm) + '</b><small>' + [tl ? esc(tl.name) : '', x.dur ? fmtT(x.dur) : ''].filter(Boolean).join(' · ') + '</small></span></button>' +
       '<button class="ic sm plain mlmore" data-x="mmmenu" data-id="' + x.id + '" aria-label="' + esc(t('fileActions', { name: nm })) + '">' + I.more + '</button></div>';
   }).join('') + '</div>' : '';
-  if (!all.length && midiHTML) h += midiHTML;
-  else if (!all.length) h += '<div class="aempty"><div class="aeico">' + ICON + '</div><div class="aet">' + t('emptyLib') + '</div><div class="ael">' + t('emptyLibText') + '</div><div class="group aeg"><button class="cell act" data-x="aadd">' + t('upload') + '</button></div></div>';
+  if (!pool.length && midiHTML) h += midiHTML;
+  else if (!pool.length) h += '<div class="aempty"><div class="aeico">' + ICON + '</div><div class="aet">' + t('emptyLib') + '</div><div class="ael">' + t('emptyLibText') + '</div><div class="group aeg"><button class="cell act" data-x="aadd">' + t('upload') + '</button></div></div>';
   else if (!list.length) h += '<div class="aempty"><div class="ael">' + t('notFound') + '</div></div>';
   else {
     h += '<div class="mlist">' + list.map((x) => {
