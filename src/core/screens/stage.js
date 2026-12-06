@@ -912,6 +912,8 @@ export function openStage(app, evId, i = 0) {
     // размер, заданный A− / A+ или щипком, — как выбрал человек (длинные строки уходят вбок, куплет — вниз); иначе подгонка под экран
     const fs = S.fsUser ? S.fs : stageFont(ly.textContent, tx.clientWidth - 36, tx.clientHeight - 24, S.fs, lineK(ly));
     tx.style.fontSize = fs + 'px';
+    // текст помещается — вверх-вниз по нему «программа вкл/выкл» (браузер жест не забирает); не помещается — вертикаль принадлежит чтению
+    tx.style.touchAction = tx.scrollHeight - tx.clientHeight > 4 ? '' : 'none';
   };
   const lineK = (el) => { const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight), f = parseFloat(cs.fontSize); return lh > 0 && f > 0 ? lh / f : 1.45; };
   const onResize = () => fit();
