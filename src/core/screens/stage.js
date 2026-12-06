@@ -412,6 +412,8 @@ export function openStage(app, evId, i = 0) {
   // Жест вверх/вниз по экрану — включить или выключить «программу»: если что-то звучит — всё стоп (запомнить, что было); если тишина —
   // то, что прописано в песне (клик, пэд, минусовка), иначе то, что было включено в последний раз, иначе метроном
   const anyOn = () => !!(audio.metro.running || audio.drone.on || S.track || (S.pl && S.pl.el && !S.pl.el.paused));
+  // Красная кнопка «стоп» (слово автора 06.12.2026): пока что-то звучит — она останавливает всё (песня, клик, пэд, минусовка, плеер, звуки), не паузу; тишина — ▶ начать песню
+  const stopAll = () => !!(S.playing || anyOn());
   const toggleProgram = () => {
     if (!audio.unlock()) { toast(t('stage.noAudio')); return; }
     if (anyOn()) {
@@ -766,7 +768,7 @@ export function openStage(app, evId, i = 0) {
       // «играть/стоп» — справа (слово автора 26.11.2026: правша), громкости — слева и крупнее
       { id: 'bar', html: BG.barBig(bc) + '<div class="sgbar"><div class="sgmaster" role="group" aria-label="' + esc(t('stage.vol')) + '"><label class="sgmv"><span>' + esc(t('stage.k.all')) + '</span><input type="range" class="sgrng" data-sgall min="0" max="100" value="' + allVal() + '" aria-label="' + esc(t('stage.k.all')) + '"><b class="num">' + allVal() + '</b></label>' +
         '<button class="sgic txt sgmixb" data-sg="mix" aria-label="' + esc(t('stage.mix')) + '">' + esc(t('stage.soundBtn')) + '</button></div>' + (free ? '<button class="sgbtn main on" data-sg="panic" aria-label="' + esc(t('stage.panic')) + '">' + I.stop + '</button>' :
-        '<button class="sgbtn main' + (S.playing ? ' on' : '') + '" data-sg="play" aria-label="' + esc(t(S.playing ? 'stage.stop' : 'stage.play')) + '">' + (S.playing ? I.stop : I.play) + '</button>') + '</div>' },
+        '<button class="sgbtn main' + (stopAll() ? ' on' : '') + '" data-sg="' + (stopAll() ? 'panic' : 'play') + '" aria-label="' + esc(t(stopAll() ? 'stage.panic' : 'stage.play')) + '">' + (stopAll() ? I.stop : I.play) + '</button>') + '</div>' },
     ];
     S.el.innerHTML = '<div class="sgtop"><button class="sgic" data-sg="exit" aria-label="' + esc(t('stage.exit')) + '">' + I.x + '</button>' +
       (free ? '<div class="sghead"><b>' + esc(t('stage.title')) + '</b><span>' + esc(t('stage.freeSub')) + '</span></div>' : '<button class="sgic txt sgkeyb" data-sg="key" aria-label="' + esc(t('stage.keyHdr')) + '">' + esc(it.key ? keysLine(it) + (it.capo ? ' c' + it.capo : '') : t('stage.keyShort')) + '</button>') +
@@ -1060,7 +1062,11 @@ export function openStage(app, evId, i = 0) {
     const up = (ev) => { if (ev.pointerId !== id) return; bar.removeEventListener('pointermove', mv); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up); };
     bar.addEventListener('pointermove', mv); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
   });
-  S.plT = setInterval(() => { plPaint(); BG.timerPaint(bc); }, 250);
+  S.plT = setInterval(() => {
+    plPaint(); BG.timerPaint(bc);
+    const mb = S.el && item() && S.el.querySelector('.sgbtn.main'); // кнопка стоп/играть следит за тем, что звучит (плеер, клик и пэд включаются и выключаются отдельно)
+    if (mb && mb.classList.contains('on') !== stopAll()) render();
+  }, 250);
   // крутилки громкости
   S.el.addEventListener('pointerdown', (e) => {
     const kn = e.target.closest && e.target.closest('[data-sgkn]');

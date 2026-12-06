@@ -240,3 +240,11 @@
 .sgkeyb{margin-right:auto}
 .sgtop .sgic{flex:0 1 44px;min-width:38px}
 @media (max-width:420px){.sgtop{gap:3px;padding-left:6px;padding-right:6px}}
+
+/* 06.12.2026: «стоп» — тёмный квадрат на красном; пады — яркие плитки с читаемой подписью */
+.sgbtn.main.on,.stage.night .sgbtn.main.on{background:var(--red);color:rgb(17 17 17)}
+.sgpad{background:color-mix(in srgb,var(--pc,var(--tint)) 26%,var(--bg));border:2px solid color-mix(in srgb,var(--pc,var(--tint)) 85%,transparent)}
+.sgpad b{color:var(--ink);font-weight:800;text-shadow:none}
+.sgpad:active{background:color-mix(in srgb,var(--pc,var(--tint)) 70%,var(--bg))}
+@keyframes sgpadhit{from{background:color-mix(in srgb,var(--pc,var(--tint)) 85%,var(--bg));transform:scale(.95)}to{background:color-mix(in srgb,var(--pc,var(--tint)) 26%,var(--bg));transform:none}}
+.sgpad.off{background:transparent}
