@@ -218,3 +218,22 @@
 .sgmv b{min-width:2.4em;text-align:right;color:var(--ink)}
 .sgmixb{flex:none;min-width:58px;min-height:44px}
 .sgvolhint{position:absolute;left:50%;top:38%;transform:translateX(-50%);padding:10px 18px;border-radius:16px;background:color-mix(in srgb,var(--bg) 88%,transparent);box-shadow:0 6px 24px rgba(0,0,0,.2);font:600 var(--fs-5) var(--font-num,inherit);pointer-events:none;z-index:50}
+
+/* ---------- сцена 06.12.2026: замок, арп/глайд, регистры, пэды, тональность ---------- */
+.sgunlock{position:relative;transition:transform .12s ease,background .2s}
+.sgunlock.holding{transform:scale(.95);background:color-mix(in srgb,var(--tint) 22%,transparent)}
+.sgring{position:relative;display:grid;place-items:center;width:84px;height:84px}
+.sgring svg:not(:first-child){width:38px;height:38px}
+.sgring>svg:first-child{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:4;transform:rotate(-90deg)}
+.sgring .rt{stroke:color-mix(in srgb,var(--ink) 18%,transparent)}
+.sgring .rv{stroke:var(--tint);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .25s ease-out}
+.sgunlock.holding .rv{stroke-dashoffset:0;transition:stroke-dashoffset .7s linear}
+.sgunlock.holding svg:not(:first-child){color:var(--tint)}
+.sgpfx .sgab.armed{border:1.5px dashed color-mix(in srgb,var(--tint) 70%,transparent);color:var(--tint-text)}
+.sgseg{flex-wrap:nowrap;gap:0;width:100%}
+.sgseg .sgchip{flex:1 1 0;min-width:0;border-radius:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sgseg .sgchip:first-child{border-radius:12px 0 0 12px}
+.sgseg .sgchip:last-child{border-radius:0 12px 12px 0}
+.sgkeyb{flex:none;min-width:44px;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:var(--tint-text)}
+.sgpad b{white-space:normal;overflow-wrap:break-word;text-align:center;line-height:1.1}
+.sgpad{min-height:calc(56px * var(--lz, 1))}

@@ -46,7 +46,8 @@ export function padfxBig(c) {
 export function keysBig(c) {
   const tr = c.tier('keys'), d = drone(c), K = (id) => has('stage', 'keys', id, tr);
   let h = '';
-  if (K('octave')) h += '<div class="sgpfc" role="group" aria-label="' + c.esc(c.t('big.octaves')) + '">' + LAYERS.map((o) => chip(c, 'oct:' + o, d.layers && d.layers[o], c.t('big.oct', { n: o }))).join('') + '</div>';
+  // регистры пэда — один сегментный ряд, виден на любой ступени (слово автора 06.12.2026): низ, середина, верх — как у классического инструмента
+  h += '<div class="sgpfc sgseg" role="group" aria-label="' + c.esc(c.t('big.octaves')) + '">' + LAYERS.map((o) => chip(c, 'oct:' + o, d.layers && d.layers[o], c.t('big.reg.' + o))).join('') + '</div>';
   if (K('chord')) h += '<div class="sgpfc" role="group" aria-label="' + c.esc(c.t('big.chord')) + '">' + CHORD_SET.map((k) => chip(c, 'chd:' + k, d.chord === k, c.t('big.ch.' + k))).join('') + '</div>';
   return sec(c, h);
 }
