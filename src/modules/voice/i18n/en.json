@@ -285,5 +285,7 @@
   "nb.yest": "yesterday",
   "nb.all": "All recordings ({n})",
   "recs.sending": "Preparing the file…",
-  "recs.sendFail": "Could not send the file"
+  "recs.sendFail": "Could not send the file",
+  "fmtMp3": "Save as MP3",
+  "fmtMp3Hint": "320 kbps, best MP3 quality: 8–10× smaller than WAV, easier to store and send. Off — WAV"
 }

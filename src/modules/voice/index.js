@@ -18,6 +18,7 @@ import './voice.css';
 import '../../ui/nview.css';
 import { engine, isLav, KIND, devKind } from '../../audio/voiceengine.js';
 import { setStopper } from '../../audio/micowner.js';
+import { wavToMp3, MP3_BEST } from '../../audio/wavmp3.js';
 import { decodeWav, encodeWav, processVoice, peaks, spectrumDb, migrateVoiceFx, withCue } from '../../audio/voicefx.js';
 import { BUILTIN, isUser, isDirty, applyPreset, saveAs, overwrite, rename, remove as removePreset, migratePresets, normalizePresets } from '../../audio/voicepresets.js';
 import { MODE_IDS, LEVELS, normalizeVoiceSet, editVoiceSet, modeParams, modeLevel } from '../../audio/vocal.js';
@@ -69,7 +70,7 @@ const st = () => {
   if (!s.voice) { s.voice = migrateVoice(s.fx); ctx.store.save(); } // режимы обработки (2026-11) — из прежних настроек один раз
   s.voice = normalizeVoiceSet(s.voice);
   s.meter = { ...METER_DEF, ...(s.meter || {}) }; s.in ??= null; s.out ??= null; if (!Array.isArray(s.outs)) s.outs = s.out ? [s.out] : []; /* выходы — несколько сразу (07.11.2026) */ s.stereo ??= false; s.raw ??= true; s.live ??= true; s.hear ??= false;
-  s.bits ??= 24; s.keepRaw ??= false; s.autoSave ??= true; /* остановка = сразу в папку диктофона (21.11.2026) */ s.pick ??= 'mix'; if (!Array.isArray(s.savedRaw)) s.savedRaw = [];
+  s.bits ??= 24; s.fmt ??= 'mp3'; s.keepRaw ??= false; s.autoSave ??= true; /* остановка = сразу в папку диктофона (21.11.2026) */ s.pick ??= 'mix'; if (!Array.isArray(s.savedRaw)) s.savedRaw = [];
   // пресеты (02.11.2026): свой режим или настроенные эффекты становятся своим пресетом «Мой» — звук не меняется
   if (migratePresets(s, t('preset.mine'))) ctx.store.save();
   s.presets = normalizePresets(s.presets);
@@ -301,7 +302,19 @@ async function saveRecorded(r) {
       sec = sec || wavSec(u8, sr, r.channels || 1);
       wav = marks.length ? withCue(u8, marks, sr) : u8;
     }
-    const ok = await addFile(t('fileName', stamp()) + '.wav', wav, sec, marks, DICT);
+    // MP3 лучшего качества (320 кбит/с) вместо WAV (слово автора 06.12.2026): слабому телефону тяжело хранить и отправлять сотни мегабайт.
+    // Исходник WAV на диске не трогается, пока MP3 не лёг в медиатеку; не получилось — как раньше, WAV
+    let out = wav, ext = '.wav', mime = 'audio/wav';
+    if (st().fmt !== 'wav') {
+      const t0 = performance.now();
+      try {
+        const src = eng.readBlob ? await eng.readBlob(r.path) : new Blob([await eng.read(r.path)]);
+        const m = src && src.size > 44 ? await wavToMp3(src, { kbps: MP3_BEST }) : null;
+        if (m && m.blob.size > 0) { out = m.blob; ext = '.mp3'; mime = 'audio/mpeg'; sec = sec || m.sec; ctx.log('диктофон: MP3 ' + MP3_BEST + ' кбит/с: ' + (src.size / 1048576).toFixed(1) + ' МБ WAV → ' + (m.blob.size / 1048576).toFixed(1) + ' МБ за ' + Math.round(performance.now() - t0) + ' мс'); }
+        else ctx.log('диктофон: формат не для MP3 (каналы или частота) — сохранён WAV', 'w');
+      } catch (e) { ctx.logErr(e); ctx.log('диктофон: MP3 не получился, сохранён WAV', 'w'); }
+    }
+    const ok = await addFile(t('fileName', stamp()) + ext, out, sec, marks, { ...DICT, type: mime });
     if (ok === false) throw new Error('add');
     const s = st();
     if (!s.savedRaw.some((x) => x.path === r.path)) { s.savedRaw.push({ path: r.path, at: Date.now() }); ctx.store.save(); }
@@ -377,7 +390,7 @@ function recMenu(id) {
     sh.close();
     if (k === 'edit') editRec(id);
     else if (k === 'rename') renameRec(id);
-    else if (k === 'send') { ctx.ui.toast(t('recs.sending')); try { await ctx.sendFile(x.blob, x.name, x.name, 'audio/wav'); } catch (er) { ctx.logErr(er); ctx.ui.toast(t('recs.sendFail')); } } // Blob, не массив: большая запись целиком в память не читается
+    else if (k === 'send') { ctx.ui.toast(t('recs.sending')); try { await ctx.sendFile(x.blob, x.name, x.name, /\.mp3$/i.test(x.name) ? 'audio/mpeg' : 'audio/wav'); } catch (er) { ctx.logErr(er); ctx.ui.toast(t('recs.sendFail')); } } // Blob, не массив: большая запись целиком в память не читается
     else if (k === 'lib') { delete x.dict; await ctx.files.save(x); ctx.ui.toast(t('recs.moved')); refreshRecs(); }
     else if (k === 'del') { if (await ctx.ui.confirm(t('recs.delTitle'), t('recs.delText'), t('discardYes'))) { if (PL && PL.id === id) stopItem(); await ctx.files.remove(id); refreshRecs(); } }
   }));
@@ -386,11 +399,11 @@ function renameRec(id) {
   const x = ctx.files.get(id);
   if (!x) return;
   ctx.ui.sheet(() => ctx.ui.snav(t('recs.rename'), { left: '<button class="link l" data-close>' + esc(ctx.t('ui.cancel')) + '</button>', right: '<button class="link b r" id="rnok">' + esc(t('recs.ok')) + '</button>' }) +
-    '<div class="group"><label class="cell"><input class="inp left" id="rnv" maxlength="80" aria-label="' + esc(t('recs.rename')) + '" value="' + esc(x.name.replace(/\.wav$/i, '')) + '"></label></div>',
+    '<div class="group"><label class="cell"><input class="inp left" id="rnv" maxlength="80" aria-label="' + esc(t('recs.rename')) + '" value="' + esc(x.name.replace(/\.(wav|mp3)$/i, '')) + '"></label></div>',
   (el, sh) => {
     const i = el.querySelector('#rnv');
     setTimeout(() => { i.focus(); i.select(); }, 80);
-    const ok = async () => { const v = i.value.trim(); if (!v) { i.focus(); return; } sh.close(); x.name = v + '.wav'; await ctx.files.save(x); refreshRecs(); };
+    const ok = async () => { const v = i.value.trim(); if (!v) { i.focus(); return; } sh.close(); x.name = v + (/\.mp3$/i.test(x.name) ? '.mp3' : '.wav'); await ctx.files.save(x); refreshRecs(); };
     el.querySelector('#rnok').addEventListener('click', ok);
     i.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok(); });
   });
@@ -404,7 +417,12 @@ async function editRec(id) {
   try {
     await liveStop();
     const path = 'proc-edit-' + Date.now() + '.wav';
-    await engine().write(path, new Uint8Array(await x.blob.arrayBuffer()));
+    let src = new Uint8Array(await x.blob.arrayBuffer());
+    if (!/\.wav$/i.test(x.name)) { // MP3 из папки диктофона: для правки разворачивается в WAV (временный файл движка)
+      const buf = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(src.buffer.slice(0));
+      src = encodeWav(Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i)), buf.sampleRate, 16);
+    }
+    await engine().write(path, src);
     if (x.marks && x.marks.length) st().marksBy[path] = x.marks.map((m) => ({ ...m }));
     S.take = await loadTake(path);
     S.take.edit = { id, name: x.name, back: true };
@@ -446,7 +464,7 @@ const stamp = () => { const d = new Date(), pad = (n) => String(n).padStart(2, '
 // Метки — и в запись медиатеки (плеер показывает их на волне), и в сам WAV (cue: видят Reaper, Audition, Audacity)
 async function addFile(name, wav, dur, marks = [], extra = {}) {
   const song = ctx.session && ctx.session.songId;
-  return ctx.files.add({ ...extra, id: 'vc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, size: wav.size != null ? wav.size : wav.length, type: 'audio/wav', kind: 'audio', songs: song ? [song] : [], created: Date.now(), blob: wav instanceof Blob ? wav : new Blob([wav], { type: 'audio/wav' }), dur, ...(marks.length ? { marks } : {}) });
+  return ctx.files.add({ ...extra, id: 'vc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, size: wav.size != null ? wav.size : wav.length, type: extra.type || 'audio/wav', kind: 'audio', songs: song ? [song] : [], created: Date.now(), blob: wav instanceof Blob ? wav : new Blob([wav], { type: extra.type || 'audio/wav' }), dur, ...(marks.length ? { marks } : {}) });
 }
 // Исходник в медиатеку как есть (звук байт в байт; метки — блоком после звука, только у целого файла)
 async function saveRaw() {
@@ -472,7 +490,9 @@ async function save() {
     const [a, b] = selSec(), marks = marksIn(S.take.marks, a, b);
     const wav = withCue(encodeWav(p.ch, S.take.sr, st().bits), marks, S.take.sr), ed = S.take.edit;
     // правка записи из папки диктофона — новый файл рядом с прежним (прежний не перезаписывается)
-    const ok = await addFile(ed ? ed.name.replace(/\.wav$/i, '') + ' · ' + t('editSfx') + '.wav' : t('fileName', stamp()) + '.wav', wav, p.sec, marks, ed ? DICT : {});
+    let out = wav, ext = '.wav', mime = 'audio/wav';
+    if (st().fmt !== 'wav') { try { const m = await wavToMp3(new Blob([wav]), { kbps: MP3_BEST }); if (m && m.blob.size > 0) { out = m.blob; ext = '.mp3'; mime = 'audio/mpeg'; } } catch (e) { ctx.logErr(e); } } // не вышло — WAV
+    const ok = await addFile(ed ? ed.name.replace(/\.(wav|mp3)$/i, '') + ' · ' + t('editSfx') + ext : t('fileName', stamp()) + ext, out, p.sec, marks, { ...(ed ? DICT : {}), type: mime });
     if (ok === false) throw new Error('add');
     if (ed) { ctx.ui.toast(t('saved.dict')); await dropTake(); S.take = null; render(); if (ed.back) recsSheet(); return; }
     if (st().keepRaw) await saveRaw();
@@ -773,6 +793,7 @@ function presetSheet() {
     const f = st().fx, s = st();
     return '<div class="group"><label class="cellcol vc-fx"><span class="vc-fxh"><span>' + t('fx.gain') + '</span><b class="num" id="vfx-gain">' + fxTxt('gain', f.gain) + '</b></span><input type="range" min="-12" max="18" step="1" value="' + f.gain + '" data-fx="gain" aria-label="' + esc(t('fx.gain')) + '"></label>' +
       '<div class="cellcol"><span class="vc-lbl">' + t('bits') + '</span>' + ui.seg('vbits', [['16', '16 ' + t('bit')], ['24', '24 ' + t('bit')], ['32', '32 float']], String(s.bits), t('bits')) + '</div>' +
+      '<div class="cell"><span class="grow"><span>' + t('fmtMp3') + '</span><span class="st l2">' + t('fmtMp3Hint') + '</span></span>' + sw('mp3', s.fmt !== 'wav') + '</div>' +
       '<div class="cell"><span class="grow"><span>' + t('autoSave') + '</span><span class="st l2">' + t('autoSaveHint') + '</span></span>' + sw('autoSave', s.autoSave) + '</div>' +
       '<div class="cell"><span class="grow"><span>' + t('keepRaw') + '</span><span class="st l2">' + t('keepRawHint') + '</span></span>' + sw('keepRaw', s.keepRaw) + '</div></div><p class="ftr">' + t('fxHint') + '</p>';
   };
@@ -800,6 +821,7 @@ function presetSheet() {
       const d = e.target.dataset;
       if (d.vp) apply(d.vp, e.target.type === 'checkbox' ? (e.target.checked ? 1 : 0) : +e.target.value, true);
       else if (d.v === 'autoSave') { st().autoSave = e.target.checked; ctx.store.save(); }
+      else if (d.v === 'mp3') { st().fmt = e.target.checked ? 'mp3' : 'wav'; ctx.store.save(); }
       else if (d.v === 'keepRaw') { st().keepRaw = e.target.checked; ctx.store.save(); }
     });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-pname]')) { e.preventDefault(); el.querySelector('[data-pa="' + naming + '"]')?.click(); } });
@@ -917,7 +939,7 @@ function begRows() {
   if (!L.length) return '<p class="nmut" style="text-align:center;margin:14px 0">' + t('nb.vEmpty') + '</p>';
   return L.map((x) => {
     const on = PL && PL.id === x.id;
-    return '<div class="nli"><span class="ngrow"><b>' + esc(x.name.replace(/\.wav$/i, '')) + '</b><small class="num">' + dayWord(x.created) + ' · ' + mmss(x.dur || 0) + '</small></span>' +
+    return '<div class="nli"><span class="ngrow"><b>' + esc(x.name.replace(/\.(wav|mp3)$/i, '')) + '</b><small class="num">' + dayWord(x.created) + ' · ' + mmss(x.dur || 0) + '</small></span>' +
       '<button class="nbtn" data-rplay="' + esc(x.id) + '" aria-label="' + esc(t(on ? 'stop' : 'play')) + '" style="min-height:40px">' + (on ? '■' : '▶') + '</button></div>';
   }).join('');
 }
