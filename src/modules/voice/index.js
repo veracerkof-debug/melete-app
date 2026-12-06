@@ -198,7 +198,7 @@ async function startRec0() {
   const s = st(), dev = curIn();
   try {
     setStopper('voice', () => stopRec());
-    const r = await engine().start({ deviceId: dev ? dev.id : -1, stereo: s.stereo || s.pick !== 'mix', raw: s.raw, who: 'voice', ask: ctx.mic.askTakeover });
+    const r = await engine().start({ deviceId: dev ? dev.id : -1, stereo: s.stereo || s.pick !== 'mix', raw: s.raw, mp3: s.autoSave && s.fmt !== 'wav', who: 'voice', ask: ctx.mic.askTakeover });
     Object.assign(S, { phase: 'rec', silAt: null, silent: false, sec: 0, peak: 0, rms: 0, paused: false, clip: 0, err: null, rate: r.rate, recCh: r.channels, bt: r.bt, marks: [], t0: Date.now(), inWarn: '', warned: {}, recDev: r.dev ? { ...r.dev, rate: r.dev.rate || r.rate } : null });
     s.liveMarks = { t0: S.t0, marks: [] }; ctx.store.save();
     resetMeter(r.rate || 48000);
@@ -291,33 +291,46 @@ async function saveRecorded(r) {
   S.saving++; refreshRecs();
   try {
     const marks = st().marksBy[r.path] || [], sr = r.rate || 48000, eng = engine();
-    // длинная запись (оценка: больше 150 МБ — это от получаса стерео в 24 бита): порциями в Blob, без трёх копий в памяти;
-    // метки у такой — в записи медиатеки (marks), блок cue в сам WAV не вшивается (для этого нужна копия всего файла)
-    const big = !!eng.readBlob && (r.sec || 0) * sr * (r.channels || 2) * 3 > 40 * 1048576;
-    let wav, sec = r.sec || 0;
-    if (big) { wav = await eng.readBlob(r.path); if (!wav || wav.size <= 44) throw new Error('empty'); }
-    else {
-      const u8 = await eng.read(r.path);
-      if (!u8 || u8.length <= 44) throw new Error('empty');
-      sec = sec || wavSec(u8, sr, r.channels || 1);
-      wav = marks.length ? withCue(u8, marks, sr) : u8;
-    }
+    let sec = r.sec || 0, out = null, ext = '.wav', mime = 'audio/wav';
     // MP3 лучшего качества (320 кбит/с) вместо WAV (слово автора 06.12.2026): слабому телефону тяжело хранить и отправлять сотни мегабайт.
-    // Исходник WAV на диске не трогается, пока MP3 не лёг в медиатеку; не получилось — как раньше, WAV
-    let out = wav, ext = '.wav', mime = 'audio/wav';
-    if (st().fmt !== 'wav') {
-      const t0 = performance.now();
+    // 1) готовый MP3 от плагина — он писался параллельно с WAV, ждать нечего; 2) нет — WAV читается и кодируется после стопа; 3) не вышло — WAV
+    if (st().fmt !== 'wav' && r.mp3Path && eng.readBlob) {
       try {
-        const src = eng.readBlob ? await eng.readBlob(r.path) : new Blob([await eng.read(r.path)]);
-        const m = src && src.size > 44 ? await wavToMp3(src, { kbps: MP3_BEST }) : null;
-        if (m && m.blob.size > 0) { out = m.blob; ext = '.mp3'; mime = 'audio/mpeg'; sec = sec || m.sec; ctx.log('диктофон: MP3 ' + MP3_BEST + ' кбит/с: ' + (src.size / 1048576).toFixed(1) + ' МБ WAV → ' + (m.blob.size / 1048576).toFixed(1) + ' МБ за ' + Math.round(performance.now() - t0) + ' мс'); }
-        else ctx.log('диктофон: формат не для MP3 (каналы или частота) — сохранён WAV', 'w');
-      } catch (e) { ctx.logErr(e); ctx.log('диктофон: MP3 не получился, сохранён WAV', 'w'); }
+        const b = await eng.readBlob(r.mp3Path);
+        if (b && b.size > 0) { out = new Blob([b], { type: 'audio/mpeg' }); ext = '.mp3'; mime = 'audio/mpeg'; ctx.log('диктофон: MP3 записан сразу, ' + (b.size / 1048576).toFixed(1) + ' МБ'); }
+      } catch (e) { ctx.logErr(e); }
+    } else if (r.mp3Fail) ctx.log('диктофон: кодировщик MP3 не успевал — берём WAV и кодируем после стопа', 'w');
+    if (!out) {
+      // длинная запись (оценка: больше 150 МБ — это от получаса стерео в 24 бита): порциями в Blob, без трёх копий в памяти;
+      // метки у такой — в записи медиатеки (marks), блок cue в сам WAV не вшивается (для этого нужна копия всего файла)
+      const big = !!eng.readBlob && (r.sec || 0) * sr * (r.channels || 2) * 3 > 40 * 1048576;
+      let wav;
+      if (big) { wav = await eng.readBlob(r.path); if (!wav || wav.size <= 44) throw new Error('empty'); }
+      else {
+        const u8 = await eng.read(r.path);
+        if (!u8 || u8.length <= 44) throw new Error('empty');
+        sec = sec || wavSec(u8, sr, r.channels || 1);
+        wav = marks.length ? withCue(u8, marks, sr) : u8;
+      }
+      out = wav;
+      if (st().fmt !== 'wav') {
+        const t0 = performance.now();
+        try {
+          const src = eng.readBlob ? await eng.readBlob(r.path) : new Blob([await eng.read(r.path)]);
+          const m = src && src.size > 44 ? await wavToMp3(src, { kbps: MP3_BEST }) : null;
+          if (m && m.blob.size > 0) { out = m.blob; ext = '.mp3'; mime = 'audio/mpeg'; sec = sec || m.sec; ctx.log('диктофон: MP3 ' + MP3_BEST + ' кбит/с после стопа: ' + (src.size / 1048576).toFixed(1) + ' МБ WAV → ' + (m.blob.size / 1048576).toFixed(1) + ' МБ за ' + Math.round(performance.now() - t0) + ' мс'); }
+          else ctx.log('диктофон: формат не для MP3 (каналы или частота) — сохранён WAV', 'w');
+        } catch (e) { ctx.logErr(e); ctx.log('диктофон: MP3 не получился, сохранён WAV', 'w'); }
+      }
     }
     const ok = await addFile(t('fileName', stamp()) + ext, out, sec, marks, { ...DICT, type: mime });
     if (ok === false) throw new Error('add');
     const s = st();
-    if (!s.savedRaw.some((x) => x.path === r.path)) { s.savedRaw.push({ path: r.path, at: Date.now() }); ctx.store.save(); }
+    if (ext === '.mp3') {
+      // MP3 лёг в медиатеку — исходник WAV (сотни мегабайт) телефону не нужен: стирается вместе с MP3-копией плагина (слово автора 06.12.2026)
+      try { await eng.remove(r.path); } catch (e) { ctx.logErr(e); }
+      delete s.marksBy[r.path]; ctx.store.save();
+    } else if (!s.savedRaw.some((x) => x.path === r.path)) { s.savedRaw.push({ path: r.path, at: Date.now() }); ctx.store.save(); }
     ctx.ui.toast(t('saved.dict'));
     ctx.log('записано в папку диктофона: ' + sec.toFixed(1) + ' с, меток ' + marks.length);
   } catch (e) { ctx.logErr(e); ctx.ui.toast(t('saveFail')); } // исходник остаётся в памяти диктофона («Ещё» → «Записи в памяти»)
