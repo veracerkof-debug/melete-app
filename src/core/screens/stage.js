@@ -698,7 +698,7 @@ export function openStage(app, evId, i = 0) {
     }
     return lay;
   };
-  const PAD_DEF = 6; // без своего набора — первые шесть: плитки крупнее (слово автора 06.12.2026)
+  const PAD_DEF = 6; // без своего набора — первые шесть (банк ударных — целиком): плитки крупнее (слово автора 06.12.2026)
   const padCols = (n, rows) => Math.max(1, Math.min(4, Math.ceil(n / rows)));
   const padsParts = () => {
     const sdo = sd(), banks = sdo.banks.filter((b) => !b.pinned), b = bank();
@@ -715,7 +715,7 @@ export function openStage(app, evId, i = 0) {
     // свой список пэдов на сцене (settings.stagePads — id по порядку): вместо банков — только отмеченные; правка — «✎ Пэды»
     const custom = stagePadList();
     // ряды (слово автора 26.11.2026): блок ниже — меньше рядов, плитки не сжимаются, а перестраиваются (8 пэдов: 2×4 → 1×8)
-    const rows = rowsFor(scaleOf(layOf(), 'pads')), shown = custom || b.pads.filter((p) => p && (p.file || p.synth)).slice(0, PAD_DEF), cols = padCols(shown.length, rows);
+    const rows = rowsFor(scaleOf(layOf(), 'pads')), shown = custom || b.pads.filter((p) => p && (p.file || p.synth)).slice(0, b.pads.some((p) => p && p.synth) ? 12 : PAD_DEF), cols = padCols(shown.length, rows);
     // крупный блок: переключатель банков (если пады не выбраны вручную), набор ударных и три ручки
     const bankRow = !custom && banks.length > 1 && has('stage', 'pads', 'banks', bigTier('pads')) ? '<div class="bgx"><div class="sgbanks hscroll" role="tablist" aria-label="' + esc(t('big.banks')) + '">' + banks.map((x, i) => '<button class="sgchip' + (b && x.id === b.id ? ' on' : '') + '" role="tab" data-sgbank="' + esc(x.id) + '" aria-selected="' + !!(b && x.id === b.id) + '">' + esc(nm(x, i)) + '</button>').join('') + '</div></div>' : '';
     return { keys: bg, pads: '<div class="sgpads"><div class="sgpgrid" data-cols="' + cols + '" style="--c:' + cols + '" role="group" aria-label="' + esc(t('stage.sounds')) + '">' + shown.map(cell).join('') + '</div></div>' + bankRow + BG.padsBig(bc, shown.some((p) => p && p.synth)) };
@@ -769,7 +769,7 @@ export function openStage(app, evId, i = 0) {
         '<button class="sgbtn main' + (S.playing ? ' on' : '') + '" data-sg="play" aria-label="' + esc(t(S.playing ? 'stage.stop' : 'stage.play')) + '">' + (S.playing ? I.stop : I.play) + '</button>') + '</div>' },
     ];
     S.el.innerHTML = '<div class="sgtop"><button class="sgic" data-sg="exit" aria-label="' + esc(t('stage.exit')) + '">' + I.x + '</button>' +
-      (free ? '<div class="sghead"><b>' + esc(t('stage.title')) + '</b><span>' + esc(t('stage.freeSub')) + '</span></div>' : '<button class="sgic txt sgkeyb" data-sg="key" aria-label="' + esc(t('stage.keyHdr')) + '">' + esc(it.key ? keysLine(it) + (it.capo ? ' c' + it.capo : '') : t('stage.keyShort')) + '</button><span class="grow"></span>') +
+      (free ? '<div class="sghead"><b>' + esc(t('stage.title')) + '</b><span>' + esc(t('stage.freeSub')) + '</span></div>' : '<button class="sgic txt sgkeyb" data-sg="key" aria-label="' + esc(t('stage.keyHdr')) + '">' + esc(it.key ? keysLine(it) + (it.capo ? ' c' + it.capo : '') : t('stage.keyShort')) + '</button>') +
       '<i class="sgbeat" aria-hidden="true"></i>' + outBtnHTML(app, 'sgout') +
       '<button class="sgic' + (isEditing(layOf()) ? ' on' : '') + '" data-sg="edit" aria-label="' + esc(t('lay.edit')) + '" title="' + esc(t('lay.edit')) + '">' + I.edit + '</button>' +
       '<button class="sgic" data-sg="sets" aria-label="' + esc(t('sl.title')) + '">' + I.sets + '</button>' +

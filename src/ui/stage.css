@@ -237,3 +237,6 @@
 .sgkeyb{flex:none;min-width:44px;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:var(--tint-text)}
 .sgpad b{white-space:normal;overflow-wrap:break-word;text-align:center;line-height:1.1}
 .sgpad{min-height:calc(56px * var(--lz, 1))}
+.sgkeyb{margin-right:auto}
+.sgtop .sgic{flex:0 1 44px;min-width:38px}
+@media (max-width:420px){.sgtop{gap:3px;padding-left:6px;padding-right:6px}}
