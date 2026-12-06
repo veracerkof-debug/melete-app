@@ -12,12 +12,12 @@ import { cancel, after } from './clock.js';
 // У каждого тембра свой «заводской» набор (слово автора 29.11.2026: 90 % людей ничего не меняют): выбрал тембр — звучит закончено.
 // Яркость, движение, ширина, нарастание (с), зал (rev — отражения, hall — большой зал; воздушный зал не тише 0,45), шимер, слои
 export const FACTORY = {
-  warm: { bright: 0.38, move: 0.45, width: 0.4, fade: 2.4, rev: 0.4, hall: 0.6, shimmer: 0, layerVol: { 2: 1, 3: 0.8, 4: 0.6 } },
-  glass: { bright: 0.6, move: 0.5, width: 0.7, fade: 2, rev: 0.4, hall: 0.5, shimmer: 0.2, layerVol: { 2: 1, 3: 0.8, 4: 0.6 } },
-  choir: { bright: 0.5, move: 0.5, width: 0.55, fade: 2.2, rev: 0.42, hall: 0.5, shimmer: 0, layerVol: { 2: 1, 3: 0.8, 4: 0.6 } },
-  organ: { bright: 0.45, move: 0.4, width: 0.3, fade: 1.6, rev: 0.35, hall: 0.45, shimmer: 0, layerVol: { 2: 1, 3: 0.8, 4: 0.5 } },
+  warm: { bright: 0.38, move: 0.45, width: 0.4, fade: 2.4, rev: 0.4, hall: 0.6, shimmer: 0, layerVol: { 2: 0.6, 3: 0.8, 4: 0.4 } },
+  glass: { bright: 0.6, move: 0.5, width: 0.7, fade: 2, rev: 0.4, hall: 0.5, shimmer: 0.2, layerVol: { 2: 0.6, 3: 0.8, 4: 0.4 } },
+  choir: { bright: 0.5, move: 0.5, width: 0.55, fade: 2.2, rev: 0.42, hall: 0.5, shimmer: 0, layerVol: { 2: 0.6, 3: 0.8, 4: 0.4 } },
+  organ: { bright: 0.45, move: 0.4, width: 0.3, fade: 1.6, rev: 0.35, hall: 0.45, shimmer: 0, layerVol: { 2: 0.6, 3: 0.8, 4: 0.35 } },
   // «Поклонение»: низкий слой тише (под ним — бас), середина и верхний слой ведут; медленное вступление и большой зал
-  worship: { bright: 0.5, move: 0.55, width: 0.65, fade: 2.5, rev: 0.4, hall: 0.65, shimmer: 0.15, layerVol: { 2: 0.25, 3: 1, 4: 0.9 } },
+  worship: { bright: 0.5, move: 0.55, width: 0.65, fade: 2.5, rev: 0.4, hall: 0.65, shimmer: 0.15, layerVol: { 2: 0.25, 3: 1, 4: 0.7 } },
 };
 export const FACTORY_KEYS = ['bright', 'move', 'width', 'fade', 'rev', 'hall', 'shimmer', 'layerVol'];
 export const SOUNDS = Object.fromEntries(Object.entries(FACTORY).map(([k, f]) => [k, f.bright])); // яркость по умолчанию
@@ -34,7 +34,9 @@ export const DIRS = { left: 'maj', right: 'min', up: 'sus42', down: 'hmin' };
 // Чувствительность жеста: сколько пикселей провести, чтобы сменилось созвучие
 export const SENS = { low: 40, mid: 24, high: 12 };
 export const LAYERS = [2, 3, 4]; // октавы слоёв: низкий, средний, высокий
-export const LAYER_VOL = { 2: 1, 3: 0.8, 4: 0.6 };
+export const LAYER_VOL = { 2: 0.6, 3: 0.8, 4: 0.4 };
+// Заводские громкости слоёв до 06.12.2026 (низкий гудел, верхний звенел — слово автора): по ним узнаём, что человек их не трогал
+const OLD_LV = { warm: [1, 0.8, 0.6], glass: [1, 0.8, 0.6], choir: [1, 0.8, 0.6], organ: [1, 0.8, 0.5], worship: [0.25, 1, 0.9] };
 // Тембр сменили: заводские значения подставляются целиком, кроме того, что человек правил сам (d.edits — отметки по ключам);
 // all — «Вернуть заводские»: всё, отметки сбрасываются
 export function applyFactory(d, sound = d.sound, all = false) {
@@ -90,6 +92,14 @@ export function normalizeDrone(d) {
   d.lcOn = !!d.lcOn; d.hcOn = !!d.hcOn;
   d.lc = clamp(Math.round(+d.lc) || 80, CUT_LO[0], CUT_LO[1]);
   d.hc = clamp(Math.round(+d.hc) || 9000, CUT_HI[0], CUT_HI[1]);
+  // Один раз (06.12.2026): пэды гудели в низах и звенели в верхах. Не правленые слои — новые заводские значения (ниже низ и верх),
+  // срезы «Низ» 70 Гц и «Верх» 7 кГц — включены, если человек срезы не трогал. Свои настройки не меняются
+  if (!(d.tame >= 1)) {
+    d.tame = 1;
+    const old = OLD_LV[d.sound], same = old && LAYERS.every((o, i) => Math.abs(d.layerVol[o] - old[i]) < 1e-9);
+    if (same && !(d.edits && d.edits.layerVol)) LAYERS.forEach((o) => { d.layerVol[o] = F.layerVol[o]; });
+    if (!d.lcOn && !d.hcOn && d.lc === 80 && d.hc === 9000) { d.lcOn = true; d.lc = 70; d.hcOn = true; d.hc = 7000; }
+  }
   if (d.room == null) d.room = true; // «Место под голос»: по умолчанию вкл
   if (d.view !== 'keys' && d.view !== 'circle') d.view = 'grid'; // вид: сетка, квинтовый круг или «пиано»
   if (d.ckey == null) d.ckey = 0; // круг: какая тональность наверху (шаг круга от до мажора)

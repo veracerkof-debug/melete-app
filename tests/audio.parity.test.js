@@ -131,13 +131,13 @@ describe('звук: синтезатор, пэды, микшер, настрой
     const nd = normalizeDrone(d.drone), W = nd.sound;
     expect(W).toBe('warm');
     expect(nd).toEqual({ ...clone(L.DC()), sound: 'warm', bright: FACTORY.warm.bright, move: FACTORY.warm.move, width: FACTORY.warm.width, fade: FACTORY.warm.fade, rev: FACTORY.warm.rev, hall: FACTORY.warm.hall, air: 0, view: 'grid', latch: false, ckey: 0, gest: true, sens: 'mid', wave: 0.7,
-      shimmer: 0, layerVol: { 2: 1, 3: 0.8, 4: 0.6 }, edits: {}, rel: 3, lcOn: false, lc: 80, hcOn: false, hc: 9000, room: true });
+      shimmer: 0, layerVol: { 2: 0.6, 3: 0.8, 4: 0.4 }, edits: {}, rel: 3, lcOn: true, lc: 70, hcOn: true, hc: 7000, tame: 1, room: true }); // с 06.12.2026: ниже низ и верх, срезы 70 Гц и 7 кГц (пэды гудели и звенели)
     d.drone.layers = { 2: true, 3: true, 4: true };
     for (const chord of ['root', 'fifth', 'maj', 'min', 'sus4']) {
       d.drone.chord = chord;
       const offs = L.DCH.find((x) => x[0] === chord)[2];
       expect(droneNotes(d.drone)).toHaveLength(3 * offs.length);
-      expect(droneNotes(d.drone)[0]).toEqual([12 * 3 + 2, 1]);
+      expect(droneNotes(d.drone)[0]).toEqual([12 * 3 + 2, 0.6]); // нижний слой 0,6 (06.12.2026)
     }
   });
   it('микшер: громкость и выключение как mixV', () => {

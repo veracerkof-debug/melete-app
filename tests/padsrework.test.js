@@ -29,10 +29,10 @@ describe('тембры пэдов: миграция', () => {
 });
 
 describe('слои: громкость', () => {
-  it('по умолчанию 1 / 0,8 / 0,6; droneNotes учитывает громкость слоя', () => {
+  it('по умолчанию 0,6 / 0,8 / 0,4 (06.12.2026); droneNotes учитывает громкость слоя', () => {
     const d = normalizeDrone({ sound: 'warm', pc: 0, chord: 'fifth', layers: { 2: true, 3: true, 4: true } });
-    expect(d.layerVol).toEqual({ 2: 1, 3: 0.8, 4: 0.6 });
-    expect(droneNotes(d)).toEqual([[36, 1], [43, 0.55], [48, 0.8], [55, 0.44], [60, 0.6], [67, 0.33]].map(([m, l]) => [m, expect.closeTo(l, 5)]));
+    expect(d.layerVol).toEqual({ 2: 0.6, 3: 0.8, 4: 0.4 });
+    expect(droneNotes(d)).toEqual([[36, 0.6], [43, 0.33], [48, 0.8], [55, 0.44], [60, 0.4], [67, 0.22]].map(([m, l]) => [m, expect.closeTo(l, 5)]));
     d.layerVol = { 2: 0.5, 3: 0, 4: 1 };
     const n = droneNotes(d);
     expect(n[0][1]).toBeCloseTo(0.5); expect(n[2][1]).toBe(0); expect(n[4][1]).toBeCloseTo(1);
@@ -40,7 +40,14 @@ describe('слои: громкость', () => {
   });
   it('битые значения возвращаются к умолчанию', () => {
     const d = normalizeDrone({ layerVol: { 2: 7, 3: 'x', 4: -1 }, layers: {} });
-    expect(d.layerVol).toEqual({ 2: 1, 3: 0.8, 4: 0.6 });
+    expect(d.layerVol).toEqual({ 2: 0.6, 3: 0.8, 4: 0.4 });
+  });
+  it('миграция 06.12.2026: прежние заводские слои и выключенные срезы обновляются один раз, свои настройки не трогаются', () => {
+    const old = normalizeDrone({ sound: 'warm', layerVol: { 2: 1, 3: 0.8, 4: 0.6 }, lcOn: false, hcOn: false, lc: 80, hc: 9000, tame: 0, layers: {} });
+    expect(old.layerVol).toEqual({ 2: 0.6, 3: 0.8, 4: 0.4 }); expect([old.lcOn, old.hcOn, old.lc, old.hc]).toEqual([true, true, 70, 7000]);
+    const mine = normalizeDrone({ sound: 'warm', layerVol: { 2: 0.9, 3: 0.8, 4: 0.6 }, lcOn: true, lc: 120, hcOn: false, hc: 9000, layers: {} });
+    expect(mine.layerVol[2]).toBe(0.9); expect([mine.lcOn, mine.lc, mine.hcOn]).toEqual([true, 120, false]);
+    expect(normalizeDrone(old).layerVol).toEqual(old.layerVol); // второй раз — без перемен
   });
 });
 
@@ -68,7 +75,7 @@ describe('заводские наборы тембров', () => {
       for (const x of ['bright', 'move', 'width', 'rev', 'hall', 'shimmer']) { expect(f[x]).toBeGreaterThanOrEqual(0); expect(f[x]).toBeLessThanOrEqual(1); }
       expect(f.fade).toBeGreaterThanOrEqual(1.5); expect(f.fade).toBeLessThanOrEqual(2.5);
       expect(f.rev).toBeGreaterThanOrEqual(0.25); expect(f.rev).toBeLessThanOrEqual(0.45);
-      expect(normalizeDrone({ sound: k, layers: {} }).lcOn).toBe(false);
+      expect(normalizeDrone({ sound: k, layers: {} }).lcOn).toBe(true); // срезы по умолчанию включены (06.12.2026)
     }
     expect(FACTORY.organ.shimmer).toBe(0);
     expect(FACTORY.warm.shimmer).toBe(0);
