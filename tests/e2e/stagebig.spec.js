@@ -129,7 +129,7 @@ test('сцена, ступень xl (телефон): всё сразу — пе
   await page.click('[data-bg="lb"]'); await page.waitForTimeout(100);
   await page.click('[data-bg="lo"]'); await page.waitForTimeout(150);
   await expect(page.locator('[data-bg="lo"]')).toHaveAttribute('aria-pressed', 'true');
-  await page.click('[data-sg="play"]'); await page.waitForTimeout(300); // стоп
+  await page.click('[data-sg="panic"]'); await page.waitForTimeout(300); // стоп: пока звучит, красная кнопка останавливает всё (06.12.2026)
   // драм-пэды: набор ударных и три ручки
   expect(await has(page, '[data-bgr="v:vel"]')).toBeLessThanOrEqual(1);
   if (process.env.ED_SHOTS) await page.screenshot({ path: process.env.ED_SHOTS + '/bigview-xl-phone.png', fullPage: true });
