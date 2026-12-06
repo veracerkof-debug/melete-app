@@ -118,7 +118,7 @@ test('сцена, ступень xl (телефон): всё сразу — пе
   await expect(page.locator('.sgseek')).toBeVisible();
   expect(await has(page, '[data-bg^="mk:"]')).toBe(2);
   await page.click('[data-bg="lo"]'); await page.waitForTimeout(100);
-  await page.click('[data-sg="play"]'); await page.waitForTimeout(3800);
+  await page.keyboard.press('Space'); await page.waitForTimeout(3800);
   await page.click('[data-bg="mk:5"]'); await page.waitForTimeout(400);
   const w = await page.evaluate(() => parseFloat(document.querySelector('.sgseek i').style.width));
   expect(w).toBeGreaterThan(50); expect(w).toBeLessThan(80);

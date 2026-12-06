@@ -46,9 +46,8 @@ export function arpBind(ctx, el, sh, onChange) {
   bindRangeKeys(el, (id, lo, hi, final) => {
     const a = A(ctx), tgt = id === 'glide' ? a.glide : a;
     tgt.lo = lo; tgt.hi = hi;
-    ctx.store.save();
     eng().sync();
-    if (final) onChange();
+    if (final) { ctx.store.save(); onChange(); } // запись всего хранилища на каждом шаге тянущегося края тормозила диапазон — теперь один раз, когда отпустили
   });
   el.addEventListener('change', (e) => {
     const k = e.target.dataset.sw;

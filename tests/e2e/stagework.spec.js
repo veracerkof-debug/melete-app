@@ -53,10 +53,11 @@ test('рабочая сцена: без события, список песен,
   await melete.hold('[data-sgunlock]', 900); await page.waitForTimeout(300);
   await expect(page.locator('.sglock')).toHaveCount(0);
   // старт и «стоп всё» удержанием ■
-  await page.click('[data-sg="play"]'); await page.waitForTimeout(800);
+  await page.keyboard.press('Space'); await page.waitForTimeout(800); // старт песни — пробел
+  await expect(page.locator('.sgbtn.main.on')).toHaveCount(1); // красная кнопка «стоп» на сцене одна и выглядит всегда одинаково
+  await page.click('[data-sg="panic"]'); await page.waitForTimeout(600); // стоп всё
+  await expect(page.locator('.sgbpm.on')).toHaveCount(0);
   await expect(page.locator('.sgbtn.main.on')).toHaveCount(1);
-  await melete.hold('.sgbtn.main.on', 1000); await page.waitForTimeout(400);
-  await expect(page.locator('.sgbtn.main.on')).toHaveCount(0);
   // состав рабочего сет-листа сохранён в настройках
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('practice.v1')).settings.stageWork.songs)).toEqual(['s1', 's2']);
   expect(errors).toEqual([]);

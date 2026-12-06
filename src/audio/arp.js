@@ -171,9 +171,15 @@ export function createArp({ drone, synth, metro, mixer, getArp, getDrone, getA4 
   let lastC = null;
   const trace = []; // что играется: { k: 'a' | 'g', t, m, d, v } — для окна сигнала в настройках (чтение, на звук не влияет)
   const note = (e) => { trace.push(e); if (trace.length > 160) trace.splice(0, trace.length - 160); };
-  let outG = null; // своя громкость арпеджиатора → шина пэдов (узел создаётся раз на контекст, правится параметром)
+  let outG = null, hallS = null; // своя громкость арпеджиатора → шина пэдов (узел создаётся раз на контекст, правится параметром)
   const out = (c, a) => {
-    if (!outG || outG.context !== c) { outG = c.createGain(); outG.gain.value = lvlGain(a.lvl); outG.connect((drone.input && drone.input(c)) || mixer.bus('drone')); }
+    if (!outG || outG.context !== c) {
+      outG = c.createGain(); outG.gain.value = lvlGain(a.lvl); outG.connect((drone.input && drone.input(c)) || mixer.bus('drone'));
+      // зал арпеджио идёт ОТ ЕГО ГРОМКОСТИ: раньше отправка в зал брала звук до этого узла, и при −30 дБ хвост зала звучал как при 0 (слово автора 06.12.2026)
+      const hall = mixer.wet ? mixer.wet('drone', 'cathedral') : null;
+      hallS = null;
+      if (hall) { hallS = c.createGain(); hallS.gain.value = 0; outG.connect(hallS).connect(hall); }
+    }
     outG.gain.setTargetAtTime(lvlGain(a.lvl), c.currentTime, 0.05);
     return outG;
   };
@@ -203,6 +209,7 @@ export function createArp({ drone, synth, metro, mixer, getArp, getDrone, getA4 
     // Рисунок, ритм, жизнь, плотность, длина, свинг, диапазон сменились — новый такт строится сразу, с того же шага
     const ps = [a.style, a.rate, a.life, a.density, a.gate, a.swing].join();
     if (ps !== psig) { psig = ps; bar = null; }
+    if (hallS) { arpPatch(a); hallS.gain.setTargetAtTime(a.on ? patchCache.hall : 0, c.currentTime, 0.1); }
     if (!a.on) { next = c.currentTime + 0.1; step = 0; bar = null; } // арпеджио выключено — его сетка стоит, начнётся с начала
     while (a.on && next < c.currentTime + lookahead) {
       if (!bar || step % steps === 0) { bar = barNotes(a, lad, steps, prevName, Math.random, scale); prevName = bar.name; }
@@ -222,7 +229,7 @@ export function createArp({ drone, synth, metro, mixer, getArp, getDrone, getA4 
 
   let patchCache = null;
   function arpPatch(a) {
-    if (!patchCache || patchCache.id !== a.sound) patchCache = { id: a.sound, p: { ...(presetOf(a.sound) || PRESETS.piano), preset: a.sound, hold: false } };
+    if (!patchCache || patchCache.id !== a.sound) { const base = presetOf(a.sound) || PRESETS.piano; patchCache = { id: a.sound, hall: base.kind === 'soft' ? base.hall || 0 : 0, p: { ...base, preset: a.sound, hold: false, hall: 0 } }; } // зал — своя отправка от узла громкости (out)
     return patchCache.p;
   }
 

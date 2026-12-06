@@ -14,7 +14,7 @@ test('автопрокрутка, педаль, ночь', async ({ page, melete
   await page.reload(); await page.waitForTimeout(1500);
   if (!(await melete.count('.stage'))) { await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /сцен|Resume|Sahna/i.test(x.textContent)); b && b.click(); }); await page.waitForTimeout(800); }
   expect(await melete.count('.stage')).toBe(1);
-  await melete.click('[data-sg="play"]'); await page.waitForTimeout(2500);
+  await page.keyboard.press('Space'); await page.waitForTimeout(2500); // старт песни — пробел (кнопка на сцене одна, «стоп»)
   const top = () => page.evaluate(() => document.querySelector('.sgtext')?.scrollTop);
   expect(await top()).toBeGreaterThan(0);
   await melete.click('.sgtext .lyr'); await page.waitForTimeout(800);

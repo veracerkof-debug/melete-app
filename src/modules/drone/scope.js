@@ -43,7 +43,9 @@ function draw(cv, eng, view) {
   g.strokeStyle = l3; g.globalAlpha = 0.25; g.lineWidth = 1;
   for (let m = Math.ceil(view.lo / 12) * 12; m <= view.hi; m += 12) { g.beginPath(); g.moveTo(0, ty(m)); g.lineTo(w, ty(m)); g.stroke(); }
   // глайдер: линия по нотам, ступенька перехода — плавная
-  const gl = ev.filter((e) => e.k === 'g');
+  // ноты по времени начала; каждая кончается не позже начала следующей: прежняя тянулась до конца запланированной длины, и линия «возвращалась назад»
+  // (отчёт автора 06.12.2026: у глайдера рисунок откатывался с прошлой ноты)
+  const gl = ev.filter((e) => e.k === 'g').sort((a, b) => a.t - b.t).map((e, i, all) => ({ ...e, d: Math.max(0.05, Math.min(e.d, i + 1 < all.length ? all[i + 1].t - e.t : e.d)) }));
   if (gl.length) {
     g.globalAlpha = 0.85; g.strokeStyle = tint; g.lineWidth = 3; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
     gl.forEach((e, i) => {

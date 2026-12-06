@@ -20,7 +20,7 @@ import { normalizeArp, STYLES as ARP_STYLES, RATES as ARP_RATES } from '../../au
 import { createShowPads } from '../../audio/showpads.js';
 import { KITS as DRUM_KITS, DEF_KIT, DEF_VEL } from '../../audio/stagepads.js';
 import * as SM from '../../music/show.js';
-import { DIRS, SENS } from '../../audio/drone.js';
+import { DIRS, SENS, normalizeDrone } from '../../audio/drone.js';
 import { saveEvent, liveEvents } from '../calendar.js';
 import { setlistsOf } from '../metrosets.js';
 import * as MF from '../mediafolders.js';
@@ -248,6 +248,7 @@ export function openStage(app, evId, i = 0) {
     el.onended = () => { if (S.pl && S.pl.el === el) { S.pl.ended = true; render(); } };
     el.onerror = () => { logErr('stage', 'player ' + (r.name || '')); if (go || el.dataset.tried) toast(t('stage.err', { what: t('stage.player') })); }; // при открытии сцены молчим — скажет при ▶
     S.pl = { el, url, id: r.id, name: r.name || '' };
+    keyAuto(r);
     try { localStorage.setItem(PLK, r.id); } catch { /* */ }
     if (go) { const pr = el.play(); if (pr && pr.catch) pr.catch((e) => logErr('stage', e)); }
   });
@@ -263,7 +264,7 @@ export function openStage(app, evId, i = 0) {
   };
   const plSeekTo = (frac) => { const el = S.pl && S.pl.el; if (el && el.duration > 0) { el.currentTime = Math.max(0, Math.min(1, frac)) * el.duration; if (S.pl) S.pl.ended = false; } };
   // тональность записи (по разбору) — рядом с названием: на сцене это иногда важнее всего
-  const fileKey = (id) => { const r = id && app.files ? app.files.get(id) : null; return r && r.ana && r.ana.pc != null ? recKey(r.ana.pc, !!r.ana.minor) : r && r.ukey ? r.ukey : ''; };
+  const fileKey = (id) => { const r = id && app.files ? app.files.get(id) : null; if (r && S.detecting === r.id) return '…'; return r && r.ana && r.ana.pc != null ? recKey(r.ana.pc, !!r.ana.minor) : r && r.ukey ? r.ukey : ''; };
   // арпеджиатор и глайдер пэдов фона (слово автора 26.11.2026): рядом с метрономом, касание — вкл/выкл; настройки — в инструменте «Дрон»
   const arpState = () => { const d = app.device.drone; d.arp = normalizeArp(d.arp); return d.arp; };
   // у метронома слева мелкие кнопки пэдов (слово автора 26.11.2026): арпеджиатор, глайдер, волна громкости и настройки пэдов — быстрый вход, без долгого нажатия
@@ -275,7 +276,9 @@ export function openStage(app, evId, i = 0) {
   const arpBtns = () => { const a = arpState(), w = waveState(); return '<span class="sgap" role="group" aria-label="' + esc(t('stage.arpGroup')) + '"><button class="sgic txt sgab' + arpCls(a.on) + '" data-sgap="arp" aria-pressed="' + a.on + '">' + esc(t('stage.arp')) + '</button>' +
     '<button class="sgic txt sgab' + arpCls(a.glide.on) + '" data-sgap="glide" aria-pressed="' + a.glide.on + '">' + esc(t('stage.glide')) + '</button>' +
     '<button class="sgic sgab ic' + (w ? ' on' : '') + '" data-sgap="wave" aria-pressed="' + w + '" aria-label="' + esc(t('stage.wave')) + '">' + WAVE + '</button>' +
-    '<button class="sgic sgab ic" data-sgap="set" aria-label="' + esc(t('stage.padSet')) + '">' + GEAR + '</button></span>'; };
+    '<button class="sgic sgab ic" data-sgap="set" aria-label="' + esc(t('stage.padSet')) + '">' + GEAR + '</button>' + regsHTML() + '</span>'; };
+  // регистры пэда — в одном ряду с Арп / Глайд / волной / настройками (слово автора 06.12.2026): низ, середина, верх
+  const regsHTML = () => { const L = normalizeDrone(app.device.drone).layers || {}; return '<span class="sgseg" role="group" aria-label="' + esc(t('big.octaves')) + '">' + [2, 3, 4].map((o) => '<button class="sgchip sgreg' + (L[o] ? ' on' : '') + '" data-bg="oct:' + o + '" aria-pressed="' + !!L[o] + '">' + esc(t('big.reg.' + o)) + '</button>').join('') + '</span>'; };
   // Блок «Пэд: управление» (слово автора 26.11.2026): мелко — ряд кнопок; крупно (ступени l, xl) — ещё громкости, рисунок и ритм арпеджиатора, эхо и подвижность глайдера.
   // Свой блок раскладки: двигается, ставится рядом, растягивается и скрывается как остальные
   const padfxHTML = () => {
@@ -297,6 +300,25 @@ export function openStage(app, evId, i = 0) {
       '<button class="sgic" data-sgpl="pp" aria-pressed="' + playing + '" aria-label="' + esc(t(playing ? 'stage.plPause' : 'stage.plPlay')) + '">' + (playing ? '❚❚' : I.play) + '</button>' +
       '<button class="sgic txt" data-sgpl="pick" aria-label="' + esc(t('stage.player')) + '">♫</button></div>' + BG.playerBig(bc);
   };
+  // Тональность записи — автоматически (слово автора 06.12.2026): модель S-KEY (0,3 МБ) на устройстве, один раз на запись; результат — r.ukey с пометкой
+  // «авто» (правится вручную). Короткие записи — сами, в тишине, чуть позже загрузки в плеер; длинные — кнопкой «Определить» (разбор тяжёлый для слабых телефонов)
+  const keyDetect = async (r, manual = false) => {
+    if (!r || S.detecting || !r.blob) return;
+    let mod; try { mod = await import('../../audio/mir.js'); } catch (e) { logErr('stage', e); return; }
+    if (!mod.mirSupported()) { if (manual) toast(t('stage.keyNoMir')); return; }
+    S.detecting = r.id; render();
+    const t0 = performance.now();
+    try {
+      const a = await mod.analyzeMir(app.files.get(r.id).blob, { what: ['key'] });
+      if (a && a.key && a.key.pc != null) { r.ukey = recKey(a.key.pc, !!a.key.minor); r.ukeyAuto = true; await app.files.save(r); logErr('stage', 'key ' + r.ukey + ' ' + Math.round(performance.now() - t0) + ' ms'); }
+      else if (manual) toast(t('stage.keyNone'));
+    } catch (e) { logErr('stage', e); if (manual) toast(t('stage.keyNone')); }
+    finally { r.keyTried = true; S.detecting = ''; render(); }
+  };
+  const keyAuto = (r) => {
+    if (!r || r.keyTried || fileKey(r.id) || !(r.dur > 0 && r.dur <= 480)) return; // уже известна, пробовали или длиннее 8 минут — только кнопкой
+    setTimeout(() => { if (S.el && S.pl && S.pl.id === r.id && !(S.pl.el && !S.pl.el.paused) && !S.playing && !audio.metro.running) keyDetect(r); }, 4000);
+  };
   const keySheet = (id) => {
     const r = id && app.files ? app.files.get(id) : null; if (!r) return;
     const roots = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -304,13 +326,14 @@ export function openStage(app, evId, i = 0) {
     const body = () => snav(t('stage.trackKey'), { right: '<button class="link b r" data-close>' + esc(t('ui.done')) + '</button>' }) +
       '<div class="group"><div class="cellcol"><div class="shchips" role="group">' + roots.map((n) => { const v = n + (minor() ? 'm' : ''); return '<button class="sgchip' + (cur() === v ? ' on' : '') + '" data-uk="' + esc(v) + '" aria-pressed="' + (cur() === v) + '">' + esc(v) + '</button>'; }).join('') + '</div></div>' +
       '<div class="cellcol"><div class="shchips"><button class="sgchip' + (!minor() ? ' on' : '') + '" data-ukm="0">' + esc(t('stage.keyMaj')) + '</button><button class="sgchip' + (minor() ? ' on' : '') + '" data-ukm="1">' + esc(t('stage.keyMin')) + '</button></div></div></div>' +
-      '<div class="group" style="margin-top:12px"><button class="cell act" data-ukclear><span class="grow">' + esc(t('stage.keyClear')) + '</span></button></div>';
+      '<div class="group" style="margin-top:12px"><button class="cell act" data-ukdet><span class="grow">' + esc(t('stage.keyDetect')) + '</span></button><button class="cell act" data-ukclear><span class="grow">' + esc(t('stage.keyClear')) + '</span></button></div>';
     const save = () => { Promise.resolve(app.files.save(r)).catch((e) => logErr('stage', e)); };
     sheet(body, (el, sh) => el.addEventListener('click', (e) => {
       const k = e.target.closest('[data-uk]'), m = e.target.closest('[data-ukm]');
-      if (k) { r.ukey = k.dataset.uk; save(); sh.update(); }
+      if (k) { r.ukey = k.dataset.uk; delete r.ukeyAuto; save(); sh.update(); }
       else if (m) { const base = cur().replace(/m$/, ''); if (base) { r.ukey = base + (m.dataset.ukm === '1' ? 'm' : ''); save(); } else r.ukey = ''; sh.update(); }
-      else if (e.target.closest('[data-ukclear]')) { delete r.ukey; save(); sh.update(); }
+      else if (e.target.closest('[data-ukclear]')) { delete r.ukey; delete r.ukeyAuto; r.keyTried = false; save(); sh.update(); }
+      else if (e.target.closest('[data-ukdet]')) { sh.close(); keyDetect(r, true); }
     }), { onClose: () => render() });
   };
   const plPaint = () => {
@@ -723,7 +746,8 @@ export function openStage(app, evId, i = 0) {
     return { keys: bg, pads: '<div class="sgpads"><div class="sgpgrid" data-cols="' + cols + '" style="--c:' + cols + '" role="group" aria-label="' + esc(t('stage.sounds')) + '">' + shown.map(cell).join('') + '</div></div>' + bankRow + BG.padsBig(bc, shown.some((p) => p && p.synth)) };
   };
   // Большой вид (слово автора 29.11.2026): ступень блока (на компьютере в широком окне — на шаг выше) решает, какие элементы он показывает — src/ui/bigview.js
-  const bigTier = (id) => effTier(tierOf(scaleOf(layOf(), id)), envNow());
+  // у блоков «пады» и «клавиши» крупный размер увеличивает только плитки, без лишних настроек (слово автора 06.12.2026)
+  const bigTier = (id) => (id === 'pads' || id === 'keys' ? 'm' : effTier(tierOf(scaleOf(layOf(), id)), envNow()));
   const isBig = (id) => { const k = bigTier(id); return k === 'l' || k === 'xl'; };
   const elapsed = () => (S.track ? S.track.currentTime || 0 : S.playing ? Math.max(0, (performance.now() - S.startedAt) / 1000) : 0);
   const songBpms = () => { const ev = evOf(app, evId), L = list(); if (!ev) return []; const o = [...L.slice(S.i), ...L.slice(0, S.i)]; return o.map((sg) => ({ title: sg.title, bpm: Math.round(itemOf(ev, sg, audioFiles(app)).bpm || 0) })).filter((x) => x.bpm > 0); };
@@ -773,7 +797,7 @@ export function openStage(app, evId, i = 0) {
       // «играть/стоп» — справа (слово автора 26.11.2026: правша), громкости — слева и крупнее
       { id: 'bar', html: BG.barBig(bc) + '<div class="sgbar"><div class="sgmaster" role="group" aria-label="' + esc(t('stage.vol')) + '"><label class="sgmv"><span>' + esc(t('stage.k.all')) + '</span><input type="range" class="sgrng" data-sgall min="0" max="100" value="' + allVal() + '" aria-label="' + esc(t('stage.k.all')) + '"><b class="num">' + allVal() + '</b></label>' +
         '<button class="sgic txt sgmixb" data-sg="mix" aria-label="' + esc(t('stage.mix')) + '">' + esc(t('stage.soundBtn')) + '</button></div>' + (free ? '<button class="sgbtn main on" data-sg="panic" aria-label="' + esc(t('stage.panic')) + '">' + I.stop + '</button>' :
-        '<button class="sgbtn main' + (stopAll() ? ' on' : '') + '" data-sg="' + (stopAll() ? 'panic' : 'play') + '" aria-label="' + esc(t(stopAll() ? 'stage.panic' : 'stage.play')) + '">' + (stopAll() ? I.stop : I.play) + '</button>') + '</div>' },
+        '<button class="sgbtn main on" data-sg="panic" aria-label="' + esc(t('stage.panic')) + '">' + I.stop + '</button>') + '</div>' },
     ];
     S.el.innerHTML = '<div class="sgtop"><button class="sgic" data-sg="exit" aria-label="' + esc(t('stage.exit')) + '">' + I.x + '</button>' +
       (free ? '<div class="sghead"><b>' + esc(t('stage.title')) + '</b><span>' + esc(t('stage.freeSub')) + '</span></div>' : (s.extra ? '<span class="grow"></span>' : '<button class="sgic txt sgkeyb" data-sg="key" aria-label="' + esc(t('stage.keyHdr')) + '">' + esc(it.key ? keysLine(it) + (it.capo ? ' c' + it.capo : '') : t('stage.keyShort')) + '</button>')) +
@@ -835,10 +859,16 @@ export function openStage(app, evId, i = 0) {
     const sid = x.s.id;
     const step = (k, v, lab) => '<span class="stepper"><button type="button" data-sgst="' + k + '" data-d="-1" aria-label="' + esc(lab + ' −') + '">−</button><b class="num sgv">' + v + '</b><button type="button" data-sgst="' + k + '" data-d="1" aria-label="' + esc(lab + ' +') + '">+</button></span>';
     const row = (lab, right, sub = '') => '<div class="cell"><span class="grow">' + esc(lab) + (sub ? '<span class="bksub">' + esc(sub) + '</span>' : '') + '</span>' + right + '</div>';
+    const ROOTS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+    const known = (it) => !!(it.baseKey && !it.baseKey.assumed); // тональность песни известна (указана или найдена по аккордам)
     const body = () => {
       const y = item(); if (!y) return snav('');
-      const it = y.it;
-      return snav(y.s.title, { right: '<button class="link b r" data-close>' + esc(t('ui.done')) + '</button>' }) + '<div class="group">' +
+      const it = y.it, cur = it.key ? it.key.pc : -1, minor = it.key ? !!it.key.minor : /m$/.test(y.s.key || '');
+      // выбор тональности сразу, как у записи: касание — песня играется в этой тональности (текст и пэд сдвигаются), без счёта шагов
+      return snav(y.s.title, { right: '<button class="link b r" data-close>' + esc(t('ui.done')) + '</button>' }) +
+        '<div class="group"><div class="cellcol"><div class="shchips" role="group" aria-label="' + esc(t('stage.keyHdr')) + '">' + ROOTS.map((n, pc) => '<button class="sgchip' + (cur === pc ? ' on' : '') + '" data-sgkr="' + pc + '" aria-pressed="' + (cur === pc) + '">' + esc(n + (minor ? 'm' : '')) + '</button>').join('') + '</div></div>' +
+        (known(it) ? '' : '<div class="cellcol"><div class="shchips"><button class="sgchip' + (!minor ? ' on' : '') + '" data-sgkm="0">' + esc(t('stage.keyMaj')) + '</button><button class="sgchip' + (minor ? ' on' : '') + '" data-sgkm="1">' + esc(t('stage.keyMin')) + '</button></div></div><p class="ftr" style="margin:4px 0">' + esc(t('stage.keyUnknown')) + '</p>') + '</div>' +
+        '<div class="group" style="margin-top:12px">' +
         (it.keys.length > 1 ? '<div class="cellcol"><div class="pickrow" role="group" aria-label="' + esc(t('stage.keyOf')) + '">' + keyChips(it, 'data-sgkp') + '</div></div>' : '') +
         row(t('stage.tr'), step('tr', (it.trUser > 0 ? '+' : '') + it.trUser, t('stage.tr')), it.key ? keyLabel(it.key) : t('stage.noKey')) +
         row(t('stage.capo'), step('capo', it.capo || '0', t('stage.capo')), it.capo && it.key ? t('stage.capoSub', { k: keyLabel(shiftKey(it.key, -it.capo)) }) : t('stage.capoHint')) + '</div>';
@@ -847,6 +877,12 @@ export function openStage(app, evId, i = 0) {
     sheet(body, (el, sh) => el.addEventListener('click', (e) => {
       const y = item(); if (!y) return;
       let b;
+      if ((b = e.target.closest('[data-sgkr], [data-sgkm]'))) {
+        const sg = y.s, it = y.it, pc = b.dataset.sgkr != null ? +b.dataset.sgkr : (it.key ? it.key.pc : 0), minor = b.dataset.sgkm != null ? b.dataset.sgkm === '1' : it.key ? !!it.key.minor : /m$/.test(sg.key || '');
+        if (known(it)) { save({ tr: ((pc - it.baseKey.pc + 18) % 12) - 6 }); }
+        else { sg.key = ROOTS[pc] + (minor ? 'm' : ''); sg.updatedAt = app.store.now ? app.store.now() : Date.now(); app.store.save(); save({ tr: 0 }); } // тональности нет — записывается в песню
+        sh.update(); render(); return;
+      }
       if ((b = e.target.closest('[data-sgst]'))) { const d = +b.dataset.d; if (b.dataset.sgst === 'capo') save({ capo: capoClamp(y.it.capo + d) }); else save({ tr: Math.max(-TR_MAX, Math.min(TR_MAX, y.it.trUser + d)) }); sh.update(); render(); }
       else if ((b = e.target.closest('[data-sgkp]'))) { save(pickPatch(y.s, b.dataset.sgkp)); sh.update(); render(); }
     }), { onClose: () => { const y = item(); if (S.padOn && y && y.it.pad) startPad(y.it); render(); } }); // пэд идёт — переходит в новую тональность плавно
@@ -1069,8 +1105,6 @@ export function openStage(app, evId, i = 0) {
   });
   S.plT = setInterval(() => {
     plPaint(); BG.timerPaint(bc);
-    const mb = S.el && item() && S.el.querySelector('.sgbtn.main'); // кнопка стоп/играть следит за тем, что звучит (плеер, клик и пэд включаются и выключаются отдельно)
-    if (mb && mb.classList.contains('on') !== stopAll()) render();
   }, 250);
   // крутилки громкости
   S.el.addEventListener('pointerdown', (e) => {

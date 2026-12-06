@@ -257,3 +257,7 @@
 .sgsong.x .sgst b,.sgrow.x b{color:var(--tint-text)}
 .sgsong.x{border-left:3px solid var(--tint)}
 .sgsong.note,.sgrow.note{border-left-color:color-mix(in srgb,var(--ink) 40%,transparent)}
+.sgpfx .sgap .sgseg{display:inline-flex;flex-wrap:nowrap;gap:0;margin-left:auto;width:auto}
+.sgpfx .sgap .sgseg .sgchip{min-height:calc(34px * var(--lz, 1));padding:0 8px;font:700 var(--fs-1) var(--font);border-radius:0;white-space:nowrap}
+.sgpfx .sgap .sgseg .sgchip:first-child{border-radius:10px 0 0 10px}
+.sgpfx .sgap .sgseg .sgchip:last-child{border-radius:0 10px 10px 0}

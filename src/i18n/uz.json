@@ -4054,5 +4054,9 @@
   "sl.group": "Guruhlash",
   "sl.gLetter": "A–Z",
   "sl.gGenre": "Janrlar",
-  "sl.noGenre": "Janrsiz"
+  "sl.noGenre": "Janrsiz",
+  "stage.keyUnknown": "Qoʻshiq tonalligi nomaʼlum: tanlangani qoʻshiqqa yoziladi",
+  "stage.keyDetect": "Avtomatik aniqlash",
+  "stage.keyNone": "Tonallikni aniqlab boʻlmadi",
+  "stage.keyNoMir": "Avtoaniqlash telefon va kompyuter ilovasida bor"
 }
