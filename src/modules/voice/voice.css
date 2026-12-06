@@ -193,3 +193,9 @@
   .voice .vc-stage .vc-time{top:auto;left:auto;right:18px;bottom:calc(6px + env(safe-area-inset-bottom,0px));text-align:right;font-size:36px;line-height:64px;z-index:2}
   .voice .vc-bot{justify-content:flex-start;gap:18px;padding-left:16px;padding-right:210px}
 }
+
+/* 06.12.2026: кнопки нижней полосы не сплющиваются в овалы — при нехватке ширины уменьшаются кругами (высота следует за шириной) */
+.voice .vc-bot .vc-btn{flex:0 1 auto;height:auto;aspect-ratio:1;min-width:0}
+.voice .vc-bot .vc-btn.main{min-width:56px}
+/* вход и выход: название — одной строкой с многоточием, без разрыва слова посередине */
+.voice .vc-int b{-webkit-line-clamp:1;overflow-wrap:normal;word-break:normal;text-overflow:ellipsis}
