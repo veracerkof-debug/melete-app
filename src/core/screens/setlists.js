@@ -54,7 +54,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
   const ev = () => (evId ? liveEvents(store.state).find((e) => e.id === evId) || null : draft);
   const save = () => { const e = ev(); if (!e) return; saveEvent(store, e); if (!evId) { evId = e.id; draft = null; } onChange(e.id); };
   if (draft && draft.songs.length) save();
-  const S = { tab: (ev().songs || []).length ? 'set' : 'lib', q: '', sq: '', genre: '', key: '', week: false, sel: new Set(), selAnchor: '', open: '', meta: !evId || !(ev().title) };
+  const S = { tab: (ev().songs || []).length ? 'set' : 'lib', q: '', sq: '', grp: 'letter', genre: '', key: '', week: false, sel: new Set(), selAnchor: '', open: '', meta: !evId || !(ev().title) };
   const weekIds = SL.weekSongIds(store.state, Date.now(), 7, evId || '');
   const shown = () => SL.filterSongs(store.activeSongs(), { q: S.q, genre: S.genre, key: S.key, ids: S.week ? weekIds : null });
   const free = (list, e) => list.filter((s) => !(e.songs || []).includes(s.id));
@@ -112,7 +112,8 @@ export function setlistEditor(app, evId = null, opts = {}) {
   const chipsHTML = () => {
     const all = store.activeSongs(), g = SL.genresOf(all), k = SL.keysOfSongs(all);
     const chip = (attr, val, on, label) => '<button type="button" class="lchip pick ck' + (on ? ' on' : '') + '" ' + attr + '="' + esc(val) + '" aria-pressed="' + on + '" style="--c:var(--tint);--t:var(--on-tint)">' + esc(label) + '</button>';
-    return (weekIds.size ? chip('data-slw', '1', S.week, t('sl.week')) : '') + g.map((x) => chip('data-slg', x, S.genre === x, x)).join('') + (g.length && k.length ? '<i class="slsepc" aria-hidden="true"></i>' : '') + k.map((x) => chip('data-slkey', x, S.key === x, x)).join('');
+    const grp = '<span class="slgrp" role="group" aria-label="' + esc(t('sl.group')) + '">' + chip('data-slgrp', 'letter', S.grp === 'letter', t('sl.gLetter')) + (g.length ? chip('data-slgrp', 'genre', S.grp === 'genre', t('sl.gGenre')) : '') + '</span>';
+    return grp + (weekIds.size ? chip('data-slw', '1', S.week, t('sl.week')) : '') + g.map((x) => chip('data-slg', x, S.genre === x, x)).join('') + (g.length && k.length ? '<i class="slsepc" aria-hidden="true"></i>' : '') + k.map((x) => chip('data-slkey', x, S.key === x, x)).join('');
   };
   const barHTML = (e) => {
     const list = shown(), fr = free(list, e);
@@ -122,10 +123,15 @@ export function setlistEditor(app, evId = null, opts = {}) {
   const listHTML = (e) => {
     const list = shown();
     if (!list.length) return '<p class="ftr slempty">' + esc(t('sl.noSongs')) + '</p>';
-    return list.slice(0, 600).map((s) => {
+    // группы с заголовками (слово автора 06.12.2026: «не могу делить по категориям»): по первой букве или по жанру
+    const gk = (s) => (S.grp === 'genre' && S.genre === '' ? String(s.genre || '').trim() || t('sl.noGenre') : S.grp === 'genre' ? String(s.genre || '').trim() : String(s.title || '').trim().charAt(0).toUpperCase() || '#');
+    const sorted = list.slice(0, 600).sort((a, b) => gk(a).localeCompare(gk(b), lang()) || String(a.title).localeCompare(String(b.title), lang()));
+    let last = null;
+    return sorted.map((s) => {
+      const gh = gk(s), head = gh !== last && !(S.grp === 'genre' && S.genre) ? '<div class="slletter" role="presentation">' + esc(gh) + '</div>' : ''; last = gh;
       const inn = (e.songs || []).includes(s.id), on = S.sel.has(s.id), n = played(s.id);
       const sub = [s.artist, s.key, s.targetBpm || s.currentBpm ? (s.targetBpm || s.currentBpm) + ' bpm' : ''].filter(Boolean).join(' · ');
-      return '<button class="slsong' + (inn ? ' in' : on ? ' on' : '') + '" data-slsong="' + esc(s.id) + '" role="checkbox" aria-checked="' + (inn || on) + '"' + (inn ? ' aria-disabled="true"' : '') + '><i class="slbox">' + IC.check + '</i>' +
+      return head + '<button class="slsong' + (inn ? ' in' : on ? ' on' : '') + '" data-slsong="' + esc(s.id) + '" role="checkbox" aria-checked="' + (inn || on) + '"' + (inn ? ' aria-disabled="true"' : '') + '><i class="slbox">' + IC.check + '</i>' +
         '<span class="grow"><b>' + esc(s.title) + '</b>' + (sub ? '<span class="bksub">' + esc(sub) + '</span>' : '') + '</span>' + (inn ? '<span class="slin">' + esc(t('sl.inSet')) + '</span>' : n ? '<span class="slplayed num" title="' + esc(tn('sl.times', n)) + '">×' + n + '</span>' : '') + '</button>';
     }).join('');
   };
@@ -233,6 +239,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
       if (g('[data-slall1]')) { SL.toggleAll(S.sel, ids()); paintLib(); return; }
       if (g('[data-slnone]')) { S.sel.clear(); S.selAnchor = ''; paintLib(); return; }
       if (g('[data-sladd]')) { addSel(); return; }
+      if ((b = g('[data-slgrp]'))) { S.grp = b.dataset.slgrp; paintLib(); return; }
       if ((b = g('[data-slg]'))) { S.genre = S.genre === b.dataset.slg ? '' : b.dataset.slg; paintLib(); return; }
       if ((b = g('[data-slkey]'))) { S.key = S.key === b.dataset.slkey ? '' : b.dataset.slkey; paintLib(); return; }
       if (g('[data-slw]')) { S.week = !S.week; paintLib(); return; }

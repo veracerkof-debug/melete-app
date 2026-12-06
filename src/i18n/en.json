@@ -4096,5 +4096,9 @@
   "sl.passErr": "Text did not load",
   "sl.passLoad": "Loading…",
   "sl.passAdd": "Add to setlist",
-  "sl.passAdded": "Added: {ref}"
+  "sl.passAdded": "Added: {ref}",
+  "sl.group": "Grouping",
+  "sl.gLetter": "A–Z",
+  "sl.gGenre": "Genres",
+  "sl.noGenre": "No genre"
 }

@@ -4124,5 +4124,9 @@
   "sl.passErr": "Текст не загрузился",
   "sl.passLoad": "Загрузка…",
   "sl.passAdd": "Добавить в сет-лист",
-  "sl.passAdded": "Добавлено: {ref}"
+  "sl.passAdded": "Добавлено: {ref}",
+  "sl.group": "Группировка",
+  "sl.gLetter": "А–Я",
+  "sl.gGenre": "Жанры",
+  "sl.noGenre": "Без жанра"
 }

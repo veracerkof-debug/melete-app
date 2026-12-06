@@ -59,3 +59,18 @@ test('редактор: заметка и отрывок добавляются 
   expect(ev.songs.indexOf(bid)).toBe(ev.songs.indexOf(nid) + 1); // встал после заметки, на которой стоял курсор
   expect(errors).toEqual([]);
 });
+
+test('библиотека сет-листа: заголовки по буквам и по жанрам', async ({ page, melete, errors }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const more = [['s1', 'Бог верный', 'Хвала'], ['s2', 'Агнец', 'Поклонение'], ['s3', 'Благодать', 'Хвала']].map(([id, title, genre], i) => ({ id, title, genre, key: 'G', notes: 'x', created: NOW + i }));
+  await melete.open({ songs: more });
+  await page.evaluate((ev) => { const s = JSON.parse(localStorage.getItem('practice.v1')); s.events = [ev]; localStorage.setItem('practice.v1', JSON.stringify(s)); }, base({ songs: [] }));
+  await page.reload(); await page.waitForTimeout(1200);
+  await page.evaluate(() => import('/src/core/screens/setlists.js').then((m) => m.setlistEditor(window.__melete, 'ev1')));
+  await page.waitForTimeout(600);
+  expect(await page.locator('.sllib .slletter').allTextContents()).toEqual(['А', 'Б']); // Агнец / Бог верный, Благодать
+  await page.locator('[data-slgrp="genre"]').click(); await page.waitForTimeout(250);
+  expect(await page.locator('.sllib .slletter').allTextContents()).toEqual(['Поклонение', 'Хвала']);
+  expect(errors).toEqual([]);
+});

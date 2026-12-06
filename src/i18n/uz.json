@@ -4050,5 +4050,9 @@
   "sl.passErr": "Matn yuklanmadi",
   "sl.passLoad": "Yuklanmoqda…",
   "sl.passAdd": "Roʻyxatga qoʻshish",
-  "sl.passAdded": "Qoʻshildi: {ref}"
+  "sl.passAdded": "Qoʻshildi: {ref}",
+  "sl.group": "Guruhlash",
+  "sl.gLetter": "A–Z",
+  "sl.gGenre": "Janrlar",
+  "sl.noGenre": "Janrsiz"
 }
