@@ -283,5 +283,7 @@
   "nb.recs": "Yozuvlar",
   "nb.today": "bugun",
   "nb.yest": "kecha",
-  "nb.all": "Barcha yozuvlar ({n})"
+  "nb.all": "Barcha yozuvlar ({n})",
+  "recs.sending": "Fayl yuborishga tayyorlanmoqda…",
+  "recs.sendFail": "Faylni yuborib boʻlmadi"
 }

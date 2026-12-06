@@ -283,5 +283,7 @@
   "nb.recs": "Recordings",
   "nb.today": "today",
   "nb.yest": "yesterday",
-  "nb.all": "All recordings ({n})"
+  "nb.all": "All recordings ({n})",
+  "recs.sending": "Preparing the file…",
+  "recs.sendFail": "Could not send the file"
 }

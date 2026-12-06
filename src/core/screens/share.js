@@ -28,7 +28,24 @@ export async function sendText(text, title = 'Melete') {
 }
 
 // Отправить готовый файл: Android — выбор приложения; компьютер — «Сохранить как»; веб — «Поделиться» браузера или скачивание
-export async function sendFile(u8, name, title, type = 'application/octet-stream') {
+const logSend = (name, size, type, err, ms) => { try { log('share', (err ? 'отправка не удалась: ' + (err.message || err) : ms != null ? 'отправлено за ' + ms + ' мс' : 'отправка') + ' · ' + name + ' · ' + (size / 1048576).toFixed(1) + ' МБ · ' + type, err ? 'w' : undefined); } catch { /* журнал недоступен */ } };
+// u8 — Uint8Array или Blob. Запись на сотни мегабайт передают Blob: на Android она уходит кусками прямо из него и целиком в память не читается
+// (отчёт 06.12.2026: час записи, 387 МБ, при отправке телефон с 4 ГБ зависал на минуты, приложение выгружалось и ничего не уходило)
+export async function sendFile(u8, name, title, type = 'application/octet-stream', onStep = () => {}) {
+  if (Share && typeof Blob !== 'undefined' && u8 instanceof Blob) {
+    const CH = 3 << 20, blob = u8, t0 = Date.now();
+    logSend(name, blob.size, type);
+    try {
+      if (blob.size <= CH) await Share.send({ name, data: b64(new Uint8Array(await blob.arrayBuffer())), title, text: title, mime: type });
+      else {
+        for (let o = 0; o < blob.size; o += CH) { await Share.put({ name, data: b64(new Uint8Array(await blob.slice(o, o + CH).arrayBuffer())), append: o > 0 }); onStep(Math.min(1, (o + CH) / blob.size)); }
+        await Share.send({ name, ready: true, title, text: title, mime: type });
+      }
+    } catch (e) { logSend(name, blob.size, type, e, Date.now() - t0); throw e; }
+    logSend(name, blob.size, type, null, Date.now() - t0);
+    return 'shared';
+  }
+  if (typeof Blob !== 'undefined' && u8 instanceof Blob) u8 = new Uint8Array(await u8.arrayBuffer()); // веб и компьютер: файл берётся целиком
   if (Share) {
     // большой файл (запись, видео) — частями по 3 МБ: одна строка base64 на десятки мегабайт не пролезает через мост
     const CH = 3 << 20;

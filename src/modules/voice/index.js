@@ -377,7 +377,7 @@ function recMenu(id) {
     sh.close();
     if (k === 'edit') editRec(id);
     else if (k === 'rename') renameRec(id);
-    else if (k === 'send') { try { await ctx.sendFile(new Uint8Array(await x.blob.arrayBuffer()), x.name, x.name, 'audio/wav'); } catch (er) { ctx.logErr(er); } }
+    else if (k === 'send') { ctx.ui.toast(t('recs.sending')); try { await ctx.sendFile(x.blob, x.name, x.name, 'audio/wav'); } catch (er) { ctx.logErr(er); ctx.ui.toast(t('recs.sendFail')); } } // Blob, не массив: большая запись целиком в память не читается
     else if (k === 'lib') { delete x.dict; await ctx.files.save(x); ctx.ui.toast(t('recs.moved')); refreshRecs(); }
     else if (k === 'del') { if (await ctx.ui.confirm(t('recs.delTitle'), t('recs.delText'), t('discardYes'))) { if (PL && PL.id === id) stopItem(); await ctx.files.remove(id); refreshRecs(); } }
   }));

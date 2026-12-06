@@ -1607,7 +1607,7 @@ async function shareRec(x, btn) {
   btn.disabled = true;
   try {
     const type = x.type || (x.video ? 'video/mp4' : 'audio/wav');
-    await ctx.sendFile(new Uint8Array(await x.blob.arrayBuffer()), x.name, x.name, type);
+    await ctx.sendFile(x.blob, x.name, x.name, type);
   } catch (e) { ctx.logErr(e); ctx.ui.toast(ctx.t('shareFail')); } finally { btn.disabled = false; }
 }
 
