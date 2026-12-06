@@ -793,7 +793,7 @@ function presetSheet() {
     const f = st().fx, s = st();
     return '<div class="group"><label class="cellcol vc-fx"><span class="vc-fxh"><span>' + t('fx.gain') + '</span><b class="num" id="vfx-gain">' + fxTxt('gain', f.gain) + '</b></span><input type="range" min="-12" max="18" step="1" value="' + f.gain + '" data-fx="gain" aria-label="' + esc(t('fx.gain')) + '"></label>' +
       '<div class="cellcol"><span class="vc-lbl">' + t('bits') + '</span>' + ui.seg('vbits', [['16', '16 ' + t('bit')], ['24', '24 ' + t('bit')], ['32', '32 float']], String(s.bits), t('bits')) + '</div>' +
-      '<div class="cell"><span class="grow"><span>' + t('fmtMp3') + '</span><span class="st l2">' + t('fmtMp3Hint') + '</span></span>' + sw('mp3', s.fmt !== 'wav') + '</div>' +
+      '<div class="cellcol"><span class="vc-lbl">' + t('fmtMp3') + '</span>' + ui.seg('vfmt', [['mp3', 'MP3 320'], ['wav', 'WAV']], s.fmt === 'wav' ? 'wav' : 'mp3', t('fmtMp3')) + '<span class="st l2">' + t('fmtMp3Hint') + '</span></div>' +
       '<div class="cell"><span class="grow"><span>' + t('autoSave') + '</span><span class="st l2">' + t('autoSaveHint') + '</span></span>' + sw('autoSave', s.autoSave) + '</div>' +
       '<div class="cell"><span class="grow"><span>' + t('keepRaw') + '</span><span class="st l2">' + t('keepRawHint') + '</span></span>' + sw('keepRaw', s.keepRaw) + '</div></div><p class="ftr">' + t('fxHint') + '</p>';
   };
@@ -821,7 +821,6 @@ function presetSheet() {
       const d = e.target.dataset;
       if (d.vp) apply(d.vp, e.target.type === 'checkbox' ? (e.target.checked ? 1 : 0) : +e.target.value, true);
       else if (d.v === 'autoSave') { st().autoSave = e.target.checked; ctx.store.save(); }
-      else if (d.v === 'mp3') { st().fmt = e.target.checked ? 'mp3' : 'wav'; ctx.store.save(); }
       else if (d.v === 'keepRaw') { st().keepRaw = e.target.checked; ctx.store.save(); }
     });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-pname]')) { e.preventDefault(); el.querySelector('[data-pa="' + naming + '"]')?.click(); } });
@@ -843,6 +842,7 @@ function presetSheet() {
       if (k === 'ptab') { ptab = b.dataset.v; naming = null; full(); }
       else if (k === 'vslope') apply('hpSlope', +b.dataset.v, true);
       else if (k === 'vlevel') apply('level', b.dataset.v === 'off' || b.dataset.v === 'peak' ? b.dataset.v : +b.dataset.v, true);
+      else if (k === 'vfmt') { st().fmt = b.dataset.v === 'wav' ? 'wav' : 'mp3'; ctx.store.save(); full(); }
       else if (k === 'vbits') { st().bits = +b.dataset.v; ctx.store.save(); full(); }
     });
     sh = api;

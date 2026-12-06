@@ -286,6 +286,6 @@
   "nb.all": "All recordings ({n})",
   "recs.sending": "Preparing the file…",
   "recs.sendFail": "Could not send the file",
-  "fmtMp3": "Save as MP3",
-  "fmtMp3Hint": "320 kbps, best MP3 quality: 8–10× smaller than WAV, easier to store and send. Off — WAV"
+  "fmtMp3": "Recording format",
+  "fmtMp3Hint": "MP3 is 8–10× smaller than WAV: easier to store and send on a weak phone. WAV is lossless, for the studio"
 }

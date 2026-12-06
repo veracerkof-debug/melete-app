@@ -80,7 +80,7 @@ test('запись → метки → дубль → в медиатеку с м
   await page.waitForSelector('.voice #vc-wave', { timeout: 8_000 });
   await melete.click('.voice .vc-bot [data-x="save"]');
   await expect(page.locator('.voice .vc-bot [data-x="save"].done')).toHaveCount(1, { timeout: 15_000 });
-  // в медиатеке — запись с двумя метками, и в самом WAV — блок cue
+  // в медиатеке — запись с двумя метками; по умолчанию это MP3 (06.12.2026), блока cue в нём нет — метки хранятся в записи
   const rec = await page.evaluate(async () => {
     const r = await new Promise((res) => { const o = indexedDB.open('practice-audio'); o.onsuccess = () => res(o.result); o.onerror = () => res(null); });
     if (!r) return null;
@@ -92,7 +92,7 @@ test('запись → метки → дубль → в медиатеку с м
     }
     return null;
   });
-  expect(rec).toEqual({ n: 2, cue: true });
+  expect(rec).toEqual({ n: 2, cue: false });
   // новая запись → дубль уходит, исходник сохранённого — в «Записях в памяти» (кнопка «Ещё»)
   await melete.click('.voice .vc-bot [data-x="rec"]');
   await page.waitForSelector('.voice [data-x="stop"]', { timeout: 8_000 });

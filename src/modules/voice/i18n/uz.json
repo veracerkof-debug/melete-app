@@ -286,6 +286,6 @@
   "nb.all": "Barcha yozuvlar ({n})",
   "recs.sending": "Fayl yuborishga tayyorlanmoqda…",
   "recs.sendFail": "Faylni yuborib boʻlmadi",
-  "fmtMp3": "MP3 sifatida saqlash",
-  "fmtMp3Hint": "320 kbit/s, MP3ning eng yaxshi sifati: WAVdan 8–10 marta kichik, saqlash va yuborish osonroq. Oʻchirilsa — WAV"
+  "fmtMp3": "Yozuv formati",
+  "fmtMp3Hint": "MP3 WAVdan 8–10 marta kichik: kuchsiz telefonda saqlash va yuborish osonroq. WAV — yoʻqotishsiz, studiya uchun"
 }
