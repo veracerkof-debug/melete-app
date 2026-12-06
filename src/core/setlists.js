@@ -70,9 +70,19 @@ export function addSongs(ev, ids, exists = () => true) {
   (ids || []).forEach((id) => { if (!L.includes(id) && exists(id)) { L.push(id); n++; } });
   return n;
 }
+// Особый пункт (отрывок или заметка) в конец или после пункта after; → id
+export function addExtra(ev, item, after = '') {
+  const kind = item && item.kind === 'bible' ? 'bible' : 'note';
+  const id = 'x' + (kind === 'bible' ? 'b' : 'n') + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const L = (ev.songs ||= []), i = after ? L.indexOf(after) : -1;
+  (ev.items ||= {})[id] = kind === 'bible' ? { kind, ref: String(item.ref || '').slice(0, 60), text: String(item.text || '') } : { kind, title: String(item.title || '').slice(0, 60), text: String(item.text || '').slice(0, 4000) };
+  if (i >= 0) L.splice(i + 1, 0, id); else L.push(id);
+  return id;
+}
 export function removeSong(ev, id) {
   ev.songs = (ev.songs || []).filter((x) => x !== id);
   if (ev.stage) delete ev.stage[id];
+  if (ev.items) delete ev.items[id];
   return ev;
 }
 // Новый порядок (после перетаскивания): только песни сет-листа, пропавшие остаются в конце

@@ -13,7 +13,7 @@ import { t } from '../../i18n/index.js';
 import { esc, sheet, snav, sw, toast, icons } from '../../ui/index.js';
 import { lyricsHTML } from '../../music/lyrics.js';
 import { keyLabel, shiftKey, parseNote } from '../../music/transpose.js';
-import { itemOf, keysLine, pickPatch, setItem, setSongs, tracksOf, barSec, resumeOk, chordsAbove, TR_MAX, capoClamp, WORK, workEvent, toggleWorkSong, tapTempo } from '../stage.js';
+import { itemOf, keysLine, pickPatch, setItem, setSongs, setEntries, tracksOf, barSec, resumeOk, chordsAbove, TR_MAX, capoClamp, WORK, workEvent, toggleWorkSong, tapTempo } from '../stage.js';
 import { keyChips } from './keychips.js';
 import { getContext } from '../../audio/context.js';
 import { normalizeArp, STYLES as ARP_STYLES, RATES as ARP_RATES } from '../../audio/arp.js';
@@ -142,7 +142,7 @@ let cur = null; // открытая сцена
 export function openStage(app, evId, i = 0) {
   if (cur) cur.close(true);
   const ev0 = evOf(app, evId);
-  if (!ev0 || (evId !== WORK && !setSongs(ev0, app.store.songById).length)) { toast(t('stage.empty')); return; }
+  if (!ev0 || (evId !== WORK && !setEntries(ev0, app.store.songById).length)) { toast(t('stage.empty')); return; }
   holdScreen('stage', true);
   const audio = app.audio, drone0 = { pc: app.device.drone.pc, chord: app.device.drone.chord }, metro0 = audio.metro.cfg;
   const S = { i, playing: false, padOn: false, el: null, timers: [], track: null, url: '', offBeat: null, fs: +(sessionStorage.getItem('melete.stage.fs') || 0) || 26,
@@ -155,7 +155,7 @@ export function openStage(app, evId, i = 0) {
   { const d = app.store.state.settings.stageDrums || {}; S.kit = DRUM_KITS.includes(d.kit) ? d.kit : DEF_KIT; S.vel = d.vel > 0 && d.vel <= 1 ? d.vel : DEF_VEL; }
   const saveDrums = () => { app.store.state.settings.stageDrums = { kit: S.kit, vel: S.vel }; app.store.save(); };
   const pedalMode = () => (app.store.state.settings.stagePedal === 'song' ? 'song' : 'page'); // педаль листает страницу или песню
-  const list = () => { const ev = evOf(app, evId); return ev ? setSongs(ev, app.store.songById) : []; };
+  const list = () => { const ev = evOf(app, evId); return ev ? setEntries(ev, app.store.songById) : []; }; // песни и особые пункты (отрывок, заметка) по порядку
   const item = () => { const ev = evOf(app, evId), s = list()[S.i]; return ev && s ? { s, it: itemOf(ev, s, audioFiles(app)) } : null; };
   const remember = () => { try { localStorage.setItem(RESUME, JSON.stringify({ ev: evId, i: S.i, at: Date.now() })); } catch { /* приватный режим */ } };
 
@@ -632,7 +632,7 @@ export function openStage(app, evId, i = 0) {
     if (!L.length) return '<div class="sgbig free"><button class="btn fill" data-sg="list">' + esc(t('stage.pickSongs')) + '</button></div>';
     return '<div class="sglist" role="list">' + L.map((sg, i) => {
       const it = itemOf(ev, sg, audioFiles(app));
-      return '<button class="sgrow' + (i === S.i ? ' cur' : '') + '" role="listitem" data-sgrow="' + i + '"><span class="num sgn">' + (i + 1) + '</span><span class="grow"><b>' + esc(sg.title) + '</b>' +
+      return '<button class="sgrow' + (i === S.i ? ' cur' : '') + (sg.extra ? ' x ' + sg.extra : '') + '" role="listitem" data-sgrow="' + i + '"><span class="num sgn">' + (i + 1) + '</span><span class="grow"><b>' + esc(sg.title) + '</b>' +
         (it.note ? '<small>' + esc(it.note) + '</small>' : '') + '</span><span class="sgm">' + esc([it.key ? keyLabel(it.key) : '', it.bpm ? it.bpm : ''].filter(Boolean).join(' · ')) + '</span></button>';
     }).join('') + '</div>';
   };
@@ -730,6 +730,11 @@ export function openStage(app, evId, i = 0) {
   const nextMeta = () => { const ev = evOf(app, evId), sg = list()[S.i + 1]; if (!ev || !sg) return ''; const ii = itemOf(ev, sg, audioFiles(app)); return [ii.key ? keysLine(ii) + (ii.capo ? ' c' + ii.capo : '') : '', ii.bpm ? ii.bpm + ' bpm' : '', ii.note || ''].filter(Boolean).join(' · '); };
   const bc = { app, audio, S, t, esc, tier: bigTier, render: () => render(), safe, toast, setBpm: (v) => setBpm(v), goTo: (j) => { if (j >= 0 && j < list().length) goTo(j); }, item, list, curBpm, fmtDur, elapsed, songBpms, nextMeta,
     mixVal: (k) => mixVal(k), knobVal: (k) => knobVal(k), knobSet: (k, v) => knobSet(k, v), mixSet: () => mixSet(), mixApply: (k) => mixApply(k), sset, saveDrums: () => saveDrums(), droneOn: () => droneOn() };
+  // Отрывок Писания или заметка на сцене: обычный текст с переносами, номера стихов — выделены; крупный шрифт (A− / A+, щипок)
+  const passHTML = (s) => '<div class="sgpass' + (s.extra === 'bible' ? ' bib' : '') + '"><h3>' + esc(s.title) + '</h3>' + String(s.notes || '').split('\n').filter((l) => l.trim()).map((l) => {
+    const m = s.extra === 'bible' && /^(\d+)\s+(.*)$/.exec(l);
+    return m ? '<p><sup>' + m[1] + '</sup> ' + esc(m[2]) + '</p>' : '<p>' + esc(l) + '</p>';
+  }).join('') + '</div>';
   const render = () => {
     if (!S.el) return;
     const L = list(), x = item();
@@ -746,11 +751,11 @@ export function openStage(app, evId, i = 0) {
     const stageBlocks = [
       { id: 'main', html: '<div class="sgmain">' +
       (S.view === 'tab' && !free ? '<div class="sgtext sgscorebox">' + scoreHTML() + '</div>' : S.view === 'list' || free ? (free && S.view !== 'list' ? '<div class="sgtext"><div class="sgbig free">' + esc(t('stage.freeHint')) + '<br><button class="btn" data-sg="list">' + esc(t('stage.pickSongs')) + '</button></div></div>' : '<div class="sgtext">' + listHTML(L) + '</div>') :
-        '<div class="sgtext" style="font-size:' + S.fs + 'px">' + (it.text && s.notes ? (it.scroll ? '<i class="sgprog" aria-hidden="true"><i></i></i>' : '') + '<div class="lyr">' + lyricsHTML(chordsAbove(s.notes), it.tr - it.capo, it.srcKey) + '</div>' :
+        '<div class="sgtext" style="font-size:' + S.fs + 'px">' + (s.extra ? passHTML(s) : it.text && s.notes ? (it.scroll ? '<i class="sgprog" aria-hidden="true"><i></i></i>' : '') + '<div class="lyr">' + lyricsHTML(chordsAbove(s.notes), it.tr - it.capo, it.srcKey) + '</div>' :
           '<div class="sgbig">' + esc(s.title) + (s.artist ? '<small>' + esc(s.artist) + '</small>' : '') + '</div>') + '</div>') +
       (free || S.view === 'list' ? '' : '<div class="sgsongs" role="list" aria-label="' + esc(t('stage.list')) + '">' + L.map((sg, j) => { const ii = evObj ? itemOf(evObj, sg, audioFiles(app)) : null;
-        const meta = ii ? [ii.key ? keysLine(ii) + (ii.capo ? ' c' + ii.capo : '') : '', ii.bpm ? ii.bpm + ' bpm' : '', ii.note || ''].filter(Boolean).join(' · ') : '';
-        return '<button class="sgsong' + (j === S.i ? ' cur' : '') + '" role="listitem" data-sgreel="' + j + '"' + (j === S.i ? ' aria-current="true"' : '') + '><i class="num">' + (j + 1) + '</i><span class="sgst"><b>' + esc(sg.title) + '</b>' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</span></button>'; }).join('') + '</div>') +
+        const meta = sg.extra ? t('sl.x.' + sg.extra) : ii ? [ii.key ? keysLine(ii) + (ii.capo ? ' c' + ii.capo : '') : '', ii.bpm ? ii.bpm + ' bpm' : '', ii.note || ''].filter(Boolean).join(' · ') : '';
+        return '<button class="sgsong' + (j === S.i ? ' cur' : '') + (sg.extra ? ' x ' + sg.extra : '') + '" role="listitem" data-sgreel="' + j + '"' + (j === S.i ? ' aria-current="true"' : '') + '><i class="num">' + (j + 1) + '</i><span class="sgst"><b>' + esc(sg.title) + '</b>' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</span></button>'; }).join('') + '</div>') +
       '</div>' + BG.mainBig(bc, I) },
       { id: 'seek', html: (it && it.track ? '<div class="sgseek" data-sgseek role="slider" aria-label="' + esc(t('stage.seek')) + '"><i style="width:' + (S.track && S.track.duration > 0 ? Math.round((S.track.currentTime / S.track.duration) * 1000) / 10 : 0) + '%"></i>' + BG.seekTicks(bc) + '<span class="sgtime num">' + (S.track && S.track.duration > 0 ? fmtDur(S.track.currentTime) + ' / ' + fmtDur(S.track.duration) : '') + '</span></div>' : '') + BG.seekBig(bc) },
       { id: 'player', html: plHTML() },
@@ -771,7 +776,7 @@ export function openStage(app, evId, i = 0) {
         '<button class="sgbtn main' + (stopAll() ? ' on' : '') + '" data-sg="' + (stopAll() ? 'panic' : 'play') + '" aria-label="' + esc(t(stopAll() ? 'stage.panic' : 'stage.play')) + '">' + (stopAll() ? I.stop : I.play) + '</button>') + '</div>' },
     ];
     S.el.innerHTML = '<div class="sgtop"><button class="sgic" data-sg="exit" aria-label="' + esc(t('stage.exit')) + '">' + I.x + '</button>' +
-      (free ? '<div class="sghead"><b>' + esc(t('stage.title')) + '</b><span>' + esc(t('stage.freeSub')) + '</span></div>' : '<button class="sgic txt sgkeyb" data-sg="key" aria-label="' + esc(t('stage.keyHdr')) + '">' + esc(it.key ? keysLine(it) + (it.capo ? ' c' + it.capo : '') : t('stage.keyShort')) + '</button>') +
+      (free ? '<div class="sghead"><b>' + esc(t('stage.title')) + '</b><span>' + esc(t('stage.freeSub')) + '</span></div>' : (s.extra ? '<span class="grow"></span>' : '<button class="sgic txt sgkeyb" data-sg="key" aria-label="' + esc(t('stage.keyHdr')) + '">' + esc(it.key ? keysLine(it) + (it.capo ? ' c' + it.capo : '') : t('stage.keyShort')) + '</button>')) +
       '<i class="sgbeat" aria-hidden="true"></i>' + outBtnHTML(app, 'sgout') +
       '<button class="sgic' + (isEditing(layOf()) ? ' on' : '') + '" data-sg="edit" aria-label="' + esc(t('lay.edit')) + '" title="' + esc(t('lay.edit')) + '">' + I.edit + '</button>' +
       '<button class="sgic" data-sg="sets" aria-label="' + esc(t('sl.title')) + '">' + I.sets + '</button>' +
@@ -808,7 +813,7 @@ export function openStage(app, evId, i = 0) {
   const rowTap = (j) => {
     const act = tapAct(), L = list(), sg = L[j];
     if (!sg) return;
-    if (act === 'sheet') { itemSheet(app, evId, sg.id, () => render()); return; }
+    if (act === 'sheet' && !sg.extra) { itemSheet(app, evId, sg.id, () => render()); return; }
     if (j !== S.i) goTo(j);
     if (act === 'mark') return;
     S.view = 'text'; sset('view', 'text');

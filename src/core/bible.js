@@ -51,3 +51,14 @@ export function loadBook(code) {
   }
   return cache.get(code);
 }
+
+// Отрывок: книга, глава, стихи v1…v2 (без стихов — вся глава) → { ref: «Ин 3:16–21», text: «16 …\n17 …» }; verses — стихи главы по порядку
+export function passage(code, ch, v1, v2, verses) {
+  const b = bookOf(code), n = (verses || []).length;
+  if (!b || !n) return null;
+  const a = v1 ? Math.max(1, Math.min(n, v1)) : 1, z = v1 ? Math.max(a, Math.min(n, v2 || v1)) : n;
+  const whole = !v1 || (a === 1 && z === n);
+  const text = [];
+  for (let i = a; i <= z; i++) text.push(i + ' ' + String(verses[i - 1] || '').trim());
+  return { ref: b.abbr + ' ' + ch + (whole && !v1 ? '' : ':' + a + (z > a ? '–' + z : '')), text: text.join('\n'), from: a, to: z, n };
+}

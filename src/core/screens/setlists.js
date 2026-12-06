@@ -6,7 +6,8 @@ import { esc, sheet, snav, toast, confirm } from '../../ui/index.js';
 import { dragSort } from '../../ui/hold.js';
 import { isDesk } from '../../ui/desk.js';
 import { ensureCal, liveEvents, newEvent, saveEvent, kindOf } from '../calendar.js';
-import { itemOf, keysLine, pickPatch, setItem, TR_MAX, WORK, workEvent } from '../stage.js';
+import { itemOf, keysLine, pickPatch, setItem, TR_MAX, WORK, workEvent, extraSong } from '../stage.js';
+import { BOOKS, loadBook, passage } from '../bible.js';
 import { keyChips } from './keychips.js';
 import { keyLabel } from '../../music/transpose.js';
 import { dayKey, pad2 } from '../time.js';
@@ -45,6 +46,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
   const { songs: preset = [], onChange = () => {}, onClose = () => {} } = opts;
   const store = app.store, c = ensureCal(store.state, t);
   let draft = null, root = null;
+  const foldQ = (x) => String(x || '').toLowerCase().replace(/ё/g, 'е');
   if (!evId) {
     draft = newEvent(Date.now(), Date.now(), { kind: kindOf(c, 'concert') ? 'concert' : (c.kinds[0] || {}).id || 'rehearsal', songs: [], stage: {} });
     SL.addSongs(draft, preset, (id) => !!store.songById(id));
@@ -52,7 +54,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
   const ev = () => (evId ? liveEvents(store.state).find((e) => e.id === evId) || null : draft);
   const save = () => { const e = ev(); if (!e) return; saveEvent(store, e); if (!evId) { evId = e.id; draft = null; } onChange(e.id); };
   if (draft && draft.songs.length) save();
-  const S = { tab: (ev().songs || []).length ? 'set' : 'lib', q: '', genre: '', key: '', week: false, sel: new Set(), selAnchor: '', open: '', meta: !evId || !(ev().title) };
+  const S = { tab: (ev().songs || []).length ? 'set' : 'lib', q: '', sq: '', genre: '', key: '', week: false, sel: new Set(), selAnchor: '', open: '', meta: !evId || !(ev().title) };
   const weekIds = SL.weekSongIds(store.state, Date.now(), 7, evId || '');
   const shown = () => SL.filterSongs(store.activeSongs(), { q: S.q, genre: S.genre, key: S.key, ids: S.week ? weekIds : null });
   const free = (list, e) => list.filter((s) => !(e.songs || []).includes(s.id));
@@ -70,7 +72,21 @@ export function setlistEditor(app, evId = null, opts = {}) {
       '<div class="cellcol"><div class="pickrow" role="group" aria-label="' + esc(t('sl.kind')) + '">' + c.kinds.filter((x) => !x.task).map((x) => '<button type="button" class="lchip pick ck' + (e.kind === x.id ? ' on' : '') + '" data-slk="' + x.id + '" aria-pressed="' + (e.kind === x.id) + '" style="--c:' + x.color + ';--t:#fff">' + esc(x.name) + '</button>').join('') + '</div></div>' +
       '<button class="cell act center" data-slmeta>' + esc(t('ui.done')) + '</button></div>';
   };
+  const entry = (e, id) => store.songById(id) || extraSong(e, id);
+  // особый пункт — отрывок Писания или заметка: строка без темпа и тональности; раскрытая — порядок, правка заметки, убрать
+  const extraRow = (s, i, e, n) => {
+    const open = S.open === s.id, ex = (e.items || {})[s.id] || {};
+    const first = String(s.notes || '').split('\n').find((l) => l.trim()) || '';
+    const panel = open ? '<div class="slx">' + (s.extra === 'note' ? '<label class="slcell"><input class="inp left" data-slxt maxlength="60" placeholder="' + esc(t('sl.noteTitlePh')) + '" aria-label="' + esc(t('sl.noteTitlePh')) + '" value="' + esc(ex.title || '') + '"></label>' +
+        '<label class="slcell"><textarea class="inp left" data-slxx rows="4" maxlength="4000" placeholder="' + esc(t('sl.noteTextPh')) + '" aria-label="' + esc(t('sl.noteTextPh')) + '">' + esc(ex.text || '') + '</textarea></label>' : '<p class="ftr" style="margin:6px 0">' + esc(first.slice(0, 120)) + '</p>') +
+      '<div class="slacts"><button type="button" class="btn" data-slmv="-1"' + (i ? '' : ' disabled') + ' aria-label="' + esc(t('stage.up')) + '">' + IC.up + '</button>' +
+      '<button type="button" class="btn" data-slmv="1"' + (i < n - 1 ? '' : ' disabled') + ' aria-label="' + esc(t('stage.down')) + '">' + IC.down + '</button>' +
+      '<button type="button" class="btn danger grow" data-slrm>' + esc(t('sl.remove')) + '</button></div></div>' : '';
+    return '<div class="slrow x ' + s.extra + (open ? ' open' : '') + '" data-slrow="' + esc(s.id) + '"><button class="slmain" data-slopen="' + esc(s.id) + '" aria-expanded="' + open + '"><span class="num sgn">' + (i + 1) + '</span>' +
+      '<span class="grow"><b>' + esc(s.title) + '</b><span class="bksub">' + esc(t('sl.x.' + s.extra) + (s.extra === 'note' && first ? ' · ' + first.slice(0, 60) : '')) + '</span></span><i class="slgrip" aria-hidden="true">' + IC.grip + '</i></button>' + panel + '</div>';
+  };
   const rowHTML = (s, i, e, n) => {
+    if (s.extra) return extraRow(s, i, e, n);
     const it = itemOf(e, s, audioFiles(app)), open = S.open === s.id;
     const sub = [keysLine(it), it.bpm ? it.bpm + ' bpm' : '', it.dur ? fmtDur(it.dur) : '', it.note].filter(Boolean).join(' · ');
     const panel = open ? '<div class="slx">' + (it.keys.length > 1 ? '<div class="slcell"><div class="pickrow" role="group" aria-label="' + esc(t('stage.keyOf')) + '">' + keyChips(it, 'data-slkp') + '</div></div>' : '') + line(t('stage.tr'), stp('tr', (it.trUser > 0 ? '+' : '') + it.trUser, t('stage.tr'), !it.srcKey), it.key ? keyLabel(it.key) : t('stage.noKey')) +
@@ -83,11 +99,15 @@ export function setlistEditor(app, evId = null, opts = {}) {
       '<span class="grow"><b>' + esc(s.title) + '</b><span class="bksub">' + esc(sub || t('stage.nothing')) + '</span></span><i class="slgrip" aria-hidden="true">' + IC.grip + '</i></button>' + panel + '</div>';
   };
   const setHTML = (e) => {
-    const L = (e.songs || []).map((id) => store.songById(id)).filter(Boolean);
-    return '<div class="slset">' + metaHTML(e) + (L.length ? '<div class="slrows" role="list" aria-label="' + esc(t('sl.edit')) + '">' + L.map((s, i) => rowHTML(s, i, e, L.length)).join('') + '</div>' +
+    const L = (e.songs || []).map((id) => entry(e, id)).filter(Boolean), q = foldQ(S.sq);
+    const church = !!(store.state.settings && store.state.settings.church);
+    const add = '<div class="sladd"><button class="btn" data-slxadd="note">' + IC.plus + ' ' + esc(t('sl.addNote')) + '</button>' + (church ? '<button class="btn" data-slxadd="bible">' + IC.plus + ' ' + esc(t('sl.addPassage')) + '</button>' : '') + '</div>';
+    const search = L.length > 6 ? '<label class="search slsearch"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input type="search" data-slsq placeholder="' + esc(t('sl.searchSet')) + '" aria-label="' + esc(t('sl.searchSet')) + '" value="' + esc(S.sq) + '"></label>' : '';
+    const rows = L.map((s, i) => [s, i]).filter(([s]) => !q || foldQ(s.title + ' ' + (s.artist || '')).includes(q));
+    return '<div class="slset">' + metaHTML(e) + search + (L.length ? '<div class="slrows" role="list" aria-label="' + esc(t('sl.edit')) + '">' + (rows.length ? rows.map(([s, i]) => rowHTML(s, i, e, L.length)).join('') : '<p class="ftr slempty">' + esc(t('sl.noMatch')) + '</p>') + '</div>' + add +
       '<div class="slgo"><button class="btn fill" data-slgo>' + esc(t('stage.go')) + '</button><button class="btn" data-slsend>' + esc(t('share.title')) + '</button>' +
       (isDesk() && L.length > 1 ? '<button class="btn" data-slsame>' + esc(t('dsk.same')) + '</button>' : '') + '<button class="btn" data-slcopy>' + esc(t('sl.copyShort')) + '</button></div>'
-      : '<p class="ftr slempty">' + esc(t('sl.empty')) + '</p>') + '</div>';
+      : '<p class="ftr slempty">' + esc(t('sl.empty')) + '</p>' + add) + '</div>';
   };
   const chipsHTML = () => {
     const all = store.activeSongs(), g = SL.genresOf(all), k = SL.keysOfSongs(all);
@@ -150,11 +170,16 @@ export function setlistEditor(app, evId = null, opts = {}) {
       if (ti && ti.value.trim() !== (e.title || '')) { e.title = ti.value.trim(); dirty = true; }
       if (da && tm) { const at = fromDT(da.value, tm.value); if (at != null && at !== e.start) { const len = Math.max(0, (e.end || e.start) - e.start) || 3600000; e.start = at; e.end = at + len; dirty = true; } }
       if (nt && S.open) { const v = nt.value.trim(), cur = (((e.stage || {})[S.open]) || {}).note || ''; if (v !== cur) { setItem(e, S.open, { note: v || null }); dirty = true; } }
+      const xt = q('[data-slxt]'), xx = q('[data-slxx]'), xi = S.open && e.items ? e.items[S.open] : null; // заметка-пункт: название и текст
+      if (xi && xi.kind === 'note' && (xt || xx)) { const a1 = xt ? xt.value.trim().slice(0, 60) : xi.title, b1 = xx ? xx.value.slice(0, 4000) : xi.text; if (a1 !== xi.title || b1 !== xi.text) { xi.title = a1; xi.text = b1; dirty = true; } }
       if (dirty) save();
       return dirty;
     };
-    el.addEventListener('change', (ev2) => { if (ev2.target.matches('[data-slf], [data-slnote]')) { if (flush() && ev2.target.matches('[data-slf="date"], [data-slf="time"]')) sh.update(); } });
-    el.addEventListener('input', (ev2) => { if (ev2.target.matches('[data-slq]')) { S.q = ev2.target.value; paintLib(); } });
+    el.addEventListener('change', (ev2) => { if (ev2.target.matches('[data-slf], [data-slnote], [data-slxt], [data-slxx]')) { if (flush() && ev2.target.matches('[data-slf="date"], [data-slf="time"]')) sh.update(); } });
+    el.addEventListener('input', (ev2) => {
+      if (ev2.target.matches('[data-slq]')) { S.q = ev2.target.value; paintLib(); }
+      else if (ev2.target.matches('[data-slsq]')) { S.sq = ev2.target.value; const e = ev(), rs = q('.slrows'); if (e && rs) { const h = document.createElement('div'); h.innerHTML = setHTML(e); const nr = h.querySelector('.slrows'); if (nr) rs.innerHTML = nr.innerHTML; } } // поиск по составу: перерисовываются только строки, поле не теряет фокус
+    });
     el.addEventListener('click', (ev2) => {
       const e = ev();
       if (!e) return;
@@ -162,6 +187,13 @@ export function setlistEditor(app, evId = null, opts = {}) {
       let b;
       // название задано — поля даты и типа сворачиваются, чтобы состав был на виду
       const fold = () => { flush(); if (S.meta && ev().title) S.meta = false; };
+      if ((b = g('[data-slxadd]'))) {
+        flush();
+        const kind = b.dataset.slxadd;
+        if (kind === 'note') { const id = SL.addExtra(e, { kind: 'note', title: '', text: '' }, S.open); S.open = id; save(); sh.update(); setTimeout(() => { const x = q('[data-slxt]'); x && x.focus(); }, 60); }
+        else passageSheet(app, (item) => { const e2 = ev(); if (!e2) return; S.open = SL.addExtra(e2, item, S.open); save(); sh.update(); toast(t('sl.passAdded', { ref: item.ref })); });
+        return;
+      }
       if ((b = g('[data-sltab]'))) { fold(); S.tab = b.dataset.sltab; sh.update(); return; }
       if (g('[data-slmeta]')) { flush(); S.meta = !S.meta; sh.update(); return; }
       if ((b = g('[data-slk]'))) { flush(); e.kind = b.dataset.slk; save(); sh.update(); return; }
@@ -231,9 +263,47 @@ export function setlistEditor(app, evId = null, opts = {}) {
     let dirty = false;
     if (ti && ti.value.trim() !== (e.title || '')) { e.title = ti.value.trim(); dirty = true; }
     if (da && tm) { const at = fromDT(da.value, tm.value); if (at != null && at !== e.start) { const len = Math.max(0, (e.end || e.start) - e.start) || 3600000; e.start = at; e.end = at + len; dirty = true; } }
+    const xt = g('[data-slxt]'), xx = g('[data-slxx]'), xi = open && open.slrow && e.items ? e.items[open.slrow] : null;
+    if (xi && xi.kind === 'note' && (xt || xx)) { const a1 = xt ? xt.value.trim().slice(0, 60) : xi.title, b1 = xx ? xx.value.slice(0, 4000) : xi.text; if (a1 !== xi.title || b1 !== xi.text) { xi.title = a1; xi.text = b1; dirty = true; } }
     if (nt && open && open.slrow) { const v = nt.value.trim(); if (v !== ((((e.stage || {})[open.slrow]) || {}).note || '')) { setItem(e, open.slrow, { note: v || null }); dirty = true; } }
     if (dirty) save();
   }
+}
+
+/* ---------- отрывок из Писания (слово автора 06.12.2026) ---------- */
+
+// Выбор книги, главы и стихов из встроенной Библии (без сети); в сет-лист кладётся снимок текста: item = { kind:'bible', ref, text }
+export function passageSheet(app, done) {
+  const S = { code: 'JOH', ch: 3, v1: '', v2: '', verses: null, err: false };
+  const book = () => BOOKS.find((b) => b.code === S.code) || BOOKS[0];
+  const pass = () => (S.verses ? passage(S.code, S.ch, +S.v1 || 0, +S.v2 || 0, S.verses) : null);
+  const body = () => {
+    const b = book(), p = pass();
+    return snav(t('sl.addPassage'), { left: '<button class="link l" data-close>' + esc(t('ui.cancel')) + '</button>', right: '<span></span>' }) +
+      '<div class="group"><label class="cell"><span class="grow">' + esc(t('sl.passBook')) + '</span><select class="cin" data-pbook aria-label="' + esc(t('sl.passBook')) + '">' +
+        BOOKS.map((x) => '<option value="' + x.code + '"' + (x.code === S.code ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label>' +
+      '<label class="cell"><span class="grow">' + esc(t('sl.passCh')) + '</span><select class="cin" data-pch aria-label="' + esc(t('sl.passCh')) + '">' +
+        Array.from({ length: b.chapters }, (_, i) => '<option value="' + (i + 1) + '"' + (i + 1 === S.ch ? ' selected' : '') + '>' + (i + 1) + '</option>').join('') + '</select></label>' +
+      '<div class="cell"><span class="grow">' + esc(t('sl.passVerses')) + '</span><input class="cin" type="number" min="1" inputmode="numeric" data-pv1 placeholder="' + esc(t('sl.passAll')) + '" aria-label="' + esc(t('sl.passFrom')) + '" value="' + esc(S.v1) + '" style="width:5em"> <span>–</span> ' +
+        '<input class="cin" type="number" min="1" inputmode="numeric" data-pv2 placeholder="' + esc(t('sl.passTo')) + '" aria-label="' + esc(t('sl.passTo')) + '" value="' + esc(S.v2) + '" style="width:5em"></div></div>' +
+      '<p class="ftr slpreview">' + esc(S.err ? t('sl.passErr') : p ? p.ref + ' · ' + t('sl.passN', { n: p.to - p.from + 1 }) + '\n' + p.text.slice(0, 200) + (p.text.length > 200 ? '…' : '') : t('sl.passLoad')) + '</p>' +
+      '<div class="group" style="margin-top:16px"><button class="cell act center b" data-pok' + (p ? '' : ' disabled') + '>' + esc(t('sl.passAdd')) + '</button></div>';
+  };
+  sheet(body, (el, sh) => {
+    const load = async () => { S.verses = null; S.err = false; sh.update(); try { const bk = await loadBook(S.code); S.verses = bk[S.ch - 1] || []; } catch { S.err = true; } sh.update(); };
+    el.addEventListener('change', (e) => {
+      if (e.target.matches('[data-pbook]')) { S.code = e.target.value; S.ch = 1; S.v1 = S.v2 = ''; load(); }
+      else if (e.target.matches('[data-pch]')) { S.ch = +e.target.value; S.v1 = S.v2 = ''; load(); }
+      else if (e.target.matches('[data-pv1]')) { S.v1 = e.target.value; sh.update(); }
+      else if (e.target.matches('[data-pv2]')) { S.v2 = e.target.value; sh.update(); }
+    });
+    el.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-pok]')) return;
+      const p = pass(); if (!p) return;
+      sh.close(); done({ kind: 'bible', ref: p.ref, text: p.text });
+    });
+    load();
+  });
 }
 
 /* ---------- копия на новую дату ---------- */

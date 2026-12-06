@@ -109,6 +109,22 @@ export const trOf = (ev, song) => { const o = ((ev && ev.stage) || {})[song.id] 
 // Песни сет-листа, которые ещё есть в библиотеке (по порядку)
 export const setSongs = (ev, songById) => (ev.songs || []).map((id) => songById(id)).filter(Boolean);
 
+/* ---------- отрывки Писания и заметки в сет-листе (слово автора 06.12.2026) ---------- */
+// Между песнями можно поставить отрывок из Библии (читают со сцены) или заметку. Это пункты ev.songs с особыми id ('xb…' — отрывок,
+// 'xn…' — заметка), описание — в ev.items[id] = { kind:'bible', ref, text } | { kind:'note', title, text }; текст отрывка кладётся сразу
+// (снимок из встроенной Библии — работает без сети). Старые места, которые читают только песни (setSongs), эти пункты не видят.
+export const isExtraId = (id) => typeof id === 'string' && /^x[bn]/.test(id);
+export function extraSong(ev, id) {
+  const it = ev && ev.items && ev.items[id];
+  if (!it || (it.kind !== 'bible' && it.kind !== 'note')) return null;
+  const text = String(it.text || '');
+  const title = it.kind === 'bible' ? String(it.ref || '') : String(it.title || text.split('\n')[0] || '').slice(0, 60);
+  return { id, extra: it.kind, title, artist: '', notes: text, created: 0 };
+}
+// Всё, что идёт по сцене по порядку: песни и особые пункты
+export const setEntries = (ev, songById) => (ev.songs || []).map((id) => songById(id) || extraSong(ev, id)).filter(Boolean);
+
+
 // Длина такта в секундах (отсчёт перед минусовкой)
 export const barSec = (bpm, num = 4) => (bpm > 0 ? (60 / bpm) * Math.max(1, num) : 0);
 

@@ -248,3 +248,12 @@
 .sgpad:active{background:color-mix(in srgb,var(--pc,var(--tint)) 70%,var(--bg))}
 @keyframes sgpadhit{from{background:color-mix(in srgb,var(--pc,var(--tint)) 85%,var(--bg));transform:scale(.95)}to{background:color-mix(in srgb,var(--pc,var(--tint)) 26%,var(--bg));transform:none}}
 .sgpad.off{background:transparent}
+
+/* отрывок и заметка на сцене */
+.sgpass{padding:4px 2px 24px;line-height:1.5;font-family:var(--font);white-space:normal}
+.sgpass h3{margin:0 0 .6em;font-size:.8em;letter-spacing:.04em;text-transform:uppercase;color:var(--tint-text)}
+.sgpass p{margin:0 0 .6em}
+.sgpass sup{font-size:.6em;font-weight:700;color:var(--tint-text);margin-right:.2em}
+.sgsong.x .sgst b,.sgrow.x b{color:var(--tint-text)}
+.sgsong.x{border-left:3px solid var(--tint)}
+.sgsong.note,.sgrow.note{border-left-color:color-mix(in srgb,var(--ink) 40%,transparent)}
