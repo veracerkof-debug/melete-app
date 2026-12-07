@@ -265,6 +265,37 @@ describe('копии в папке: раз в неделю, архив по ме
   });
 });
 
+describe('видео и звук не плодят копий «Имя (N)»', () => {
+  it('устаревший size у записи — повторная выгрузка не создаёт двойника', async () => {
+    const drv = memDrive(), app = memApp();
+    const big = new Uint8Array(5000).fill(7);
+    app.files.push({ id: 'v1', name: 'Урок.mp4', size: 1234, blob: new Blob([big]), kind: 'audio', type: 'video/mp4', video: true });
+    await syncFolder(drv, {}, app.api);
+    // память о папке потеряна (оборванная синхронизация) — файл должен узнаваться по имени и настоящему размеру
+    await syncFolder(drv, {}, app.api);
+    await syncFolder(drv, {}, app.api);
+    expect(Object.keys(drv.fs).filter((p) => p.startsWith('Media/'))).toEqual(['Media/Урок.mp4']);
+  });
+  it('память пишется после каждого файла (оборвали посреди синхронизации)', async () => {
+    const drv = memDrive(), app = memApp(), saved = [];
+    app.api.persist = (m) => saved.push(Object.keys(m.files).length);
+    app.files.push({ id: 'a', name: 'a.mp4', size: 3, blob: new Blob(['abc']), kind: 'audio' }, { id: 'b', name: 'b.mp4', size: 3, blob: new Blob(['abc']), kind: 'audio' });
+    await syncFolder(drv, {}, app.api);
+    expect(saved).toEqual([1, 2]);
+  });
+  it('лишний слепок «Имя (2).mp4» того же размера рядом с нашим файлом убирается из папки', async () => {
+    const drv = memDrive(), app = memApp(), mem = {};
+    app.files.push({ id: 'v1', name: 'Урок.mp4', size: 4, blob: new Blob(['VIDE']), kind: 'audio' });
+    await syncFolder(drv, mem, app.api);
+    drv.put('Media/Урок (2).mp4', 'VIDE'); drv.put('Media/Урок (3).mp4', 'VIDEO-other');
+    const r = await syncFolder(drv, mem, app.api);
+    expect(drv.fs['Media/Урок (2).mp4']).toBeUndefined();
+    expect(drv.fs['Media/Урок (3).mp4']).toBeDefined(); // другой размер — не трогаем
+    expect(r.twins).toBe(1);
+    expect(app.files.length).toBe(1);
+  });
+});
+
 describe('сбой записи медиафайла', () => {
   it('не валит синхронизацию, ждёт с нарастающей паузой, смена размера сбрасывает', async () => {
     writeTune.pauses = [0, 0];

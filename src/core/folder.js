@@ -233,7 +233,8 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
   for (const r of recs) {
     if (r.gone) continue;
     if (mem.files[r.id] && (!api.removeFile || at(mem.files[r.id]))) continue; // на месте; нет файла, а удаление придержано — выгрузится заново
-    const d = dirOfRec(r), fn = safeName(fileNameOf(r)), same = (ls[d] || []).find((x) => x.name === fn && x.size === (r.size || r.blob.size));
+    // размер — только самого файла (r.size мог отстать от blob: тогда «тот же» файл не узнавался и писался заново как «Имя (N)»)
+    const d = dirOfRec(r), fn = safeName(fileNameOf(r)), same = (ls[d] || []).find((x) => x.name === fn && x.size === r.blob.size);
     // обрезанная прошлой сборкой копия нашего же файла (ровно одна часть, 768 КБ, а файл больше) — перезаписать, а не плодить «(1)»
     const cut = !same && r.blob.size > CHUNK && (ls[d] || []).find((x) => x.name === fn && x.size === CHUNK);
     const name = same ? same.name : cut ? cut.name : freeName(fn, taken(d)), path = d + '/' + name;
@@ -256,6 +257,8 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
       if (cut) out.healed = (out.healed || 0) + 1;
     }
     mem.files[r.id] = path; mem.seen[path] = r.blob.size;
+    // запомнить сразу, не в конце: синхронизацию могут оборвать (фон, сбой на следующем шаге), и тогда видео, уже лежащее в папке, писалось бы ещё раз
+    if (api.persist) { try { api.persist(mem); } catch { /* без памяти — узнаем по имени и размеру */ } }
   }
 
   const recNames = new Set(api.files().filter((r) => !r.gone && r.blob).map((r) => baseName(safeName(fileNameOf(r)))));
@@ -277,7 +280,13 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
         const stub = f.size === CHUNK && (isCounted || bigNames.has(bn));
         if (stub || (isCounted && baseInDir)) {
           if (stub && (isCounted || baseInDir)) { try { await drv.remove(path); out.cleaned++; out.stubs = (out.stubs || 0) + 1; } catch { /* останется — не берём */ } }
-          else out.dups = (out.dups || 0) + 1;
+          else {
+            // двойник «Имя (N).ext» ровно того же размера рядом с нашим файлом (он в карте mem.files) — наш же лишний слепок: убираем из папки,
+            // чтобы мёртвым грузом не копился (видны в галерее телефона). Размер другой или основной файл не наш — не трогаем
+            const baseP = (d ? d + '/' : '') + bn, twin = isCounted && mapped.has(baseP) && (ls[d] || []).some((x) => x.name === bn && x.size === f.size);
+            if (twin) { try { await drv.remove(path); out.cleaned++; out.twins = (out.twins || 0) + 1; delete mem.seen[path]; } catch { out.dups = (out.dups || 0) + 1; } }
+            else out.dups = (out.dups || 0) + 1;
+          }
           continue;
         }
       }

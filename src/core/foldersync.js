@@ -29,6 +29,7 @@ export function initFolder(app) {
     addFile: async (r) => { r.id = 'fd' + uid(); await app.files.add(r); return r.id; },
     // зеркало: файл удалили в папке — и из медиатеки (с её дорожками и форматами — они тоже в папке и уйдут следом)
     removeFile: (id) => app.files.remove(id),
+    persist: keep,
     songs: () => app.store.songs(),
     // Файл песни из папки, у которой уже есть такая же песня (название и исполнитель), новой песни не создаёт — привязывается к имеющейся: от дублей при повторном чтении папки
     addSong: (p) => { const nm = (x) => String(x || '').trim().toLowerCase(), same = app.store.songs().find((x) => nm(x.title) === nm(p.title || 'Melete') && (nm(x.artist) === nm(p.artist) || !nm(p.artist) || !nm(x.artist))); if (same) return same.id; return saveSong(app.store, null, { ...emptySong(st()), title: p.title || 'Melete', artist: p.artist || '', key: normKey(p.key), targetBpm: p.bpm || '', notes: p.notes || '' }); }, // исполнитель в файле мог не сохраниться — тогда совпадения по названию достаточно
