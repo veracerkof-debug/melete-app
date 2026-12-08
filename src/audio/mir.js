@@ -23,11 +23,11 @@ function drop() { if (worker) { try { worker.terminate(); } catch { /* */ } } wo
 
 // blob → { key: { pc, minor, conf, margin }, beats: { beats, downbeats, bpm, beatsPerBar }, chords: [{ t, d, c }] };
 // onStage('decode' | 'key' | 'beats' | 'chords'); cancel() — прервать (поток закрывается, модели перегрузятся)
-export function analyzeMir(blob, { onStage = () => {}, what = ['key', 'beats', 'chords'] } = {}) {
+export function analyzeMir(blob, { onStage = () => {}, what = ['key', 'beats', 'chords'], dur = 0 } = {}) {
   let cancelled = false;
   const run = (async () => {
     onStage('decode');
-    const x = await decodeMono(blob);
+    const x = await decodeMono(blob, { mid: what.length === 1 && what[0] === 'key' ? { dur } : null }); // только тональность — большой файл режется до середины
     if (cancelled) throw new Error('cancel');
     const w = await engine();
     if (cancelled) throw new Error('cancel');

@@ -27,9 +27,10 @@ import * as MF from '../mediafolders.js';
 import { arrange, bindLayout, isEditing, rowsFor, scaleOf, tierOf } from '../../ui/layout.js';
 import { effTier, envNow, has } from '../../ui/bigview.js';
 import * as BG from './stagebig.js';
-import { keyName as recKey } from '../songinfo.js';
+import { keyName as recKey, parseKey } from '../songinfo.js';
+import { createShiftedEl, shiftOk, shiftClamp } from '../../audio/stagepitch.js';
 import { metroForSession } from '../session.js';
-import { logErr } from '../log.js';
+import { log, logErr } from '../log.js';
 import { fileSongs } from '../files.js';
 import { swipe, pinch } from '../../ui/gestures.js';
 import { onHold, holdMenu, buzz } from '../../ui/hold.js';
@@ -237,11 +238,27 @@ export function openStage(app, evId, i = 0) {
   const paintKnob = (kn, v) => { kn.setAttribute('aria-valuenow', v); kn.querySelector('.kv').setAttribute('stroke-dasharray', v * 0.99 + ' 100'); kn.querySelector('b').textContent = v; };
   // Свободный плеер (слово автора 22.11.2026: фоновое пианино и всякое такое): любая запись медиатеки, независимо от песни и минусовки;
   // играет, пока не остановят или не выйдут со сцены; громкость — «Плеер» в «Уровнях» (и общая громкость сцены)
-  const plStop = () => { const p = S.pl; S.pl = null; if (p) { try { p.el.pause(); } catch { /* */ } try { URL.revokeObjectURL(p.url); } catch { /* */ } } };
+  const plStop = () => { const p = S.pl; S.pl = null; if (p) { try { p.el.pause(); } catch { /* */ } if (p.destroy) p.destroy(); try { if (p.url) URL.revokeObjectURL(p.url); } catch { /* */ } } };
   const PLK = 'melete.stage.player'; // выбранная запись плеера помнится: на сцене он всегда готов — касание ▶ и играет
-  const plLoad = (r, go = false) => safe('player', () => {
+  const plLoad = (r, go = false, pos = 0) => safe('player', () => {
     if (!r || !r.blob) return;
     plStop();
+    // сдвиг тональности записи (r.stageShift, полутоны): идёт на движке медиатеки, снаружи — как обычный элемент; не вышло — обычный плеер без сдвига
+    const sh = r.stageShift ? shiftClamp(r.stageShift) : 0, bus = sh && shiftOk(r) && S.plNoShift !== r.id ? audio.bus('media') : null;
+    if (bus) {
+      const cur = createShiftedEl(bus, r.blob, sh, { pos, onFail: (why) => {
+        logErr('stage', 'сдвиг записи не вышел: ' + why);
+        if (S.pl && S.pl.id === r.id) { const e = S.pl.el, at = e.currentTime; S.plNoShift = r.id; toast(t('stage.shiftFail')); plLoad(r, go, at); }
+      } }), el = cur.el;
+      el.volume = Math.max(0, Math.min(1, effVal('player') / 100));
+      if (S.plRate && S.plRate !== 1) el.playbackRate = S.plRate;
+      el.onended = () => { if (S.pl && S.pl.el === el) { S.pl.ended = true; render(); } };
+      S.pl = { el, url: '', id: r.id, name: r.name || '', destroy: cur.destroy };
+      keyAuto(r);
+      try { localStorage.setItem(PLK, r.id); } catch { /* */ }
+      if (go) { const pr = el.play(); if (pr && pr.catch) pr.catch((e) => logErr('stage', e)); }
+      return;
+    }
     const url = URL.createObjectURL(r.blob), el = new Audio(url);
     el.volume = Math.max(0, Math.min(1, effVal('player') / 100));
     if (S.plRate && S.plRate !== 1) { try { el.preservesPitch = true; el.playbackRate = S.plRate; } catch { /* */ } }
@@ -264,7 +281,14 @@ export function openStage(app, evId, i = 0) {
   };
   const plSeekTo = (frac) => { const el = S.pl && S.pl.el; if (el && el.duration > 0) { el.currentTime = Math.max(0, Math.min(1, frac)) * el.duration; if (S.pl) S.pl.ended = false; } };
   // тональность записи (по разбору) — рядом с названием: на сцене это иногда важнее всего
-  const fileKey = (id) => { const r = id && app.files ? app.files.get(id) : null; if (r && S.detecting === r.id) return '…'; return r && r.ana && r.ana.pc != null ? recKey(r.ana.pc, !!r.ana.minor) : r && r.ukey ? r.ukey : ''; };
+  const fileKey0 = (id) => { const r = id && app.files ? app.files.get(id) : null; if (r && S.detecting === r.id) return '…'; return r && r.ana && r.ana.pc != null ? recKey(r.ana.pc, !!r.ana.minor) : r && r.ukey ? r.ukey : ''; };
+  // с учётом сдвига записи: «A♭m +2» — звучит в B♭m
+  const fileKey = (id) => {
+    const k = fileKey0(id), r = id && app.files ? app.files.get(id) : null, n = r && r.stageShift ? shiftClamp(r.stageShift) : 0;
+    if (!n || !k || k === '…') return k;
+    const q = parseKey(k), tag = ' (' + (n > 0 ? '+' : '') + n + ')';
+    return q ? recKey((q.pc + n + 120) % 12, q.minor) + tag : k + tag;
+  };
   // арпеджиатор и глайдер пэдов фона (слово автора 26.11.2026): рядом с метрономом, касание — вкл/выкл; настройки — в инструменте «Дрон»
   const arpState = () => { const d = app.device.drone; d.arp = normalizeArp(d.arp); return d.arp; };
   // у метронома слева мелкие кнопки пэдов (слово автора 26.11.2026): арпеджиатор, глайдер, волна громкости и настройки пэдов — быстрый вход, без долгого нажатия
@@ -309,10 +333,14 @@ export function openStage(app, evId, i = 0) {
     S.detecting = r.id; render();
     const t0 = performance.now();
     try {
-      const a = await mod.analyzeMir(app.files.get(r.id).blob, { what: ['key'] });
-      if (a && a.key && a.key.pc != null) { r.ukey = recKey(a.key.pc, !!a.key.minor); r.ukeyAuto = true; await app.files.save(r); logErr('stage', 'key ' + r.ukey + ' ' + Math.round(performance.now() - t0) + ' ms'); }
-      else if (manual) toast(t('stage.keyNone'));
-    } catch (e) { logErr('stage', e); if (manual) toast(t('stage.keyNone')); }
+      const blob = app.files.get(r.id).blob;
+      const a = await mod.analyzeMir(blob, { what: ['key'], dur: r.dur || 0 }).promise; // большой файл — по куску из середины (songanalyze.js: midSlice)
+      if (a && a.key && a.key.pc != null) { r.ukey = recKey(a.key.pc, !!a.key.minor); r.ukeyAuto = true; await app.files.save(r); log('stage', 'тональность записи: ' + r.ukey + ' · ' + (manual ? 'кнопка' : 'авто') + ' · ' + Math.round(blob.size / 1048576) + ' МБ, ' + Math.round(r.dur || 0) + ' с · ' + Math.round(performance.now() - t0) + ' мс'); }
+      else { log('stage', 'тональность записи не найдена · ' + Math.round(blob.size / 1048576) + ' МБ · ' + Math.round(performance.now() - t0) + ' мс', 'w'); if (manual) toast(t('stage.keyNone')); }
+    } catch (e) {
+      log('stage', 'тональность записи не определена: ' + ((e && (e.reason || e.message)) || e) + ' · ' + Math.round(((app.files.get(r.id) || {}).blob || { size: 0 }).size / 1048576) + ' МБ · ' + Math.round(performance.now() - t0) + ' мс', 'w');
+      if (manual) toast(t(e && e.reason === 'toobig' ? 'stage.keyBig' : 'stage.keyNone'));
+    }
     finally { r.keyTried = true; S.detecting = ''; render(); }
   };
   const keyAuto = (r) => {
@@ -326,11 +354,23 @@ export function openStage(app, evId, i = 0) {
     const body = () => snav(t('stage.trackKey'), { right: '<button class="link b r" data-close>' + esc(t('ui.done')) + '</button>' }) +
       '<div class="group"><div class="cellcol"><div class="shchips" role="group">' + roots.map((n) => { const v = n + (minor() ? 'm' : ''); return '<button class="sgchip' + (cur() === v ? ' on' : '') + '" data-uk="' + esc(v) + '" aria-pressed="' + (cur() === v) + '">' + esc(v) + '</button>'; }).join('') + '</div></div>' +
       '<div class="cellcol"><div class="shchips"><button class="sgchip' + (!minor() ? ' on' : '') + '" data-ukm="0">' + esc(t('stage.keyMaj')) + '</button><button class="sgchip' + (minor() ? ' on' : '') + '" data-ukm="1">' + esc(t('stage.keyMin')) + '</button></div></div></div>' +
+      '<div class="group" style="margin-top:12px"><div class="cell"><span class="grow">' + esc(t('stage.shift')) + '<span class="bksub">' + esc(t(shiftOk(r) ? 'stage.shiftHint' : 'stage.shiftBig')) + '</span></span><span class="stepper"><button type="button" data-uksh="-1" aria-label="' + esc(t('stage.shift') + ' −') + '">−</button><b class="num sgv">' + ((r.stageShift || 0) > 0 ? '+' : '') + (r.stageShift || 0) + '</b><button type="button" data-uksh="1" aria-label="' + esc(t('stage.shift') + ' +') + '">+</button></span></div></div>' +
       '<div class="group" style="margin-top:12px"><button class="cell act" data-ukdet><span class="grow">' + esc(t('stage.keyDetect')) + '</span></button><button class="cell act" data-ukclear><span class="grow">' + esc(t('stage.keyClear')) + '</span></button></div>';
     const save = () => { Promise.resolve(app.files.save(r)).catch((e) => logErr('stage', e)); };
     sheet(body, (el, sh) => el.addEventListener('click', (e) => {
-      const k = e.target.closest('[data-uk]'), m = e.target.closest('[data-ukm]');
-      if (k) { r.ukey = k.dataset.uk; delete r.ukeyAuto; save(); sh.update(); }
+      const k = e.target.closest('[data-uk]'), m = e.target.closest('[data-ukm]'), bs = e.target.closest('[data-uksh]');
+      if (bs) {
+        // сдвиг записи на полутоны (темп не меняется): уже идёт на движке — параметром, на лету; нет — запись перезагружается с того же места
+        const n = shiftClamp((r.stageShift || 0) + +bs.dataset.uksh);
+        if (n && !shiftOk(r)) { toast(t('stage.shiftBig')); return; }
+        if (n) r.stageShift = n; else delete r.stageShift;
+        if (S.plNoShift === r.id) S.plNoShift = '';
+        save();
+        const live = S.pl && S.pl.id === r.id ? S.pl : null;
+        if (live) { if (live.el.setSemi) live.el.setSemi(n); else if (n) plLoad(r, !live.el.paused && !live.ended, live.el.currentTime); }
+        log('stage', 'сдвиг записи ' + n + ' пт · ' + (live && live.el.setSemi ? 'на лету' : 'с перезагрузкой'));
+        sh.update(); render();
+      } else if (k) { r.ukey = k.dataset.uk; delete r.ukeyAuto; save(); sh.update(); }
       else if (m) { const base = cur().replace(/m$/, ''); if (base) { r.ukey = base + (m.dataset.ukm === '1' ? 'm' : ''); save(); } else r.ukey = ''; sh.update(); }
       else if (e.target.closest('[data-ukclear]')) { delete r.ukey; delete r.ukeyAuto; r.keyTried = false; save(); sh.update(); }
       else if (e.target.closest('[data-ukdet]')) { sh.close(); keyDetect(r, true); }

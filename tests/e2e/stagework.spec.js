@@ -194,6 +194,37 @@ test('сцена: плеер запоминает запись и всегда �
   expect(errors).toEqual([]);
 });
 
+// слово автора 08.12.2026: сдвиг тональности записи на сцене — шагами в шторке тональности, запись играет на движке медиатеки, темп прежний
+test('сцена: сдвиг тональности записи — подпись показывает сдвиг, запись играет и после сдвига на ходу', async ({ page, melete, errors }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open({ songs: [] });
+  await page.evaluate(async (bytes) => {
+    const app = window.__melete; await app.files.ready;
+    await app.files.add({ id: 'plx', name: 'Фоновое пианино.wav', type: 'audio/wav', kind: 'audio', blob: new Blob([new Uint8Array(bytes)], { type: 'audio/wav' }), dur: 8, ukey: 'C', keyTried: true, created: Date.now() });
+    localStorage.setItem('melete.stage.player', 'plx');
+  }, wavBytes());
+  await page.locator('.hstage').scrollIntoViewIfNeeded();
+  await page.locator('.hstage').click(); await page.waitForTimeout(600);
+  if (await page.locator('[data-sgwgo]').count()) await page.click('[data-sgwgo]');
+  await page.waitForTimeout(800);
+  await expect(page.locator('[data-sgpl="key"]')).toHaveText('C');
+  await page.click('[data-sgpl="key"]'); await page.waitForTimeout(400);
+  await page.click('[data-uksh="1"]'); await page.click('[data-uksh="1"]'); await page.waitForTimeout(500);
+  await page.click('[data-close]'); await page.waitForTimeout(500);
+  await expect(page.locator('[data-sgpl="key"]')).toHaveText('D (+2)');
+  expect(await page.evaluate(() => window.__melete.files.get('plx').stageShift)).toBe(2);
+  await page.click('[data-sgpl="pp"]'); await page.waitForTimeout(2500);
+  await expect(page.locator('[data-sgpl="pp"]')).toHaveAttribute('aria-pressed', 'true');
+  // сдвиг на ходу — без остановки
+  await page.click('[data-sgpl="key"]'); await page.waitForTimeout(400);
+  await page.click('[data-uksh="-1"]'); await page.waitForTimeout(400);
+  await page.click('[data-close]'); await page.waitForTimeout(400);
+  await expect(page.locator('[data-sgpl="key"]')).toHaveText('D♭ (+1)');
+  await expect(page.locator('[data-sgpl="pp"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
+
 // слово автора 26.11.2026: арпеджиатор и глайдер пэдов — кнопками рядом с метрономом (метроном правее)
 test('сцена: кнопки арпеджиатора и глайдера у метронома', async ({ page, melete, errors }) => {
   await page.setViewportSize({ width: 390, height: 844 });

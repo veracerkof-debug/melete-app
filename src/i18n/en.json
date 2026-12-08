@@ -4104,5 +4104,10 @@
   "stage.keyUnknown": "The song key is unknown: the one you pick is saved to the song",
   "stage.keyDetect": "Detect automatically",
   "stage.keyNone": "Could not detect the key",
-  "stage.keyNoMir": "Auto-detection works in the phone and desktop apps"
+  "stage.keyNoMir": "Auto-detection works in the phone and desktop apps",
+  "stage.shift": "Track shift, semitones",
+  "stage.shiftHint": "The track key changes, tempo stays",
+  "stage.shiftBig": "Shift works for tracks up to 10 minutes",
+  "stage.shiftFail": "Shift did not start, the track plays as is",
+  "stage.keyBig": "File is too large for auto-detection"
 }
