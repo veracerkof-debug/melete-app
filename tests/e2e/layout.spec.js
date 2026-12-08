@@ -137,8 +137,9 @@ test('сцена: в правке «играть» и пэды молчат; г�
   await page.mouse.up(); await page.waitForTimeout(300);
   const L = await lay(page);
   expect(L.size.tempo).toBeGreaterThan(1.03);
+  // граница двигает только свой блок (слово автора 08.12.2026): сосед не сжимается
   const nextId = await page.evaluate(() => { const a = [...document.querySelectorAll('.lyb.ed')].map((e) => e.dataset.lb); return a[a.indexOf('tempo') + 1]; });
-  expect(L.size[nextId]).toBeLessThan(0.97);
+  expect(L.size[nextId]).toBeUndefined();
   expect(errors).toEqual([]);
 });
 
@@ -231,10 +232,10 @@ test('сцена: ряды драм-пэдов от размера блока; �
   const grid = () => page.evaluate(() => { const g = document.querySelector('.sgpgrid'), n = g.children.length, cols = +g.dataset.cols, r = [...g.children].map((e) => e.getBoundingClientRect()); const rows = new Set(r.map((x) => Math.round(x.top))).size; return { n, cols, rows, h: Math.round(r[0].height), w: Math.round(r[0].width) }; });
   const g2 = await grid(); // обычный размер: 2 ряда
   expect(g2.rows).toBe(2); expect(g2.cols).toBe(Math.ceil(g2.n / 2));
-  await setLay({ pads: 0.5 }); const g1 = await grid(); // ниже — один ряд, плитки той же высоты
-  expect(g1.rows).toBe(1); expect(g1.cols).toBe(g1.n); expect(Math.abs(g1.h - g2.h)).toBeLessThanOrEqual(2);
-  await setLay({ pads: 1.5 }); const g3 = await grid(); // выше — три ряда
-  expect(g3.rows).toBe(3);
+  await setLay({ pads: 0.5 }); const g1 = await grid(); // ниже — те же столбцы и ряды, плитки плавно ниже (с 08.12.2026)
+  expect(g1.rows).toBe(2); expect(g1.cols).toBe(g2.cols); expect(g1.h).toBeLessThan(g2.h);
+  await setLay({ pads: 1.5 }); const g3 = await grid(); // выше — плитки выше, столбцы те же
+  expect(g3.rows).toBe(2); expect(g3.cols).toBe(g2.cols); expect(g3.h).toBeGreaterThan(g2.h);
   if (process.env.SHOTDIR) { await setLay({ pads: 0.5 }); await page.screenshot({ path: process.env.SHOTDIR + '/pads1.png' }); }
   // «Пэд: управление» крупно: настройки видны, меняют данные
   await setLay({ padfx: 1.5 });
@@ -292,5 +293,33 @@ test('шторка: листание вниз внутри прокручива�
     ev('pointerdown', y); ev('pointermove', y + 30); ev('pointermove', y + 70);
   }, [x, y]);
   expect(await page.evaluate(() => document.querySelector('.sheet').style.transform)).toBe(''); // шторка осталась на месте, листается список
+  expect(errors).toEqual([]);
+});
+
+// слово автора 08.12.2026: пэды звуков меняют размер плавно, как все блоки: вниз — выше, вверх — ниже; столбцы не меняются
+test('сцена: драм-пэды — граница тянет плавно вниз и вверх, столбцов столько же', async ({ page, melete, errors }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open({ songs: [] });
+  await page.locator('.hstage').scrollIntoViewIfNeeded();
+  await page.locator('.hstage').click(); await page.waitForTimeout(600);
+  if (await page.locator('[data-sgwgo]').count()) await page.click('[data-sgwgo]');
+  await page.waitForTimeout(800);
+  await hold(page, page.locator('.sgplayer'));
+  await expect(page.locator('.lybi').first()).toBeVisible();
+  const h = () => page.evaluate(() => Math.round(document.querySelector('.sgpad[data-pad]').getBoundingClientRect().height));
+  const cols = () => page.evaluate(() => document.querySelector('.sgpgrid').dataset.cols);
+  const h0 = await h(), c0 = await cols();
+  const drag = async (dy) => {
+    const g = await page.locator('.lyb[data-lb="pads"] .lyh').boundingBox();
+    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 + (dy * i) / 10);
+    await page.mouse.up(); await page.waitForTimeout(400);
+  };
+  await drag(-40);
+  const h1 = await h(); expect(h1).toBeLessThan(h0);
+  await drag(70);
+  const h2 = await h(); expect(h2).toBeGreaterThan(h1);
+  expect(await cols()).toBe(c0);
   expect(errors).toEqual([]);
 });

@@ -24,7 +24,7 @@ import { DIRS, SENS, normalizeDrone } from '../../audio/drone.js';
 import { saveEvent, liveEvents } from '../calendar.js';
 import { setlistsOf } from '../metrosets.js';
 import * as MF from '../mediafolders.js';
-import { arrange, bindLayout, isEditing, rowsFor, scaleOf, tierOf } from '../../ui/layout.js';
+import { arrange, bindLayout, isEditing, scaleOf, tierOf } from '../../ui/layout.js';
 import { effTier, envNow, has } from '../../ui/bigview.js';
 import * as BG from './stagebig.js';
 import { keyName as recKey, parseKey } from '../songinfo.js';
@@ -779,8 +779,9 @@ export function openStage(app, evId, i = 0) {
     const bg = '<div class="sgkeys" role="group" aria-label="' + esc(t('stage.keys')) + '">' + NOTES.map((n, k) => '<button class="sgkey' + (pad && app.device.drone.pc === k ? ' on' : '') + '" data-sgk="' + k + '" aria-pressed="' + (pad && app.device.drone.pc === k) + '">' + keyText(k, pad && app.device.drone.pc === k) + '</button>').join('') + '</div>' + BG.keysBig(bc);
     // свой список пэдов на сцене (settings.stagePads — id по порядку): вместо банков — только отмеченные; правка — «✎ Пэды»
     const custom = stagePadList();
-    // ряды (слово автора 26.11.2026): блок ниже — меньше рядов, плитки не сжимаются, а перестраиваются (8 пэдов: 2×4 → 1×8)
-    const rows = rowsFor(scaleOf(layOf(), 'pads')), shown = custom || b.pads.filter((p) => p && (p.file || p.synth)).slice(0, b.pads.some((p) => p && p.synth) ? 12 : PAD_DEF), cols = padCols(shown.length, rows);
+    // размер блока пэдов — плавно: число столбцов постоянное (8 пэдов: 2×4), граница блока меняет высоту плиток (слово автора 08.12.2026:
+    // прежние ступени «ряды добавляются и убираются» работали не так, как у других блоков)
+    const rows = 2, shown = custom || b.pads.filter((p) => p && (p.file || p.synth)).slice(0, b.pads.some((p) => p && p.synth) ? 12 : PAD_DEF), cols = padCols(shown.length, rows);
     // крупный блок: переключатель банков (если пады не выбраны вручную), набор ударных и три ручки
     const bankRow = !custom && banks.length > 1 && has('stage', 'pads', 'banks', bigTier('pads')) ? '<div class="bgx"><div class="sgbanks hscroll" role="tablist" aria-label="' + esc(t('big.banks')) + '">' + banks.map((x, i) => '<button class="sgchip' + (b && x.id === b.id ? ' on' : '') + '" role="tab" data-sgbank="' + esc(x.id) + '" aria-selected="' + !!(b && x.id === b.id) + '">' + esc(nm(x, i)) + '</button>').join('') + '</div></div>' : '';
     return { keys: bg, pads: '<div class="sgpads"><div class="sgpgrid" data-cols="' + cols + '" style="--c:' + cols + '" role="group" aria-label="' + esc(t('stage.sounds')) + '">' + shown.map(cell).join('') + '</div></div>' + bankRow + BG.padsBig(bc, shown.some((p) => p && p.synth)) };
@@ -1112,7 +1113,7 @@ export function openStage(app, evId, i = 0) {
   onHold(S.el, '.sgpad[data-pad]', (el) => { if (quiet()) return; const p = SM.padById(sd(), el.dataset.pad); if (p) padOne(p); });
   // раскладка: удержать блок — выше / ниже, мельче / крупнее, скрыть (src/ui/layout.js); пэды, клавиши, крутилки, темп, перемотка — со своими жестами, меню у них не открывается
   S.layCtl = bindLayout(S.el, () => ({ lay: layOf(), ids: ['main', 'seek', 'player', 'padfx', 'tempo', 'chips', 'keys', 'pads', 'bar'], name: (id) => t('lay.s.' + id), save: () => app.store.save(), render, t, defaults: stageDefaults,
-    live: (id, z, blk) => { if (id !== 'pads') return; const g = blk.querySelector('.sgpgrid'); if (g) { const c = padCols(g.children.length, rowsFor(z)); g.style.setProperty('--c', c); g.dataset.cols = c; } }, busy: () => !!(S.playing || audio.metro.running || droneOn() || (app.sounding && app.sounding())) }), '.sgpad, .sgkey, .sgknob, .sgbpm, .sgsong, .sgsongs, .sghead, [data-sgseek], [data-sgplseek], .sgpfx-more, .bgx, input, [role="slider"]', { gesture: false }); // правка раскладки сцены — только кнопкой сверху, не жестом (слово автора 29.11.2026)
+    busy: () => !!(S.playing || audio.metro.running || droneOn() || (app.sounding && app.sounding())) }), '.sgpad, .sgkey, .sgknob, .sgbpm, .sgsong, .sgsongs, .sghead, [data-sgseek], [data-sgplseek], .sgpfx-more, .bgx, input, [role="slider"]', { gesture: false }); // правка раскладки сцены — только кнопкой сверху, не жестом (слово автора 29.11.2026)
   // вверх-вниз по экрану — программа вкл/выкл. Над текстом, который прокручивается, жест не берём: там вверх-вниз — это чтение
   const NOGEST = '.bgx, .sgplayer, .sgpads, .sgkeys, .sgknobs, .sgmaster, .sgtempo, .sgpfx, .sgseek, .sgsongs, .sgtop, input, [role="slider"]';
   let vg = null;

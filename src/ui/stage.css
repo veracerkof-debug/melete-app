@@ -205,10 +205,10 @@
 
 /* «Пэд: управление» (26.11.2026): мелко — ряд кнопок арп, глайд, волна, настройки; крупно — ещё громкости и настройки арпеджиатора и глайдера */
 .sgpfx{display:flex;flex-direction:column;gap:6px;padding:var(--sp-1) 6px 0}
-.sgpfx .sgap{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
-.sgpfx .sgab{width:auto;min-width:30px;height:calc(34px * var(--lz, 1));padding:0 8px;font:700 var(--fs-2) var(--font);border-radius:10px}
-.sgpfx .sgab.ic{width:34px;padding:0}
-.sgpfx .sgab.ic svg{width:17px;height:17px}
+.sgpfx .sgap{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sgpfx .sgab{width:auto;min-width:44px;height:max(40px, calc(40px * var(--lz, 1)));padding:0 10px;font:700 var(--fs-2) var(--font);border-radius:10px}
+.sgpfx .sgab.ic{width:44px;padding:0}
+.sgpfx .sgab.ic svg{width:20px;height:20px}
 .sgpfx-more{display:none}
 
 /* Общая громкость на сцене: один ползунок и «Звук» (шторка с остальными уровнями); остальные крутилки — в «Звуке» (слово автора 26.11.2026) */
@@ -257,7 +257,7 @@
 .sgsong.x .sgst b,.sgrow.x b{color:var(--tint-text)}
 .sgsong.x{border-left:3px solid var(--tint)}
 .sgsong.note,.sgrow.note{border-left-color:color-mix(in srgb,var(--ink) 40%,transparent)}
-.sgpfx .sgap .sgseg{display:inline-flex;flex-wrap:nowrap;gap:0;margin-left:auto;width:auto}
-.sgpfx .sgap .sgseg .sgchip{min-height:calc(34px * var(--lz, 1));padding:0 8px;font:700 var(--fs-1) var(--font);border-radius:0;white-space:nowrap}
+.sgpfx .sgap .sgseg{display:flex;flex-wrap:nowrap;gap:0;margin-left:auto;flex:1 1 170px;width:auto;min-width:0;max-width:100%} /* не помещается рядом — переходит на свою строку, подписи не обрезаются */
+.sgpfx .sgap .sgseg .sgchip{min-height:max(40px, calc(40px * var(--lz, 1)));padding:0 6px;font:700 var(--fs-2) var(--font);border-radius:0;white-space:nowrap;flex:1 1 0;min-width:0;overflow:visible;text-overflow:clip}
 .sgpfx .sgap .sgseg .sgchip:first-child{border-radius:10px 0 0 10px}
 .sgpfx .sgap .sgseg .sgchip:last-child{border-radius:0 10px 10px 0}
