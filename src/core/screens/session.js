@@ -138,13 +138,19 @@ export function createSessionScreen(app) {
   // лента возвращается к «метроном, материалы, медиатека, диктофон», раскладки песен — к «материалы + метроном»
   function sessionDefaultsOnce() {
     const s = st();
-    if (s.sesDefV >= 1) return;
-    s.sesDefV = 1;
-    s.dockPins = DEFAULT_PINS.slice();
+    if (s.sesDefV >= 2) return;
     const m = app.device.wsMap || {};
-    const n = Object.keys(m).filter((k) => k.startsWith('song:')).map((k) => { delete m[k]; return k; }).length;
+    if (!(s.sesDefV >= 1)) {
+      s.dockPins = DEFAULT_PINS.slice();
+      const n = Object.keys(m).filter((k) => k.startsWith('song:')).map((k) => { delete m[k]; return k; }).length;
+      log('ses', 'умолчания занятия с песней применены: лента ' + DEFAULT_PINS.join(', ') + ', раскладок песен сброшено ' + n);
+    }
+    // 10.12.2026: песни, открытые прежним умолчанием («половина текст, половина метроном»), открываются текстом на весь экран; своя раскладка (другие окна) остаётся
+    const old = Object.keys(m).filter((k) => k.startsWith('song:') && m[k] && m[k].layout === 'HH' && m[k].panes && m[k].panes[0] === 'notes' && m[k].panes[1] === 'metro');
+    old.forEach((k) => delete m[k]);
+    s.sesDefV = 2;
     store.save(); app.saveDevice();
-    log('ses', 'умолчания занятия с песней применены: лента ' + DEFAULT_PINS.join(', ') + ', раскладок песен сброшено ' + n);
+    log('ses', 'песни: раскладка «текст + метроном пополам» заменена текстом на весь экран у ' + old.length);
   }
   function start(type, songId = null, tool = null, opts = {}) {
     sessionDefaultsOnce();

@@ -1146,7 +1146,7 @@
   "sopen.audio": "Yozuvlar",
   "sopen.metro": "Metronom",
   "sopen.both": "Matn + metronom",
-  "sopen.hint": "Avto: yozuv yoki multitrek — mediateka; matn va akkordlar — notalar; faqat temp — metronom. Hali ochilmagan qo‘shiqlar uchun.",
+  "sopen.hint": "Avto: matn va akkordlar — butun ekranda; matn yoʻq, lekin yozuv bor — mediateka. Hali ochilmagan qoʻshiqlar uchun.",
   "brk.off": "Yoʻq",
   "brk.hint": "Shuncha daqiqa tanaffussiz chalgandan soʻng — sokin savol «Tanaffus?». Pomodoroda — uning tanaffuslari.",
   "brk.ask": "{m} daqiqa chalindi. Tanaffus?",

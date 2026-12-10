@@ -42,19 +42,18 @@ export const wsKey = (a) => (!a ? 'free' : a.type === 'song' ? 'song:' + a.songI
 
 // Раскладка для сессии a; новая берётся из свободной практики. desk — компьютер (ui/desk.js): первая раскладка —
 // два окна рядом, метроном и табы с нотами (на большом экране одно окно на всю ширину пустует)
-// Что открыть при первом входе в песню (слово автора 05.12.2026): по материалам, одним окном, без метронома «на всякий случай» — он в одно нажатие.
-// mode: auto (запись или мультитрек — медиатека; иначе текст и аккорды, табы — ноты; иначе только темп — метроном), notes, audio, metro,
-// both (как раньше: ноты и метроном в двух окнах). has — { media, text, tabs, bpm }. null — раскладка по умолчанию (HH: ноты, метроном, записи)
+// Что открыть при входе в песню (слова автора 05.12 и 10.12.2026): текст — приоритетный и один, на весь экран; метроном — в одно нажатие, а не «на всякий случай».
+// mode: auto (текст и аккорды, табы — ноты; нет текста, но есть запись — медиатека; иначе тоже ноты — текст можно добавить сразу), notes, audio, metro,
+// both (как раньше: ноты и метроном в двух окнах). has — { media, text, tabs, bpm }. null — раскладка по умолчанию (HH: ноты, метроном, записи) — только для 'both'
 export const SONG_OPEN = ['auto', 'notes', 'audio', 'metro', 'both'];
 export function songStart(mode, has = {}) {
   const m = SONG_OPEN.includes(mode) ? mode : 'auto';
   if (m === 'both') return null;
   const one = (id) => ({ layout: 'F', ratio: 0.6, panes: [id].concat(START_PANES.concat(DEFAULT_PANES).filter((x, i, a) => x !== id && a.indexOf(x) === i)), focus: 0 });
   if (m !== 'auto') return one(m);
-  if (has.media) return one('audio');
   if (has.text || has.tabs) return one('notes');
-  if (has.bpm) return one('metro');
-  return null;
+  if (has.media) return one('audio');
+  return one('notes');
 }
 
 export function getWS(device, a, { desk = false, start = null } = {}) {
