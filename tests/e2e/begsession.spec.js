@@ -44,7 +44,7 @@ test('новичок: урок по шагам, занятие с остатко
 
 test('новичок: «Играть» — занятие без урока, остаток времени по выбранному плану', async ({ page, melete, errors }) => {
   await melete.open({ settings: { ...BEG, begMin: 30 } });
-  await page.click('.tabbar [data-act="free"]');
+  await page.click('.bghome [data-act="free"]');
   await expect(page.locator('.bgttl.l h1')).toHaveText('Занятие');
   await expect(page.locator('[data-bgclk]')).toHaveText(/^(30:00|29:5\d)$/);
   await page.click('[data-bgm]');

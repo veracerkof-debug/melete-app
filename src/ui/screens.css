@@ -1061,6 +1061,7 @@ html.desk .hstart .hfree{min-height:64px}
 .bgd.on{background:var(--ok)}
 .bgd.today{outline:2px solid var(--tint);outline-offset:1px}
 .bgmore{border:1px dashed var(--sep);background:transparent;color:var(--l2);border-radius:18px;padding:12px;font:inherit;font-size:13px;text-align:center;min-height:44px}
+.bgfree{display:block;width:100%;min-height:48px;margin:0 0 10px;padding:0 16px;border-radius:14px;border:1.5px solid var(--sep);background:transparent;color:var(--ink);font:700 var(--fs-3) var(--font)}
 .tabbar .bgtab{background:transparent;border:0;font:inherit;font-size:11px;font-weight:600;min-width:44px}
 .tabbar .bgtab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar .bgtab.on{color:var(--tint-text)}
@@ -1087,6 +1088,7 @@ html.desk .hstart .hfree{min-height:64px}
 .bgmut{color:var(--l2);font-size:13px;margin:0}.bgmut.c{text-align:center}
 .bgdia{margin:10px auto 6px;max-width:240px}.bgcd{width:100%;height:auto;display:block}
 .bgcd-f,.bgcd-s{stroke:var(--l2);stroke-width:1;opacity:.55}.bgcd-f.nut{stroke:var(--ink);stroke-width:3;opacity:1}
+.bgcd-s.bad{stroke:var(--red);stroke-width:2.4;opacity:1}.bgcd-d.bad{fill:var(--red)}.bgcd-o.bad{stroke:var(--red);stroke-width:2.6}
 .bgcd-d{fill:var(--tint)}.bgcd-o{fill:none;stroke:var(--ink);stroke-width:1.6}.bgcd-m{fill:var(--l2);font-size:14px}.bgcd-n{fill:var(--l2);font-size:12px}
 .bgchips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0 4px}
 .bgchips button{min-height:40px;min-width:44px;padding:0 12px;border:0;border-radius:18px;background:var(--fill);color:var(--ink);font:inherit;font-size:14px;font-weight:600}

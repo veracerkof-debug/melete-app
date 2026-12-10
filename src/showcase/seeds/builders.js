@@ -5,6 +5,8 @@ import { SCALES } from '../../music/theory.js';
 import { lessonsOf, normalizeProg, recordLesson } from '../../music/course.js';
 import { EAR_COURSE } from '../../modules/ear/course.js';
 import { BEAT_COURSE } from '../../modules/beat/course.js';
+import { CHORD_COURSE } from '../../music/chordtrain.js';
+import { SCALE_COURSE } from '../../music/scaletrain.js';
 import { CELLS, DRILLS as RHYTHM_DRILLS, normalizeData as normalizeBeat } from '../../music/rhythm.js';
 import { addToDay, dayOf } from '../../music/vocalprog.js';
 
@@ -18,6 +20,10 @@ function courseDemo(course, now, r, share) {
   L.slice(0, n).forEach((l, i) => { const k = n - i; recordLesson(p, l.id, clamp(0.78 + r() * 0.22, 0, 1), now - k * 1.7 * DAY); if (r() < 0.4) recordLesson(p, l.id, clamp(0.85 + r() * 0.15, 0, 1), now - k * 1.2 * DAY); });
   return p;
 }
+
+// Аккорды и гаммы (10.12.2026): пройденная часть пути — открытые аккорды и начало хроматики
+export const chordsDemo = (now = Date.now(), seed = 91) => ({ view: 'course', course: { ...courseDemo(CHORD_COURSE, now, rng(seed), 0.35), pl: now } });
+export const scalesDemo = (now = Date.now(), seed = 92) => ({ view: 'course', course: { ...courseDemo(SCALE_COURSE, now, rng(seed), 0.3), pl: now } });
 
 // Слух: статистика по вариантам (интервалы, аккорды, лады, ступени, ноты…), по дням за 80 дней, пройденная часть курса
 export function earDemo(now = Date.now(), seed = 41) {

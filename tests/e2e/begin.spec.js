@@ -19,20 +19,19 @@ test('главная любителя прежняя', async ({ page, melete, er
   await expect(page.locator('.bgnext')).toHaveCount(0);
 });
 
-test('новичок: «Инструменты» — пять плиток и подсказка про скрытое', async ({ page, melete, errors }) => {
+test('новичок: на «Сегодня» — метроном, тюнер, аккорды, гаммы (слово автора 10.12.2026)', async ({ page, melete, errors }) => {
   await melete.open({ settings: { profile: { name: 'A', instruments: ['guitar'], level: 'beginner', priorHours: 0, createdAt: 1760000000000 } } });
-  await melete.tab('tools');
-  await expect(page.locator('.bggrid .bgt')).toHaveCount(5);
-  await expect(page.locator('.bgmore')).toBeVisible();
+  await expect(page.locator('.bggrid .bgt')).toHaveCount(4);
+  for (const id of ['metro', 'tuner', 'chords', 'scales']) await expect(page.locator('.bggrid [data-open-tool="' + id + '"]')).toBeVisible();
   await page.click('.bggrid [data-open-tool="metro"]');
   await expect(page.locator('.mring, .metro, [data-tv]').first()).toBeVisible({ timeout: 5000 });
 });
 
-test('новичок: нижняя панель из пяти кнопок', async ({ page, melete, errors }) => {
+test('новичок: нижняя панель — Сегодня, Песни, Ещё; песни — отдельный экран', async ({ page, melete, errors }) => {
   await melete.open({ settings: { profile: { name: 'A', instruments: ['guitar'], level: 'beginner', priorHours: 0, createdAt: 1760000000000 } } });
-  await expect(page.locator('.tabbar .bgtab')).toHaveCount(5);
-  await page.click('.tabbar [data-tab="tools"]');
-  await expect(page.locator('.bggrid')).toBeVisible();
+  await expect(page.locator('.tabbar .bgtab')).toHaveCount(3);
+  await page.click('.tabbar [data-tab="library"]');
+  await expect(page.locator('.bgnext')).toHaveCount(0);
   await page.click('.tabbar [data-tab="home"]');
   await expect(page.locator('.bgnext')).toBeVisible();
   await page.screenshot({ path: 'test-results/beg-home-bar.png' });

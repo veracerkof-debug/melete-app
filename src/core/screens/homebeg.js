@@ -11,7 +11,7 @@ import { logoHTML } from '../../ui/logo.js';
 import { BEG_MINUTES, begMin, pathOrder, nextLessonOf, loadBook, bookDone } from '../beginner.js';
 import { dayTone } from './home.js';
 
-const TILES = ['metro', 'tuner', 'notes', 'voice'];
+const TILES = ['metro', 'tuner', 'chords', 'scales']; // слово автора 10.12.2026: метроном, тюнер, тренажёры аккордов и гамм; курс — карточка урока, песни — вкладка
 
 export function homeBeginnerHTML(app) {
   const st = app.store.state.settings, min = begMin(st), w = weekData(app.store.sessions()), wp = weekPlan(st), goal = wp.goal;
@@ -22,6 +22,7 @@ export function homeBeginnerHTML(app) {
     '<section class="bgnext" data-bgnext><div class="bgey">' + esc(t('beg.next')) + '</div><div class="bgtt" data-bgtitle>' + esc(t('beg.nextLoading')) + '</div>' +
     '<div class="bgsub" data-bgsub></div><div class="bgbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i style="width:0"></i></div>' +
     '<button class="bgcta" data-act="begstart">' + esc(t('beg.start')) + '</button></section>' +
+    '<button class="bgfree" data-act="free">' + esc(t('beg.freePlay')) + '</button>' +
     '<section class="bgcard"><div class="bgey l">' + esc(t('beg.howLong')) + '</div><div class="bgseg" role="group" aria-label="' + esc(t('beg.howLong')) + '">' +
     BEG_MINUTES.map((m) => '<button data-act="begmin" data-v="' + m + '" aria-pressed="' + (m === min) + '"' + (m === min ? ' class="on"' : '') + '>' + m + '</button>').join('') + '</div>' +
     '<p class="bgplan">' + esc(t('beg.plan', { n: min })) + '</p></section>' +

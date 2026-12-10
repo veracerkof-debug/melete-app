@@ -15,8 +15,7 @@ const BEG = { profile: { name: 'A', instruments: ['guitar'], level: 'beginner', 
 async function openTool(page, melete, id, settings = BEG) {
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open({ settings: { ...settings } });
-  await melete.tab('tools');
-  await page.evaluate((id) => document.querySelector('[data-open-tool="' + id + '"]').click(), id);
+  await melete.openTool(id); // вкладки «Инструменты» у новичка больше нет (10.12.2026): плитки на «Сегодня», остальное — из занятия
   await page.waitForTimeout(1200);
 }
 
@@ -109,8 +108,7 @@ test('ноты новичка: макет Н6, аккорды и табы, пе�
     { id: 's3', title: 'Без текста', artist: '', createdAt: 3, updatedAt: 3 },
   ];
   await melete.open({ settings: BEG, songs });
-  await melete.tab('tools');
-  await page.evaluate(() => document.querySelector('[data-open-tool="notes"]').click());
+  await melete.openTool('notes');
   await page.waitForTimeout(1200);
   await expect(page.locator('.nbeg .nseg button')).toHaveCount(2);
   await expect(page.locator('.nbcard')).toContainText('Heaven');

@@ -2,6 +2,7 @@
 // учитывает время инструмента, открытого вне сессии.
 import { allKeys, pickKey, addKey, dropKey, cleanKeys } from './songkeys.js';
 import { KEYS } from './songinfo.js';
+import { saveSong, emptySong } from './library.js';
 import { secStyleOf, setSecStyle, resetSecStyle } from './secstyle.js';
 import { askTakeover } from './micbusy.js';
 import { isDesk } from '../ui/desk.js';
@@ -289,6 +290,8 @@ export function makeCtx(app, mod) {
     shared: app.shared,
     get session() { return app.active ? { type: app.active.type, songId: app.active.songId } : null; },
     // Песня (копия): { id, title, notes, tr, key } или null. Без id — песня текущей сессии; с id — любая из библиотеки
+    // Новая песня в библиотеке (тренажёр аккордов: учитель вводит круг аккордов): { title, notes, bpm?, key? } → id
+    addSong: (p) => saveSong(app.store, null, { ...emptySong(app.store.state.settings), title: String(p.title || '').trim() || 'Melete', notes: String(p.notes || ''), targetBpm: p.bpm || '', key: p.key || null }),
     // (библиотека текстов и аккордов в «Табах и текстах»)
     song(id) {
       const s = id ? app.store.songById(id) : app.active && app.active.songId && app.store.songById(app.active.songId);

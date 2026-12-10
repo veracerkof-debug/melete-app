@@ -3,7 +3,7 @@
 // либо в NO_DEMO с причиной, почему данных у него быть не может. Это проверяет tests/showcase-seeds.test.js: без записи тесты красные.
 // Посев идёт один раз на инструмент (признак `showcase.seed.<id>.v1`): добавили инструмент или посев — у зашедших раньше
 // он добавится при следующем заходе.
-import { earDemo, beatDemo, vocalDemo } from './builders.js';
+import { earDemo, beatDemo, vocalDemo, chordsDemo, scalesDemo } from './builders.js';
 import { SOUNDS, EXTRA, melodyTrack, showData, studioSong } from '../showdemo.js';
 import { projectFromSong, newProject, normalizeProject } from '../../music/project.js';
 import { loopById, placeLoop } from '../../music/studioloops.js';
@@ -28,6 +28,8 @@ export const SEEDS = {
   ear: async (env) => putSettings(env, 'ear', earDemo(env.now)),
   beat: async (env) => putSettings(env, 'beat', beatDemo(env.now)),
   vocal: async (env) => putSettings(env, 'vocal', vocalDemo(env.now)),
+  chords: async (env) => putSettings(env, 'chords', chordsDemo(env.now)),
+  scales: async (env) => putSettings(env, 'scales', scalesDemo(env.now)),
   // Лупер сохраняет сведение в медиатеку: готовая петля; диктофон — записи там же
   looper: async (env) => { await env.addFile(EXTRA.loop(), tr(env.lang).loop); },
   voice: async (env) => { await env.addFile(EXTRA.idea(), tr(env.lang).idea); await env.addFile(melodyTrack('jacques'), tr(env.lang).rehearsal); },

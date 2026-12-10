@@ -52,6 +52,8 @@ export function helpers(page) {
     // Открыть инструмент из вкладки «Инструменты»; отдел объединённого инструмента (beat, vocal, looper, book, theremin) — через плитку группы и переключатель
     async openTool(id) {
       const REP = { beat: 'ear', vocal: 'ear', looper: 'studio', book: 'theory', theremin: 'glider' };
+      // у новичка вкладки «Инструменты» нет (10.12.2026): плитки на «Сегодня», остальное — открывается самим приложением
+      if (await page.locator('.tabbar .bgtab').count()) { await page.evaluate(async (x) => (await import('/src/core/screens/tools.js')).openToolView(window.__melete, x, () => {}), id); await page.waitForTimeout(1200); return; }
       await h.tab('tools');
       const rep = REP[id] || id;
       // у новичка во вкладке «Инструменты» — пять плиток (.bggrid), учебник открывается своей плиткой напрямую

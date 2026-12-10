@@ -4109,5 +4109,8 @@
   "stage.shiftHint": "The track key changes, tempo stays",
   "stage.shiftBig": "Shift works for tracks up to 10 minutes",
   "stage.shiftFail": "Shift did not start, the track plays as is",
-  "stage.keyBig": "File is too large for auto-detection"
+  "stage.keyBig": "File is too large for auto-detection",
+  "demo.by.tomlin": "Chris Tomlin",
+  "demo.by.uzfolk": "Folk (Uzbek)",
+  "beg.freePlay": "Play without a lesson"
 }

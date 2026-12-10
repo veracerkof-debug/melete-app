@@ -1,0 +1,36 @@
+/* «Аккорды»: крупная схема и название, чипы аккордов, полоса струн арпеджио, доли — на всю рабочую поверхность */
+.chmod{display:flex;flex-direction:column;min-height:0;overflow:auto}
+.chwrap{display:flex;flex-direction:column;gap:12px;padding:10px 12px 16px}
+.chfree{display:flex;flex-direction:column;gap:12px}
+.chdia{margin:0 auto;width:min(100%,300px)}
+.chdia .bgcd{width:100%;height:auto}
+.chchips{display:flex;flex-wrap:wrap;gap:6px}
+.chchip{min-width:48px;min-height:44px;padding:0 12px;border-radius:12px;border:1.5px solid var(--sep);background:var(--fill);color:var(--ink);font:700 var(--fs-3) var(--font);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.chchip small{font-size:10px;font-weight:600;color:var(--l2)}
+.chchip.on{background:var(--tint);color:var(--on-tint);border-color:var(--tint)}.chchip.on small{color:inherit}
+.chsongs{display:flex;flex-direction:column;gap:8px}
+.chsong{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:56px;padding:10px 14px;border-radius:14px;background:var(--fill);text-align:left}
+.chsong b{font-size:var(--fs-4)}
+.chempty{padding:24px 8px;text-align:center}
+.chprac{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 12px 18px;flex:1;min-height:0;border-radius:18px;transition:background .2s}
+.chprac.good{background:color-mix(in srgb,var(--ok) 22%,transparent)}
+.chname{font-size:clamp(40px,12vw,72px);font-weight:800;line-height:1;color:var(--tint-text)}
+.chname small{display:block;font-size:12px;font-weight:600;color:var(--l2);text-align:center}
+.chnext{font-size:var(--fs-2)}
+.chstat{min-height:2.6em;text-align:center;font:600 var(--fs-3) var(--font);display:flex;align-items:center;justify-content:center}
+.chhint{max-width:34em;text-align:center;margin:0}
+.charp{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.charp i{width:40px;height:40px;border-radius:20px;border:2px solid var(--sep);display:flex;align-items:center;justify-content:center;font-style:normal;color:var(--l2)}
+.charp i b{font:700 var(--fs-3) var(--font)}
+.charp i.cur{border-color:var(--tint);color:var(--tint-text)}
+.charp i.ok{background:var(--ok);border-color:var(--ok);color:var(--on-tint)}
+.chbeats{display:flex;gap:10px}
+.chbeats i{width:18px;height:18px;border-radius:9px;background:var(--fill)}
+.chbeats i.on{background:var(--tint)}
+.chbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.chbtns .btn{min-height:44px;padding:0 16px}
+.chbpm{display:inline-flex;align-items:center;gap:8px}
+.chbpm b{min-width:2.4em;text-align:center;font-size:var(--fs-4)}
+.chmod[data-size="quarter"] .chhint,.chmod[data-size="quarter"] .chnext{display:none}
+.chmod[data-size="quarter"] .chname{font-size:clamp(28px,9vw,44px)}
+.chmod[data-size="quarter"] .chdia{width:min(100%,180px)}

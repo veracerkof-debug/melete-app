@@ -93,6 +93,19 @@ Am                E7
 Ах, под сосною, под зелёною
 E7                Am
 Спать положите вы меня!` },
+  // Песни для начинающих (слово автора 10.12.2026): только круг аккордов, по тактам (один аккорд = такт 4/4; «E E» — аккорд на 8 долей)
+  { title: 'Будем петь', church: true, by: 'tomlin', genre: 'gospel', key: 'E', difficulty: 2, masteryPct: 20, targetBpm: 110, currentBpm: 80,
+    since: 0.9, weight: 0.8,
+    notes: `[Круг аккордов: E 8 долей, C♯m 8, A 4, B 4]
+E E C#m C#m A B` },
+  { title: 'Кушлар учар', by: 'uzfolk', genre: 'folk', key: 'E', difficulty: 2, masteryPct: 20, targetBpm: 90, currentBpm: 70,
+    since: 0.9, weight: 0.8,
+    notes: `[Круг аккордов: E 8 долей, C♯m 8, A 4, Am 4, E 4, B 4]
+E E C#m C#m A Am E B` },
+  { title: 'Кушлар учар (до мажор)', by: 'uzfolk', genre: 'folk', key: 'C', difficulty: 2, masteryPct: 20, targetBpm: 90, currentBpm: 70,
+    since: 0.9, weight: 0.8,
+    notes: `[Круг аккордов: C 8 долей, Am 8, F 4, Fm 4, C 4, G 4]
+C C Am Am F Fm C G` },
 ];
 
 // Ноты без песни (этюды и пьесы)

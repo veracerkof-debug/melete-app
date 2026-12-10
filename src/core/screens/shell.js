@@ -74,7 +74,7 @@ export function createShell(app, root) {
   const dpro = () => document.documentElement.classList.contains('dpro');
   const renderTabs = () => {
     // новичку — панель по макету из пяти кнопок
-    if (begBarOn(app.store.state.settings)) { tabs.style.gridTemplateColumns = 'repeat(5,1fr)'; tabs.innerHTML = begBarHTML(view.tab); return; }
+    if (begBarOn(app.store.state.settings)) { tabs.style.gridTemplateColumns = 'repeat(3,1fr)'; tabs.innerHTML = begBarHTML(view.tab); return; }
     const list = tabsNow();
     // вкладок может быть много (до 10): узкие — полоса прокручивается пальцем
     tabs.style.gridTemplateColumns = 'repeat(' + list.length + ',minmax(52px,1fr))';

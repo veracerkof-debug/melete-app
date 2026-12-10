@@ -190,6 +190,8 @@ e2e `layout.spec.js`. Не сделано: деление экрана на не
 `session.js: paintBadges`). Логика без DOM — `outputcats.js` (категории, порядок целей, подписи, состояние канала, ошибки),
 слой вывода — `app.output` (одна точка, `core/index.js`; сейчас временный `outputstub.js`).
 
+**Главная новичка с 10.12.2026:** «один экран + библиотека песен». Нижняя панель — три кнопки (`begtools.js: begBarHTML`): Сегодня, Песни (обычная вкладка `library`), Ещё. На «Сегодня» (`homebeg.js`): карточка следующего урока, «Играть без урока», выбор времени, плитки метроном · тюнер · аккорды · гаммы (`TILES`), неделя. Вкладки «Инструменты» у новичка нет; нужные другие инструменты открываются из занятия (`begsess.js`).
+
 **Занятие новичка** (28.11.2026; телефон, `beginner.js: begUiOn`). «Начать урок» и «Играть» (`screens/begsess.js: startBeg`) стартуют
 обычную свободную сессию с `app.active.beg = { min, lesson, stage, step, reps, rounds, done, over }` (`session.js: start`, `beginner.js: makeBeg`).
 `session.js: openNow` для такой сессии вызывает `openBeg`: тот же слой `.session`, но вместо окон и панели — `begsess.js: mountBeg`

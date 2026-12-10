@@ -4063,5 +4063,8 @@
   "stage.shiftHint": "Yozuv tonalligi oʻzgaradi, temp qoladi",
   "stage.shiftBig": "Siljitish 10 daqiqagacha boʻlgan yozuvlar uchun",
   "stage.shiftFail": "Siljitish yoqilmadi, yozuv oʻz holicha chalinadi",
-  "stage.keyBig": "Fayl avtoaniqlash uchun juda katta"
+  "stage.keyBig": "Fayl avtoaniqlash uchun juda katta",
+  "demo.by.tomlin": "Chris Tomlin",
+  "demo.by.uzfolk": "Xalq (oʻzbek)",
+  "beg.freePlay": "Darssiz chalish"
 }

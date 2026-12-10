@@ -1,0 +1,25 @@
+/* «Гаммы»: гриф на всю ширину, нужная нота крупно */
+.scmod{display:flex;flex-direction:column;min-height:0;overflow:auto}
+.scwrap{display:flex;flex-direction:column;gap:12px;padding:10px 12px 16px}
+.scfree{display:flex;flex-direction:column;gap:12px}
+.scrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.scchip{min-width:48px;min-height:44px;padding:0 12px;border-radius:12px;border:1.5px solid var(--sep);background:var(--fill);color:var(--ink);font:700 var(--fs-3) var(--font)}
+.scchip.on{background:var(--tint);color:var(--on-tint);border-color:var(--tint)}
+.scprac{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 12px 18px;flex:1;min-height:0;border-radius:18px;transition:background .2s}
+.scprac.good{background:color-mix(in srgb,var(--ok) 18%,transparent)}
+.scname{font-size:clamp(34px,10vw,60px);font-weight:800;line-height:1;color:var(--tint-text)}
+.scname small{font-size:var(--fs-3);font-weight:600;color:var(--l2);margin-left:10px}
+.scfb{width:min(100%,520px)}
+.fbs{width:100%;height:auto;display:block}
+.fbs-f{stroke:var(--l2);stroke-width:1;opacity:.55}.fbs-f.nut{stroke:var(--ink);stroke-width:4;opacity:1}
+.fbs-s{stroke:var(--ink);opacity:.5}
+.fbs-m{fill:var(--l2);opacity:.35}.fbs-n{fill:var(--l2);font-size:11px}
+.fbs-c{fill:var(--tint)}.fbs-l{fill:var(--on-tint);font:800 15px var(--font)}
+.fbs-x{fill:none;stroke:var(--tint);stroke-width:2;stroke-dasharray:4 3;opacity:.7}
+.fbs-d{fill:var(--ok)}
+.scstat{min-height:2.4em;text-align:center;font:600 var(--fs-3) var(--font);display:flex;align-items:center;justify-content:center}
+.scbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.scbtns .btn{min-height:44px;padding:0 16px}
+.scbpm{display:inline-flex;align-items:center;gap:8px}.scbpm b{min-width:2.4em;text-align:center;font-size:var(--fs-4)}
+.scbeats{display:flex;gap:10px}.scbeats i{width:18px;height:18px;border-radius:9px;background:var(--fill)}.scbeats i.on{background:var(--tint)}
+.scmod[data-size="quarter"] .scbtns .btn:not(.fill){display:none}
