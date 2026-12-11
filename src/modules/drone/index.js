@@ -20,6 +20,7 @@ import { bleed } from '../../ui/bleed.js'; // пэды до краёв окна
 import meta, { ICON } from './meta.js';
 const GRID_ICON = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>';
 const CIRCLE_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2"/><path d="M12 3.5v4.3M12 16.2v4.3M3.5 12h4.3M16.2 12h4.3"/></svg>';
+const STEP_ICON = (n) => '<svg viewBox="0 0 24 24">' + [0, 1, 2].map((i) => '<path d="M' + (6 + i * 6) + ' 19V' + (15 - i * 4) + '"' + (i <= n ? '' : ' opacity=".28"') + '/>').join('') + '</svg>';
 const WAVE_ICON = '<svg viewBox="0 0 24 24"><path d="M3 12c1.5-5 3-5 4.5 0s3 5 4.5 0 3-5 4.5 0 3 5 4.5 0"/></svg>';
 const KEYS_ICON = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M12 5v14M16 5v14"/><path d="M8 5v8M12 5v8M16 5v8" stroke-width="3.2"/></svg>';
 const SH = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
@@ -138,6 +139,7 @@ function view() {
     '" data-x="dlayer" data-v="' + o + '" aria-pressed="' + !!d.layers[o] + '" aria-label="' + t('layer.' + o + '.full') + '">' + t('layer.' + o) + '</button>').join('') + '</div>';
   const mode = ui.icb('data-x="dmode"', VIEW_ICON[NEXT_VIEW[v]], t('mode.' + NEXT_VIEW[v]), 'plain', t('cap.mode'));
   const wv = FX().trem > 0;
+  const stp = '<button class="dstp" data-x="dstep" data-cap="' + t('cap.step') + '" aria-label="' + t('step') + ': ' + t('step.' + d.lvl) + '" title="' + t('step') + ': ' + t('step.' + d.lvl) + '">' + STEP_ICON(d.lvl) + '</button>';
   const wave = '<button class="dwv' + (wv ? ' on' : '') + '" data-x="dwave" data-cap="' + t('cap.wave') + '" aria-pressed="' + wv + '" aria-label="' + t('wave') + '">' + WAVE_ICON + '</button>';
   // арпеджиатор (вместо тампуры): касание — вкл/выкл, удержание — настройки
   const ao = !!(d.arp && d.arp.on), arp = '<button class="darp' + (ao ? ' on' : '') + '" data-x="darp" data-cap="' + t('cap.arp') + '" aria-pressed="' + ao + '" aria-label="' + t('arp.title') + '" title="' + t('arp.title') + '">' + ARP_ICON + '</button>';
@@ -145,7 +147,7 @@ function view() {
   const surf = (g) => (kv ? keysHTML() : v === 'circle' && size !== 'strip' ? circleSVG() : gridHTML(g));
   if (size === 'quarter') return '<div class="dwrap">' + surf('g3') + '<div class="dbar q">' + stop + '</div></div>';
   if (size === 'strip') return '<div class="srow2 dstrip">' + surf('g6') + stop + '</div>';
-  return '<div class="dwrap' + (kv ? ' kv' : '') + (isHeld() ? ' held' : '') + '">' + surf(size === 'half' ? 'g4' : 'g3') + '<div class="dbar">' + ui.icb('data-x="dset"', ui.icons.gear, t('settings'), 'plain', t('cap.set')) + layers + latch + arp + wave + stop + mode + '</div></div>';
+  return '<div class="dwrap' + (kv ? ' kv' : '') + (isHeld() ? ' held' : '') + '">' + surf(size === 'half' ? 'g4' : 'g3') + '<div class="dbar">' + ui.icb('data-x="dset"', ui.icons.gear, t('settings'), 'plain', t('cap.set')) + layers + latch + stp + arp + wave + stop + mode + '</div></div>';
 }
 
 function render() {
@@ -486,6 +488,7 @@ function bind() {
       ctx.store.save(); ctx.audio.arp.sync(); render();
       if (A.on && !DR().on) ctx.ui.toast(ctx.t('arp.needPad'));
     }
+    else if (a === 'dstep') { const d = D(); DR().step((d.lvl + 1) % 3); ctx.store.save(); render(); ctx.ui.toast(ctx.t('step') + ': ' + ctx.t('step.' + D().lvl)); }
     else if (a === 'dwave') { setFx({ trem: FX().trem > 0 ? 0 : d.wave }); render(); }
   };
   host.addEventListener('click', onClick);

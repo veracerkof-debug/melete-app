@@ -149,6 +149,7 @@ export function makeCtx(app, mod) {
     get profile() { return app.store.state.settings.profile || null; },
     // урок закрыт учителем (режим «Ученик», classroom.js: lessonOpen)
     lessonLocked: (id) => !lessonOpen(app.store.state.settings, id),
+    get church() { return !!app.store.state.settings.church; }, // церковный режим (учебник: курс «Воршип»)
     isStudent: () => studentOn(app.store.state.settings), // режим «Ученик»: облегчённая «Теория»
     presets: (kind) => presetsApi(app, kind),
     // Стих-эпиграф (Пс 89:12) — помодоро и секундомер

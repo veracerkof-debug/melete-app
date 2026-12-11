@@ -198,5 +198,10 @@
   "rk.less": "Yarim ton pastroq",
   "rk.more": "Yarim ton yuqoriroq",
   "rk.aria": "Diapazon: chetlarini yoki oʻrtasini torting",
-  "rk.ftr": "Chetlari alohida suriladi, oʻrtasi butun diapazonni siljitadi; tashqariga bosish eng yaqin chetni koʻchiradi."
+  "rk.ftr": "Chetlari alohida suriladi, oʻrtasi butun diapazonni siljitadi; tashqariga bosish eng yaqin chetni koʻchiradi.",
+  "step": "Daraja",
+  "cap.step": "Daraja",
+  "step.0": "sekin",
+  "step.1": "o‘rta",
+  "step.2": "baland"
 }

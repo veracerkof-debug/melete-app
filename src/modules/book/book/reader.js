@@ -30,11 +30,12 @@ export const PARTS = [
   ['play'],
   Array.from({ length: 24 }, (_, i) => 'f' + (i + 1)),
   PATHS.guitar, // «Гитара с нуля» — в порядке курса (классическая гитара, 25.11.2026)
+  PATHS.worship, // «Воршип» — только в церковном режиме (11.12.2026)
 ];
 // Два раздела учебника (решение автора 30.10.2026): академическая теория (программа музыкальной школы) и джазовая;
 // «Практика и справка» — общая, в конце обоих
 // «Первые шаги» (first) — книга новичка: короткие главы-уроки простым языком (решение автора 31.10.2026)
-export const SECTIONS = { first: [8, 9], school: [0, 1, 7, 5], jazz: [6, 2, 3, 4, 5] };
+export const SECTIONS = { first: [8, 9], school: [0, 1, 7, 5], jazz: [6, 2, 3, 4, 5], worship: [10] };
 const SECS = Object.keys(SECTIONS);
 // Главы в порядке частей (все разделы)
 export const ordered = (L) => PARTS.flat().map((id) => L.CH.find((c) => c.id === id)).filter(Boolean);
@@ -73,9 +74,9 @@ export function createBook(ctx, L, { save }) {
   // Уровень учебника: свой (переключатель вверху) или из профиля; новичку — «Первые шаги», остальным — оба раздела
   const lvl = () => { const b = ctx.store.all().book || {}, pr = ctx.profile; return LEVELS.includes(b.lvl) ? b.lvl : pr && LEVELS.includes(pr.level) ? pr.level : 'amateur'; };
   const lvlI = () => LEVELS.indexOf(lvl());
-  const secsShown = () => (lvl() === 'beginner' ? ['first'] : ['school', 'jazz']);
+  const secsShown = () => (lvl() === 'beginner' ? ['first'] : ['school', 'jazz']).concat(ctx.church ? ['worship'] : []); // «Воршип» — церковный режим
   const curSec = () => { const b = ctx.store.all().book || {}, sh = secsShown(), sec = sh.includes(b.sec) ? b.sec : sh[0]; return b.ch ? sectionOf(b.ch, sec) : sec; };
-  const PATH_LVL = { first: 0, guitar: 0, start: 1, mid: 1, jazz: 2, pro: 3 };
+  const PATH_LVL = { first: 0, guitar: 0, worship: 0, start: 1, mid: 1, jazz: 2, pro: 3 };
   // пути раздела по уровню: свои — первыми, выше уровня больше чем на ступень — не показываются
   const pathsFor = (sec) => { const own = LEVEL_PATHS[lvl()] || []; return SEC_PATHS[sec].filter((x) => PATH_LVL[x] <= lvlI() + 1).sort((a, b) => (own.includes(b) ? 1 : 0) - (own.includes(a) ? 1 : 0)); };
   const lvlSeg = () => '<div class="bklvl" role="group" aria-label="' + T('bk.lvl') + '"><span>' + T('bk.lvl') + '</span>' + LEVELS.map((k) => '<button data-blvl="' + k + '" aria-pressed="' + (k === lvl()) + '"' + (k === lvl() ? ' class="on"' : '') + '>' + T('bk.lvl.' + k) + '</button>').join('') + '</div>';

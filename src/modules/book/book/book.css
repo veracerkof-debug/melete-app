@@ -337,7 +337,7 @@ span.rgc{display:flex;align-items:center;justify-content:center}
 .bsec{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px;border-radius:16px;background:var(--fill);min-height:44px;border:2px solid transparent}
 .bsec b{font-size:15px;line-height:1.2}.bsec span{font-size:12px;line-height:1.35;color:var(--l2)}
 .bsec.on{border-color:var(--tint);background:color-mix(in srgb,var(--tint) 22%,var(--cell))}
-.bsec.school.on{border-color:var(--bk-S)}.bsec.jazz.on{border-color:var(--bk-b)}
+.bsec.school.on{border-color:var(--bk-S)}.bsec.jazz.on{border-color:var(--bk-b)}.bsec.worship.on{border-color:var(--bk-T)}
 .bcard.p6{--pc:color-mix(in srgb,var(--bk-S) 50%,var(--bk-b))}
 /* уроки: глава уроками, упражнения, «Урок пройден», «Начальный путь» */
 .bklnav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px 0 10px;padding-bottom:2px}
@@ -413,6 +413,7 @@ span.rgc{display:flex;align-items:center;justify-content:center}
 .bkhelp>div{padding:0 0 12px;font-size:15px;line-height:1.5}
 .bkhelp.fix summary{color:var(--bk-D)}
 .bcard.p8{--pc:var(--bk-T)}
+.bcard.p10{--pc:var(--bk-T)}
 /* Хроматический круг и «ритм становится нотой» (labs8.js) */
 .bkchroma{margin:6px auto}
 .bkpulse{display:flex;flex-direction:column;gap:8px;margin:6px 0}

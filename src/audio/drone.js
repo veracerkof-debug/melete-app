@@ -5,7 +5,7 @@ import { holdAt } from './param.js';
 import { getContext, masterNode, sendToReverb, sendToHall, midiFreq } from './context.js';
 import { pinkNoise } from './waves.js';
 import { airVoice, AIR } from './airsound.js';
-import { cancel, after } from './clock.js';
+import { cancel, after, every } from './clock.js';
 
 // Тембры: id → яркость по умолчанию. Названия — ключи i18n drone.snd.<id>. Все четыре — рецепты airsound.js (pwarm, pglass,
 // pchoir, porgan): тёмная середина, воздух по бокам стерео, медленный фильтр, большой тёплый зал.
@@ -100,6 +100,7 @@ export function normalizeDrone(d) {
     if (same && !(d.edits && d.edits.layerVol)) LAYERS.forEach((o) => { d.layerVol[o] = F.layerVol[o]; });
     if (!d.lcOn && !d.hcOn && d.lc === 80 && d.hc === 9000) { d.lcOn = true; d.lc = 70; d.hcOn = true; d.hc = 7000; }
   }
+  d.lvl = Number.isFinite(+d.lvl) && d.lvl !== null && d.lvl !== '' ? clamp(Math.round(+d.lvl), 0, 2) : 1; // ступень громкости пэда: 0 тихо, 1 средне, 2 громко
   if (d.room == null) d.room = true; // «Место под голос»: по умолчанию вкл
   if (d.view !== 'keys' && d.view !== 'circle') d.view = 'grid'; // вид: сетка, квинтовый круг или «пиано»
   if (d.ckey == null) d.ckey = 0; // круг: какая тональность наверху (шаг круга от до мажора)
@@ -145,9 +146,22 @@ export function padPeak(d0, { vol = 0.7 } = {}) {
   return Math.sqrt(sq) * 3.2 * vol;
 }
 
+// Ступени пэда (из курса Upperroom: динамика песни — ступенями, а не качелями «громко–тихо»): тихо — верх закрыт, только
+// низкий и средний слои, шимер почти не слышен; средне — как настроено; громко — ярче, верхний слой и шимер полнее. Это
+// не новые узлы звука, а сдвиг уже существующих живых параметров (яркость, громкость слоёв, шимер): плавно, без щелчков
+export const STEP_FX = [{ b: -0.22, hi: 0.35, sh: 0.3 }, { b: 0, hi: 1, sh: 1 }, { b: 0.2, hi: 1.35, sh: 1.8 }];
+export function stepped(d, f = d.lvl) {
+  f = clamp(+f, 0, 2); if (!(f >= 0) || Math.abs(f - 1) < 1e-6) return d;
+  const i = Math.min(1, Math.floor(f)), k = f - i, A = STEP_FX[i], B = STEP_FX[i + 1], m = (x) => A[x] + (B[x] - A[x]) * k;
+  const lv = { ...d.layerVol }; lv[4] = clamp(lv[4] * m('hi'), 0, 1);
+  return { ...d, bright: clamp(d.bright + m('b'), 0, 1), shimmer: clamp(d.shimmer * m('sh'), 0, 1), layerVol: lv };
+}
+
 export function createDrone({ mixer, getSettings, getA4 = () => 440 }) {
   // nodes — пэд сетки (одна нота с созвучием); keys — голоса режима «пиано» (нота → голос, все слои, без созвучия)
   let nodes = null, over = {};
+  let sf = null, stepTm = 0; // sf — плавающая ступень во время перехода (null — как в настройках)
+  const nd = () => stepped(normalizeDrone(getSettings()), sf == null ? undefined : sf);
   const keys = new Map();
   const mf = (m) => midiFreq(m, getA4());
   // Шина пэдов микшера: громкость и выключение шины, её эффекты (волна громкости, эквалайзер…). Посылы в пространства —
@@ -272,7 +286,7 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440 }) {
   }
   // Клавиши: нарастание и затухание короче, чем у пэда, — клавиша отвечает пальцу
   const keyAtt = (d) => Math.min(d.fade, 0.3), keyRel = (d) => Math.max(0.5, Math.min(d.fade, 2));
-  const keySet = (pc) => ({ ...normalizeDrone(getSettings()), pc, chord: 'root' });
+  const keySet = (pc) => ({ ...nd(), pc, chord: 'root' });
 
   // Подписчики: что-то включили, выключили или сменили не из окна пэдов (пульт, часы, сцена) — окно перерисуется
   const subs = new Set();
@@ -284,20 +298,20 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440 }) {
     // звучит ли хоть что-то: пэд или клавиши
     get sounding() { return !!nodes || keys.size > 0; },
     // созвучие, которое звучит сейчас (жест на плитке может отличаться от настройки)
-    get chord() { return over.chord || normalizeDrone(getSettings()).chord; },
+    get chord() { return over.chord || nd().chord; },
 
     // o: { chord } — созвучие на этот раз (жест на плитке); без o — из настроек
     start(o, att) {
       const c = getContext(mixer.state.mode);
       if (!c) return;
       over = o ? { ...o } : {};
-      const d = { ...normalizeDrone(getSettings()), ...over };
+      const d = { ...nd(), ...over };
       nodes = voice(c, d, att ?? d.fade);
       changed();
     },
 
     // Затухание за fade секунд (по умолчанию 1,2 с)
-    stop(fade = normalizeDrone(getSettings()).rel) {
+    stop(fade = nd().rel) {
       if (!nodes) return;
       release(nodes, fade);
       nodes = null;
@@ -321,7 +335,7 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440 }) {
     swap(o) {
       over = o ? { ...o } : {};
       if (!nodes) { dr.start(over); return; }
-      const d = normalizeDrone(getSettings());
+      const d = nd();
       if (!d.xfade) { dr.retune(); return; }
       const x = Math.max(0.4, Math.min(10, d.fade)); // кроссфейд между тональностями — как «Нарастание», до 10 с
       dr.stop(x);
@@ -343,7 +357,7 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440 }) {
     keyOff(pc, fade) {
       const v = keys.get(pc);
       if (!v) return;
-      release(v, fade ?? keyRel(normalizeDrone(getSettings())));
+      release(v, fade ?? keyRel(nd()));
       keys.delete(pc);
       changed();
     },
@@ -355,7 +369,7 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440 }) {
     // Срезы и «Место под голос» — только параметрами, плавно (now — сразу, при создании)
     cuts(now = false) {
       if (!chain) return;
-      const d = normalizeDrone(getSettings()), t = chain.c.currentTime, tau = now ? 0.001 : 0.08;
+      const d = nd(), t = chain.c.currentTime, tau = now ? 0.001 : 0.08;
       chain.hp.frequency.setTargetAtTime(d.lcOn ? d.lc : 10, t, tau);
       chain.lp.frequency.setTargetAtTime(d.hcOn ? d.hc : 20000, t, tau);
       chain.lp2.frequency.setTargetAtTime(d.hcOn ? d.hc : 20000, t, tau);
@@ -363,14 +377,14 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440 }) {
     },
     // Громкость слоёв (низкий / средний / высокий): плавно, голоса не пересоздаются
     layerVol() {
-      const d = normalizeDrone(getSettings());
+      const d = nd();
       [nodes, ...keys.values()].forEach((v) => { if (v && v.lg) LAYERS.forEach((o) => v.lg[o].gain.setTargetAtTime(layerVolOf(d, o), v.g.context.currentTime, 0.08)); });
     },
     // Все настройки звучащего пэда — на ходу, плавно параметрами за ~20–60 мс, без пересоздания голоса (слово автора 29.11.2026):
     // яркость, движение, ширина, воздух, шимер, слои, срезы, «Место под голос», зал, громкость. Нарастание (fade) действует на
     // следующую ноту, смена тембра и созвучия — отдельно (retune, swap)
     live() {
-      const d = normalizeDrone(getSettings());
+      const d = nd();
       dr.cuts();
       dr.layerVol();
       dr.vol();
@@ -388,6 +402,22 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440 }) {
         // «Air»: уже есть — громкость параметром; ещё нет — создаётся (узлы добавляются, голос не трогаем)
         if (v.air) { smooth(v.air.g.gain, d.air * 0.9, now); v.air.sg.gain.setTargetAtTime(d.air * 0.25, now, 0.03); } else if (d.air > 0.01) v.air = addAir(c, v.g, v.notes, d.air, now, v.os);
         if (v.shim) smooth(v.shim.g.gain, d.shimmer, now); else if (d.shimmer > 0.01) addShimmer(c, { ...v.d, shimmer: d.shimmer }, v.g, now, v);
+      });
+    },
+    // Ступень громкости пэда: плавный переход за ~1,6 с (параметры звучащих голосов правятся live(), узлы не создаются)
+    step(n) {
+      const s = getSettings(), to = clamp(Math.round(+n), 0, 2), from = sf == null ? normalizeDrone(s).lvl : sf;
+      s.lvl = to;
+      if (stepTm) cancel(stepTm);
+      stepTm = 0;
+      if (!dr.sounding || Math.abs(to - from) < 1e-6) { sf = null; dr.live(); return; }
+      const t0 = performance.now(), dur = 1600;
+      sf = from;
+      stepTm = every(40, () => {
+        const k = Math.min(1, (performance.now() - t0) / dur), e = k * k * (3 - 2 * k);
+        sf = from + (to - from) * e;
+        dr.live();
+        if (k >= 1) { cancel(stepTm); stepTm = 0; sf = null; dr.live(); }
       });
     },
     setShimmer() { dr.live(); },

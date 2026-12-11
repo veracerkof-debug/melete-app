@@ -186,6 +186,9 @@ export const NEWS = [
   { n: 62, d: '2026-12-10', ru: ['Новые инструменты «Аккорды» и «Гаммы»: уровни от открытых аккордов до баррэ, гриф показывает следующую ноту, игру слушает микрофон; своя песня — кругом аккордов', 'Режим новичка стал проще: на экране «Сегодня» метроном, тюнер, аккорды, гаммы, урок и неделя; песни — отдельным экраном'],
     en: ['New tools “Chords” and “Scales”: levels from open chords to barre, the fretboard shows the next note, the microphone listens; make your own song as a chord loop', 'Beginner mode is simpler: Today has the metronome, tuner, chords, scales, lesson and week; songs have their own screen'],
     uz: ['Yangi asboblar «Akkordlar» va «Gammalar»: ochiq akkordlardan barregacha darajalar, gryf keyingi notani koʻrsatadi, mikrofon tinglaydi; oʻz qoʻshigʻingiz — akkordlar davri', 'Boshlovchi rejimi soddalashdi: «Bugun»da metronom, tyuner, akkordlar, gammalar, dars va hafta; qoʻshiqlar alohida ekranda'] },
+  { n: 63, d: '2026-12-11', ru: ['Церковный режим: курс «Воршип» в учебнике — 12 уроков об игре в команде: роль в группе, нэшвиллские числа, тональность, ритм, динамика, пэды, партии гитары, клавиш и баса', 'Пэды: кнопка «Ступень» — тихо, средне, громко одним касанием, плавно'],
+    en: ['Church mode: the “Worship” course in the textbook — 12 lessons on playing in a team: role in the band, Nashville numbers, key, rhythm, dynamics, pads, guitar, keys and bass parts', 'Pads: a “Level” button — quiet, medium, loud in one tap, smoothly'],
+    uz: ['Cherkov rejimi: darslikda «Hamdu sano» kursi — jamoada ijro haqida 12 dars: guruhdagi rol, Nashvill raqamlari, tonallik, ritm, dinamika, pedlar, gitara, klavishlar va bas partiyalari', 'Pedlar: «Daraja» tugmasi — sokin, oʻrta, baland bitta bosishda, silliq'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);
