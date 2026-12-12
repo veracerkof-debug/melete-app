@@ -91,7 +91,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
       '<div class="slacts"><button type="button" class="btn" data-slmv="-1"' + (i ? '' : ' disabled') + ' aria-label="' + esc(t('stage.up')) + '">' + IC.up + '</button>' +
       '<button type="button" class="btn" data-slmv="1"' + (i < n - 1 ? '' : ' disabled') + ' aria-label="' + esc(t('stage.down')) + '">' + IC.down + '</button>' +
       '<button type="button" class="btn danger grow" data-slrm>' + esc(t('sl.remove')) + '</button></div></div>' : '';
-    return '<div class="slrow x ' + s.extra + (open ? ' open' : '') + '" data-slrow="' + esc(s.id) + '"><button class="slmain" data-slopen="' + esc(s.id) + '" aria-expanded="' + open + '"><span class="num sgn">' + (i + 1) + '</span>' +
+    return '<div class="slrow rowcard x ' + s.extra + (open ? ' open' : '') + '" data-slrow="' + esc(s.id) + '"><button class="slmain" data-slopen="' + esc(s.id) + '" aria-expanded="' + open + '"><span class="num sgn">' + (i + 1) + '</span>' +
       '<span class="grow"><b>' + esc(s.title) + '</b><span class="bksub">' + esc(t('sl.x.' + s.extra) + (s.extra === 'note' && first ? ' · ' + first.slice(0, 60) : '')) + '</span></span><i class="slgrip" aria-hidden="true">' + IC.grip + '</i></button>' + panel + '</div>';
   };
   const rowHTML = (s, i, e, n) => {
@@ -104,7 +104,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
       '<div class="slacts"><button type="button" class="btn" data-slmv="-1"' + (i ? '' : ' disabled') + ' aria-label="' + esc(t('stage.up')) + '">' + IC.up + '</button>' +
       '<button type="button" class="btn" data-slmv="1"' + (i < n - 1 ? '' : ' disabled') + ' aria-label="' + esc(t('stage.down')) + '">' + IC.down + '</button>' +
       '<button type="button" class="btn danger grow" data-slrm>' + esc(t('sl.remove')) + '</button></div><button type="button" class="link slmore" data-slall>' + esc(t('sl.more')) + '</button></div>' : '';
-    return '<div class="slrow' + (open ? ' open' : '') + '" data-slrow="' + esc(s.id) + '"><button class="slmain" data-slopen="' + esc(s.id) + '" aria-expanded="' + open + '"><span class="num sgn">' + (i + 1) + '</span>' +
+    return '<div class="slrow rowcard' + (open ? ' open' : '') + '" data-slrow="' + esc(s.id) + '"><button class="slmain" data-slopen="' + esc(s.id) + '" aria-expanded="' + open + '"><span class="num sgn">' + (i + 1) + '</span>' +
       '<span class="grow"><b>' + esc(s.title) + '</b><span class="bksub">' + esc(sub || shortArtist(s.artist) || t('stage.nothing')) + '</span></span>' + keyBadge(s, keysLine(it)) + '</button>' + panel + '</div>';
   };
   const setHTML = (e) => {
@@ -113,7 +113,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
     const add = '<div class="sladd"><button class="btn" data-slxadd="note">' + IC.plus + ' ' + esc(t('sl.addNote')) + '</button>' + (church ? '<button class="btn" data-slxadd="bible">' + IC.plus + ' ' + esc(t('sl.addPassage')) + '</button>' : '') + '</div>';
     const search = L.length > 6 ? '<label class="search slsearch"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input type="search" data-slsq placeholder="' + esc(t('sl.searchSet')) + '" aria-label="' + esc(t('sl.searchSet')) + '" value="' + esc(S.sq) + '"></label>' : '';
     const rows = L.map((s, i) => [s, i]).filter(([s]) => !q || foldQ(s.title + ' ' + (s.artist || '')).includes(q));
-    return '<div class="slset">' + metaHTML(e) + search + (L.length ? '<div class="slrows" role="list" aria-label="' + esc(t('sl.edit')) + '">' + (rows.length ? rows.map(([s, i]) => rowHTML(s, i, e, L.length)).join('') : '<p class="ftr slempty">' + esc(t('sl.noMatch')) + '</p>') + '</div>' + add +
+    return '<div class="slset">' + metaHTML(e) + search + (L.length ? '<div class="slrows rowlist" role="list" aria-label="' + esc(t('sl.edit')) + '">' + (rows.length ? rows.map(([s, i]) => rowHTML(s, i, e, L.length)).join('') : '<p class="ftr slempty">' + esc(t('sl.noMatch')) + '</p>') + '</div>' + add +
       '<div class="slgo"><button class="btn fill" data-slgo>' + esc(t('stage.go')) + '</button><button class="btn" data-slsend>' + esc(t('share.title')) + '</button>' +
       (isDesk() && L.length > 1 ? '<button class="btn" data-slsame>' + esc(t('dsk.same')) + '</button>' : '') + '<button class="btn" data-slcopy>' + esc(t('sl.copyShort')) + '</button></div>'
       : '<p class="ftr slempty">' + esc(t('sl.empty')) + '</p>' + add) + '</div>';
@@ -140,7 +140,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
       const gh = gk(s), head = gh !== last && !(S.grp === 'genre' && S.genre) ? '<div class="slletter" role="presentation">' + esc(gh) + '</div>' : ''; last = gh;
       const inn = (e.songs || []).includes(s.id), on = S.sel.has(s.id), n = played(s.id);
       const sub = [shortArtist(s.artist), s.targetBpm || s.currentBpm ? (s.targetBpm || s.currentBpm) + ' bpm' : ''].filter(Boolean).join(' · ');
-      return head + '<button class="slsong' + (inn ? ' in' : on ? ' on' : '') + '" data-slsong="' + esc(s.id) + '" role="checkbox" aria-checked="' + (inn || on) + '"' + (inn ? ' aria-disabled="true"' : '') + '><i class="slbox">' + IC.check + '</i>' +
+      return head + '<button class="slsong rowcard' + (inn ? ' in' : on ? ' on' : '') + '" data-slsong="' + esc(s.id) + '" role="checkbox" aria-checked="' + (inn || on) + '"' + (inn ? ' aria-disabled="true"' : '') + '><i class="slbox">' + IC.check + '</i>' +
         '<span class="grow"><b>' + esc(s.title) + '</b>' + (sub ? '<span class="bksub">' + esc(sub) + '</span>' : '') + '</span>' + keyBadge(s) + (inn ? '<span class="slin">' + esc(t('sl.inSet')) + '</span>' : n ? '<span class="slplayed num" title="' + esc(tn('sl.times', n)) + '">×' + n + '</span>' : '') + '</button>';
     }).join('');
   };

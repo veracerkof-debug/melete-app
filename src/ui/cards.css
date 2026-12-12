@@ -41,3 +41,9 @@
 .hgring .gem3d{position:absolute;left:19px;top:19px}
 .hgring .hgname{font-size:12px;font-weight:600;color:var(--l2);max-width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .hgring .hgleft{font-size:12px;color:var(--l2);white-space:nowrap;line-height:1.2}
+
+/* Общая карточка списка (слово автора 12.12.2026: «почему не соблюдается расстояние и вид панелей?»): строки списков — отдельные скруглённые
+   непрозрачные карточки с одним промежутком; список песен, сет-лист и далее по экранам берут эти два класса, а не свои радиусы и отступы */
+.rowlist{display:grid;gap:var(--sp-2)}
+.rowcard{background:var(--cell);border-radius:var(--r-3);min-height:var(--hit);overflow:hidden}
+.rowcard.lifting{opacity:1}
