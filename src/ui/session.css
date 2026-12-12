@@ -409,3 +409,6 @@ html.hasmini .npbar.npfree{bottom:calc(var(--tabh,56px) + 72px + env(safe-area-i
 .mract{display:flex;justify-content:space-between;align-items:center;margin-top:4px;min-height:40px;font-size:13px}
 .mract .link{min-height:40px;padding:0 6px}
 .mxsay{margin:6px 2px 0;font-size:13px;line-height:1.35;color:rgba(255,255,255,.78)}
+/* шторка микшера: ширину задают фейдеры, а не ряд плашек и реплика — иначе при одном звучащем инструменте справа пустое место; плашки переносятся внутри */
+.mxsum,.mxsay{width:0;min-width:100%;box-sizing:border-box}
+.mxsum .mxc{max-width:100%}
