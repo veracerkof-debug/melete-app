@@ -7,7 +7,8 @@ export const ICON = '<svg viewBox="0 0 24 24"><path d="M6 3.5h11a1.5 1.5 0 0 1 1
 
 export default {
   id: 'notebook',
-  order: 101, // в конец «Инструментов», после спектра
+  order: 101,
+  tab: true, // своя вкладка внизу (самая левая, слово автора 12.12.2026), а не плитка «Инструментов»
   name: { ru: ru.name, uz: uz.name, en: en.name },
   i18n: { ru, uz, en },
   icon: ICON,

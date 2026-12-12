@@ -5,7 +5,7 @@ test('панель из пяти экранов, главная посереди
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open();
   const order = await page.locator('.tabbar .tab').evaluateAll((els) => els.map((e) => e.dataset.tab));
-  expect(order).toEqual(['settings', 'library', 'home', 'tools', 'train']);
+  expect(order).toEqual(['notebook', 'library', 'home', 'tools', 'train']);
   await expect(page.locator('.tab[data-tab="home"]')).toHaveAttribute('aria-current', 'page');
   // «Тренажёры»: слух, ритм, вокал, аккорды, гаммы
   await page.click('.tab[data-tab="train"]'); await page.waitForTimeout(400);
@@ -16,9 +16,12 @@ test('панель из пяти экранов, главная посереди
   const tools = await page.locator('#main [data-open-tool]').evaluateAll((els) => els.map((e) => e.dataset.openTool));
   for (const id of ['ear', 'beat', 'vocal', 'chords', 'scales']) expect(tools).not.toContain(id);
   expect(tools.length).toBeGreaterThan(3);
-  // «Настройки» открывают панель
-  await page.click('.tab[data-tab="settings"]'); await page.waitForTimeout(500);
-  await expect(page.locator('.panel, #panel, [data-panel]').first()).toBeVisible().catch(() => {});
+  // «Блокнот» — самая левая вкладка, на весь экран; настройки — кнопкой-аватаром на главной
+  await page.click('.tab[data-tab="notebook"]'); await page.waitForTimeout(700);
+  await expect(page.locator('#main .btab, #main .toolhost').first()).toBeVisible();
+  await page.click('.tab[data-tab="home"]'); await page.waitForTimeout(400);
+  await page.click('[data-act="panel"]'); await page.waitForTimeout(500);
+  await expect(page.locator('.panel, #panel, [data-panel], .sheet').first()).toBeVisible();
   void errors;
 });
 

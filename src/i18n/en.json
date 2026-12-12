@@ -4137,5 +4137,6 @@
   "prof.factoryDone": "Sound reset to default",
   "scn.factory": "Reset to default",
   "scn.factoryAsk": "Settings of pads, glider, theremin, piano and other instruments return to default. Saved scenes stay as they are.",
-  "scn.factoryDone": "Instrument settings reset"
+  "scn.factoryDone": "Instrument settings reset",
+  "nav.notebook": "Notebook"
 }

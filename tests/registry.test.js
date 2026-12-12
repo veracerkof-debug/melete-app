@@ -40,7 +40,7 @@ describe('реестр модулей', () => {
 
 describe('вкладки', () => {
   // 12.12.2026, слово автора: панель из пяти экранов, главная посередине; порядок фиксирован, прежние настройки вкладок не действуют
-  const FIVE = ['settings', 'library', 'home', 'tools', 'train'];
+  const FIVE = ['notebook', 'library', 'home', 'tools', 'train'];
   it('пять экранов в заданном порядке; календарь и Библия — не вкладки; старые настройки порядка и «убранных» не действуют', () => {
     expect(DEFAULT_TABS).toEqual(FIVE);
     expect(visibleTabs({}, [...FIVE, 'calendar', 'bible'])).toEqual(FIVE);

@@ -24,17 +24,17 @@ export const IC = {
 };
 // Вкладки приложения (экраны ядра); порядок и видимость — settings.tabs / settings.tabsOff.
 // «Студии» как вкладки больше нет (30.10.2026): она — часть лупера (вид «Партии»), модуль studio — редактор партий внутри
-// Пять экранов (слово автора 12.12.2026): Настройки · Библиотека · Главная · Инструменты · Тренажёры; главная посередине.
+// Пять экранов (слово автора 12.12.2026): Блокнот · Библиотека · Главная · Инструменты · Тренажёры; главная посередине. Настройки — кнопкой-аватаром на главной (было вкладкой, до 12.12.2026 вечером).
 // «Настройки» — действие (открывают панель профиля и настроек), «Библия» — строкой на главной (церковный режим), календарь — строкой на главной
-export const TAB_IDS = ['settings', 'library', 'home', 'tools', 'train'];
+export const TAB_IDS = ['notebook', 'library', 'home', 'tools', 'train'];
 // В церковном режиме — ещё вкладка «Библия» (модуль bible на весь экран)
 // Любой инструмент можно сделать вкладкой (settings.tabMods — список id; удержание карточки → «Сделать вкладкой»,
 // удержание вкладки → «В инструменты»); вкладок — до TABS_MAX (settings.js)
 export const tabMods = (st) => (st.tabMods || []).filter((id) => moduleById(id) && isOn(st, id) && !TAB_IDS.includes(id) && id !== 'bible' && !(moduleById(id) || {}).partOf);
 // Постоянные вкладки-модули («Студия», «Библия») — только пока модуль включён в «Модулях и функциях»
-export const tabIds = (st) => { const base = TAB_IDS.slice(), extra = tabMods(st); if (isOn(st, 'bible')) base.push('bible'); return extra.length ? [...base, ...extra] : base; };
+export const tabIds = (st) => { const base = TAB_IDS.filter((id) => id !== 'notebook' || (moduleById('notebook') && isOn(st, 'notebook'))), extra = tabMods(st); if (isOn(st, 'bible')) base.push('bible'); return extra.length ? [...base, ...extra] : base; };
 // Вкладки, за которыми стоит модуль на весь экран (постоянные — «Библия», «Студия»; остальные — по tabMods)
-export const TAB_MODULES = { bible: 'bible' };
+export const TAB_MODULES = { bible: 'bible', notebook: 'notebook' };
 export const tabModuleOf = (st, id) => TAB_MODULES[id] || (tabMods(st).includes(id) ? id : null);
 export const tabIcon = (id) => TAB_ICONS[id] || (moduleById(id) || {}).icon || '';
 // Вкладка-модуль («Студия», «Библия»), убранная с нижней панели, — карточкой во вкладке «Инструменты» (решение автора
@@ -47,6 +47,7 @@ export const isPage = (id) => PAGES.includes(id);
 export const pagesInTools = (st) => PAGES.filter((id) => id !== 'calendar' && !visibleTabs(st, tabIds(st)).includes(id)); // календарь — строкой на главной, не плиткой
 export const pageName = (id) => t('nav.' + id);
 export const TAB_ICONS = {
+  notebook: '<svg viewBox="0 0 28 28"><path d="M7.5 4.5h13a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5h-13z"/><path d="M7.5 4.5v19M11.5 10h6.5M11.5 14h6.5M11.5 18h4"/></svg>',
   settings: '<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="4.2"/><path d="M14 3.5v3.3M14 21.2v3.3M3.5 14h3.3M21.2 14h3.3M6.6 6.6l2.3 2.3M19.1 19.1l2.3 2.3M6.6 21.4l2.3-2.3M19.1 8.9l2.3-2.3"/></svg>',
   train: '<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="9.5"/><circle cx="14" cy="14" r="5"/><path d="M14 14l6.5-6.5"/></svg>',
   home: '<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10"/><path d="M14 8.5V14l3.6 2.4"/></svg>',

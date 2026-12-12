@@ -226,7 +226,7 @@ export function setTheme(store, theme) {
 
 /* ---------- вкладки ---------- */
 
-export const DEFAULT_TABS = ['settings', 'library', 'home', 'tools', 'train']; // пять экранов (слово автора 12.12.2026): панель фиксирована, порядок не настраивается
+export const DEFAULT_TABS = ['notebook', 'library', 'home', 'tools', 'train']; // пять экранов (слово автора 12.12.2026): панель фиксирована, порядок не настраивается
 // Календарь — не вкладка (слово автора 21.11.2026): открывается строкой на главной; из панели и порядка его убирают
 const NOT_TAB = ['calendar', 'bible']; // календарь и Библия — строкой на главной, не вкладкой (слово автора 12.12.2026)
 // Где появляется новая вкладка: «Библия» (церковный режим) — в середине, сразу после «Песен»
@@ -266,7 +266,7 @@ export function visibleTabs(settings, known) {
   return list.length ? list : [known[0]];
 }
 // Вкладки, которые нельзя убрать с нижней панели
-export const FIXED_TABS = ['settings', 'library', 'home', 'tools', 'train'];
+export const FIXED_TABS = ['notebook', 'library', 'home', 'tools', 'train'];
 
 export const hiddenTabs = (settings, known) => known.filter((k) => !NOT_TAB.includes(k) && !visibleTabs(settings, known).includes(k));
 

@@ -60,7 +60,7 @@ const SM = {
 
 let pageSwiping = false, tabSwipe = null;
 // Нижние вкладки смахиванием (слово автора 06.11.2026): не там, где играют пальцами, и не по тексту Библии (там — главы)
-const PLAY_TABS = ['piano', 'glider', 'drone', 'theremin', 'looper', 'studio', 'synth'];
+const PLAY_TABS = ['piano', 'glider', 'drone', 'theremin', 'looper', 'studio', 'synth', 'notebook']; // «Блокнот» — тоже без смахивания между вкладками: там набирается текст
 export function createShell(app, root) {
   // «Минимал»: страниц две — главная и «Песни»; остальное — значками на главной (решение автора 28.10.2026)
   const tabsNow = () => (app.store.state.settings.uiStyle === 'mono' ? ['home', 'library', 'tools'] : visibleTabs(app.store.state.settings, tabIds(app.store.state.settings)));

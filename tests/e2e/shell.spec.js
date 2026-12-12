@@ -55,7 +55,7 @@ test('смахивание: нижние вкладки', async ({ page, melete,
   await melete.open();
   const cur = () => page.evaluate(() => document.querySelector('.tabbar .tab[aria-current="page"]')?.dataset.tab);
   const order = await page.evaluate(() => [...document.querySelectorAll('.tabbar .tab')].map((x) => x.dataset.tab));
-  expect(order).toEqual(['settings', 'library', 'home', 'tools', 'train']); // пять экранов (12.12.2026)
+  expect(order).toEqual(['notebook', 'library', 'home', 'tools', 'train']); // пять экранов (12.12.2026)
   expect(await cur()).toBe('home'); // запуск — на главной, она посередине
   await melete.swipe('#main', -170, 0, { fy: 0.3 });
   expect(await cur()).toBe('tools');
