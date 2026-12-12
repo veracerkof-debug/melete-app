@@ -39,7 +39,7 @@ test('рабочая сцена: без события, список песен,
   // пространство и эхо — не на экране: удержать драм-пэд (слово автора 26.11.2026); по умолчанию эхо выключено
   await expect(page.locator('[data-fx="space"]')).toHaveCount(0);
   await melete.hold('.sgpad.p-kickw', 700); await page.waitForTimeout(400);
-  await page.locator('.sheet [data-pf="space"]').fill('90'); await page.locator('.sheet [data-pf="echo"]').fill('70');
+  for (const [k, v] of [['space', 90], ['echo', 70]]) await page.locator('.sheet [data-pf="' + k + '"]').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, v);
   expect(await page.evaluate(() => sessionStorage.getItem('melete.stage.space'))).toBe('0.9');
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   const shot = process.env.ED_SHOTS; if (shot) await page.screenshot({ path: shot + '/stage.png' });
