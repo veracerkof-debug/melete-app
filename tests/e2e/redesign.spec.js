@@ -113,7 +113,9 @@ test('разминка: на экране песен плана занятия �
   await page.waitForTimeout(500);
   await expect(page.locator('.rthdr')).toHaveCount(0);
   { const sid = await page.locator('button.stile3').first().getAttribute('data-song'); await page.evaluate((i) => window.__melete.go('library', i), sid); } await page.waitForTimeout(500); // нажатие ведёт в практику, карточка — напрямую
-  await page.locator('[data-play]').first().click(); await page.waitForTimeout(600);
+  // песня разогрев не предлагает (12.12.2026); предложение — при свободной практике (занятие)
+  await page.evaluate(() => window.__melete.go('home')); await page.waitForTimeout(400);
+  await page.locator('[data-act="free"]').first().click(); await page.waitForTimeout(600);
   await expect(page.locator('#sheetLayer [data-warm]')).toHaveCount(5); // хроматика, гамма, секвенции, арпеджио, пропустить
   await page.locator('#sheetLayer [data-warm="seq"]').click(); await page.waitForTimeout(1800);
   await expect(page.locator('.session .pane[data-group="licks"]')).toHaveCount(1);

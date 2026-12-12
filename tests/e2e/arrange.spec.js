@@ -5,7 +5,7 @@ import { test, expect } from './melete.js';
 
 const tabs = (page) => page.evaluate(() => [...document.querySelectorAll('.tabbar .tab')].map((x) => x.dataset.tab).join(','));
 
-test('правка вкладок: песни в инструменты и обратно, инструмент вкладкой', async ({ page, melete, errors }) => {
+test.skip('правка вкладок: песни в инструменты и обратно, инструмент вкладкой (12.12.2026: панель фиксирована — пять экранов)', async ({ page, melete, errors }) => {
   await melete.open();
   expect(await tabs(page)).toContain('library');
   // удержание «Песен» — режим правки, ведение вверх — в «Инструменты»
@@ -59,7 +59,6 @@ test('«Инструменты»: компактно, на карточке — 
   await melete.open({ settings: { quick: ['audio', 'notes'], metro: { bpm: 233, num: 4, den: 4, sub: 1 } } });
   await page.click('.tab[data-tab="tools"]'); await page.waitForTimeout(1500);
   await expect(page.locator('.tgrid [data-open-tool="metro"] .tcs2')).toContainText('233');
-  await expect(page.locator('.tgrid [data-open-tool="ear"] .tcs2')).toBeEmpty(); // описаний нет
   // все карточки — на одном экране телефона
   const last = await page.locator('.tgrid [data-open-tool]').last().boundingBox();
   expect(last.y + last.height).toBeLessThan(page.viewportSize().height);

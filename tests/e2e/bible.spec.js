@@ -5,7 +5,7 @@ import { test, expect } from './melete.js';
 test('Библия: полоса внизу, поиск, полный экран, копирование стихов', async ({ page, melete, errors, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await melete.open({ settings: { church: true } });
-  await melete.tab('bible');
+  await melete.click('.brow[data-act="bible"]'); await page.waitForTimeout(700); // Библия — строкой на главной (12.12.2026)
   await page.waitForSelector('.bwrap .bv', { timeout: 15_000 });
   // полоса — внизу, поверх текста и без панели (02.12.2026): поле чтения во всё окно, у полосы нет заливки, тени и линии
   const tx = await page.locator('.bwrap .btext').boundingBox(), bar = await page.locator('.bwrap .bbar').boundingBox();
@@ -49,7 +49,7 @@ test('Библия: полоса внизу, поиск, полный экран
 // Два пальца по тексту (автор 06.11.2026): быстрый щипок — полный экран, медленный — размер шрифта; кнопок − + нет
 test('Библия: быстрый щипок — полный экран, медленный — шрифт', async ({ page, melete, errors }) => {
   await melete.open({ settings: { church: true } });
-  await melete.tab('bible');
+  await melete.click('.brow[data-act="bible"]'); await page.waitForTimeout(700); // Библия — строкой на главной (12.12.2026)
   await page.waitForSelector('.bwrap .bv', { timeout: 15_000 });
   await expect(page.locator('.bbar [data-x="bfs"]')).toHaveCount(0);
   const fs0 = await page.evaluate(() => getComputedStyle(document.querySelector('.bwrap')).getPropertyValue('--bfs'));

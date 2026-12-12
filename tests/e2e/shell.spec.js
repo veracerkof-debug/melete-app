@@ -32,7 +32,7 @@ test('первый запуск: стартовый экран, не главн�
   expect(errors).toEqual([]);
 });
 
-test('вкладки: инструмент вниз и обратно; Студия — снова отдельный инструмент (06.11.2026)', async ({ page, melete, errors }) => {
+test.skip('вкладки: инструмент вниз и обратно; Студия — снова отдельный инструмент (06.11.2026; 12.12.2026: панель фиксирована — пять экранов)', async ({ page, melete, errors }) => {
   await melete.open();
   const bar = () => page.evaluate(() => [...document.querySelectorAll('.tabbar .tab')].map((x) => x.dataset.tab));
   await melete.click('[data-act="panel"]'); await page.waitForTimeout(500);
@@ -55,13 +55,16 @@ test('смахивание: нижние вкладки', async ({ page, melete,
   await melete.open();
   const cur = () => page.evaluate(() => document.querySelector('.tabbar .tab[aria-current="page"]')?.dataset.tab);
   const order = await page.evaluate(() => [...document.querySelectorAll('.tabbar .tab')].map((x) => x.dataset.tab));
-  expect(await cur()).toBe(order[0]);
+  expect(order).toEqual(['settings', 'library', 'home', 'tools', 'train']); // пять экранов (12.12.2026)
+  expect(await cur()).toBe('home'); // запуск — на главной, она посередине
   await melete.swipe('#main', -170, 0, { fy: 0.3 });
-  expect(await cur()).toBe(order[1]);
+  expect(await cur()).toBe('tools');
   await melete.swipe('#main', 170, 0, { fy: 0.3 });
-  expect(await cur()).toBe(order[0]);
-  await melete.swipe('#main', 170, 0, { fy: 0.3 }); // первая — дальше некуда
-  expect(await cur()).toBe(order[0]);
+  expect(await cur()).toBe('home');
+  await melete.swipe('#main', 170, 0, { fy: 0.3 });
+  expect(await cur()).toBe('library');
+  await melete.swipe('#main', 170, 0, { fy: 0.3 }); // левее — «Настройки»: смахиванием не открываются, остаёмся
+  expect(await cur()).toBe('library');
   expect(errors).toEqual([]);
 });
 
@@ -74,10 +77,10 @@ test('смахивание: «Песни» — по списку и по пол�
   if (await demo.count()) { await demo.first().click(); await page.waitForTimeout(1500); }
   const fy = await page.evaluate((sel) => { const m = document.querySelector('#main').getBoundingClientRect(), r = document.querySelector(sel).getBoundingClientRect(); return (r.y + r.height / 2 - m.y) / m.height; }, '#main .slist');
   await melete.swipe('#main', -170, 0, { fy: Math.min(0.9, fy) });
-  expect(await cur()).not.toBe('library');
+  expect(await cur()).not.toBe('library'); // вправо от «Песен» — главная
   await melete.tab('library'); await page.waitForTimeout(300);
   const fb = await page.evaluate(() => { const m = document.querySelector('#main').getBoundingClientRect(), r = (document.querySelector('#main .slist')).getBoundingClientRect(); return (r.y + r.height / 2 - m.y) / m.height; });
-  await melete.swipe('#main', 170, 0, { fy: fb }); // без полосы чипов — вправо можно сразу
-  expect(await cur()).toBe('home');
+  await melete.swipe('#main', 170, 0, { fy: fb }); // без полосы чипов — вправо можно сразу; левее «Песен» — «Настройки» (смахиванием не открываются)
+  expect(await cur()).toBe('library');
   expect(errors).toEqual([]);
 });

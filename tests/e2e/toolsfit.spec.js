@@ -99,7 +99,6 @@ test('шапка с настройками — только на главном;
 
 test('Библия: без профиля и настроек в шапке', async ({ page, melete, errors }) => {
   await melete.open({ settings: { church: true } });
-  const tabs = await page.evaluate(() => [...document.querySelectorAll('.tabbar .tab')].map((x) => x.dataset.tab));
-  if (tabs.includes('bible')) { await melete.tab('bible'); await page.waitForTimeout(800); } else { await page.evaluate(() => window.__melete?.app?.showTool?.('bible')); await page.waitForTimeout(800); }
+  await melete.click('.brow[data-act="bible"]'); await page.waitForTimeout(800); // Библия — строкой на главной (12.12.2026)
   expect(await melete.count('.avatar')).toBe(0);
 });

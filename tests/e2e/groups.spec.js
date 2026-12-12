@@ -4,16 +4,17 @@ import { test, expect } from './melete.js';
 test('«Инструменты»: плитки групп, без отдельных плиток отделов', async ({ page, melete, errors }) => {
   await melete.open();
   await melete.tab('tools');
-  for (const id of ['ear', 'studio', 'theory', 'glider']) await expect(page.locator('.tgrid [data-open-tool="' + id + '"]')).toHaveCount(1);
-  for (const id of ['beat', 'vocal', 'looper', 'book', 'theremin']) await expect(page.locator('.tgrid [data-open-tool="' + id + '"]')).toHaveCount(0);
-  await expect(page.locator('.tgrid [data-open-tool="ear"] .tcn2')).toHaveText('Тренажёр');
+  for (const id of ['studio', 'theory', 'glider']) await expect(page.locator('.tgrid [data-open-tool="' + id + '"]')).toHaveCount(1);
+  for (const id of ['ear', 'beat', 'vocal', 'looper', 'book', 'theremin']) await expect(page.locator('.tgrid [data-open-tool="' + id + '"]')).toHaveCount(0); // тренажёры — своя вкладка (12.12.2026)
+  await melete.tab('train');
+  for (const id of ['ear', 'beat', 'vocal', 'chords', 'scales']) await expect(page.locator('#main [data-open-tool="' + id + '"]')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
 test('окно инструмента: общее имя, переключатель отделов, «Ритм» открывается', async ({ page, melete, errors }) => {
   await melete.open();
-  await melete.tab('tools');
-  await page.click('.tgrid [data-open-tool="ear"]'); await page.waitForTimeout(800);
+  await melete.tab('train');
+  await page.click('#main [data-open-tool="ear"]'); await page.waitForTimeout(800);
   await expect(page.locator('.tview .stitle2')).toHaveText('Тренажёр');
   await expect(page.locator('.tvgrp [data-tv-grp]')).toHaveCount(3);
   await page.click('[data-tv-grp="beat"]'); await page.waitForSelector('.rywrap', { timeout: 10_000 });
@@ -23,7 +24,7 @@ test('окно инструмента: общее имя, переключате
 });
 
 test('быстрый доступ: старый id отдела заменяется группой, без повторов', async ({ page, melete, errors }) => {
-  await melete.open({ settings: { quick: ['metro', 'beat', 'ear', 'looper'] } });
+  await melete.open({ settings: { radial: false, quick: ['metro', 'beat', 'ear', 'looper'] } }); // ряд значков — при выключенном веере
   const ids = await page.evaluate(() => [...document.querySelectorAll('.qgrid [data-open-tool]')].map((b) => b.dataset.openTool));
   expect(ids).toEqual(['metro', 'ear', 'studio']);
   expect(errors).toEqual([]);

@@ -39,7 +39,7 @@ test('«Мои занятия»: вокал, расписание на сего�
 // Отступ между «Быстрым доступом» и карточкой учёбы (отчёт автора, сборка 317): блоки главной лежат в разных <section>,
 // сосед-селектор между ними не работал, карточка прилипала к плиткам.
 test('главная: между быстрым доступом и учёбой есть зазор', async ({ page, melete, errors }) => {
-  await melete.open({ settings: { home: { v: 2, off: ['voice'] }, study: { goals: { ear: 60 } } } });
+  await melete.open({ settings: { radial: false, home: { v: 2, off: ['voice'] }, study: { goals: { ear: 60 } } } }); // ряд значков — при выключенном веере
   const gap = await page.evaluate(() => {
     const q = document.querySelector('.qgrid').getBoundingClientRect(), s = document.querySelector('.hcourse').getBoundingClientRect();
     return Math.max(s.top - q.bottom, q.top - s.bottom); // блоки могут стоять в любом порядке: зазор между ними, а не знак

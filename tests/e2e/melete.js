@@ -54,6 +54,12 @@ export function helpers(page) {
       const REP = { beat: 'ear', vocal: 'ear', looper: 'studio', book: 'theory', theremin: 'glider' };
       // у новичка вкладки «Инструменты» нет (10.12.2026): плитки на «Сегодня», остальное — открывается самим приложением
       if (await page.locator('.tabbar .bgtab').count()) { await page.evaluate(async (x) => (await import('/src/core/screens/tools.js')).openToolView(window.__melete, x, () => {}), id); await page.waitForTimeout(1200); return; }
+      // тренажёры (слух, ритм, вокал, аккорды, гаммы) — своя вкладка «Тренажёры» (12.12.2026): открываются плиткой оттуда, отдел — через переключатель
+      if (['ear', 'beat', 'vocal', 'chords', 'scales'].includes(id)) {
+        await h.tab('train');
+        await page.click('#main [data-open-tool="' + id + '"]'); await page.waitForTimeout(700);
+        return;
+      }
       await h.tab('tools');
       const rep = REP[id] || id;
       // у новичка во вкладке «Инструменты» — пять плиток (.bggrid), учебник открывается своей плиткой напрямую
