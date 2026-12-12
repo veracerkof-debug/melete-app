@@ -226,9 +226,9 @@ export function setTheme(store, theme) {
 
 /* ---------- вкладки ---------- */
 
-export const DEFAULT_TABS = ['home', 'library', 'tools'];
+export const DEFAULT_TABS = ['settings', 'library', 'home', 'tools', 'train']; // пять экранов (слово автора 12.12.2026): панель фиксирована, порядок не настраивается
 // Календарь — не вкладка (слово автора 21.11.2026): открывается строкой на главной; из панели и порядка его убирают
-const NOT_TAB = ['calendar'];
+const NOT_TAB = ['calendar', 'bible']; // календарь и Библия — строкой на главной, не вкладкой (слово автора 12.12.2026)
 // Где появляется новая вкладка: «Библия» (церковный режим) — в середине, сразу после «Песен»
 const TAB_AFTER = { bible: 'library' };
 // «Слух» и «Ритм» стали главами одного инструмента «Слух и ритм» (06.11.2026): прежние места (вкладки, быстрый доступ,
@@ -261,22 +261,12 @@ export function tabsMigrate(settings) {
 // Вкладка, которой нет ни там, ни там (новая в обновлении), появляется в конце (у «Библии» — после «Песен»).
 // Хотя бы одна остаётся всегда.
 export function visibleTabs(settings, known) {
-  known = known.filter((k) => !NOT_TAB.includes(k));
-  const off = settings.tabsOff || [];
-  const list = (settings.tabs || DEFAULT_TABS).filter((k, i, a) => known.includes(k) && !off.includes(k) && a.indexOf(k) === i);
-  known.forEach((k) => {
-    if (list.includes(k) || off.includes(k) || (settings.tabs || DEFAULT_TABS).includes(k)) return;
-    const i = TAB_AFTER[k] ? list.indexOf(TAB_AFTER[k]) : -1;
-    if (i >= 0) list.splice(i + 1, 0, k); else list.push(k);
-  });
-  // главная и «Инструменты» — всегда внизу: главная — дом, «Инструменты» — куда уходит всё остальное (решение автора
-  // 28.10.2026: любая вкладка, кроме главной, переносится в инструменты и обратно)
-  if (known.includes('home') && !list.includes('home')) list.unshift('home');
-  if (known.includes('tools') && !list.includes('tools')) list.push('tools');
+  // панель фиксирована: пять экранов в заданном порядке (12.12.2026); прежние настройки порядка и «убранных» вкладок больше не действуют
+  const list = DEFAULT_TABS.filter((k) => known.includes(k));
   return list.length ? list : [known[0]];
 }
 // Вкладки, которые нельзя убрать с нижней панели
-export const FIXED_TABS = ['home', 'tools'];
+export const FIXED_TABS = ['settings', 'library', 'home', 'tools', 'train'];
 
 export const hiddenTabs = (settings, known) => known.filter((k) => !NOT_TAB.includes(k) && !visibleTabs(settings, known).includes(k));
 

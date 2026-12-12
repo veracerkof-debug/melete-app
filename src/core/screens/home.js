@@ -65,7 +65,7 @@ import { classCard } from './classpage.js';
 // Тренажёр слуха временно убран (вернётся на этапе 2) — вместо него пэды
 export const QUICK_DEF = ['metro', 'notes', 'audio', 'voice']; // слово автора 30.11.2026: метроном, материалы, медиатека, диктофон; до пяти. «Ещё» нет: остальное — вкладка «Инструменты»
 export const QUICK_MAX = 7; // до семи любимых: столько лепестков в первом уровне веера (ui/fan.js)
-export const FAN_DEF = ['metro', 'tuner', 'drone', 'voice', 'ear', 'notes', 'audio']; // умолчание веера, если любимых меньше семи
+export const FAN_DEF = ['metro', 'tuner', 'drone', 'voice', 'piano', 'notes', 'audio']; // умолчание веера, если любимых меньше семи
 // Веер вместо быстрого доступа на главной (слово автора 12.12.2026); настройка settings.radial — выключить: вернётся ряд значков
 export const radialOn = (st) => st.radial !== false;
 const QUICK_BEGINNER = ['metro', 'tuner', 'book']; // новичку — три кнопки (слово автора 25.11.2026)
@@ -104,7 +104,7 @@ export function streakPill(app, extra = '') {
 
 /* ---------- блоки главной: порядок, размер, что показывать (settings.home) ---------- */
 // Долгое нажатие на блок — меню у блока (меньше, больше, выше, ниже, убрать); всё вместе — «Профиль → Главный экран»
-export const HOME_BLOCKS = ['first', 'voice', 'week', 'today', 'study', 'start', 'quick', 'league', 'reading', 'review', 'events', 'songs'];
+export const HOME_BLOCKS = ['first', 'voice', 'week', 'today', 'study', 'start', 'quick', 'bible', 'league', 'reading', 'review', 'events', 'songs'];
 export const HOME_SIZES = ['s', 'm', 'l']; // прежние три ступени читаются как масштаб; ручка в правке пишет число
 const ZMIN = 0.7, ZMAX = 1.4, ZSTEP = { s: 0.86, m: 1, l: 1.16 };
 export const clampZoom = (v) => Math.min(ZMAX, Math.max(ZMIN, Math.round(v * 100) / 100));
@@ -350,6 +350,7 @@ export function homeHTML(app) {
   // Быстрый доступ — только значки, без заголовка и «Изменить» (слово автора 25.11.2026); правка — удержанием значка (toolHoldMenu)
   // ряд из четырёх-пяти инструментов, один тон, подпись под значком; последняя кнопка — «Ещё» (вкладка «Инструменты»)
   P.quick = radialOn(st) ? (st.radialUsed ? '' : '<button class="rdhint" data-act="quickedit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg><span>' + esc(t('fan.hint')) + '</span></button>') : '<div class="qgrid qgrid2" style="--n:' + Math.max(1, q.length) + '">' + q.map((id) => { const m = moduleById(id), nm = toolLabel(st, m); return '<button class="qbtn" data-open-tool="' + id + '" aria-label="' + esc(nm) + '" title="' + esc(nm) + '" style="--c:' + m.color + ';--on:' + (m.on || '#fff') + '"><span class="qic">' + m.icon + '</span><span class="qlb">' + esc(nm) + '</span></button>'; }).join('') + '</div>';
+  P.bible = st.church && isOn(st, 'bible') ? '<button class="brow" data-act="bible">' + (TAB_ICONS.bible || '') + '<span>' + esc(t('nav.bible')) + '</span></button>' : ''; // Библия — строкой на главной (слово автора 12.12.2026)
   P.review = plain ? '' : reviewHTML(app, false);
   P.events = ''; // события дня — в панели «Сегодня» внутри карточки недели (слово автора 25.11.2026: отдельной строки календаря нет)
   const songs = app.store.songs();

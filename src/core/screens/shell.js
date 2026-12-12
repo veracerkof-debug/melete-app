@@ -25,6 +25,7 @@ import { listSongs, ensureLib } from '../library.js';
 import { getLang } from '../../i18n/index.js';
 import { routinesClick } from './routine.js';
 import { renderTools, openToolView, toolsTab, setToolsTab } from './tools.js';
+import { renderTrain, TRAIN_IDS } from './trainhub.js';
 import { bindFan } from '../../ui/fan.js';
 import { quickList, QUICK_MAX, radialOn, FAN_DEF } from './home.js';
 import { toolLabel } from '../groups.js';
@@ -63,7 +64,8 @@ const PLAY_TABS = ['piano', 'glider', 'drone', 'theremin', 'looper', 'studio', '
 export function createShell(app, root) {
   // «Минимал»: страниц две — главная и «Песни»; остальное — значками на главной (решение автора 28.10.2026)
   const tabsNow = () => (app.store.state.settings.uiStyle === 'mono' ? ['home', 'library', 'tools'] : visibleTabs(app.store.state.settings, tabIds(app.store.state.settings)));
-  const view = { tab: tabsNow()[0], song: null, q: '', genre: '', tag: '', cat: '', sort: 'title', cal: {}, classic: false };
+  const firstTab = () => (tabsNow().includes('home') ? 'home' : tabsNow()[0]); // первый экран — главная (она посередине), а не «Настройки» слева
+  const view = { tab: firstTab(), song: null, q: '', genre: '', tag: '', cat: '', sort: 'title', cal: {}, classic: false };
   root.innerHTML = '<main class="wrap" id="main"></main><nav class="tabbar" aria-label="' + t('nav.aria') + '"><div class="in" id="tabs"></div></nav>';
   const main = root.querySelector('#main'), tabs = root.querySelector('#tabs');
   // у вкладок — значок и подпись (слово автора 05.11.2026): любой инструмент, перенесённый во вкладки, подписан
@@ -90,7 +92,7 @@ export function createShell(app, root) {
   {
     const st = () => app.store.state.settings;
     const mod = (id) => (isPage(id) ? null : moduleById(id));
-    const shown = () => toolsTab(st()).shown.filter((id) => isPage(id) || mod(id));
+    const shown = () => toolsTab(st()).shown.filter((id) => (isPage(id) || mod(id)) && !TRAIN_IDS.includes(id)); // тренажёры — своя вкладка
     const first = () => { const out = quickList(st()).filter((id) => shown().includes(id)); for (const id of FAN_DEF) if (out.length < QUICK_MAX && shown().includes(id) && !out.includes(id)) out.push(id); return out.slice(0, QUICK_MAX).map((id) => ({ id })); };
     const more = () => { const f = first().map((x) => x.id); return shown().filter((id) => !f.includes(id)).slice(0, 8).map((id) => ({ id })); };
     const pageIcon = (id) => (TAB_ICONS[id] || '');
@@ -140,6 +142,7 @@ export function createShell(app, root) {
     if (tm) { renderTabModule(tm); return; }
     unmountBible();
     if (view.tab === 'tools') { renderTools(app, main); return; }
+    if (view.tab === 'train') { renderTrain(app, main); return; }
     main.onclick = null;
     if (view.tab === 'calendar') { main.innerHTML = calendarHTML(app, view.cal); bindCalendar(app, main, view.cal, render); coreHelp(app, 'calendar'); return; }
     if (view.tab === 'library') {
@@ -204,7 +207,7 @@ export function createShell(app, root) {
       !PLAY_TABS.includes(tabModuleOf(app.store.state.settings, view.tab)) && !tg.closest('.btext, [data-noswipe]'),
     step: (d) => {
       const L = tabsNow(), n = L[L.indexOf(view.tab) + d];
-      if (!n) return;
+      if (!n || n === 'settings') return; // «Настройки» открываются нажатием, а не смахиванием: случайный свайп не должен открывать панель
       go(n);
       if (main.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) main.animate([{ transform: 'translateX(' + d * 28 + 'px)', opacity: 0.5 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
     },
@@ -216,7 +219,7 @@ export function createShell(app, root) {
     if (tab === 'stats') { panel.open('stats'); return; }
     // Вкладку можно открыть и убранную (ссылкой «Все песни» и т.п.) — она просто не подсвечена внизу
     const changed = view.tab !== tab || (view.song || null) !== (song || null);
-    view.tab = tabIds(app.store.state.settings).includes(tab) ? tab : tabsNow()[0];
+    view.tab = tabIds(app.store.state.settings).includes(tab) ? tab : firstTab();
     view.song = song || null;
     if (changed) view.q = ''; // поиск не висит после ухода со списка или из песни (слово автора 05.12.2026)
     render();
@@ -303,6 +306,7 @@ export function createShell(app, root) {
       confirm(t('song.delTitle', { title: s.title }), t('song.delText'), t('song.delYes')).then((ok) => { if (ok) { deleteSong(app.store, s.id); go('library'); } });
     }
     else if (d.act === 'panel') panel.open('root');
+    else if (d.act === 'bible') go('bible'); // строка «Библия» на главной (церковный режим)
     else if (d.pp) panel.open(d.pp);
     else if (d.act === 'libman') libManager(app, render);
     else if (d.act === 'compare') import('./compare.js').then((m) => m.compareSheet(app, d.sid));
@@ -478,7 +482,7 @@ export function createShell(app, root) {
   app.shellBack = () => {
     if (view.sel instanceof Set) { view.sel = null; render(); return true; } // выбор песен: «назад» снимает выделение
     if (view.tab === 'library' && view.song) { go('library'); return true; }
-    const first = tabsNow()[0];
+    const first = firstTab();
     if (view.tab !== first) { go(first); return true; }
     return false;
   };

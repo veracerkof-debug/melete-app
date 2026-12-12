@@ -4124,5 +4124,8 @@
   "sl.noteAdded": "Note added after the song",
   "fan.more": "More",
   "fan.hint": "Pull “Tools” up for your favorites",
-  "fan.on": "Tools fan"
+  "fan.on": "Tools fan",
+  "nav.settings": "Settings",
+  "nav.train": "Trainers",
+  "hb.bible": "Bible"
 }

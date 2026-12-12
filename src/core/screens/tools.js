@@ -17,6 +17,7 @@ import { toolsBeginnerHTML } from './begtools.js';
 import { isAbsorbed, groupMembers, toolLabel, repOf, RARE_TOOLS } from '../groups.js';
 import { onHold } from '../../ui/hold.js';
 import { quickList, QUICK_MAX, toolHoldMenu } from './home.js';
+import { TRAIN_IDS } from './trainhub.js';
 
 const NOSPREAD_IDS = ['piano', 'glider']; // двумя пальцами там играют — окном управляют кнопки
 
@@ -38,7 +39,7 @@ export function toolsTab(st) {
 export const pageCard = (id) => ({ id, page: true, icon: TAB_ICONS[id], name: pageName(id), color: 'var(--tint)' });
 export function setToolsTab(st, T) { st.toolsTab = { order: T.order.slice(), off: [...T.off] }; }
 function renderToolsNow(app, root) {
-  const st = app.store.state.settings, T = toolsTab(st), qIds = quickList(st), list = [...T.shown.filter((id) => !qIds.includes(id)), ...qIds.filter((id) => T.shown.includes(id))].map((id) => (isPage(id) ? pageCard(id) : moduleById(id))); // Библия — своя вкладка; то, что на ленте главной, здесь не повторяется (слово автора 30.11.2026)
+  const st = app.store.state.settings, T = toolsTab(st), qIds = quickList(st), list = [...T.shown.filter((id) => !qIds.includes(id)), ...qIds.filter((id) => T.shown.includes(id))].filter((id) => !TRAIN_IDS.includes(id)).map((id) => (isPage(id) ? pageCard(id) : moduleById(id))); // Библия — своя вкладка; то, что на ленте главной, здесь не повторяется (слово автора 30.11.2026)
   // режим правки (arrange.js): у карточки — «+», вниз вкладкой
   const arr = document.documentElement.classList.contains('arrange') && st.uiStyle !== 'mono';
   const badge = (id) => (arr ? '<i class="arrb in" data-arr="in:' + id + '" role="button" tabindex="0" aria-label="' + esc(t('hold.makeTab')) + '">+</i>' +
@@ -100,7 +101,7 @@ export function fitToolsGrid(root) {
   [...g.children].forEach((el, i) => { el.style.gridColumn = i === n - 1 && rem ? 'span ' + (b.c - rem + 1) : ''; }); // неполный последний ряд — последняя плитка занимает остаток
 }
 const FITW = new WeakSet();
-function watchFit(root) {
+export function watchFit(root) {
   if (FITW.has(root) || typeof ResizeObserver === 'undefined') return;
   FITW.add(root);
   new ResizeObserver(() => fitToolsGrid(root)).observe(root);

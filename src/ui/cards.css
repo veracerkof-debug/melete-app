@@ -47,3 +47,7 @@
 .rowlist{display:grid;gap:var(--sp-2)}
 .rowcard{background:var(--cell);border-radius:var(--r-3);min-height:var(--hit);overflow:hidden}
 .rowcard.lifting{opacity:1}
+
+/* строка на главной (Библия): значок и название, одна строка */
+.brow{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:var(--hit);padding:0 var(--sp-4);border-radius:var(--r-3);background:var(--cell);font-weight:600;text-align:left}
+.brow svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--tint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
