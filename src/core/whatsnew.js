@@ -189,6 +189,9 @@ export const NEWS = [
   { n: 63, d: '2026-12-11', ru: ['Церковный режим: курс «Воршип» в учебнике — 12 уроков об игре в команде: роль в группе, нэшвиллские числа, тональность, ритм, динамика, пэды, партии гитары, клавиш и баса', 'Пэды: кнопка «Ступень» — тихо, средне, громко одним касанием, плавно'],
     en: ['Church mode: the “Worship” course in the textbook — 12 lessons on playing in a team: role in the band, Nashville numbers, key, rhythm, dynamics, pads, guitar, keys and bass parts', 'Pads: a “Level” button — quiet, medium, loud in one tap, smoothly'],
     uz: ['Cherkov rejimi: darslikda «Hamdu sano» kursi — jamoada ijro haqida 12 dars: guruhdagi rol, Nashvill raqamlari, tonallik, ritm, dinamika, pedlar, gitara, klavishlar va bas partiyalari', 'Pedlar: «Daraja» tugmasi — sokin, oʻrta, baland bitta bosishda, silliq'] },
+  { n: 64, d: '2026-12-12', ru: ['Новый инструмент «Блокнот»: страницы с абзацами, списками и задачами; ссылки на песни и записи (набрать «[[»), аккорды с подсказкой тональности, даты с кнопкой «В календарь», команды «/» и шаблоны репетиции и занятия'],
+    en: ['New tool “Notebook”: pages with paragraphs, lists and tasks; links to songs and recordings (type “[[”), chords with a key hint, dates with an “Add to calendar” button, “/” commands and rehearsal and practice templates'],
+    uz: ['Yangi asbob «Daftar»: xatboshilar, ro‘yxatlar va vazifalar bilan sahifalar; qo‘shiq va yozuvlarga havolalar («[[» yozing), tonallik maslahati bilan akkordlar, «Kalendarga» tugmali sanalar, «/» buyruqlari va mashq hamda mashg‘ulot shablonlari'] }
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);
