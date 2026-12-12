@@ -287,5 +287,21 @@
   "recs.sending": "Preparing the file…",
   "recs.sendFail": "Could not send the file",
   "fmtMp3": "Recording format",
-  "fmtMp3Hint": "MP3 is 8–10× smaller than WAV: easier to store and send on a weak phone. WAV is lossless, for the studio"
+  "fmtMp3Hint": "MP3 is 8–10× smaller than WAV: easier to store and send on a weak phone. WAV is lossless, for the studio",
+  "sp.live": "Phone sound",
+  "sp.btn": "Sound analysis",
+  "sp.title": "Sound analysis",
+  "sp.wait": "Analyzing…",
+  "sp.loud": "Loudness",
+  "sp.peak": "Peak",
+  "sp.crest": "Crest",
+  "sp.compare": "Compare with a reference…",
+  "sp.refChange": "Reference: {name}",
+  "sp.copy": "Copy report",
+  "sp.copied": "Report copied",
+  "sp.copyFail": "Could not copy",
+  "sp.failed": "Analysis failed",
+  "sp.nofile": "File is not in memory",
+  "sp.noRef": "No other recordings",
+  "sp.done": "Done"
 }

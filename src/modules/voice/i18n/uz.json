@@ -287,5 +287,21 @@
   "recs.sending": "Fayl yuborishga tayyorlanmoqda…",
   "recs.sendFail": "Faylni yuborib boʻlmadi",
   "fmtMp3": "Yozuv formati",
-  "fmtMp3Hint": "MP3 WAVdan 8–10 marta kichik: kuchsiz telefonda saqlash va yuborish osonroq. WAV — yoʻqotishsiz, studiya uchun"
+  "fmtMp3Hint": "MP3 WAVdan 8–10 marta kichik: kuchsiz telefonda saqlash va yuborish osonroq. WAV — yoʻqotishsiz, studiya uchun",
+  "sp.live": "Telefon tovushi",
+  "sp.btn": "Tovush tahlili",
+  "sp.title": "Tovush tahlili",
+  "sp.wait": "Hisoblanmoqda…",
+  "sp.loud": "Balandlik",
+  "sp.peak": "Cho‘qqi",
+  "sp.crest": "Oraliq",
+  "sp.compare": "Namuna bilan solishtirish…",
+  "sp.refChange": "Namuna: {name}",
+  "sp.copy": "Hisobotni nusxalash",
+  "sp.copied": "Hisobot nusxalandi",
+  "sp.copyFail": "Nusxalab bo‘lmadi",
+  "sp.failed": "Tahlil bajarilmadi",
+  "sp.nofile": "Fayl xotirada yo‘q",
+  "sp.noRef": "Boshqa yozuvlar yo‘q",
+  "sp.done": "Tayyor"
 }

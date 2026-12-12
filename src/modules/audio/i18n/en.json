@@ -436,5 +436,7 @@
   "sp.failed": "Analysis failed",
   "sp.nofile": "File is not in memory",
   "sp.noRef": "No other recordings",
-  "sp.btn": "Sound analysis"
+  "sp.btn": "Sound analysis",
+  "sp.live": "Phone sound",
+  "sp.done": "Done"
 }

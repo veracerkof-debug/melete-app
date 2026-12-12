@@ -18,12 +18,16 @@ async function reportOf(ctx, x) {
   return r;
 }
 
-export function spectrumSheet(ctx, x) {
+export const spectrumSheet = (ctx, x) => openSheet(ctx, x, () => reportOf(ctx, x));
+// Готовый отчёт (из диктофона: звук с телефона, без записи) — тот же вид; образец — любая запись из медиатеки
+export const reportSheet = (ctx, name, rep) => openSheet(ctx, { id: '', name }, () => Promise.resolve(rep));
+
+function openSheet(ctx, x, load) {
   const { t, ui } = ctx, esc = ui.esc;
   let rep = null, ref = null, refRec = null, cmp = null, err = '', busy = true, pick = false;
   const bar = (v) => Math.max(2, Math.min(100, Math.round(((v + 90) / 80) * 100))); // −90…−10 дБ → 0…100 %
   const body = () => {
-    let h = ui.snav(t('sp.title'), { right: '<button class="link b r" data-close>' + esc(t('done')) + '</button>' }) + '<div class="hdr">' + esc(x.name) + '</div>';
+    let h = ui.snav(t('sp.title'), { right: '<button class="link b r" data-close>' + esc(t('sp.done')) + '</button>' }) + '<div class="hdr">' + esc(x.name) + '</div>';
     if (busy) return h + '<div class="cell l2">' + esc(t('sp.wait')) + '</div>';
     if (err) return h + '<div class="cell l2">' + esc(err) + '</div>';
     if (pick) {
@@ -41,7 +45,7 @@ export function spectrumSheet(ctx, x) {
     return h;
   };
   ui.sheet(body, (el, sh) => {
-    reportOf(ctx, x).then((r) => { rep = r; busy = false; sh.update(); }).catch((e) => { busy = false; err = t(e && e.reason === 'nofile' ? 'sp.nofile' : 'sp.failed'); ctx.log('анализ звука не удался: ' + x.name + ' · ' + ((e && (e.reason || e.message)) || e), 'w'); sh.update(); });
+    load().then((r) => { rep = r; busy = false; sh.update(); }).catch((e) => { busy = false; err = t(e && e.reason === 'nofile' ? 'sp.nofile' : 'sp.failed'); ctx.log('анализ звука не удался: ' + x.name + ' · ' + ((e && (e.reason || e.message)) || e), 'w'); sh.update(); });
     el.addEventListener('click', async (e) => {
       const rf = e.target.closest('[data-sp-ref]'), b = e.target.closest('[data-sp]');
       if (rf) {

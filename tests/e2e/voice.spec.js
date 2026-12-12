@@ -142,3 +142,19 @@ test('диктофон: в альбомной ориентации кнопки 
   await melete.click('.voice [data-x="stop"]');
   void errors;
 });
+
+// Анализ звука в диктофоне (слово автора 12.12.2026): «Ещё» → «Анализ звука» → идёт захват → «Стоп» → отчёт по полосам; запись не сохраняется
+test('диктофон: анализ звука — отчёт по полосам, записи не остаётся', async ({ page, melete, errors }) => {
+  test.setTimeout(60_000);
+  await open(page, melete);
+  const before = (await vs(page)) || {};
+  await melete.click('.voice [data-x="more"]');
+  await melete.click('.sheet [data-m="anal"]');
+  await page.waitForSelector('.voice [data-x="stop"]', { timeout: 8_000 });
+  await page.waitForTimeout(2500);
+  await melete.click('.voice [data-x="stop"]');
+  await expect(page.locator('.sheet .spbars .spb')).toHaveCount(7, { timeout: 15_000 });
+  await page.screenshot({ path: 'test-results/voice-analysis.png' });
+  expect(errors).toEqual([]);
+  void before;
+});

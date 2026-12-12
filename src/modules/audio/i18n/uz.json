@@ -435,5 +435,7 @@
   "sp.failed": "Tahlil bajarilmadi",
   "sp.nofile": "Fayl xotirada yo‘q",
   "sp.noRef": "Boshqa yozuvlar yo‘q",
-  "sp.btn": "Tovush tahlili"
+  "sp.btn": "Tovush tahlili",
+  "sp.live": "Telefon tovushi",
+  "sp.done": "Tayyor"
 }

@@ -19,6 +19,7 @@ import '../../ui/nview.css';
 import { engine, isLav, KIND, devKind } from '../../audio/voiceengine.js';
 import { setStopper } from '../../audio/micowner.js';
 import { wavToMp3, MP3_BEST } from '../../audio/wavmp3.js';
+import { analyzeSpectrum } from '../../music/spectrum.js';
 import { decodeWav, encodeWav, processVoice, peaks, spectrumDb, migrateVoiceFx, withCue } from '../../audio/voicefx.js';
 import { BUILTIN, isUser, isDirty, applyPreset, saveAs, overwrite, rename, remove as removePreset, migratePresets, normalizePresets } from '../../audio/voicepresets.js';
 import { MODE_IDS, LEVELS, normalizeVoiceSet, editVoiceSet, modeParams, modeLevel } from '../../audio/vocal.js';
@@ -206,9 +207,24 @@ async function startRec0() {
   } catch (e) {
     const m = String(e && e.message);
     S.err = m === 'denied' || m === 'space' || m === 'noaudio' || m === 'nomic' || m === 'busy' ? m : 'unavailable';
-    ctx.log('запись не началась: ' + S.err, 'w');
+    ctx.log('запись не началась: ' + S.err, 'w'); S.analysis = false;
   }
   render();
+}
+// Анализ звука (слово автора 12.12.2026): тот же надёжный захват, что и запись, но файл не сохраняется — по «Стоп» считается спектр по полосам,
+// показывается отчёт, а исходный файл удаляется. Так можно разобрать звук других приложений (пэды, плееры) и микрофона, не копя записи.
+async function analyseTake(r) {
+  const t0 = performance.now();
+  try {
+    const u8 = await engine().read(r.path), w = u8 && decodeWav(u8);
+    if (!w || !w.ch[0].length) throw new Error('empty');
+    const x = w.ch.length === 2 ? w.ch[0].map((v, i) => (v + w.ch[1][i]) / 2) : w.ch[0];
+    const rep = analyzeSpectrum(x, w.sr);
+    ctx.log('анализ звука: ' + (r.sec || 0).toFixed(1) + ' с · ' + w.sr + ' Гц · вход ' + ((curIn() && curIn().type) || 'авто') + ' · ' + Math.round(performance.now() - t0) + ' мс');
+    const { reportSheet } = await import('../audio/specsheet.js');
+    reportSheet(ctx, t('sp.live'), rep);
+  } catch (e) { ctx.log('анализ звука не удался: ' + ((e && e.message) || e), 'w'); ctx.ui.toast(t('sp.failed')); }
+  finally { try { engine().remove(r.path); } catch { /* файл уже убран */ } }
 }
 async function stopRec() {
   if (stopping || S.phase !== 'rec') return; // двойное нажатие при тормозящем экране не должно давать «idle»
@@ -216,6 +232,7 @@ async function stopRec() {
   try {
     const r = await engine().stop();
     const s = st();
+    if (S.analysis) { S.analysis = false; delete s.liveMarks; ctx.store.save(); Object.assign(S, { phase: 'idle', marks: [], inWarn: '' }); await analyseTake(r); return; }
     if (S.marks.length) s.marksBy[r.path] = S.marks.slice(); // метки — к исходнику (до чтения: чтение может не удаться)
     delete s.liveMarks; ctx.store.save();
     ctx.log('записано ' + (r.sec || 0).toFixed(1) + ' с' + (r.reason ? ' (остановлено: ' + r.reason + ')' : ''));
@@ -913,6 +930,7 @@ function moreSheet() {
     (S.phase === 'take' ? '<button class="cell act" data-m="preset">' + t('preset.title') + '</button>' : '') +
     '<button class="cell act" data-m="det">' + t('det.title') + '</button>' +
     '<button class="cell act" data-m="spec">' + t('det.full') + '</button>' +
+    (S.phase === 'idle' ? '<button class="cell act" data-m="anal">' + t('sp.btn') + '</button>' : '') +
     '<button class="cell act" data-m="mset">' + t('m.set') + '</button>' +
     (S.phase === 'take' ? '<button class="cell act danger" data-m="drop">' + t('drop') + '</button>' : '') + '</div>' +
     (S.phase === 'idle' ? keptHTML() : ''),
@@ -924,6 +942,7 @@ function moreSheet() {
     if (!b) return;
     const k = b.dataset.m;
     if (k === 'spec') { sh.close(); stopPlay(); ctx.openTool('spectrum'); }
+    else if (k === 'anal') { sh.close(); S.analysis = true; startRec(); } // анализ звука: тот же захват, но запись не хранится — после «Стоп» отчёт по частотам
     else if (k === 'mset') meterSheet();
     else if (k === 'det') { sh.close(); detailSheet(); }
     else if (k === 'preset') { sh.close(); presetSheet(); }
@@ -979,6 +998,7 @@ function stageHTML() {
     (off ? '<p class="vc-off l2">' + t('live.off') + '</p>' : '') +
     '<div class="vc-time num' + (S.phase === 'rec' ? '' : ' dim') + '" id="vc-time">' + fmt(S.phase === 'rec' ? S.sec : 0) + '</div>' +
     (S.phase === 'rec' && S.paused ? '<p class="vc-state l2">' + t('paused') + '</p>' : '') +
+    (S.phase === 'rec' && S.analysis ? '<p class="vc-state l2">' + t('sp.title') + '</p>' : '') +
     '<div class="vc-bar vcled" aria-hidden="true"><i id="vc-barr"></i><i id="vc-barp"></i><b id="vc-hold"></b></div></div>';
 }
 function html() {
