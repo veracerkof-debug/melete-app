@@ -4,6 +4,7 @@ import { t } from '../../i18n/index.js';
 import { esc, sheet, snav, toast, confirm, icons } from '../../ui/index.js';
 import { promptName } from '../../ui/presets.js';
 import * as SC from '../scenes.js';
+import { log } from '../log.js';
 
 const store = (app) => (app.device.scenes = SC.normalize(app.device.scenes));
 
@@ -17,7 +18,7 @@ export function scenesSheet(app, onDone = () => {}) {
     return snav(t('scn.title')) + runner +
       '<div class="hdr">' + t('scn.scenes') + '</div><div class="group">' +
       s.scenes.map((x) => '<div class="cell"><button class="grow link" data-sc="use" data-id="' + esc(x.id) + '" style="text-align:left;justify-content:flex-start">' + esc(x.name) + (s.cur === x.id ? ' ✓' : '') + '</button><button class="ic sm plain" data-sc="more" data-id="' + esc(x.id) + '" aria-label="' + esc(t('scn.more')) + '">⋯</button></div>').join('') +
-      '<button class="cell act" data-sc="new">' + t('scn.new') + '</button></div><p class="ftr">' + t('scn.hint') + '</p>' +
+      '<button class="cell act" data-sc="new">' + t('scn.new') + '</button><button class="cell act" data-sc="factory">' + esc(t('scn.factory')) + '</button></div><p class="ftr">' + t('scn.hint') + '</p>' +
       '<div class="hdr">' + t('scn.scenarios') + '</div><div class="group">' +
       s.scenarios.map((c) => '<button class="cell act" data-sc="open" data-id="' + esc(c.id) + '"><span class="grow">' + esc(c.name) + (s.scn === c.id ? ' ●' : '') + '</span><span class="val l2">' + c.items.length + '</span></button>').join('') +
       '<button class="cell act" data-sc="newscn">' + t('scn.newScn') + '</button></div><p class="ftr">' + t('scn.scnHint') + '</p>';
@@ -28,6 +29,7 @@ export function scenesSheet(app, onDone = () => {}) {
       if (a === 'use') use(id);
       else if (a === 'prev') step(-1); else if (a === 'next') step(1);
       else if (a === 'new') promptName(t('scn.new'), t('scn.defName', { n: s.scenes.length + 1 }), (name) => { const sc = SC.saveScene(S(), app, name); if (!sc) { toast(t('scn.max')); return; } commit(); toast(t('scn.saved', { name: sc.name })); api.update(); });
+      else if (a === 'factory') { if (!(await confirm(t('scn.factory'), t('scn.factoryAsk'), t('scn.factory')))) return; let r = null; try { r = SC.resetScene(app); } catch (err) { log('scenes', 'сброс к заводским не удался: ' + (err && err.message), 'w'); } commit(); app.render && app.render(); log('scenes', 'сброс к заводским, изменено разделов: ' + (r ? r.n : 0)); toast(t('scn.factoryDone')); onDone(); }
       else if (a === 'more') moreSheet(id);
       else if (a === 'newscn') promptName(t('scn.newScn'), t('scn.defScn', { n: s.scenarios.length + 1 }), (name) => { const c = SC.addScenario(S(), name); if (!c) { toast(t('scn.max')); return; } commit(); api.update(); scenarioSheet(c.id); });
       else if (a === 'open') scenarioSheet(id);

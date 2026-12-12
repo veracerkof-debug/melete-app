@@ -3,6 +3,7 @@
 // каждой шины (эквалайзер и прочее, fx.js). Применяется ТОЛЬКО параметрами через микшер — плавно, узлы не создаются и не переподключаются
 // (правило надёжности звука). Хранится на устройстве (device.profiles), не синхронизируется. Без DOM и без звука.
 import { BUSES, mixKey } from './mixer.js';
+import { FX_DEF } from './fx.js';
 
 export const PROFILES_MAX = 24;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, +v || 0));
@@ -60,3 +61,10 @@ export function save(profiles, { key, label, name }, mx, now = Date.now()) {
 }
 export function remove(profiles, id) { profiles.list = profiles.list.filter((p) => p.id !== id); }
 export function rename(profiles, id, name) { const p = profiles.list.find((x) => x.id === id); if (p) p.name = String(name || '').trim().slice(0, 40) || p.name; }
+
+// Заводские значения микшера: общая и все шины на 100 %, без выключенных, эффекты и эквалайзер плоские (кнопка «Сбросить к заводским»)
+export function factory() {
+  const snap = { master: 1, levels: {}, mute: {}, fx: {} };
+  for (const bus of BUSES) { const k = mixKey(bus); snap.levels[k] = 1; snap.mute[k] = false; snap.fx[k] = FX_DEF(); }
+  return snap;
+}

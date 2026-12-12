@@ -6,6 +6,7 @@
 // профили вывода), данные и содержимое (записи, песни, лупер, студия, пульт), счётчики занятий и раскладка окон. Сценарий — упорядоченный
 // список сцен; «дальше / назад» листает. Хранится на устройстве (device.scenes), не синхронизируется. Без DOM.
 import { capture as capMix, restore as restoreMix } from '../audio/profiles.js';
+import { deviceDefaults } from './device.js';
 
 export const SCENES_MAX = 40, SCENARIOS_MAX = 12, SCENARIO_ITEMS_MAX = 40;
 // Разделы настроек устройства, которые сцена не трогает
@@ -88,3 +89,12 @@ export function stepScenario(S, app, dir) {
   const p = Math.max(0, Math.min(c.items.length - 1, S.pos + dir)); if (p === S.pos) return null;
   S.pos = p; return useScene(S, app, c.items[p]);
 }
+
+// Заводские настройки инструментов (то, что сцена хранит): разделы, которых нет в заводском наборе, очищаются — модули берут свои умолчания.
+// Громкости и эквалайзер сюда не входят — это профиль устройства; метроном и общие разделы (SKIP) не трогаются.
+export function factorySnapshot(app) {
+  const def = deviceDefaults(), dev = {};
+  for (const k of Object.keys(app.device)) if (!SKIP.includes(k) && app.device[k] && typeof app.device[k] === 'object') dev[k] = clone(def[k] && typeof def[k] === 'object' ? def[k] : {});
+  return { v: 1, device: dev };
+}
+export const resetScene = (app) => applySnapshot(app, factorySnapshot(app));
