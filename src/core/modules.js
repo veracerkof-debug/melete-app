@@ -29,6 +29,8 @@ import { lessonOpen } from './classroom.js';
 import { studentOn } from './student.js';
 import { moduleById } from '../modules/index.js';
 import { createSetlists } from './metrosets.js';
+import { newEvent, saveEvent } from './calendar.js';
+import { dayStart } from './time.js';
 import { outBtnHTML, bindOutput, outRefresh } from './screens/outputsheet.js';
 
 export const SIZES = ['full', 'half', 'quarter', 'strip'];
@@ -207,6 +209,20 @@ export function makeCtx(app, mod) {
     // Текст песни (с аккордами) — записать; → true, если песня есть
     songNotes: (id) => String((app.store.songs().find((x) => x.id === id) || {}).notes || ''),
     songText(id, text) { const s = app.store.songs().find((x) => x.id === id); if (!s) return false; s.notes = String(text || ''); s.updatedAt = app.store.now(); app.store.save(); return true; },
+    // Календарь: добавить событие { title, start (мс), allDay?, note? } → id или null (блокнот: «В календарь» у даты в тексте)
+    calendar: {
+      add(p) {
+        try {
+          const start = +p.start;
+          if (!Number.isFinite(start)) return null;
+          const all = !!p.allDay, s = all ? dayStart(start) : start;
+          const ev = newEvent(s, app.store.now(), { title: String(p.title || '').trim().slice(0, 120), start: s, end: all ? s : s + 3600000, allDay: all, note: String(p.note || '') });
+          saveEvent(app.store, ev);
+          log('calendar', 'событие добавлено из «' + mod.id + '» (' + (all ? 'весь день' : 'со временем') + ')');
+          return ev.id;
+        } catch (e) { log('calendar', 'событие из «' + mod.id + '» не добавлено (' + (e && (e.name || e.message) || e) + ')', 'e'); return null; }
+      },
+    },
     // Нейросеть для инструмента (студия): готова ли, открыть чат с данными инструмента, подключить правки инструмента (hook: { project(), apply(ops), undo(pid, u) })
     ai: {
       ready: () => !!(app.ai && app.ai.ready()),

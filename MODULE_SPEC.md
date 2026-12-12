@@ -104,6 +104,7 @@ export default {
 - `ctx.files` — файлы пользователя на устройстве (IndexedDB): `ready` (промис), `noDb`, `list('audio'|'tab'|'midi'|'bible')`, `get(id)`,
   `add(rec)`, `save(rec)`, `remove(id)`, `subscribe(fn)`. Привязка к песням — `fileSongs`, `inSong`, `linkSong` из `src/core/files.js`.
 - `ctx.confirmUpload()` — перед выбором файла: один раз показывает предупреждение о правах на файлы, промис `true/false`.
+- `ctx.calendar.add({ title, start, allDay?, note? })` — добавить событие в календарь → id или `null` (блокнот: «В календарь» у даты в тексте).
 - `ctx.songs()` — список песен `{ id, title }`, только чтение.
 - `ctx.session` — текущая сессия (песня, если есть), только чтение.
 - `ctx.song()` — песня текущей сессии `{ id, title, notes, tr }` (копия) или `null`;

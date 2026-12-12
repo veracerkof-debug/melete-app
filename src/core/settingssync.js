@@ -33,6 +33,7 @@ export const DEVICE_ONLY = Object.freeze([
   'pcWork', 'pcStems', 'syncAuto', 'autoStems', 'autoPower', 'autoHq', 'autoAna', 'autoLyr', 'localSend', 'updMode', 'updMobile', 'upOk',
   'midiIn', 'midiOnly', 'rec', 'stageMix', 'stagePads', 'stagePedal', 'stageTap', 'stageDrums', 'stageWork', 'levelAsk',
   'guest', 'guestAudio', 'guestOn',
+  'notebook', // блокнот (12.12.2026): страницы в резервной копии есть, между устройствами пока не ходят — слияние по страницам и тихое удаление (с метками) — следующим этапом (docs/tech/modules.md)
 ]);
 
 // Собственные части копии: ходят своими частями синхронизации, здесь не участвуют

@@ -8,13 +8,13 @@ export const HOLD_MS = 450;
 export const buzz = () => { try { navigator.vibrate && navigator.vibrate(12); } catch { /* нет вибрации */ } };
 
 // root — где слушать, sel — какие элементы; cb(el, e) — сработало удержание
-export function onHold(root, sel, cb, ms = HOLD_MS) {
+export function onHold(root, sel, cb, ms = HOLD_MS, ok = null) { // ok(e) — необязательно: удержание начинается только там, где ok вернул true (без лишней вибрации)
   let tm = 0, st = null, fired = false;
   const cancel = () => { clearTimeout(tm); st = null; };
   root.addEventListener('pointerdown', (e) => {
     fired = false; // новое касание — прежнее удержание забыто (иначе первое нажатие после удержания с перерисовкой глоталось)
     const el = e.target.closest && e.target.closest(sel);
-    if (!el || !root.contains(el) || e.button > 0) return;
+    if (!el || !root.contains(el) || e.button > 0 || (ok && !ok(e))) return;
     st = { x: e.clientX, y: e.clientY, el };
     clearTimeout(tm);
     tm = setTimeout(() => { if (!st) return; fired = true; buzz(); cb(st.el, e); st = null; setTimeout(() => { fired = false; }, 500); }, ms); // гасится только клик сразу после удержания
@@ -128,7 +128,7 @@ function liftShape(el) {
   el.style.borderRadius = getComputedStyle(kids[0]).borderRadius;
   el.classList.add('liftbare');
 }
-export function dragSort(root, sel, key, { onDrop, onStill, skip } = {}) {
+export function dragSort(root, sel, key, { onDrop, onStill, skip, only } = {}) { // only(e) — удержание вообще начинается только там, где true (без вибрации и гашения касания в остальных местах)
   let D = null, last = null;
   root.addEventListener('pointermove', (e) => { last = e; }, { passive: true });
   onHold(root, sel, (el, e) => {
@@ -143,7 +143,7 @@ export function dragSort(root, sel, key, { onDrop, onStill, skip } = {}) {
     document.addEventListener('pointerup', up);
     document.addEventListener('pointercancel', up);
     D.raf = requestAnimationFrame(edge);
-  });
+  }, HOLD_MS, only || null);
   const siblings = (el) => [...el.parentElement.children].filter((x) => x.matches(sel));
   const place = () => { const { el, x, y, x0, y0 } = D; el.style.transform = 'translate(' + (x - x0) + 'px,' + (y - y0) + 'px) scale(1.04)'; };
   function move(e) {

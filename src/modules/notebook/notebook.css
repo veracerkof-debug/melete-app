@@ -1,0 +1,62 @@
+/* Блокнот: список страниц-карточек и редактор блоков. Только токены темы; панель действий — одной узкой полосой над клавиатурой */
+.nb{display:flex;flex-direction:column;flex:1;min-height:0;gap:var(--sp-2);color:var(--ink)}
+.nbhead{display:flex;align-items:center;gap:var(--sp-2);flex:none}
+.nbsearch{flex:1;min-width:0;display:flex}
+.nbsearch input{flex:1;min-width:0;min-height:40px;border:0;border-radius:var(--r-3);background:var(--fill);color:var(--ink);padding:0 var(--sp-4);font:inherit}
+.nbsearch input::placeholder{color:var(--l2)}
+.nbhead .ic{flex:none;width:44px;height:44px}
+.nbl{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:var(--sp-2);padding-bottom:var(--sp-2)}
+.nbc{display:flex;align-items:center;gap:var(--sp-3);min-height:56px;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-4);background:var(--cell);box-shadow:inset 0 0 0 1px var(--sep);cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent}
+.nbc.held{outline:2px solid var(--tint)}
+.nbct{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nbct b{font-size:var(--fs-6);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nbct span{font-size:var(--fs-3);color:var(--l2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nbcr{flex:none;font-size:var(--fs-3);font-weight:600;color:var(--tint-text);background:color-mix(in srgb,var(--tint) 16%,transparent);border-radius:var(--r-pill);padding:2px var(--sp-3)}
+.nbcr.off{color:var(--l2);background:var(--fill)}
+.nbnone{padding:var(--sp-5) var(--sp-4);text-align:center;color:var(--l2)}
+.nb[data-sz="quarter"] .nbct span{display:none}
+.nb[data-sz="quarter"] .nbc{min-height:44px;padding:var(--sp-2) var(--sp-3)}
+.nb[data-sz="quarter"] .nbsearch{display:none}
+
+/* страница */
+.nbtop{display:flex;align-items:center;gap:var(--sp-2);flex:none}
+.nbtop .ic{flex:none;width:44px;height:44px}
+.nbtitle{flex:1;min-width:0;min-height:44px;border:0;background:transparent;color:var(--ink);font:700 var(--fs-8) var(--font);letter-spacing:-.01em;padding:0 var(--sp-2)}
+.nbtitle::placeholder{color:var(--l3)}
+.nbsc{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:0 0 var(--sp-5)}
+.nbb{display:flex;align-items:flex-start;gap:2px;min-height:36px;border-radius:var(--r-2);flex:none}
+.nbb.lifting{background:var(--cell);z-index:2}
+.nbm{flex:none;width:32px;min-height:36px;display:flex;align-items:center;justify-content:center;color:var(--l3);touch-action:pan-y}
+.nbb.p .nbm::before,.nbb.h .nbm::before{content:"";width:4px;height:4px;border-radius:var(--r-pill);background:currentColor;opacity:.55}
+.nbbul{font-size:var(--fs-8);line-height:1;color:var(--l2)}
+.nbck{width:28px;height:28px;border-radius:var(--r-1);border:2px solid var(--l3);background:transparent;color:var(--on-tint);display:flex;align-items:center;justify-content:center;padding:0}
+.nbck[aria-pressed="true"]{background:var(--tint);border-color:var(--tint)}
+.nbck svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.nbx{flex:1;min-width:0;min-height:36px;display:flex;flex-direction:column;justify-content:center}
+.nbv,.nbt{font:400 var(--fs-6)/1.45 var(--font);color:var(--ink);word-break:break-word;white-space:pre-wrap}
+.nbv{min-height:26px;padding:5px 0;cursor:text}
+.nbt{display:block;width:100%;border:0;outline:0;background:transparent;resize:none;overflow:hidden;padding:5px 0;margin:0;min-height:26px;caret-color:var(--tint)}
+.nbb.h .nbv,.nbb.h .nbt{font-size:var(--fs-7);font-weight:700;line-height:1.3}
+.nbb.todo.done .nbv,.nbb.todo.done .nbt{color:var(--l2);text-decoration:line-through}
+.nbchip{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:1px var(--sp-3);margin:0 1px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--tint) 16%,transparent);color:var(--tint-text);font:600 var(--fs-5) var(--font);vertical-align:baseline;cursor:pointer}
+.nbchip svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nbchip.gone{background:var(--fill);color:var(--l2);text-decoration:line-through}
+.nbch{font-weight:700;color:var(--tint-text);border-radius:var(--r-1);padding:0 2px;cursor:pointer;background:color-mix(in srgb,var(--tint) 10%,transparent)}
+.nbdate{border:0;border-bottom:2px dotted var(--tint);background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer}
+.nbkey{display:inline-flex;align-items:center;margin-left:var(--sp-2);border:0;border-radius:var(--r-pill);background:var(--fill);color:var(--l2);font:600 var(--fs-2) var(--font);padding:2px var(--sp-3);vertical-align:middle;cursor:pointer}
+.nbcmd{flex:none;display:flex;gap:var(--sp-2);overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.nbcmd[hidden]{display:none}
+.nbcmd button{flex:none;min-height:40px;padding:0 var(--sp-4);border:0;border-radius:var(--r-pill);background:var(--cell);color:var(--ink);font:600 var(--fs-4) var(--font)}
+.nbbar{flex:none;display:flex;align-items:center;gap:2px;padding:2px;border-radius:var(--r-3);background:var(--fill)}
+.nbbar button{flex:1;min-width:0;min-height:44px;border:0;border-radius:var(--r-2);background:transparent;color:var(--ink);font:700 var(--fs-6) var(--font);display:flex;align-items:center;justify-content:center;padding:0}
+.nbbar button:active{background:var(--cell)}
+.nbbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nbbar .nbtype{color:var(--tint-text)}
+
+/* шторки выбора */
+.nbpick{display:flex;flex-direction:column;gap:var(--sp-2);padding:0 var(--sp-4) var(--sp-4)}
+.nbpick input{min-height:44px;border:0;border-radius:var(--r-3);background:var(--fill);color:var(--ink);padding:0 var(--sp-4);font:inherit}
+.nbpick .nbc{min-height:48px}
+.nbpick .nbl{overflow:visible;max-height:50vh;overflow-y:auto}
+.nbpick .nbbtn{min-height:48px;border:0;border-radius:var(--r-3);background:var(--tint);color:var(--on-tint);font:700 var(--fs-6) var(--font)}
+.nbpick .nbwhen{color:var(--l2);font-size:var(--fs-4);padding:0 var(--sp-2)}
