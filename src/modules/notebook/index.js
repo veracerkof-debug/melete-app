@@ -110,7 +110,7 @@ function trow(p, depth, kids, isOpen, flat) {
     '<button type="button" class="nbta" data-add="' + esc(p.id) + '" aria-label="' + esc(T('sub.new')) + '">' + I.plus + '</button></div>';
 }
 function sideHTML() {
-  const all = pages(), pinned = sortPages(all.filter((p) => p.pinned)), rec = recent.map(pageById).filter(Boolean).slice(0, 5);
+  const all = pages(), pinned = sortPages(all.filter((p) => p.pinned)), rec = recent.filter((id) => id !== pid).map(pageById).filter(Boolean).slice(0, 5);
   const sec = (k, body) => (body ? '<div class="nbsec">' + esc(T(k)) + '</div>' + body : '');
   const rows = treeRows(all, openSet);
   return '<div class="nbsh"><button type="button" class="nbsq" data-x="switch">' + I.search + '<span>' + esc(T('switch.ph')) + '</span></button>' + ctx.ui.icb('data-x="new"', I.plus, T('new')) + '</div>' +
@@ -293,6 +293,15 @@ const autosizeAll = () => root.querySelectorAll('.nbt').forEach(autosize);
 const areaOf = (id) => root.querySelector('.nbt[data-t="' + CSS.escape(id) + '"]');
 function applyFs() { root.style.setProperty('--nbfs', STEPS[read ? Math.max(1, fs) : fs]); }
 
+// Закончить ввод: поле закрывается, блок показывается разобранным (чипы, аккорды, оформление), клавиатура скрывается
+function deactivate() {
+  const a = document.activeElement;
+  if (a && a.blur) a.blur();
+  const id = ed && ed.id;
+  ed = null; pend = null;
+  if (id) renderOne(id);
+  showCmd(null); syncTypeBtn(); onSel();
+}
 // Сделать блок рабочим: поле ввода (текстовые блоки) или выделение (разделитель, таблица, карточка); caret — позиция в тексте правки; null — в конец
 function activate(id, caret = null) {
   const prev = ed && ed.id !== id ? ed.id : null;
@@ -436,7 +445,7 @@ function onKey(e) {
   } else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.shiftKey && !e.altKey && !e.isComposing) {
     const v = ta.value, c = ta.selectionStart;
     if (ta.selectionEnd === c && ((e.key === 'ArrowUp' && !v.slice(0, c).includes('\n') && ta.scrollHeight <= ta.clientHeight + 24 && c === 0) || (e.key === 'ArrowDown' && c === v.length))) { if (moveCaret(ta, e.key === 'ArrowUp' ? -1 : 1)) e.preventDefault(); }
-  } else if (e.key === 'Escape') { ta.blur(); }
+  }
 }
 function onPaste(e) {
   const ta = e.target.closest && e.target.closest('.nbt');
@@ -1029,7 +1038,7 @@ function onClick(e) {
 function barAct(k) {
   const p = cur();
   if (!p) return;
-  if (k === 'kb') { const a = document.activeElement; if (a && a.blur) a.blur(); return; }
+  if (k === 'kb') { deactivate(); return; }
   if (!ed) activate(p.blocks.at(-1).id);
   const b = blockOf(ed.id);
   if (!b) return;
