@@ -146,13 +146,13 @@
   "tour.bpm": "Temp. Teginish — raqam kiritish; barmoqni yuqoriga-pastga surish — tezroq yoki sekinroq.",
   "tour.tap": "Tempni barmoq bilan urib bering — metronom ilib oladi.",
   "tour.sl": "Set-list: konsert qoʻshiqlari — qoʻshiqqa teginish uning tempi va oʻlchovini qoʻyadi.",
-  "cap.meter": "O‘lchov",
-  "cap.sl": "Ro‘yxat",
+  "cap.meter": "Oʻlchov",
+  "cap.sl": "Roʻyxat",
   "cap.tap": "Tap",
-  "cap.sub": "Bo‘linma",
+  "cap.sub": "Boʻlinma",
   "cap.more": "Yana",
   "wheelHint": "Halqani buring yoki ± bosing",
   "nb.unit": "daqiqada urish",
   "nb.tap": "Tap",
-  "nb.meter": "O‘lchov {meter}"
+  "nb.meter": "Oʻlchov {meter}"
 }
