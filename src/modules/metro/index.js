@@ -350,7 +350,7 @@ async function moreSheet() {
   const val = (s) => '<span class="val num" style="color:var(--ink);margin-right:6px">' + s + '</span>';
   const body = () => ui.snav(t('more.title')) +
     '<div class="hdr" style="margin-top:4px">' + t('adj') + '</div><div class="group"><div class="cellcol">' +
-    (ctx.mono ? t('monoFixed', { v: t('adj.both') }) : ui.seg('adj', [['wheel', t('adj.wheel')], ['arrows', t('adj.arrows')], ['both', t('adj.both')]], adj(), t('adj'))) + '</div></div><p class="ftr">' + t('adj.ftr') + '</p>' +
+    (ctx.mono ? t('monoFixed', { v: t('adj.both') }) : ui.seg('adj', [['wheel', t('adj.wheel')], ['arrows', t('adj.arrows')], ['both', t('adj.both')]], adj(), t('adj'))) + '</div></div>' +
     '<div class="group"><div class="cell"><span class="grow">' + t('tempoWords') + '</span>' + ui.sw('tw', !!ctx.store.get('tempoWords', false), t('tempoWords')) + '</div></div>' +
     '<div class="hdr">' + t('sound') + '</div><div class="group"><div class="cellcol">' +
     ui.seg('sound', [['click', t('sound.click')], ['wood', t('sound.wood')], ['beep', t('sound.beep')]], c.sound, t('sound')) + '</div></div>' +
@@ -366,11 +366,11 @@ async function moreSheet() {
     (c.trainer.on ? '<div class="cell"><span class="grow">' + t('tr.step') + '</span>' + val(t('tr.stepVal', { n: c.trainer.step })) + ui.stepper('tstep', t('tr.stepLbl')) + '</div>' +
       '<div class="cell"><span class="grow">' + t('tr.every') + '</span>' + val(tn('tr.everyVal', c.trainer.every)) + ui.stepper('tevery', t('tr.everyLbl')) + '</div>' +
       '<div class="cell"><span class="grow">' + t('tr.max') + '</span>' + val(t('tr.maxVal', { n: c.trainer.max })) + ui.stepper('tmax', t('tr.maxLbl')) + '</div>' : '') + '</div>' +
-    '<p class="ftr">' + t('tr.ftr') + '</p>' +
+    '' +
     '<div class="hdr">' + t('gap') + '</div><div class="group"><div class="cell"><span class="grow">' + t('on') + '</span>' + ui.sw('gap', c.gap.on, t('gap')) + '</div>' +
     (c.gap.on ? '<div class="cell"><span class="grow">' + t('gap.play') + '</span>' + val(c.gap.play) + ui.stepper('gplay', t('gap.playLbl')) + '</div>' +
       '<div class="cell"><span class="grow">' + t('gap.mute') + '</span>' + val(c.gap.mute) + ui.stepper('gmute', t('gap.muteLbl')) + '</div>' : '') + '</div>' +
-    '<p class="ftr">' + t('gap.ftr') + '</p>' +
+    '' +
     '<div class="group" style="margin-top:24px"><button class="cell act center" id="rst">' + t('resetAcc') + '</button></div>';
   ui.sheet(body, (el, sh) => {
     const changed = () => { M().save(); sh.update(); render(); };

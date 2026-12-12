@@ -403,7 +403,7 @@ function tuningPicker(after) {
     '<div class="hdr">' + t('pick.mine') + '</div><div class="group">' + s.customs.map((c) => '<div class="cell"><button class="grow" data-tun="' + c.id +
       '" style="text-align:left;min-width:0"><div class="ttl">' + ui.esc(c.name) + '</div><div class="st">' + c.midis.map(mName).join(' ') + '</div></button><button class="link" data-cedit="' +
       c.id + '" style="font-size:15px;margin-right:8px">' + t('pick.edit') + '</button>' + (s.tuning === c.id ? ui.icons.check : '') + '</div>').join('') +
-    '<button class="cell act" data-cedit="new">' + t('pick.new') + '</button></div><p class="ftr">' + t('pick.ftr') + '</p>';
+    '<button class="cell act" data-cedit="new">' + t('pick.new') + '</button></div>';
   ui.sheet(body, (el, sh) => el.addEventListener('click', (e) => {
     const tb = e.target.closest('[data-tun]');
     if (tb) { s.tuning = tb.dataset.tun; lock = null; tuned.clear(); ctx.store.save(); sh.close(); render(); if (after) after(); return; }
@@ -423,7 +423,7 @@ function customEditor(id, after) {
       t('custom.remove') + '" style="color:var(--red);font-size:22px;width:28px">⊖</button><span class="grow">' + t('custom.string', { n: midis.length - i }) +
       '</span><span class="val num" style="color:var(--ink);margin-right:6px;min-width:3ch">' + mName(m) + '</span><span class="stepper"><button data-k="dn" data-i="' + i +
       '" aria-label="' + t('custom.down') + '">−</button><button data-k="up" data-i="' + i + '" aria-label="' + t('custom.up') + '">+</button></span></div>').join('') +
-    (midis.length < 12 ? '<button class="cell act" data-k="add">' + t('custom.add') + '</button>' : '') + '</div><p class="ftr">' + t('custom.ftr') + '</p>' +
+    (midis.length < 12 ? '<button class="cell act" data-k="add">' + t('custom.add') + '</button>' : '') + '</div>' +
     (ex ? '<div class="group" style="margin-top:24px"><button class="cell danger center" data-k="del">' + t('custom.delete') + '</button></div>' : '');
   ui.sheet(body, (el, sh) => {
     const re = () => { name = el.querySelector('#cname').value; sh.update(); };

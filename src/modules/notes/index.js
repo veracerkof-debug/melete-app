@@ -695,7 +695,7 @@ function tonicsHTML(song, key) {
     const nm = name(r), cur = key && key.pc === r.pc && !!key.minor === r.minor;
     return '<button type="button" class="cell act" data-tonic="' + esc(nm) + '"' + (cur ? ' aria-current="true"' : '') + '><span class="grow" style="text-align:left"><b>' + esc(keyLabel({ pc: r.pc, minor: r.minor, sharp: r.sharp })) + '</b><span class="st l2" style="display:block;font-size:12.5px">' +
       esc(t('tr.tonicFit', { n: r.fit, m: r.n }) + (r.first && r.last ? ' · ' + t('tr.tonicFL') : r.first ? ' · ' + t('tr.tonicF') : r.last ? ' · ' + t('tr.tonicL') : '')) + '</span></span>' + (cur ? '<span class="l2">✓</span>' : '') + '</button>';
-  }).join('') + '</div></div><p class="ftr">' + t('tr.tonicsHint') + '</p>';
+  }).join('') + '</div></div>';
 }
 // Касание «не распознано» в тексте: что не так и что, возможно, имелось в виду
 function badHint(tok) {
@@ -741,7 +741,7 @@ function songKeysHTML() {
   return '<div class="hdr">' + esc(t('keys.title')) + '</div><div class="group">' + (all.length ? '<div class="cellcol trgrid">' + all.map((k) => '<button type="button" class="pill num" data-pickkey="' + esc(k) + '" aria-pressed="' + (k === s.key) + '">' + esc(k) +
     '</button>').join('') + '</div>' : '') +
     (all.length > 1 ? '<div class="cell" style="flex-wrap:wrap;gap:6px"><span class="l2">' + esc(t('keys.drop')) + '</span>' + all.filter((k) => k !== s.key).map((k) => '<button type="button" class="link" data-dropkey="' + esc(k) + '" aria-label="' + esc(t('keys.drop') + ' ' + k) + '">' + esc(k) + ' ✕</button>').join('') + '</div>' : '') +
-    '<label class="cell"><span class="grow">' + esc(t('keys.add')) + '</span><select class="inp sel" data-addkey aria-label="' + esc(t('keys.add')) + '"><option value="">—</option>' + ctx.songKeys.KEYS.filter((k) => !all.includes(k)).map((k) => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('') + '</select></label></div><p class="ftr">' + esc(t('keys.hint')) + '</p>';
+    '<label class="cell"><span class="grow">' + esc(t('keys.add')) + '</span><select class="inp sel" data-addkey aria-label="' + esc(t('keys.add')) + '"><option value="">—</option>' + ctx.songKeys.KEYS.filter((k) => !all.includes(k)).map((k) => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('') + '</select></label></div>';
 }
 
 // Шторка библиотеки текстов

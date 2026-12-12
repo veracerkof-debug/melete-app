@@ -532,7 +532,7 @@ export function createLive(env) {
     const { ui } = C();
     if (!devs.length || devs.every((d) => /^#\d+$/.test(d.label))) { try { const m = await C().mic.request(''); m.stop(); devs = await C().mic.devices(); } catch { /* без разрешения — только «Авто» */ } }
     const row = (id, name) => '<button class="cell act' + ((cf.micDev || '') === id ? ' on' : '') + '" data-dev="' + esc(id) + '" aria-pressed="' + ((cf.micDev || '') === id) + '"><span class="grow">' + esc(name) + '</span>' + ((cf.micDev || '') === id ? '<span class="l2">✓</span>' : '') + '</button>';
-    ui.sheet(() => ui.snav(t('live.indev')) + '<div class="group">' + row('', t('live.devAuto')) + devs.map((d) => row(d.id, d.label)).join('') + '</div><p class="ftr">' + esc(t('live.indevFtr')) + '</p>', (el, sh) => {
+    ui.sheet(() => ui.snav(t('live.indev')) + '<div class="group">' + row('', t('live.devAuto')) + devs.map((d) => row(d.id, d.label)).join('') + '</div>', (el, sh) => {
       el.addEventListener('click', (e) => { const b = e.target.closest('[data-dev]'); if (!b) return; cf.micDev = b.dataset.dev; C().store.save(); sh.close(); done(); });
     });
   }
@@ -565,7 +565,7 @@ export function createLive(env) {
   function shareSheet() {
     const { ui } = C(), p = L.part, name = (L.rec && L.rec.name) || t('live.title');
     ui.sheet(() => ui.snav(t('live.export')) + '<div class="group"><button class="cell act" data-k="gp">Guitar Pro (.gp)</button><button class="cell act" data-k="pdf">PDF</button><button class="cell act" data-k="xml">MusicXML</button><button class="cell act" data-k="mid">MIDI</button>' +
-      (C().hasTool('looper') ? '<button class="cell act" data-k="studio">' + esc(t('toStudio')) + '</button>' : '') + '</div><p class="ftr">' + esc(t('live.exportFtr')) + '</p>',
+      (C().hasTool('looper') ? '<button class="cell act" data-k="studio">' + esc(t('toStudio')) + '</button>' : '') + '</div>',
     (el, sh) => el.addEventListener('click', async (e) => {
       const k = e.target.closest('[data-k]');
       if (!k) return;

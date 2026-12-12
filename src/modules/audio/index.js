@@ -1473,7 +1473,7 @@ function trackSheet() {
     const all = tracks(), mine = sid ? all.filter((x) => inSong(x, sid)) : [], tot = all.reduce((s, x) => s + (x.size || 0), 0);
     return ui.snav(t(sid ? 'songAudio' : 'name')) + (sid
       ? '<div class="group">' + mine.map((x) => trackRow(x, sid, 'song')).join('') + (mine.length ? '' : '<button class="cell act" data-tpick>' + t('pickFromLib') + '</button><button class="cell act" data-tadd>' +
-        t('uploadNew') + '</button>') + '</div>' + (mine.length ? '' : '<p class="ftr">' + t('newGoesBoth') + '</p>')
+        t('uploadNew') + '</button>') + '</div>' + (mine.length ? '' : '')
       : '<div class="group">' + all.map((x) => trackRow(x, null, 'lib')).join('') + '<button class="cell act" data-tadd>' + t('upload') + '</button></div>') +
       '<p class="ftr">' + (ctx.files.noDb ? t('noDb') : t('libInfo', { files: tn('files', all.length), mb: ctx.num(tot / MB, 1) })) + '</p>';
   };
@@ -1523,7 +1523,7 @@ function pickFormat(xs, done) {
   const { t, ui } = ctx, fmts = [...new Set(xs.flatMap((x) => variantsOf(x).map(fmtOf)))];
   if (!fmts.length) { done(xs); return; }
   ui.sheet(() => ui.snav(t('fmtPick')) + '<div class="group"><button class="cell act" data-pf="">' + t('fmtSource') + '</button>' + fmts.map((f) => '<button class="cell act" data-pf="' + esc(f) + '">' + esc(f) + '</button>').join('') + '</div>' +
-    (xs.length > 1 ? '<p class="ftr">' + t('fmtPickHint') + '</p>' : ''), (el, sh) => el.addEventListener('click', (e) => {
+    (xs.length > 1 ? '' : ''), (el, sh) => el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-pf]');
     if (!b) return;
     sh.close();
@@ -1597,7 +1597,7 @@ async function shareMany(xs) {
 // Поделиться как MP3 / M4A / OGG / WAV / FLAC: конвертер делает файл (он же — в медиатеке) и сразу отдаёт «Поделиться»
 function shareAsSheet(x, parent) {
   const { t, ui } = ctx, F = [['mp3', 'MP3'], ['m4a', 'M4A'], ['opus', 'OGG (Opus)'], ['wav', 'WAV'], ['flac', 'FLAC']];
-  ui.sheet(() => ui.snav(t('shareAs')) + '<div class="group">' + F.map(([k, l]) => '<button class="cell act" data-sf="' + k + '">' + l + '</button>').join('') + '</div><p class="ftr">' + t('shareAsHint') + '</p>',
+  ui.sheet(() => ui.snav(t('shareAs')) + '<div class="group">' + F.map(([k, l]) => '<button class="cell act" data-sf="' + k + '">' + l + '</button>').join('') + '</div>',
     (el, sh) => el.addEventListener('click', (e) => { const b = e.target.closest('[data-sf]'); if (!b) return; sh.close(); if (parent) parent.close(); convSheet([x.id], { fmt: b.dataset.sf, share: true }); }));
 }
 
@@ -1642,7 +1642,7 @@ function marksSheet() {
       (ms.length ? '<div class="group">' + ms.map((m, i) => '<div class="cell mkrow"><button class="mkt num" data-mk="go" data-i="' + i + '" aria-label="' + esc(t('markGo', { n: i + 1, time: fmtT(m.t) })) + '"><b>' + (i + 1) +
         '</b>' + fmtT(m.t) + (m.ai ? '<i class="aitag">' + esc(t('ai.byAi')) + '</i>' : '') + '</button><input class="inp left grow" data-mn="' + i + '" maxlength="40" placeholder="' + esc(t('markName')) + '" aria-label="' + esc(t('markNameN', { n: i + 1 })) + '" value="' + esc(m.name || '') + '">' +
         '<button class="ic txt sm" data-mk="loop" data-i="' + i + '" aria-label="' + t('markLoop') + '">A–B</button><button class="ic sm" data-mk="del" data-i="' + i + '" aria-label="' + t('markDel') + '" style="color:var(--red)">' + I.minus + '</button></div>').join('') + '</div>' : '') +
-      '<p class="ftr">' + t('marksInfo') + '</p>';
+      '';
   };
   ui.sheet(body, (el, sh) => {
     el.addEventListener('click', (e) => {
@@ -1750,7 +1750,7 @@ function selSongsSheet() {
     return ui.snav(t('toSongsN', { n: xs.length })) + '<div class="group">' + (songs.length ? songs.map((s) => {
       const on = xs.length && xs.every((x) => inSong(x, s.id)), some = !on && xs.some((x) => inSong(x, s.id));
       return '<button class="cell" data-sg="' + s.id + '" aria-pressed="' + !!on + '"><span class="grow">' + esc(s.title) + '</span>' + (some ? '<span class="l2" style="font-size:13px">' + t('some') + '</span>' : '') + (on ? ui.icons.check : '') + '</button>';
-    }).join('') : '<div class="cell l2">' + t('noSongs') + '</div>') + '</div><p class="ftr">' + t('toSongsInfo') + '</p>';
+    }).join('') : '<div class="cell l2">' + t('noSongs') + '</div>') + '</div>';
   };
   ui.sheet(body, (el, sh) => el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-sg]');
@@ -1856,7 +1856,7 @@ function styleSheet() {
   const { t, ui } = ctx;
   ui.sheet(() => ui.snav(t('player')) + '<div class="hdr">' + t('view') + '</div><div class="stycards" role="group" aria-label="' + t('view') + '">' + ['wave', 'vinyl'].map((k) => '<button class="stycard' +
     (style() === k ? ' on' : '') + '" data-sty="' + k + '" aria-pressed="' + (style() === k) + '"><span class="sprev ' + k + '"><i></i><i></i><i></i><i></i></span><b>' + t('style.' + k) + '</b></button>').join('') +
-    '</div><p class="ftr">' + t('vinylHint') + '</p>',
+    '</div>',
   (el, sh) => el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-sty]');
     if (!b) return;

@@ -537,18 +537,18 @@ function settingsSheet() {
       (sec === 'nt' ? '<div class="hdr">' + t('set.method') + '</div><div class="group"><div class="cellcol">' + seg('ntm', [['prog', t('m.prog')], ['custom', t('m.custom')]], e.ntMode, t('set.method')) +
         '</div></div><p class="ftr">' + (e.ntMode === 'prog' ? t('ftr.prog', { n: ntSet(e).length }) : t('ftr.custom')) + '</p>' +
         '<div class="hdr">' + t('set.rt') + '</div><div class="group"><div class="cellcol">' + seg('ntr', [['1', t('oct1')], ['3', t('oct3')]], e.ntRange, t('set.rt')) + '</div><div class="cellcol">' +
-        seg('ntt', [['piano', t('t.piano')], ['mix', t('t.mix')]], e.ntTimbre, t('set.rt')) + '</div></div><p class="ftr">' + t('ftr.timbre') + '</p>' +
+        seg('ntt', [['piano', t('t.piano')], ['mix', t('t.mix')]], e.ntTimbre, t('set.rt')) + '</div></div>' +
         '<div class="group"><div class="cell"><span class="grow">' + t('set.mask') + '</span>' + ui.sw('ntmask', e.ntMask, t('set.maskShort')) + '</div><div class="cell"><span class="grow">' +
-        t('set.colors') + '</span>' + ui.sw('ntcol', e.ntColors, t('set.colorsShort')) + '</div></div><p class="ftr">' + t('ftr.mask') + '</p>' +
+        t('set.colors') + '</span>' + ui.sw('ntcol', e.ntColors, t('set.colorsShort')) + '</div></div>' +
         (e.ntMode === 'prog' ? '<div class="group" style="margin-top:12px"><button class="cell danger center" data-ntreset>' + t('set.restart') + '</button></div>' : '') : '') +
       (sec === 'sc' ? '<div class="hdr">' + t('set.play') + '</div><div class="group"><div class="cellcol">' + seg('sd', [['up', t('sd.up')], ['both', t('sd.both')]], e.scDir, t('set.play')) + '</div></div>' : '') +
       (sec !== 'pt' && sec !== 'dc' && !(sec === 'nt' && e.ntMode !== 'custom') ? '<div class="hdr">' + t('set.set') + '</div><div class="group"><div class="cellcol"><div class="pickrow">' +
         items(sec).map(([v, l]) => '<button type="button" class="lchip pick' + (e[setK].map(String).includes(String(v)) ? ' on' : '') + '" data-it="' + v + '" aria-pressed="' +
-          e[setK].map(String).includes(String(v)) + '" style="--c:var(--tint);--t:var(--on-tint)">' + esc(l) + '</button>').join('') + '</div></div></div><p class="ftr">' + t('ftr.set') + '</p>' : '') +
+          e[setK].map(String).includes(String(v)) + '" style="--c:var(--tint);--t:var(--on-tint)">' + esc(l) + '</button>').join('') + '</div></div></div>' : '') +
       // звучание — для всех упражнений
       '<div class="hdr">' + t('set.sound') + '</div><div class="group"><div class="cellcol">' + seg('tempo', Object.keys(TEMPOS).map((k) => [k, t('tempo.' + k)]), e.tempo, t('set.tempo')) +
       '</div><div class="cellcol"><div class="pickrow">' + EAR_TIMBRES.map((k) => '<button type="button" class="lchip pick' + (e.timbre === k ? ' on' : '') + '" data-tim="' + k + '" aria-pressed="' + (e.timbre === k) +
-        '" style="--c:var(--tint);--t:var(--on-tint)">' + t('tim2.' + k) + '</button>').join('') + '</div></div></div>' + (sec === 'nt' ? '<p class="ftr">' + t('ftr.timbreNt') + '</p>' : '') +
+        '" style="--c:var(--tint);--t:var(--on-tint)">' + t('tim2.' + k) + '</button>').join('') + '</div></div></div>' + (sec === 'nt' ? '' : '') +
       (sec === 'nt' ? '<div class="group" style="margin-top:12px"><div class="cell"><span class="grow">' + t('set.listen') + '</span>' + ui.sw('elisten', e.listen, t('set.listen')) + '</div></div>' : '') +
       '<div class="group" style="margin-top:12px"><div class="cell"><span class="grow">' + t('set.auto') + '</span>' + ui.sw('eauto', e.auto, t('set.autoShort')) + '</div></div>';
   };
@@ -613,7 +613,7 @@ function statsSheet() {
     DRILLS.map((d) => sect(d[0])).join('') +
     (conf.length ? '<div class="card"><div class="ch"><span>' + t('st.confused') + '</span><span>' + t('st.notes') + '</span></div>' + conf.map(([k, v]) => '<div class="hrow"><span class="n">' + esc(k) +
       '</span><span class="hb"></span><span class="num l2" style="font-size:13px">' + v + '×</span></div>').join('') + '</div>' : '') +
-    '<p class="ftr">' + t('st.ftr') + '</p>');
+    '');
 }
 
 // Послушать все ноты набора по очереди с подсветкой клавиш

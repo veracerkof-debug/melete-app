@@ -376,7 +376,7 @@ function setSheet() {
     // звук: сначала набор для поклонения, затем остальные; удержание
     sound: (s) => '<div class="hdr" style="margin-top:0">' + t('sndWorship') + '</div><div class="group"><div class="cellcol">' + chips(WORSHIP, s) + '</div></div>' +
       '<div class="hdr">' + t('sndOther') + '</div><div class="group"><div class="cellcol">' + chips(SOUNDS.filter((k) => !WORSHIP.includes(k)), s) + '</div>' +
-      '<div class="cell"><span class="grow">' + t('hold') + '</span>' + ui.sw('ghold', s.hold, t('hold')) + '</div></div><p class="ftr">' + t('soundHint') + '</p>',
+      '<div class="cell"><span class="grow">' + t('hold') + '</span>' + ui.sw('ghold', s.hold, t('hold')) + '</div></div>',
     notes: (s) => {
       const chrom = s.scale === 'chrom';
       return '<div class="hdr" style="margin-top:0">' + t('snap') + '</div><div class="group"><div class="cellcol">' + ui.seg('gsnap', SNAPS.map((k) => [k, t('snap.' + k)]), s.snap, t('snap')) +
@@ -386,13 +386,13 @@ function setSheet() {
         (chrom ? '' : '<div class="glsub" style="margin-top:10px">' + t('root') + '</div><div class="glroots">' + SH.map((n, i) => chipHTML('data-gr="' + i + '"', s.root === i, n)).join('') + '</div>') +
         '</div></div>' +
         '<div class="hdr">' + t('range') + '</div><div class="group"><div class="cellcol">' + rangeKeysHTML({ id: 'glider', lo: s.lo, hi: s.lo + s.width, lim: { min: LO_MIN, max: HI_MAX, span: 7 }, label: t('range'),
-          t: { lo: t('rk.lo'), hi: t('rk.hi'), oct: (n) => t('rk.oct', { n }), octs: t('range'), less: t('rk.less'), more: t('rk.more'), aria: t('rk.aria') } }) + '</div></div><p class="ftr">' + t('widthHint') + ' ' + t('rk.ftr') + '</p>';
+          t: { lo: t('rk.lo'), hi: t('rk.hi'), oct: (n) => t('rk.oct', { n }), octs: t('range'), less: t('rk.less'), more: t('rk.more'), aria: t('rk.aria') } }) + '</div></div><p class="ftr">' + t('rk.ftr') + '</p>';
     },
     fx: (s) => '<p class="gllead">' + t('fxLead') + '</p><div class="glpre" role="group" aria-label="' + t('presets') + '">' +
       Object.keys(PRESETS).map((k) => chipHTML('data-gpre="' + k + '"', false, t('preset.' + k))).join('') + '</div>' +
-      '<div class="group">' + FX.map((k) => fxRow(k, s.fx[k])).join('') + '</div><p class="ftr">' + t('fxHint') + '</p>',
+      '<div class="group">' + FX.map((k) => fxRow(k, s.fx[k])).join('') + '</div>',
     look: (s) => '<div class="group"><div class="cell"><span class="grow">' + t('keys') + '</span>' + ui.sw('gkeys', s.keys, t('keys')) + '</div>' +
-      (s.keys ? '<div class="cell"><span class="grow">' + t('labels') + '</span>' + ui.sw('glab', s.labels, t('labels')) + '</div>' : '') + '</div><p class="ftr">' + t('keysHint') + '</p>',
+      (s.keys ? '<div class="cell"><span class="grow">' + t('labels') + '</span>' + ui.sw('glab', s.labels, t('labels')) + '</div>' : '') + '</div>',
   };
   const body = () => {
     const s = cfg();

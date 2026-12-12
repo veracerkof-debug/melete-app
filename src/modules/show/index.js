@@ -286,14 +286,14 @@ function progHTML() {
 function bedHTML() {
   const b = S.bed, n = M.currentNumber(S), ton = bedTonic(n), tn = M.TONIC_NAMES;
   return '<div class="shprog shbedp"><div class="hdr">' + esc(t('bed.pad')) + '</div>' +
-    '<div class="group"><div class="cell"><span class="grow"><b class="shbk">' + esc(t('bed.keyNow', { k: tn[ton] })) + '</b><span class="st l2" style="display:block;font-size:13px">' + esc(t('bed.padOn')) + '</span></span>' + ctx.ui.sw('bpad', b.pad.on, t('bed.padOn')) + '</div></div><p class="ftr">' + esc(t('bed.padHint')) + '</p>' +
+    '<div class="group"><div class="cell"><span class="grow"><b class="shbk">' + esc(t('bed.keyNow', { k: tn[ton] })) + '</b><span class="st l2" style="display:block;font-size:13px">' + esc(t('bed.padOn')) + '</span></span>' + ctx.ui.sw('bpad', b.pad.on, t('bed.padOn')) + '</div></div>' +
     '<div class="hdr">' + esc(t('bed.tonic')) + '</div><div class="shchips tight">' + [['', t('bed.tonicAuto')], ...tn.map((x, i) => [String(i), x])].map(([v, l]) => { const on = (b.pad.tonic == null ? '' : String(b.pad.tonic)) === v; return '<button class="shchip' + (on ? ' on' : '') + '" data-tonic="' + v + '" aria-pressed="' + on + '">' + esc(l) + '</button>'; }).join('') + '</div>' +
     '<div class="hdr">' + esc(t('bed.sound')) + '</div><div class="shchips">' + M.PAD_SOUNDS.map((k) => '<button class="shchip' + (b.pad.sound === k ? ' on' : '') + '" data-bsnd="' + k + '" aria-pressed="' + (b.pad.sound === k) + '">' + esc(t('bed.snd.' + k)) + '</button>').join('') + '</div>' +
     '<div class="group sgroup" style="margin-top:12px">' + slider('padlvl', t('bed.level'), b.pad.level, 0, 100, 1, lvTxt(b.pad.level)) + '</div>' +
     '<div class="hdr">' + esc(t('bed.noise')) + '</div>' +
     (S.noises.length ? '<div class="shnoises">' + S.noises.map((r) => '<button class="shnoise' + (b.noise.cur === r.id ? ' on' : '') + '" data-noise="' + r.id + '" aria-pressed="' + (b.noise.cur === r.id) + '">' + esc(r.name || (fileOf(r.file) || {}).name || '') + '</button>').join('') + '</div>' : '<p class="ftr">' + esc(t('bed.noiseEmpty')) + '</p>') +
     '<div class="group" style="margin-top:8px"><button class="cell act" data-x="noiseadd"><span class="grow">' + esc(t('bed.noiseAdd')) + '</span></button></div>' +
-    '<div class="group sgroup" style="margin-top:12px">' + slider('noiselvl', t('bed.noiseLevel'), b.noise.level, 0, 100, 1, lvTxt(b.noise.level)) + slider('xfade', t('bed.xfade'), b.noise.xfade, 0.2, 20, 0.2, secTxt(b.noise.xfade)) + '</div><p class="ftr">' + esc(t('bed.noiseHint')) + '</p>' +
+    '<div class="group sgroup" style="margin-top:12px">' + slider('noiselvl', t('bed.noiseLevel'), b.noise.level, 0, 100, 1, lvTxt(b.noise.level)) + slider('xfade', t('bed.xfade'), b.noise.xfade, 0.2, 20, 0.2, secTxt(b.noise.xfade)) + '</div>' +
     '<div class="group" style="margin-top:12px"><button class="cell" data-x="bedoff" style="color:var(--red)"><span class="grow">' + esc(t('bed.off')) + '</span></button></div></div>';
 }
 const KNOBS = [['master', 'desk.master'], ['deck', 'desk.track'], ['bed', 'desk.bed'], ['pads', 'desk.sounds']];
@@ -830,12 +830,12 @@ function padSheet(p) {
     '<div class="hdr">' + esc(t('pad.mode')) + '</div>' + chips('data-mode', M.PAD_MODES, p.mode, (v) => esc(t('pad.mode.' + v))) +
     (p.mode === 'shot' ? '<div class="hdr">' + esc(t('pad.again')) + '</div>' + chips('data-again', M.PAD_AGAIN, p.again, (v) => esc(t('pad.again.' + v))) : '') +
     '<div class="group sgroup" style="margin-top:12px">' + slider('level', t('pad.level'), p.level, 0, 100, 1, lvTxt(p.level)) + slider('fadeIn', t('pad.fadeIn'), p.fadeIn, 0, 10, 0.1, secTxt(p.fadeIn)) + slider('fadeOut', t('pad.fadeOut'), p.fadeOut, 0, 10, 0.1, secTxt(p.fadeOut)) + '</div>' +
-    '<div class="hdr">' + esc(t('pad.tone')) + '</div><div class="group sgroup">' + slider('speed', t('pad.speed'), p.speed, 0.5, 2, 0.05, spdTxt(p.speed)) + slider('shift', t('pad.shift'), p.shift, -12, 12, 1, semiTxt(p.shift)) + '</div><p class="ftr">' + esc(t('pad.toneHint')) + '</p>' +
+    '<div class="hdr">' + esc(t('pad.tone')) + '</div><div class="group sgroup">' + slider('speed', t('pad.speed'), p.speed, 0.5, 2, 0.05, spdTxt(p.speed)) + slider('shift', t('pad.shift'), p.shift, -12, 12, 1, semiTxt(p.shift)) + '</div>' +
     '<div class="hdr">' + esc(t('pad.eq')) + '</div>' + chips('data-eq', M.EQ_IDS, p.eq, (v) => esc(t('eq.' + (v || 'flat')))) +
-    '<div class="hdr">' + esc(t('pad.group')) + '</div>' + chips('data-group', [0, 1, 2, 3, 4], p.group, (v) => v ? String(v) : esc(t('pad.group.0'))) + '<p class="ftr">' + esc(t('pad.groupHint')) + '</p>' +
+    '<div class="hdr">' + esc(t('pad.group')) + '</div>' + chips('data-group', [0, 1, 2, 3, 4], p.group, (v) => v ? String(v) : esc(t('pad.group.0'))) + '' +
     '<div class="group" style="margin-top:12px"><div class="cell"><span class="grow">' + esc(t('pad.duck')) + '</span>' + ctx.ui.sw('pduck', p.duck, t('pad.duck')) + '</div></div>' +
     '<div class="hdr">' + esc(t('pad.range')) + '</div><div class="group shtwo"><div class="cellcol"><span>' + esc(t('pad.from')) + '</span><input class="shfield" data-t="from" inputmode="decimal" value="' + (p.from ? M.mmss(p.from) : '') + '" placeholder="0:00" aria-label="' + esc(t('pad.from')) + '"></div>' +
-      '<div class="cellcol"><span>' + esc(t('pad.to')) + '</span><input class="shfield" data-t="to" inputmode="decimal" value="' + (p.to ? M.mmss(p.to) : '') + '" placeholder="—" aria-label="' + esc(t('pad.to')) + '"></div></div><p class="ftr">' + esc(t('pad.rangeHint')) + '</p>' +
+      '<div class="cellcol"><span>' + esc(t('pad.to')) + '</span><input class="shfield" data-t="to" inputmode="decimal" value="' + (p.to ? M.mmss(p.to) : '') + '" placeholder="—" aria-label="' + esc(t('pad.to')) + '"></div></div>' +
     '<div class="group" style="margin-top:16px"><button class="cell" data-x="clear" style="color:var(--red)"><span class="grow">' + esc(t('pad.clear')) + '</span></button></div>';
   ctx.ui.sheet(body, (el, sh) => {
     const done = () => { save(); if (eng && p.file) eng.preload([p]); };
@@ -890,7 +890,7 @@ function bankSheet(b) {
     '<div class="group"><div class="cellcol"><span>' + esc(t('bank.name')) + '</span><input class="shfield" data-f="name" maxlength="24" value="' + esc(b.name) + '" aria-label="' + esc(t('bank.name')) + '"></div></div>' +
     '<div class="group" style="margin-top:12px">' + row(t('bank.cols'), ctx.ui.seg('bcols', [2, 3, 4, 5].map((v) => [String(v), String(v)]), String(b.cols), t('bank.cols'))) +
     (b.pinned ? '' : row(t('bank.rows'), ctx.ui.seg('brows', [1, 2, 3, 4, 5, 6].map((v) => [String(v), String(v)]), String(b.rows), t('bank.rows')))) + '</div>' +
-    (b.pinned ? '<p class="ftr">' + esc(t('bank.dockHint')) + '</p>' : '<div class="group" style="margin-top:16px"><button class="cell" data-x="del" style="color:var(--red)"><span class="grow">' + esc(t('bank.del')) + '</span></button></div>');
+    (b.pinned ? '' : '<div class="group" style="margin-top:16px"><button class="cell" data-x="del" style="color:var(--red)"><span class="grow">' + esc(t('bank.del')) + '</span></button></div>');
   ctx.ui.sheet(body, (el, sh) => {
     el.addEventListener('click', async (e) => {
       const g = (s) => e.target.closest(s); let v;
@@ -925,7 +925,7 @@ function settingsSheet() {
     '<div class="hdr">' + esc(t('view.g.level')) + '</div><div class="group"><div class="cell"><span class="grow">' + esc(t('view.norm')) + '<span class="st l2" style="display:block;font-size:13px">' + esc(t('view.normShort')) + '</span></span>' + ctx.ui.sw('v-normon', S.norm.on, t('view.norm')) + '</div>' +
       (S.norm.on ? row(t('view.normTarget'), ctx.ui.seg('ntarget', [-14, -16, -19, -23].map((v) => [String(v), String(v)]), String(S.norm.target), t('view.normTarget'))) + '<div class="cell"><span class="grow">' + esc(t('view.normPads')) + '</span>' + ctx.ui.sw('v-normpads', S.norm.pads, t('view.normPads')) + '</div>' : '') + '</div>' +
     '<div class="hdr">' + esc(t('view.duck')) + '</div><div class="group sgroup"><div class="shduckw" id="shduckw">' + duckSvg(S.duckAmount, S.duckTime) + '<span>' + esc(t('view.duckPic')) + '</span></div>' + slider('duckAmount', t('view.duckAmount'), S.duckAmount, 0, 100, 5, S.duckAmount + '%') + slider('duckTime', t('view.duckTime'), S.duckTime, 0.05, 3, 0.05, secTxt(S.duckTime)) + '</div>' +
-    '<div class="hdr">' + esc(t('view.fade')) + '</div><div class="group sgroup">' + slider('goFade', t('view.fadeLen'), S.goFade, 0, 10, 0.5, secTxt(S.goFade)) + '</div><p class="ftr">' + esc(t('view.goFadeHint')) + '</p>';
+    '<div class="hdr">' + esc(t('view.fade')) + '</div><div class="group sgroup">' + slider('goFade', t('view.fadeLen'), S.goFade, 0, 10, 0.5, secTxt(S.goFade)) + '</div>';
   ctx.ui.sheet(body, (el, sh) => {
     el.addEventListener('change', (e) => {
       const k = e.target.dataset.sw; if (!k || !k.startsWith('v-')) return;
@@ -1032,10 +1032,10 @@ function eventSheet(ev) {
   const touch = () => { ev.updatedAt = Date.now(); save(); };
   const body = () => ctx.ui.snav(t('event'), { right: '<button class="link b r" data-close>' + esc(t('editDone')) + '</button>' }) +
     '<div class="group"><div class="cellcol"><span>' + esc(t('event.title')) + '</span><input class="shfield" data-f="title" maxlength="80" value="' + esc(ev.title) + '" aria-label="' + esc(t('event.title')) + '"></div>' +
-    '<div class="cellcol"><span>' + esc(t('event.start')) + '</span><input class="shfield" type="datetime-local" data-f="start" value="' + dtLocal(ev.start) + '" aria-label="' + esc(t('event.start')) + '"></div></div><p class="ftr">' + esc(t('event.startHint')) + '</p>' +
+    '<div class="cellcol"><span>' + esc(t('event.start')) + '</span><input class="shfield" type="datetime-local" data-f="start" value="' + dtLocal(ev.start) + '" aria-label="' + esc(t('event.start')) + '"></div></div>' +
     '<div class="group">' + row(t('event.timer'), ctx.ui.seg('etimer', ['none', 'start', 'length'].map((v) => [v, t('event.timer.' + v)]), ev.timer, t('event.timer'))) +
     (ev.timer === 'length' ? '<div class="cellcol"><span>' + esc(t('event.length')) + '</span><input class="shfield" data-f="length" inputmode="numeric" value="' + (ev.length ? Math.round(ev.length / 60) : '') + '" aria-label="' + esc(t('event.length')) + '"></div>' : '') + '</div>' +
-    (ev.timer === 'length' ? '<p class="ftr">' + esc(t('event.lengthHint')) + '</p>' : '') +
+    (ev.timer === 'length' ? '' : '') +
     '<div class="group" style="margin-top:12px"><div class="cellcol"><span>' + esc(t('event.note')) + '</span><textarea class="shfield area" data-f="note" maxlength="4000" aria-label="' + esc(t('event.note')) + '">' + esc(ev.note) + '</textarea></div></div>' +
     '<div class="group" style="margin-top:16px"><button class="cell" data-x="del" style="color:var(--red)"><span class="grow">' + esc(t('event.del')) + '</span></button></div>';
   ctx.ui.sheet(body, (el, sh) => {
@@ -1088,7 +1088,7 @@ function numSheet(n) {
         '<div class="cellcol"><span>' + esc(t('num.bed.noise')) + '</span><div class="shchips" style="margin-top:8px"><button class="shchip' + (!n.bed.noise ? ' on' : '') + '" data-nnoise="">' + esc(t('num.bed.none')) + '</button>' + S.noises.map((r) => '<button class="shchip' + (n.bed.noise === r.id ? ' on' : '') + '" data-nnoise="' + r.id + '">' + esc(r.name || (fileOf(r.file) || {}).name || '') + '</button>').join('') + '</div></div>' : '') + '</div>' +
     '<div class="hdr">' + esc(t('num.note')) + '</div><div class="group"><textarea class="shfield area" data-f="note" maxlength="4000" placeholder="' + esc(t('num.noteHint')) + '" aria-label="' + esc(t('num.note')) + '">' + esc(n.note) + '</textarea></div>' +
     '<div class="hdr">' + esc(t('num.cues')) + '</div><div class="group">' + n.cues.map((c) => '<div class="shcue" data-cue="' + c.id + '"><input class="tt" data-ct inputmode="decimal" value="' + M.mmss(c.t) + '" aria-label="' + esc(t('num.cueTime')) + '"><input data-cx maxlength="200" value="' + esc(c.text) + '" placeholder="' + esc(t('num.cueText')) + '" aria-label="' + esc(t('num.cueText')) + '"><button data-x="cuedel" aria-label="' + esc(t('num.del')) + '">' + I.trash + '</button></div>').join('') +
-      '<button class="cell act" data-x="cueadd"><span class="grow">' + esc(t('num.cueAdd')) + '</span></button></div><p class="ftr">' + esc(t('num.cuesHint')) + '</p>' +
+      '<button class="cell act" data-x="cueadd"><span class="grow">' + esc(t('num.cueAdd')) + '</span></button></div>' +
     '<div class="group" style="margin-top:12px"><div class="cell"><span class="grow">' + esc(t('num.done')) + '</span>' + ctx.ui.sw('ndone', n.done, t('num.done')) + '</div></div>' +
     '<div class="group" style="margin-top:16px"><button class="cell act" data-x="run"><span class="grow">' + esc(t('num.run')) + '</span></button><button class="cell" data-x="del" style="color:var(--red)"><span class="grow">' + esc(t('num.del')) + '</span></button></div>';
   ctx.ui.sheet(body, (el, sh) => {
