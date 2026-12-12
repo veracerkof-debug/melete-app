@@ -5,7 +5,7 @@ test('гаммы: урок хроматики — 5-й лад 6-й струны,
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open({});
-  await melete.tab('tools');
+  await melete.tab('train');
   await melete.click('[data-open-tool="scales"]'); await page.waitForTimeout(900);
   await expect(page.locator('.crsl[data-v="c1"]')).toBeVisible();
   await page.click('.crsgo[data-x="lgo"]'); await page.waitForTimeout(1500);

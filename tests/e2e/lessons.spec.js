@@ -5,7 +5,7 @@ const data = (page, id) => page.evaluate((id) => JSON.parse(localStorage.getItem
 
 test('слух: урок до итога, прогресс сохраняется; проверка уровня — выход', async ({ page, melete, errors }) => {
   await melete.open({ tools: { ear: { view: 'course' } } });
-  await melete.tab('tools');
+  await melete.tab('train');
   await melete.click('[data-open-tool="ear"]'); await page.waitForTimeout(700);
   await page.waitForSelector('.crs', { timeout: 10_000 });
   await expect(page.locator('.crsl')).toHaveCount(40);

@@ -5,7 +5,7 @@ test('аккорды: путь уроков, занятие с аккордом 
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open({ songs: [{ id: 's1', title: 'Круг', notes: '[Круг аккордов]\nE E C#m C#m A B', targetBpm: 90 }] });
-  await melete.tab('tools');
+  await melete.tab('train');
   await melete.click('[data-open-tool="chords"]'); await page.waitForTimeout(900);
   await expect(page.locator('.crsl[data-v="o1"]')).toBeVisible(); // путь: первый урок на месте, проверки уровня нет
   await expect(page.locator('.crsplace')).toHaveCount(0);

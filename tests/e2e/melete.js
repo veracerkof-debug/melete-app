@@ -55,6 +55,8 @@ export function helpers(page) {
       // у новичка вкладки «Инструменты» нет (10.12.2026): плитки на «Сегодня», остальное — открывается самим приложением
       if (await page.locator('.tabbar .bgtab').count()) { await page.evaluate(async (x) => (await import('/src/core/screens/tools.js')).openToolView(window.__melete, x, () => {}), id); await page.waitForTimeout(1200); return; }
       // тренажёры (слух, ритм, вокал, аккорды, гаммы) — своя вкладка «Тренажёры» (12.12.2026): открываются плиткой оттуда, отдел — через переключатель
+      // «Блокнот» — самая левая вкладка (12.12.2026), не плитка «Инструментов»
+      if (id === 'notebook') { await h.tab('notebook'); await page.waitForTimeout(700); return; }
       if (['ear', 'beat', 'vocal', 'chords', 'scales'].includes(id)) {
         await h.tab('train');
         await page.click('#main [data-open-tool="' + id + '"]'); await page.waitForTimeout(700);
