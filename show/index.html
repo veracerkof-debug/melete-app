@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F2F7">
+<!-- веб-версия: установка на главный экран (Safari «На экран „Домой“», Chrome «Установить») -->
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icons/icon-192.png"><!-- до запуска (язык грузится раньше ядра): иначе браузер просит /favicon.ico; потом значок ставит appicon.js: webIcon -->
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Melete">
+<!-- Сеть: только свои файлы и поиск песни в MusicBrainz (по кнопке). Любые другие обращения браузер не пропустит —
+     вторая защита после вырезки статистики MediaPipe (build/mediapipe.js). ws — живая перезагрузка при разработке -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: ipc: http://ipc.localhost https://musicbrainz.org https://api.github.com https://veracerkof-debug.github.io https://www.googleapis.com https://oauth2.googleapis.com https://openidconnect.googleapis.com; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Melete — демонстрация</title>
+  <script type="module" crossorigin src="./assets/main-DicPHDKq.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-B0Z9INg1.js">
+  <link rel="modulepreload" crossorigin href="./assets/stage-Bhgv8i9h.js">
+  <link rel="modulepreload" crossorigin href="./assets/preload-helper-BaNbYf_w.js">
+  <link rel="modulepreload" crossorigin href="./assets/i18n-CuBlnkDY.js">
+  <link rel="modulepreload" crossorigin href="./assets/mascot-CVHgyHD9.js">
+  <link rel="modulepreload" crossorigin href="./assets/dist-C5Vgn5nD.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-tsmqRo-0.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-qrkWExlz.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-CBhUDgPP.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-BjXserqz.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-CFY6HA0j.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-B7SVAuRT.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-CjcOz-G-.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-CJCa1ihX.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-BNVm81fq.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-n9zdNkzp.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-BLNpshqA.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-C_x70wWz.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-CEUKyj9e.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-DaNofgbu.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-BoCXCJ3d.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-BP332gy-.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-wcSqn-AE.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-CfnoaNGZ.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-DYUw5gbD.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-BytfWWUr.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-B_GQogU9.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-IkADbph4.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-BlRvHYx3.js">
+  <link rel="modulepreload" crossorigin href="./assets/meta-9AHOqIaj.js">
+  <link rel="modulepreload" crossorigin href="./assets/modules-C8bVdUEc.js">
+  <link rel="modulepreload" crossorigin href="./assets/log-pApKVJGY.js">
+  <link rel="modulepreload" crossorigin href="./assets/integrity-DBLSO3cA.js">
+  <link rel="modulepreload" crossorigin href="./assets/time-CZ7zArwa.js">
+  <link rel="modulepreload" crossorigin href="./assets/schedule-C56drz3g.js">
+  <link rel="modulepreload" crossorigin href="./assets/stats-BX_yuiwG.js">
+  <link rel="modulepreload" crossorigin href="./assets/library-CopOsj5U.js">
+  <link rel="modulepreload" crossorigin href="./assets/calendar-CT51xXyk.js">
+  <link rel="modulepreload" crossorigin href="./assets/melodies-BKKAZtge.js">
+  <link rel="modulepreload" crossorigin href="./assets/settingssync-DUjGKZmK.js">
+  <link rel="modulepreload" crossorigin href="./assets/metrosets-56l9yeQT.js">
+  <link rel="modulepreload" crossorigin href="./assets/settings-dnzGSU4S.js">
+  <link rel="modulepreload" crossorigin href="./assets/waves-B3Vt4ANv.js">
+  <link rel="modulepreload" crossorigin href="./assets/clock-ClEh8Vkm.js">
+  <link rel="modulepreload" crossorigin href="./assets/context-nAOMrQPH.js">
+  <link rel="modulepreload" crossorigin href="./assets/fx-CmacRvQC.js">
+  <link rel="modulepreload" crossorigin href="./assets/mixer-BA7-C0uW.js">
+  <link rel="modulepreload" crossorigin href="./assets/param-DAK6GLX5.js">
+  <link rel="modulepreload" crossorigin href="./assets/packs-Cf43wAtn.js">
+  <link rel="modulepreload" crossorigin href="./assets/packs-CHpfyuiu.js">
+  <link rel="modulepreload" crossorigin href="./assets/synth-BbbX83kT.js">
+  <link rel="modulepreload" crossorigin href="./assets/drone-BUVK1owM.js">
+  <link rel="modulepreload" crossorigin href="./assets/micowner-DcJlanZx.js">
+  <link rel="modulepreload" crossorigin href="./assets/profile-Bh2H4JSe.js">
+  <link rel="modulepreload" crossorigin href="./assets/bible-DcFc08Tp.js">
+  <link rel="modulepreload" crossorigin href="./assets/ui-B_Ml7cff.js">
+  <link rel="modulepreload" crossorigin href="./assets/common-AAXV3Jyj.js">
+  <link rel="modulepreload" crossorigin href="./assets/desk-Cs5Odiia.js">
+  <link rel="modulepreload" crossorigin href="./assets/format-3u5JPoKW.js">
+  <link rel="modulepreload" crossorigin href="./assets/vocalprog-j-2v9Nwd.js">
+  <link rel="modulepreload" crossorigin href="./assets/browser-C2-pTshk.js">
+  <link rel="modulepreload" crossorigin href="./assets/share-CyW_hMnK.js">
+  <link rel="modulepreload" crossorigin href="./assets/classroom-apZ-HvSG.js">
+  <link rel="modulepreload" crossorigin href="./assets/hold-6L3d-pc9.js">
+  <link rel="modulepreload" crossorigin href="./assets/desktop-DkToHwV0.js">
+  <link rel="modulepreload" crossorigin href="./assets/outputsheet--_SyAuZU.js">
+  <link rel="modulepreload" crossorigin href="./assets/modules-Cjgpro4_.js">
+  <link rel="modulepreload" crossorigin href="./assets/keyfuse-Dni_mueS.js">
+  <link rel="modulepreload" crossorigin href="./assets/analyze-CbbW5bJq.js">
+  <link rel="modulepreload" crossorigin href="./assets/vocal-UTLLX-Ge.js">
+  <link rel="modulepreload" crossorigin href="./assets/voicefx-BnggEvL0.js">
+  <link rel="modulepreload" crossorigin href="./assets/recstate-BswgQok7.js">
+  <link rel="modulepreload" crossorigin href="./assets/voiceengine-B-XnwTKv.js">
+  <link rel="modulepreload" crossorigin href="./assets/livefx--qX7ZM1o.js">
+  <link rel="modulepreload" crossorigin href="./assets/midi-QQFufFYe.js">
+  <link rel="modulepreload" crossorigin href="./assets/share-DXDpdcLN.js">
+  <link rel="modulepreload" crossorigin href="./assets/pure-D3MeSJge.js">
+  <link rel="modulepreload" crossorigin href="./assets/gestures-L1aNfHoZ.js">
+  <link rel="modulepreload" crossorigin href="./assets/study-C0daFPNo.js">
+  <link rel="modulepreload" crossorigin href="./assets/variants-DzoH3q9l.js">
+  <link rel="modulepreload" crossorigin href="./assets/logo-C8diiDoa.js">
+  <link rel="modulepreload" crossorigin href="./assets/reminders-DlaRWokQ.js">
+  <link rel="modulepreload" crossorigin href="./assets/qrscan-u34jakvl.js">
+  <link rel="modulepreload" crossorigin href="./assets/netinfo-C2BJrRvo.js">
+  <link rel="modulepreload" crossorigin href="./assets/sync-DVtNEfUl.js">
+  <link rel="modulepreload" crossorigin href="./assets/studentpage-Dlb27QRx.js">
+  <link rel="modulepreload" crossorigin href="./assets/classpage-CGynR7-g.js">
+  <link rel="modulepreload" crossorigin href="./assets/tools-Df2WgPuR.js">
+  <link rel="modulepreload" crossorigin href="./assets/guitarchords-5e1-uEdz.js">
+  <link rel="modulepreload" crossorigin href="./assets/compare-C_795Jtb.js">
+  <link rel="modulepreload" crossorigin href="./assets/decode-B0TyQrOk.js">
+  <link rel="modulepreload" crossorigin href="./assets/songanalyze-JNd7Y5We.js">
+  <link rel="modulepreload" crossorigin href="./assets/setlists-DZBlU0qH.js">
+  <link rel="modulepreload" crossorigin href="./assets/songsdesk-CKTqUNm8.js">
+  <link rel="modulepreload" crossorigin href="./assets/drop-DmR87w_3.js">
+  <link rel="modulepreload" crossorigin href="./assets/materials-BVB2Vx0-.js">
+  <link rel="modulepreload" crossorigin href="./assets/routine-DHHsl6kE.js">
+  <link rel="modulepreload" crossorigin href="./assets/netdiag-Ce5bk45W.js">
+  <link rel="modulepreload" crossorigin href="./assets/route-HgZujlrM.js">
+  <link rel="modulepreload" crossorigin href="./assets/usbdiag-8mLk902q.js">
+  <link rel="modulepreload" crossorigin href="./assets/stretchplayer-C50Tpv24.js">
+  <link rel="modulepreload" crossorigin href="./assets/quantize-CRiE8M7Y.js">
+  <link rel="modulepreload" crossorigin href="./assets/bufferplayer-BgkScW2X.js">
+  <link rel="modulepreload" crossorigin href="./assets/brokencopies-CtcS0xzq.js">
+  <link rel="modulepreload" crossorigin href="./assets/folder-CKqlrEdY.js">
+  <link rel="modulepreload" crossorigin href="./assets/show-Crqaj7Ur.js">
+  <link rel="modulepreload" crossorigin href="./assets/profiles-m7iKEtIR.js">
+  <link rel="modulepreload" crossorigin href="./assets/theory-CojZmjNf.js">
+  <link rel="modulepreload" crossorigin href="./assets/project-4V_AQ33Q.js">
+  <link rel="modulepreload" crossorigin href="./assets/loudness-DbHZt5nA.js">
+  <link rel="modulepreload" crossorigin href="./assets/chordtrain-DZl897n9.js">
+  <link rel="stylesheet" crossorigin href="./assets/stage-CJaqQjxL.css">
+  <link rel="stylesheet" crossorigin href="./assets/ui-GjqyQz7T.css">
+  <link rel="stylesheet" crossorigin href="./assets/hold-Vls_1kA_.css">
+  <link rel="stylesheet" crossorigin href="./assets/outputsheet-8L-DbSYj.css">
+  <link rel="stylesheet" crossorigin href="./assets/modules-DzZpvx43.css">
+  <link rel="stylesheet" crossorigin href="./assets/logo-VUcWJYwm.css">
+  <link rel="stylesheet" crossorigin href="./assets/tools-D6GDdQS5.css">
+  <link rel="stylesheet" crossorigin href="./assets/main-BHj19ikA.css">
+</head>
+<body>
+<div id="app"></div>
+</body>
+</html>

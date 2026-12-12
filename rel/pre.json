@@ -1,0 +1,57 @@
+{
+  "tag_name": "pre",
+  "name": "Melete 1.2 Pre-release",
+  "published_at": "2026-10-08T10:23:10Z",
+  "html_url": "https://github.com/veracerkof-debug/melete-app/releases/tag/pre",
+  "assets": [
+    {
+      "name": "android-475.ver",
+      "state": "uploaded",
+      "size": 4,
+      "browser_download_url": "https://github.com/veracerkof-debug/melete-app/releases/download/pre/android-475.ver",
+      "updated_at": "2026-12-11T10:23:14Z"
+    },
+    {
+      "name": "linux-254.ver",
+      "state": "uploaded",
+      "size": 4,
+      "browser_download_url": "https://github.com/veracerkof-debug/melete-app/releases/download/pre/linux-254.ver",
+      "updated_at": "2026-12-11T10:32:33Z"
+    },
+    {
+      "name": "Melete-PreRelease.apk",
+      "state": "uploaded",
+      "size": 148099688,
+      "browser_download_url": "https://github.com/veracerkof-debug/melete-app/releases/download/pre/Melete-PreRelease.apk",
+      "updated_at": "2026-12-11T10:23:13Z"
+    },
+    {
+      "name": "Melete-Setup.exe",
+      "state": "uploaded",
+      "size": 1481472139,
+      "browser_download_url": "https://github.com/veracerkof-debug/melete-app/releases/download/pre/Melete-Setup.exe",
+      "updated_at": "2026-12-11T10:47:40Z"
+    },
+    {
+      "name": "Melete.AppImage",
+      "state": "uploaded",
+      "size": 1673239032,
+      "browser_download_url": "https://github.com/veracerkof-debug/melete-app/releases/download/pre/Melete.AppImage",
+      "updated_at": "2026-12-11T10:32:31Z"
+    },
+    {
+      "name": "melete.deb",
+      "state": "uploaded",
+      "size": 1522859570,
+      "browser_download_url": "https://github.com/veracerkof-debug/melete-app/releases/download/pre/melete.deb",
+      "updated_at": "2026-12-11T10:32:25Z"
+    },
+    {
+      "name": "windows-387.ver",
+      "state": "uploaded",
+      "size": 4,
+      "browser_download_url": "https://github.com/veracerkof-debug/melete-app/releases/download/pre/windows-387.ver",
+      "updated_at": "2026-12-11T10:47:42Z"
+    }
+  ]
+}
