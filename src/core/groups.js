@@ -31,5 +31,5 @@ export function toolLabel(st, m) {
 
 // Порядок плиток в «Инструментах» по смыслу (слово автора 12.12.2026: сгруппировать): играть → звук и запись → ноты и знания.
 // Только умолчание: пока человек не переставлял плитки сам (удержание), они идут так; остальные — в конец в порядке модулей.
-export const TOOL_ORDER = ['metro', 'tuner', 'drone', 'piano', 'glider', 'theremin', 'timer', 'voice', 'looper', 'studio', 'audio', 'spectrum', 'convert', 'notes', 'show', 'theory', 'book', 'licks', 'bible', 'together'];
+export const TOOL_ORDER = ['metro', 'tuner', 'drone', 'piano', 'glider', 'theremin', 'timer', 'voice', 'looper', 'studio', 'audio', 'spectrum', 'convert', 'notes', 'notebook', 'show', 'theory', 'book', 'licks', 'bible', 'together'];
 export const toolRank = (id) => { const i = TOOL_ORDER.indexOf(id); return i < 0 ? TOOL_ORDER.length : i; };
