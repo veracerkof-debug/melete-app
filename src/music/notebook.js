@@ -35,16 +35,26 @@ export function normalizePage(p) {
   const created = +p.createdAt || +p.updatedAt || 0;
   return { id: str(p.id, 40), title: str(p.title, LIMITS.title), blocks, createdAt: created, updatedAt: +p.updatedAt || created };
 }
-// Данные блокнота целиком: { pages } — повторы по id схлопываются (побеждает новее), лишнее обрезается
+// Данные блокнота целиком: { pages, gone } — повторы по id схлопываются (побеждает новее), лишнее обрезается.
+// gone — метки удалённых страниц { id: время }: удаление доходит до другого устройства при обмене; страница, правленная позже метки, остаётся.
 export function normalizeNotebook(raw) {
-  const m = new Map();
+  const m = new Map(), gone = {};
+  if (raw && raw.gone && typeof raw.gone === 'object') for (const [id, ts] of Object.entries(raw.gone)) if (+ts > 0) gone[String(id).slice(0, 40)] = +ts;
   (raw && Array.isArray(raw.pages) ? raw.pages : []).forEach((p) => {
     const x = normalizePage(p);
     if (!x) return;
     const c = m.get(x.id);
-    if (!c || x.updatedAt > c.updatedAt) m.set(x.id, x);
+    if (!c || x.updatedAt > c.updatedAt || (x.updatedAt === c.updatedAt && JSON.stringify(x) > JSON.stringify(c))) m.set(x.id, x); // при равном времени — одинаково на обеих сторонах
   });
-  return { pages: [...m.values()].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, LIMITS.pages) };
+  for (const [id, x] of [...m]) if (gone[id] >= x.updatedAt) m.delete(id);
+  const keep = Object.entries(gone).sort((a, b) => b[1] - a[1]).slice(0, LIMITS.pages);
+  return { pages: [...m.values()].sort((a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? -1 : 1)).slice(0, LIMITS.pages), gone: Object.fromEntries(keep) };
+}
+// Слияние двух устройств: страницы по id (новее побеждает), метки удаления объединяются (позднейшая)
+export function mergeNotebooks(a, b) {
+  const x = normalizeNotebook(a), y = normalizeNotebook(b), gone = { ...x.gone };
+  for (const [id, ts] of Object.entries(y.gone)) gone[id] = Math.max(gone[id] || 0, ts);
+  return normalizeNotebook({ pages: [...x.pages, ...y.pages], gone });
 }
 // Страницы по свежести правки; у равных — по названию
 export const sortPages = (pages) => pages.slice().sort((a, b) => b.updatedAt - a.updatedAt || a.title.localeCompare(b.title));

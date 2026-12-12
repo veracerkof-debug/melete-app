@@ -437,5 +437,9 @@
   "sp.noRef": "Boshqa yozuvlar yo‘q",
   "sp.btn": "Tovush tahlili",
   "sp.live": "Telefon tovushi",
-  "sp.done": "Tayyor"
+  "sp.done": "Tayyor",
+  "sp.app": "Ilova tovushi",
+  "sp.capturing": "Ilova tovushi olinmoqda: 10 soniya…",
+  "sp.silent": "Hech narsa ijro etilmayapti: pedni yoqib, qayta urining",
+  "sp.appBtn": "Ilova tovushi tahlili"
 }

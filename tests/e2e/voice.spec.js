@@ -158,3 +158,13 @@ test('диктофон: анализ звука — отчёт по полоса
   expect(errors).toEqual([]);
   void before;
 });
+
+// Анализ звука приложения (слово автора 12.12.2026): десять секунд отводом с общего выхода; ничего не звучит — понятное сообщение, без ошибок
+test('диктофон: анализ звука приложения — тишина даёт сообщение, а не ошибку', async ({ page, melete, errors }) => {
+  test.setTimeout(60_000);
+  await open(page, melete);
+  await melete.click('.voice [data-x="more"]');
+  await melete.click('.sheet [data-m="anapp"]');
+  await expect(page.locator('.sheet').last()).toContainText('Ничего не звучит', { timeout: 25_000 });
+  expect(errors).toEqual([]);
+});

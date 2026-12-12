@@ -303,5 +303,9 @@
   "sp.failed": "Analysis failed",
   "sp.nofile": "File is not in memory",
   "sp.noRef": "No other recordings",
-  "sp.done": "Done"
+  "sp.done": "Done",
+  "sp.app": "App sound",
+  "sp.capturing": "Capturing the app sound: 10 seconds…",
+  "sp.silent": "Nothing is sounding: start a pad and try again",
+  "sp.appBtn": "App sound analysis"
 }

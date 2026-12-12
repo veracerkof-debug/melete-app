@@ -3,6 +3,7 @@
 import { analyzeSpectrum, compareSpectra, reportText } from '../../music/spectrum.js';
 import { decodeMono } from '../../core/songanalyze.js';
 import { SR } from '../../music/analyze.js';
+import { createCapture } from '../../audio/capture.js';
 
 const hz = (v) => (v >= 1000 ? v / 1000 + 'k' : String(v));
 const cache = new Map(); // id → отчёт (в пределах запуска)
@@ -28,7 +29,7 @@ function openSheet(ctx, x, load) {
   const bar = (v) => Math.max(2, Math.min(100, Math.round(((v + 90) / 80) * 100))); // −90…−10 дБ → 0…100 %
   const body = () => {
     let h = ui.snav(t('sp.title'), { right: '<button class="link b r" data-close>' + esc(t('sp.done')) + '</button>' }) + '<div class="hdr">' + esc(x.name) + '</div>';
-    if (busy) return h + '<div class="cell l2">' + esc(t('sp.wait')) + '</div>';
+    if (busy) return h + '<div class="cell l2">' + esc(t(x.id === '' && x.name === t('sp.app') ? 'sp.capturing' : 'sp.wait')) + '</div>';
     if (err) return h + '<div class="cell l2">' + esc(err) + '</div>';
     if (pick) {
       const list = ctx.files.list('audio').filter((r) => !r.stem && !r.mt && r.id !== x.id).sort((a, b) => (b.created || 0) - (a.created || 0)).slice(0, 60);
@@ -45,7 +46,7 @@ function openSheet(ctx, x, load) {
     return h;
   };
   ui.sheet(body, (el, sh) => {
-    load().then((r) => { rep = r; busy = false; sh.update(); }).catch((e) => { busy = false; err = t(e && e.reason === 'nofile' ? 'sp.nofile' : 'sp.failed'); ctx.log('анализ звука не удался: ' + x.name + ' · ' + ((e && (e.reason || e.message)) || e), 'w'); sh.update(); });
+    load().then((r) => { rep = r; busy = false; sh.update(); }).catch((e) => { busy = false; err = t(e && e.reason === 'nofile' ? 'sp.nofile' : e && e.reason === 'silent' ? 'sp.silent' : 'sp.failed'); ctx.log('анализ звука не удался: ' + x.name + ' · ' + ((e && (e.reason || e.message)) || e), 'w'); sh.update(); });
     el.addEventListener('click', async (e) => {
       const rf = e.target.closest('[data-sp-ref]'), b = e.target.closest('[data-sp]');
       if (rf) {
@@ -59,3 +60,24 @@ function openSheet(ctx, x, load) {
     });
   });
 }
+
+// Звук самого приложения (слово автора 12.12.2026: «снять мои пэды»): десять секунд того, что звучит сейчас (пэды, арпеджио, метроном…),
+// снимается отводом с общего выхода — микрофон не нужен, ничего не сохраняется. Так свой пэд сравнивается с образцом другого приложения.
+const APP_SEC = 10;
+async function captureApp(ctx) {
+  const tap = ctx.audio && ctx.audio.tap && ctx.audio.tap();
+  if (!tap) throw Object.assign(new Error('нет отвода'), { reason: 'notap' });
+  const c = tap.ctx, node = c.createGain(), off = tap.into(node), cap = createCapture(c, node, { channels: 1 });
+  const t0 = performance.now();
+  try {
+    cap.start(c.currentTime);
+    await new Promise((res) => setTimeout(res, APP_SEC * 1000));
+    const r = cap.stop();
+    if (!r) throw Object.assign(new Error('пусто'), { reason: 'silent' });
+    const rep = analyzeSpectrum(r.ch[0], r.sr);
+    if (rep.rmsDb < -80) throw Object.assign(new Error('тишина'), { reason: 'silent' });
+    ctx.log('анализ звука приложения: ' + APP_SEC + ' с · ' + r.sr + ' Гц · ' + Math.round(performance.now() - t0) + ' мс · громкость ' + rep.rmsDb + ' дБ');
+    return rep;
+  } finally { try { off(); } catch { /* */ } cap.dispose(); }
+}
+export const appSoundSheet = (ctx) => openSheet(ctx, { id: '', name: ctx.t('sp.app') }, () => captureApp(ctx));

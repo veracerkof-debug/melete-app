@@ -930,7 +930,7 @@ function moreSheet() {
     (S.phase === 'take' ? '<button class="cell act" data-m="preset">' + t('preset.title') + '</button>' : '') +
     '<button class="cell act" data-m="det">' + t('det.title') + '</button>' +
     '<button class="cell act" data-m="spec">' + t('det.full') + '</button>' +
-    (S.phase === 'idle' ? '<button class="cell act" data-m="anal">' + t('sp.btn') + '</button>' : '') +
+    (S.phase === 'idle' ? '<button class="cell act" data-m="anal">' + t('sp.btn') + '</button><button class="cell act" data-m="anapp">' + t('sp.appBtn') + '</button>' : '') +
     '<button class="cell act" data-m="mset">' + t('m.set') + '</button>' +
     (S.phase === 'take' ? '<button class="cell act danger" data-m="drop">' + t('drop') + '</button>' : '') + '</div>' +
     (S.phase === 'idle' ? keptHTML() : ''),
@@ -943,6 +943,7 @@ function moreSheet() {
     const k = b.dataset.m;
     if (k === 'spec') { sh.close(); stopPlay(); ctx.openTool('spectrum'); }
     else if (k === 'anal') { sh.close(); S.analysis = true; startRec(); } // анализ звука: тот же захват, но запись не хранится — после «Стоп» отчёт по частотам
+    else if (k === 'anapp') { sh.close(); import('../audio/specsheet.js').then((M) => M.appSoundSheet(ctx)).catch((e) => { ctx.log('анализ звука приложения не открылся: ' + (e && e.message), 'w'); ctx.ui.toast(t('sp.failed')); }); }
     else if (k === 'mset') meterSheet();
     else if (k === 'det') { sh.close(); detailSheet(); }
     else if (k === 'preset') { sh.close(); presetSheet(); }

@@ -370,6 +370,7 @@ function removePage(p) {
     const i = pages().findIndex((x) => x.id === p.id);
     if (i < 0) return;
     pages().splice(i, 1);
+    data().gone = { ...(data().gone || {}), [p.id]: Date.now() }; // метка удаления: до другого устройства дойдёт при обмене
     dirty = true; flush();
     if (pid === p.id) { pid = null; view = 'list'; ed = null; }
     if (view === 'list') renderList();

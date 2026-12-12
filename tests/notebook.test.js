@@ -11,7 +11,7 @@ const ymd = (ts) => { const d = new Date(ts); return d.getFullYear() + '-' + (d.
 
 describe('блокнот: данные', () => {
   it('нормализация: мусор отбрасывается, типы и тексты чистятся, у страницы всегда есть блок', () => {
-    expect(normalizeNotebook(null)).toEqual({ pages: [] });
+    expect(normalizeNotebook(null)).toEqual({ pages: [], gone: {} });
     expect(normalizeNotebook({ pages: [null, 5, { title: 'без id' }] }).pages).toEqual([]);
     const p = normalizePage({ id: 'x', title: 12, blocks: [{ id: 'a', t: 'zzz', text: 7 }, { id: 'a', t: 'todo', text: 'dup', done: 1 }, null], updatedAt: 5 });
     expect(p.title).toBe('12');
@@ -201,4 +201,25 @@ describe('блокнот: витрина', () => {
     expect(notebookDemo(NOW, 'ru', songs)).toEqual(notebookDemo(NOW, 'ru', songs));
     expect(notebookDemo(NOW, 'ru', []).pages.every((p) => p.blocks.every((b) => b.t !== 'li' || b.text))).toBe(true); // без песен нет пустых пунктов
   });
+});
+
+import { mergeNotebooks, normalizeNotebook as nn } from '../src/music/notebook.js';
+describe('блокнот: слияние устройств', () => {
+  const pg = (id, title, at) => ({ id, title, blocks: [{ id: 'b' + id, t: 'p', text: title }], createdAt: 1, updatedAt: at });
+  it('новее побеждает, страницы объединяются', () => {
+    const m = mergeNotebooks({ pages: [pg('a', 'старая', 10), pg('b', 'только тут', 5)] }, { pages: [pg('a', 'новая', 20), pg('c', 'только там', 7)] });
+    expect(m.pages.map((p) => p.id).sort()).toEqual(['a', 'b', 'c']);
+    expect(m.pages.find((p) => p.id === 'a').title).toBe('новая');
+  });
+  it('удаление доходит до другого устройства; правка позже метки возвращает страницу', () => {
+    const del = mergeNotebooks({ pages: [], gone: { a: 30 } }, { pages: [pg('a', 'жива', 20)] });
+    expect(del.pages).toHaveLength(0); expect(del.gone.a).toBe(30);
+    const back = mergeNotebooks({ pages: [], gone: { a: 30 } }, { pages: [pg('a', 'правили позже', 40)] });
+    expect(back.pages).toHaveLength(1);
+  });
+  it('слияние одинаково с обеих сторон', () => {
+    const A = { pages: [pg('a', 'x', 10)], gone: { z: 3 } }, B = { pages: [pg('a', 'y', 10), pg('b', 'b', 1)], gone: {} };
+    expect(mergeNotebooks(A, B)).toEqual(mergeNotebooks(B, A));
+  });
+  it('старые данные без gone читаются', () => { expect(nn({ pages: [pg('a', 't', 1)] }).gone).toEqual({}); });
 });

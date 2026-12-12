@@ -9,6 +9,8 @@
 // побеждает та, где больше накоплено. Ключи собственных частей копии (lib, profile, bible, cal…) здесь не участвуют —
 // они идут своими частями (backupparts.js).
 //
+import { mergeNotebooks } from '../music/notebook.js';
+
 // Какие ключи ходят: SYNC_SETTINGS (белый список). Всё прочее — не ходит: DEVICE_ONLY (чёрный список, привязано к
 // устройству), запрещённые имена (FORBIDDEN: секреты, сеть, железо) побеждают любой белый список, неизвестное не ходит.
 // Настройки инструментов этого устройства (practice.v1.tools: уровни, раскладки окон, тюнер…) не переносятся —
@@ -22,6 +24,7 @@ export const SYNC_SETTINGS = Object.freeze([
   'goalMin', 'days', 'todayGoal', 'begMin', 'breakMin', 'remind', 'scale', 'trackMode', 'autoTrack',
   'metro', 'metroAdj', 'presets', 'quoteBooks', 'qsets', 'routines', 'mediaFolders', 'study', 'plan', 'midiSpeed', 'ensClean',
   'noSoundNote', 'askIdle', 'rankNote', 'firstHide', 'songOpen',
+  'notebook', // блокнот: страницы сливаются по id и времени правки, удаления — метками (music/notebook.js: mergeNotebooks)
   'ear', 'beat', 'vocal', 'theory', // данные модулей (ctx.data()): статистика и свои настройки
 ]);
 
@@ -33,7 +36,6 @@ export const DEVICE_ONLY = Object.freeze([
   'pcWork', 'pcStems', 'syncAuto', 'autoStems', 'autoPower', 'autoHq', 'autoAna', 'autoLyr', 'localSend', 'updMode', 'updMobile', 'upOk',
   'midiIn', 'midiOnly', 'rec', 'stageMix', 'stagePads', 'stagePedal', 'stageTap', 'stageDrums', 'stageWork', 'levelAsk',
   'guest', 'guestAudio', 'guestOn',
-  'notebook', // блокнот (12.12.2026): страницы в резервной копии есть, между устройствами пока не ходят — слияние по страницам и тихое удаление (с метками) — следующим этапом (docs/tech/modules.md)
 ]);
 
 // Собственные части копии: ходят своими частями синхронизации, здесь не участвуют
@@ -150,6 +152,7 @@ export function mergeLog(a, b, keep = 400) {
 const COUNTERS = { ear: ['stats', 'days'], beat: ['days', 'cells', 'drills', 'beat'] };
 function mergeSpecial(k, local, remote, remoteWins) {
   if (!isObj(local) || !isObj(remote)) return null;
+  if (k === 'notebook') return mergeNotebooks(local, remote);
   if (!COUNTERS[k] && k !== 'vocal') return null;
   const out = clone(remoteWins ? remote : local);
   for (const sub of COUNTERS[k] || []) {

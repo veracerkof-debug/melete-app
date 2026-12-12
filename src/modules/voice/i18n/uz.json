@@ -303,5 +303,9 @@
   "sp.failed": "Tahlil bajarilmadi",
   "sp.nofile": "Fayl xotirada yo‘q",
   "sp.noRef": "Boshqa yozuvlar yo‘q",
-  "sp.done": "Tayyor"
+  "sp.done": "Tayyor",
+  "sp.app": "Ilova tovushi",
+  "sp.capturing": "Ilova tovushi olinmoqda: 10 soniya…",
+  "sp.silent": "Hech narsa ijro etilmayapti: pedni yoqib, qayta urining",
+  "sp.appBtn": "Ilova tovushi tahlili"
 }
