@@ -95,7 +95,7 @@ export function teacherSheet(app) {
     '<div class="trprev"><img class="trimg" alt="' + esc(t('tr.title')) + '"' + (url ? ' src="' + url + '"' : '') + '></div>' +
     '<div class="group">' + chk('songs', t('tr.songs')) + chk('notes', t('tr.notes')) + (recs.length ? chk('recs', t('tr.recs'), tn('tr.recsN', recs.length)) : '') + '</div>' +
     '<div class="sheetfoot"><button class="btn fill block" data-trsend>' + t('tr.send') + '</button></div>' +
-    '<p class="ftr">' + t('tr.hint') + '</p>',
+    '',
   (el) => {
     preview(el);
     el.addEventListener('change', (e) => { const k = e.target.dataset.tro; if (!k) return; opt[k] = e.target.checked; if (k !== 'recs') preview(el); });

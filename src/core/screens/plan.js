@@ -44,12 +44,12 @@ export function planHTML(app) {
   const mins = weekMin(p), days = new Set(p.slots.flatMap((s) => s.days)).size;
   return '<div class="hdr">' + t('plan.title') + '</div><div class="plan">' + strip + head +
     '<div class="pscroll" data-noswipe><div class="pgrid' + (off ? ' isoff' : '') + '" style="height:' + 24 * PX + 'px">' + hours + now + blocks + '</div></div>' +
-    '<p class="ftr">' + t('plan.hint') + '</p></div>' +
+    '</div>' +
     '<div class="wkinfo"><button class="wkhead" data-pl="goal" style="all:unset;display:flex;justify-content:space-between;width:100%;cursor:pointer" aria-label="' + esc(t('plan.goal')) + '"><span>' + t('plan.week') + '</span><b class="num">' + (mins ? fmtDur(mins * 60) + ' · ' + t('plan.nDays', { n: days }) : t('plan.empty')) + ' ✎</b></button>' + wkBars(p, w0, WD, today) + '</div>' +
     '' +
     '<div class="hdr">' + t('plan.breaks') + '</div><div class="group">' + p.off.map((o) => '<div class="cell"><span class="grow"><span>' + esc(o.title || t('plan.break')) + '</span><span class="st l2" style="display:block;font-size:13px">' +
       esc(o.from === o.to ? dShort(new Date(o.from + 'T12:00').getTime()) : dShort(new Date(o.from + 'T12:00').getTime()) + ' — ' + dShort(new Date(o.to + 'T12:00').getTime())) + '</span></span><button class="ic sm plain" data-poff="' + esc(o.id) + '" aria-label="' + esc(t('plan.delBreak')) + '">×</button></div>').join('') +
-    '<button class="cell act" data-pl="addoff">' + t('plan.addBreak') + '</button></div><p class="ftr">' + t('plan.breaksHint') + '</p>';
+    '<button class="cell act" data-pl="addoff">' + t('plan.addBreak') + '</button></div>';
 }
 
 // После отрисовки: прокрутка дня — к прежнему месту или к первому занятию (иначе к 7:00)
@@ -144,7 +144,7 @@ function offSheet(app, done) {
   const api = sheet(() => snav(t('plan.addBreak'), { left: '<button class="link l" data-close>' + t('ui.cancel') + '</button>', right: '<button class="link b r" data-osave>' + t('ui.save') + '</button>' }) +
     '<div class="group"><label class="cell"><input class="inp grow" data-ot placeholder="' + esc(t('plan.breakPh')) + '" maxlength="60" style="border:0;background:none;font-size:17px"></label>' +
     '<label class="cell"><span class="grow">' + t('plan.from') + '</span><input type="date" class="inp" data-of value="' + k + '"></label><label class="cell"><span class="grow">' + t('plan.to') + '</span><input type="date" class="inp" data-oto value="' + k + '"></label></div>' +
-    '<p class="ftr">' + t('plan.breaksHint') + '</p>', (el) => el.addEventListener('click', (e) => {
+    '', (el) => el.addEventListener('click', (e) => {
     if (!e.target.closest('[data-osave]')) return;
     const q = planOf(app.store.state.settings);
     addOff(q, el.querySelector('[data-of]').value, el.querySelector('[data-oto]').value, el.querySelector('[data-ot]').value.trim());

@@ -170,7 +170,7 @@ function statsHTML(app) {
   // Прогресс темпа песен (компьютер, макет DStats): сейчас → цель, без серий и сравнения с другими
   const tp = songs.filter((s) => +s.targetBpm > 0 && +s.currentBpm > 0).slice(0, 6);
   if (tp.length) h += '<div class="card cdtempo"><div class="ch"><span>' + t('stats.tempo') + '</span><span></span></div>' + tp.map((s) => { const p = Math.min(100, Math.round((s.currentBpm / s.targetBpm) * 100));
-    return '<div class="tprow"><span class="tpk">' + esc((s.title || '?').trim().charAt(0).toUpperCase()) + '</span><span class="tpt"><b>' + esc(s.title) + '</b><small class="num">' + s.currentBpm + ' → ' + s.targetBpm + ' bpm</small></span><span class="tpc' + (p >= 100 ? ' ok' : '') + ' num">' + (p >= 100 ? t('stats.tempoGoal') : p + '%') + '</span></div>'; }).join('') + '<p class="ftr">' + t('stats.tempoNote') + '</p></div>';
+    return '<div class="tprow"><span class="tpk">' + esc((s.title || '?').trim().charAt(0).toUpperCase()) + '</span><span class="tpt"><b>' + esc(s.title) + '</b><small class="num">' + s.currentBpm + ' → ' + s.targetBpm + ' bpm</small></span><span class="tpc' + (p >= 100 ? ' ok' : '') + ' num">' + (p >= 100 ? t('stats.tempoGoal') : p + '%') + '</span></div>'; }).join('') + '</div>';
   return h + '</div>' + unverCard(app);
 }
 
@@ -319,7 +319,7 @@ function mascotHTML(app) {
       (st.quoteBooks || []).map((b) => '<div class="cell"><span class="grow"><span>' + esc(b.title) + '</span><span class="st l2" style="display:block;font-size:13px">' + tn('share.nq', b.items.length) + '</span></span>' +
         '<button class="ic sm" data-qdel="' + esc(b.id) + '" aria-label="' + esc(t('qset.del') + ': ' + b.title) + '">' + IC.minus + '</button>' +
         '<input type="checkbox" data-qset="own:' + esc(b.id) + '"' + (setsOf(st).includes('own:' + b.id) ? ' checked' : '') + ' style="width:22px;height:22px;margin-left:10px" aria-label="' + esc(b.title) + '"></div>').join('') +
-      '<button class="cell act" data-aidoc>' + t('qset.make') + '</button></div><p class="ftr">' + t('qset.hint') + '</p>' : '') +
+      '<button class="cell act" data-aidoc>' + t('qset.make') + '</button></div>' : '') +
     '<div class="hdr">' + t('rem.inApp') + '</div><div class="group">' +
     row('askIdle', st.askIdle !== false) + row('noSoundNote', st.noSoundNote !== false) + row('rankNote', st.rankNote !== false) + '</div>';
 }
@@ -373,7 +373,7 @@ function paletteHTML(st) {
     '<label class="owsw"><input type="color" class="owncol" data-owncolor="main" value="' + main.toLowerCase() + '" aria-label="' + esc(t('own.main')) + '"><span>' + t('own.main') + '</span></label>' +
     '<label class="owsw"><input type="color" class="owncol" data-owncolor="bg" value="' + (bg || '#f3f2ee').toLowerCase() + '" aria-label="' + esc(t('own.bg')) + '"><span>' + t('own.bg') + '</span></label>' +
     (bg ? '<button class="owx" data-ownbgreset aria-label="' + esc(t('own.bgReset')) + '">✕</button>' : '') + '</span></div>' +
-    '</div><p class="ftr">' + t('own.hint') + '</p>' +
+    '</div>' +
     // цвет текста и значков на цветных кнопках, метках, событиях
     '<div class="hdr">' + t('ontext.title') + '</div><div class="group"><div class="cellcol">' +
     seg('ontext', TEXT_MODES.map((k) => [k, t('ontext.' + k)]), TEXT_MODES.includes(st.onText) ? st.onText : 'auto', t('ontext.title')) +
@@ -464,7 +464,7 @@ function lookHTML(app) {
     '<div class="hdr">' + t('icon.title') + '</div><div class="icgrid" role="group" aria-label="' + esc(t('icon.title')) + '">' + APP_ICON_IDS.map((k) => '<button type="button" class="icopt' + (iconOf(st) === k ? ' on' : '') + '" data-appicon="' + k + '" aria-pressed="' + (iconOf(st) === k) + '" aria-label="' + esc(t('icon.' + k)) + '">' +
       appIconSVG(k, { size: 54 }) + '<span>' + t('icon.' + k) + '</span></button>').join('') + '</div><p class="ftr">' + t('icon.hint') + '</p>' +
         // стихи разделов — в обоих видах, только в церковном режиме
-    (st.church ? '<div class="group" style="margin-top:16px"><button class="cell act" data-verses>' + t('verses.title') + '</button></div><p class="ftr">' + t('verses.hint') + '</p>' : '') +
+    (st.church ? '<div class="group" style="margin-top:16px"><button class="cell act" data-verses>' + t('verses.title') + '</button></div>' : '') +
         (displayAvailable() ? '<div class="hdr">' + t('hirefresh.title') + '</div><div class="group"><div class="cellcol">' + seg('hirefresh', [['auto', t('hirefresh.auto')], ['60', t('hirefresh.s60')]], refreshMode(st), t('hirefresh.title')) + '<div class="segcap">' + t('hirefresh.hint') + (displayInfo() && displayInfo().hz ? ' ' + t('hirefresh.now', { hz: displayInfo().hz }) : '') + '</div></div></div>' : '') +
         '<div class="hdr">' + t('look.scale') + '</div><div class="group"><div class="cellcol">' + seg('scale', [['5', '1–5'], ['10', '1–10'], ['100', '%']], String(scaleOf(st)), t('look.scale')) + '</div><div class="cell center" style="gap:12px">' +
     [20, 60, 100].map((p) => mBadge(p, st)).join('') + '</div></div>';
@@ -543,7 +543,7 @@ function dataHTML(app) {
     // демо-набор: песни, табулатуры, ноты, записи и события — показать, как всё устроено; убирается одной кнопкой
     // демо-набор ставится при регистрации; здесь — только убрать (решение автора)
     (demo ? '<div class="hdr">' + t('demo.title') + '</div><div class="group"><button class="cell act danger" data-act="demo">' + t('demo.remove') + '</button></div>' +
-    '<p class="ftr">' + t('demo.hint') + '</p>' : '') +
+    '' : '') +
     '<div class="group" style="margin-top:28px"><button class="cell danger center" data-act="reset">' + t('data.reset') + '</button></div>';
 }
 
@@ -559,7 +559,7 @@ function pcWorkHTML(app) {
     '<div class="hdr">' + t('auto.pcTitle') + '</div><div class="group">' + (isDesktop() && app.jobs && app.jobs.supported() ? '<div class="cellcol">' + lseg('autostems', [['off', t('auto.off')], ['6', t('auto.allStems')]], autoMode(st) === 'off' ? 'off' : '6', t('auto.stems')) + '<div class="segcap">' + t(isDesktop() ? 'auto.stemsHint' : 'auto.stemsHintPhone') + '</div></div>' + (isDesktop() ? '' : '<div class="cellcol">' + lseg('pcstems', [['off', t('auto.off')], ['6', t('auto.allStems')]], pcStems(st) === 'off' ? 'off' : '6', t('auto.pcStems')) + '<div class="segcap">' + t('auto.pcStemsHint') + '</div></div>') + '<div class="cell"><span class="grow">' + t('auto.hq') + '<span class="bksub">' + t(isDesktop() ? 'auto.hqHintPc' : 'auto.hqHintAsk') + '</span></span>' + psw('autoHq', autoHq(st), t('auto.hq')) + '</div>' +
       '<div class="cellcol">' + lseg('autopower', [['charge', t('auto.powerCharge')], ['always', t('auto.powerAlways')]], autoPower(st), t('auto.power')) + '<div class="segcap">' + t('auto.powerHint') + '</div></div>' : '') +
     '<div class="cell"><span class="grow">' + t('auto.ana') + '</span>' + psw('autoAna', autoAna(st), t('auto.ana')) + '</div>' +
-    (app.jobs && app.jobs.lyricsSupported() ? '<div class="cell"><span class="grow">' + t('auto.lyr') + '<span class="bksub">' + t('auto.lyrHint') + '</span></span>' + psw('autoLyr', autoLyr(st), t('auto.lyr')) + '</div>' : '') + '</div><p class="ftr">' + t('auto.anaHint') + '</p>' ));
+    (app.jobs && app.jobs.lyricsSupported() ? '<div class="cell"><span class="grow">' + t('auto.lyr') + '<span class="bksub">' + t('auto.lyrHint') + '</span></span>' + psw('autoLyr', autoLyr(st), t('auto.lyr')) + '</div>' : '') + '</div>' ));
 }
 // Страница «Устройства» (screens/devices.js): список устройств, мастер подключения, «Другие способы» — старые блоки раздач и работы компьютера
 function linkHTML(app) {
@@ -679,7 +679,7 @@ function tabsHTML(app) {
   return '<div class="large">' + t('tabs.title') + '</div>' + prev +
     '<div class="hdr">' + t('tabs.shown') + '</div><div class="group">' + vis.map((k, i) => row(k, true, i)).join('') + '</div>' +
     (hid.length ? '<div class="hdr">' + t('tabs.hidden') + '</div><div class="group">' + hid.map((k) => row(k, false)).join('') + '</div>' : '') +
-    '<p class="ftr">' + t('tabs.hint') + '</p>' +
+    '' +
     (cand.length ? '<div class="hdr">' + t('tabs.addTool') + '</div><div class="group dense2">' + cand.map(candRow).join('') + '</div><p class="ftr">' + t('tabs.addToolHint', { max: TABS_MAX }) + '</p>' : '') +
     dockHTML(st);
 }
@@ -690,7 +690,7 @@ function dockHTML(st) {
   return '<div class="hdr">' + t('dock.title') + '</div><div class="group">' + list.map((g, i) => { const m = moduleById(g), n = m ? moduleName(m) : g;
     return '<div class="cell" data-dock-row="' + g + '"><span class="ticon" style="--tc:' + ((m && m.color) || 'var(--tint)') + ';--on:' + ((m && m.on) || '#fff') + '">' + (m ? m.icon : '') + '</span><span class="grow">' + esc(n) + '</span>' +
       '<span class="rgrip" aria-hidden="true">' + GRIP_IC + '</span>' + '</div>'; }).join('') +
-    (st.dockOrder ? '<button class="cell act center" data-dockreset>' + t('dock.resetDef') + '</button>' : '') + '</div><p class="ftr">' + t('dock.ftr') + '</p>';
+    (st.dockOrder ? '<button class="cell act center" data-dockreset>' + t('dock.resetDef') + '</button>' : '') + '</div>';
 }
 
 function updCell(app) {

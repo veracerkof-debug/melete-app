@@ -48,7 +48,7 @@ function midiHTML(app, mod) {
     '<div class="cellcol">' + seg('mspeed', SPEEDS.map((v) => [String(v), Math.round(v * 100) + '%']), String(sp), t('midi.speed')) + '</div>' +
     '<label class="cell act">' + t('midi.open') + '<input type="file" accept=".mid,.midi,audio/midi,audio/x-midi" data-mopen hidden></label></div>' +
     (I.supported ? '<div class="hdr">' + t('midi.kbd') + '</div><div class="group"><div class="cell"><span class="grow">' + t('midi.kbdOn') +
-      (I.on ? '<span class="psub">' + esc(I.devices.length ? I.devices.join(', ') : t('midi.kbdNone')) + '</span>' : '') + '</span>' + sw('mkbd', I.on, t('midi.kbdOn')) + '</div></div><p class="ftr">' + t('midi.kbdHint') + '</p>' : '');
+      (I.on ? '<span class="psub">' + esc(I.devices.length ? I.devices.join(', ') : t('midi.kbdNone')) + '</span>' : '') + '</span>' + sw('mkbd', I.on, t('midi.kbdOn')) + '</div></div>' : '');
 }
 
 function recSheet(app, mod, host, name) {
@@ -69,7 +69,7 @@ function recSheet(app, mod, host, name) {
       // звук приложения
       '<div class="hdr">' + t('rec.app') + '</div><div class="group"><div class="cell"><span class="grow">' + t('rec.appOn') + '</span>' + sw('rapp', p.app, t('rec.appOn')) + '</div>' +
       (p.app ? '<div class="cellcol">' + slider('appVol', p.appVol, 0, VOL_MAX, 0.05, t('rec.vol'), pct(p.appVol)) + '</div>' : '') +
-      (app.openMixer ? '<button class="cell act" data-rmix>' + t('rec.mixer') + '</button>' : '') + '</div><p class="ftr">' + t('rec.appHint') + '</p>' +
+      (app.openMixer ? '<button class="cell act" data-rmix>' + t('rec.mixer') + '</button>' : '') + '</div>' +
       // микрофон
       '<div class="hdr">' + t('rec.mic') + '</div><div class="group"><div class="cell"><span class="grow">' + t('rec.micOn') + '</span>' + sw('rmic', p.mic, t('rec.micOn')) + '</div>' +
       (p.mic ? '<div class="cellcol">' + slider('micVol', p.micVol, 0, VOL_MAX, 0.05, t('rec.vol'), pct(p.micVol)) +
@@ -83,7 +83,7 @@ function recSheet(app, mod, host, name) {
           slider('gate', p.gate, GATE_MIN, GATE_MAX, 1, t('rec.gate'), p.gate + ' ' + t('rec.db')) + '</div>' : '') : '') +
       '</div><p class="ftr">' + t(p.mic ? (p.mon ? 'rec.monHint' : 'rec.micHint') : 'rec.micOffHint') + (p.mic && devKind(devs.inputs.find((d) => String(d.id) === String(p.in))) === 'bt' ? ' ' + t('rec.btHint') : '') + '</p>' +
       fmtSeg +
-      (on ? '' : '<button class="btn fill recgo" data-rgo>' + REC_ICON + '<span>' + t('rec.go') + '</span></button><p class="ftr">' + t('rec.hint') + '</p>');
+      (on ? '' : '<button class="btn fill recgo" data-rgo>' + REC_ICON + '<span>' + t('rec.go') + '</span></button>');
   };
   const arm = async () => { const r = await R.arm(); if (r === 'busy') toast(t('rec.micBusy')); else if (r === 'mic') { R.prefs.mic = false; app.store.settingsChanged(); toast(t('rec.micDenied')); } return r; };
   R.meter.howl = () => toast(t('rec.howl'));

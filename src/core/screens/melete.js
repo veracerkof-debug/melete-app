@@ -117,11 +117,11 @@ export function meleteHTML(st, { sets = false, test = false, who = true, remind 
   if (tama && mascotOf(st) !== 'none') h += '<div class="hdr">' + t('tama.title') + '</div><div class="group">' + tsw('on', tmc.on, t('tama.on'), t('tama.onHint')) +
     (tmc.on ? tsw('listen', tmc.listen, t('tama.listen'), t('tama.listenHint')) + '<div class="cellcol"><span>' + t('tama.chat') + '</span><div style="margin-top:8px">' +
       seg('mltchat', [['normal', t('tama.chat.normal')], ['rare', t('tama.chat.rare')]], tmc.chat, t('tama.chat')) + '</div></div>' : '') +
-    '</div><p class="ftr">' + t('tama.hint') + '</p>';
+    '</div>';
   if (sets) {
     const on = setsOf(st);
     h += '<div class="hdr">' + t('qset.title') + '</div><div class="group">' + qsetsFor(st).map((k) => '<label class="cell"><span class="grow">' + t('qset.' + k) + '</span>' +
-      '<input type="checkbox" data-mlset="' + k + '"' + (on.includes(k) ? ' checked' : '') + ' style="width:22px;height:22px"></label>').join('') + '</div><p class="ftr">' + t('qset.hint') + '</p>';
+      '<input type="checkbox" data-mlset="' + k + '"' + (on.includes(k) ? ' checked' : '') + ' style="width:22px;height:22px"></label>').join('') + '</div>';
   }
   return h;
 }

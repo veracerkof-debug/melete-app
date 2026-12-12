@@ -43,7 +43,7 @@ export function usbDiagSheet(app) {
       '<div class="hdr">' + esc(t('usb.mics')) + '</div><div class="group">' + (mics.length ? mics.map((m) => '<div class="cell"><span class="grow">' + esc(m.label || t('usb.noLabel')) + (isUsbLabel(m.label) ? '<span class="psub">USB</span>' : '') +
         (live && live.id === m.id ? '<span class="usbl" data-usbl="' + esc(m.id) + '"><span class="usbbar"><i></i></span><b>–</b></span>' : '') + '</span><button class="link" data-usbm="' + esc(m.id) + '">' + esc(live && live.id === m.id ? t('usb.stop') : t('usb.listen')) + '</button></div>').join('') : '<div class="cell"><span class="grow l2">' + esc(t('usb.noMics')) + '</span></div>') +
         '<button class="cell act" data-usbask>' + esc(t('usb.allow')) + '</button></div>' + (msg ? '<p class="ftr danger">' + esc(msg) + '</p>' : '') +
-      '<div class="group" style="margin-top:12px"><button class="cell act" data-usbr>' + esc(t('usb.refresh')) + '</button></div><p class="ftr">' + esc(t('usb.hint')) + '</p>';
+      '<div class="group" style="margin-top:12px"><button class="cell act" data-usbr>' + esc(t('usb.refresh')) + '</button></div>';
   };
   const api = sheet(body, (el) => {
     el.addEventListener('click', (e) => {

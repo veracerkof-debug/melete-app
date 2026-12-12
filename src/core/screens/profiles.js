@@ -38,7 +38,7 @@ export async function profilesSheet(app, onDone = () => {}) {
       (list.length > 1 || (list[0] && list[0].key !== cur.key) ? '<div class="hdr">' + t('prof.devices') + '</div><div class="group">' + list.map((d) => '<div class="cell"><span class="grow">' + esc(nameOf(d)) + '<span class="psub">' + esc(kind(d) + (forKey(P, d.key) ? ' · ' + t('prof.has') : '')) + '</span></span>' + (d.key === cur.key ? '<span class="l2">✓</span>' : '') + '</div>').join('') + '</div>' : '') +
       (P.list.length ? '<div class="hdr">' + t('prof.list') + '</div><div class="group">' + P.list.map((p) => '<div class="cell"><span class="grow">' + esc(p.name) + '<span class="psub">' + esc(p.label || p.key) + '</span></span><button class="link b" data-pf="apply" data-id="' + esc(p.id) + '">' + t('prof.apply') + '</button><button class="link" data-pf="del" data-id="' + esc(p.id) + '">' + t('prof.del') + '</button></div>').join('') + '</div>' : '') +
       '<div class="group"><div class="cell"><span class="grow">' + t('prof.auto') + '<span class="psub">' + t('prof.autoSub') + '</span></span><label class="sw"><input type="checkbox" data-pf="auto"' + (P.auto ? ' checked' : '') + ' aria-label="' + esc(t('prof.auto')) + '"><i></i></label></div></div>' +
-      '<p class="ftr">' + t('prof.hint') + '</p>';
+      '';
   }, (el) => {
     el.addEventListener('change', (e) => { if (e.target.matches('[data-pf="auto"]')) { store(app).auto = e.target.checked; app.saveDevice(); } });
     el.addEventListener('click', async (e) => {

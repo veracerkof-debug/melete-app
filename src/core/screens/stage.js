@@ -201,7 +201,7 @@ export function openStage(app, evId, i = 0) {
   const mixSheet = () => {
     sheet(() => snav(t('stage.mix')) + '<div class="group sgroup">' + MIXES.filter(([k]) => k !== 'player').map(([k]) => '<label class="cell"><span class="grow">' + esc(t('stage.mix.' + k)) + '</span><input type="range" class="sgrng" data-sgmix="' + k + '" min="0" max="100" value="' + mixVal(k) + '" aria-label="' + esc(t('stage.mix.' + k)) + '"></label>').join('') + '</div>' +
       '<div class="group sgroup">' + [['arp', t('stage.pfx.arpLvl'), arpState().lvl], ['glide', t('stage.pfx.glideLvl'), arpState().glide.lvl]].map(([k, lb, v]) => '<label class="cell"><span class="grow">' + esc(lb) + '</span><input type="range" class="sgrng" data-sglvl="' + k + '" min="0" max="100" step="1" value="' + Math.round(v * 100) + '" aria-label="' + esc(lb) + '"></label>').join('') + '</div>' +
-      '<p class="ftr">' + esc(t('stage.mixHint')) + '</p><div class="group"><button class="cell act center" data-sgmixreset>' + esc(t('stage.mixReset')) + '</button></div>',
+      '<div class="group"><button class="cell act center" data-sgmixreset>' + esc(t('stage.mixReset')) + '</button></div>',
     (el, sh) => {
       bindKnobs(el);
       el.addEventListener('input', (e) => {

@@ -711,7 +711,7 @@ function keySheet() {
   ui.sheet(() => ui.snav(t('tr.key')) + '<p class="ftr" style="margin-top:0">' + esc(t(key.given ? 'tr.fromSong' : key.assumed ? 'tr.fromAssumed' : 'tr.fromChords', { k: keyLabel(key) })) + '</p>' +
     '<div class="group"><div class="cellcol trgrid">' + opts.map((o) => '<button type="button" class="pill num" data-trd="' + o.d + '" aria-pressed="' + (o.d === song.tr) + '">' + esc(o.label) +
       '<small>' + (o.d > 0 ? '+' : '') + o.d + '</small></button>').join('') + '</div></div>' +
-    '<p class="ftr">' + t('tr.hint') + '</p>' + songKeysHTML() + tonicsHTML(song, key) +
+    '' + songKeysHTML() + tonicsHTML(song, key) +
     '<div class="hdr">' + t('deg.title') + '</div><div class="group"><div class="cellcol">' +
     ui.seg('nview', [['chords', t('deg.chords')], ['roman', t('deg.roman')], ['nash', t('deg.nash')], ['both', t('deg.both')]], viewOf() === 'chords' ? 'chords' : viewOf() === 'both' ? 'both' : dstyle(), t('deg.title')) + '</div></div>' +
     '<p class="ftr">' + t('deg.hint') + '</p>',

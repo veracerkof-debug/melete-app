@@ -65,7 +65,7 @@ export function compareSheet(app, songId) {
     '<div class="cmpctl"><button class="btn fill cmpplay" data-cp aria-label="' + esc(t(S.playing ? 'cmp.pause' : 'cmp.play')) + '">' + (S.playing ? '❚❚' : '▶') + '</button>' +
     '<input type="range" class="cmpseek" data-seek min="0" max="' + Math.max(1, dur()).toFixed(1) + '" step="0.1" value="' + now().toFixed(1) + '" aria-label="' + esc(t('cmp.pos')) + '"><span class="num cmpt">' + fmtClock(Math.round(now())) + '</span></div>' +
     '<div class="group">' + ['A', 'B'].map((k) => '<label class="cell"><span class="cmpl">' + k + '</span><select class="sortsel grow" data-pick="' + k + '" aria-label="' + esc(t('cmp.take') + ' ' + k) + '">' + opts(S[k]) + '</select></label>').join('') + '</div>' +
-    '<p class="ftr">' + t('cmp.hint') + '</p>',
+    '',
   (el) => {
     el.addEventListener('click', (e) => {
       const ab = e.target.closest('[data-ab]');

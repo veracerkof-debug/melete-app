@@ -190,7 +190,7 @@ export async function receive(app, u8, name = '', onDone = null) {
         (p.match ? '<span class="st" style="display:block;font-size:12.5px;color:var(--tint)">' + t(p.same ? 'share.same' : 'share.exists') + '</span>' : '') + '</div>' +
         seg('rc' + i, opts(p), p.action, p.x.title) + '</div>';
     }).join('') + '</div>' : '') +
-    '<p class="ftr">' + t('share.inHint') + '</p>', (el) => {
+    '', (el) => {
     el.addEventListener('change', (e) => {
       if (e.target.hasAttribute('data-rcset')) withSet = e.target.checked;
       if (e.target.hasAttribute('data-rcq')) withQuotes = e.target.checked;
@@ -251,7 +251,7 @@ export async function aiDocSheet(app, onDone = null) {
 export function shareMenu(app) {
   coreHelp(app, 'share');
   const api = sheet(() => snav(t('share.team')) + '<div class="group"><button class="cell act" data-sm="send">' + t('share.sendSongs') + '</button>' +
-    '<button class="cell act" data-sm="get">' + t('share.get') + '</button></div><p class="ftr">' + t('share.about') + '</p>', (el) => {
+    '<button class="cell act" data-sm="get">' + t('share.get') + '</button></div>', (el) => {
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-sm]');
       if (!b) return;

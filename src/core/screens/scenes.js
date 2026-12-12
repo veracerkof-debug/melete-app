@@ -18,10 +18,10 @@ export function scenesSheet(app, onDone = () => {}) {
     return snav(t('scn.title')) + runner +
       '<div class="hdr">' + t('scn.scenes') + '</div><div class="group">' +
       s.scenes.map((x) => '<div class="cell"><button class="grow link" data-sc="use" data-id="' + esc(x.id) + '" style="text-align:left;justify-content:flex-start">' + esc(x.name) + (s.cur === x.id ? ' ✓' : '') + '</button><button class="ic sm plain" data-sc="more" data-id="' + esc(x.id) + '" aria-label="' + esc(t('scn.more')) + '">⋯</button></div>').join('') +
-      '<button class="cell act" data-sc="new">' + t('scn.new') + '</button><button class="cell act" data-sc="factory">' + esc(t('scn.factory')) + '</button></div><p class="ftr">' + t('scn.hint') + '</p>' +
+      '<button class="cell act" data-sc="new">' + t('scn.new') + '</button><button class="cell act" data-sc="factory">' + esc(t('scn.factory')) + '</button></div>' +
       '<div class="hdr">' + t('scn.scenarios') + '</div><div class="group">' +
       s.scenarios.map((c) => '<button class="cell act" data-sc="open" data-id="' + esc(c.id) + '"><span class="grow">' + esc(c.name) + (s.scn === c.id ? ' ●' : '') + '</span><span class="val l2">' + c.items.length + '</span></button>').join('') +
-      '<button class="cell act" data-sc="newscn">' + t('scn.newScn') + '</button></div><p class="ftr">' + t('scn.scnHint') + '</p>';
+      '<button class="cell act" data-sc="newscn">' + t('scn.newScn') + '</button></div>';
   }, (el) => {
     el.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-sc]'); if (!b) return;

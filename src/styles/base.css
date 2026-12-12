@@ -20,9 +20,12 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 :focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; border-radius: var(--r-1); }
 /* элементы, которые рисуют себя сами и гасят обычную обводку (ползунки микшера, ручки, колёса, круг квинт, фейдеры,
    эквалайзер), — с клавиатуры (Tab) кольцо фокуса всё равно видно; касание и мышь кольца не дают */
-.mxt:focus-visible, .knob:focus-visible, .mwheel:focus-visible, #mwsl:focus-visible, .circle .sec:focus-visible, .smt:focus-visible,
+.mxt:focus-visible, .knob:focus-visible, .circle .sec:focus-visible, .smt:focus-visible,
 .smp:focus-visible, .whwrap:focus-visible, .fxcv:focus-visible, .range:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
 .num { font-variant-numeric: tabular-nums; }
+/* колесо темпа метронома — круглое: квадратная рамка вокруг него (отчёт автора 12.12.2026) не рисуется; с клавиатуры — круглое кольцо, на сенсорном экране кольца нет */
+.mwheel:focus-visible, #mwsl:focus-visible { outline: none; }
+@media (pointer: fine) { .mwheel:has(#mwsl:focus-visible) { border-radius: 50%; box-shadow: 0 0 0 2px var(--tint); } }
 /* Строгие часы (режим учёта «строгий») — всегда золотые */
 .gold { color: var(--gold) !important; }
 /* «Уменьшить движение» — в motion.css */

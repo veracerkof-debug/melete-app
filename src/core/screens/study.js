@@ -63,7 +63,7 @@ export function goalSheet(app, id, onDone = () => {}) {
     STUDY_PRESETS.map((m) => '<button class="cell act' + (cur === m ? ' on' : '') + '" data-sg="' + m + '">' + esc(t('study.perWeek', { h: hours(m) })) + (cur === m ? ' ✓' : '') + '</button>').join('') +
     '<button class="cell act' + (!cur && studyOf(st).show[id] ? ' on' : '') + '" data-sg="-1">' + esc(t('study.noGoal')) + (!cur && studyOf(st).show[id] ? ' ✓' : '') + '</button>' +
     '<label class="cell"><span class="grow">' + t('study.own') + '</span><input class="inp num" type="number" inputmode="numeric" min="10" max="1200" step="10" data-sgown value="' + (cur && !STUDY_PRESETS.includes(cur) ? cur : '') + '" placeholder="' + t('study.min') + '" style="width:90px"></label></div>' +
-    '<div class="group" style="margin-top:12px"><button class="cell act' + (cur ? ' danger' : '') + '" data-sg="0">' + t(cur ? 'study.remove' : 'study.later') + '</button></div><p class="ftr">' + t('study.hint') + '</p>', (el) => {
+    '<div class="group" style="margin-top:12px"><button class="cell act' + (cur ? ' danger' : '') + '" data-sg="0">' + t(cur ? 'study.remove' : 'study.later') + '</button></div>', (el) => {
     const pick = (m) => { if (m < 0) { setGoal(st, id, 0); setShow(st, id, true); } else setGoal(st, id, m); app.store.settingsChanged(); api.close(); onDone(); if (m > 0) toast(t('study.added', { name: nameOf(id), h: hours(m) })); else if (m < 0) toast(t('study.addedNoGoal', { name: nameOf(id) })); };
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-sg]'); if (b) pick(+b.dataset.sg); });
     el.addEventListener('change', (e) => { if (e.target.matches('[data-sgown]') && +e.target.value >= 10) pick(Math.min(1200, +e.target.value)); });
@@ -80,7 +80,7 @@ export function studyOffer(app, id, onDone) {
 export function studySetSheet(app, onDone = () => {}) {
   const st = app.store.state.settings;
   const api = sheet(() => { const so = studyOf(st), g = so.goals; return snav(t('study.hours')) + '<div class="group">' + STUDY_IDS.filter((id) => moduleById(id)).map((id) =>
-    '<button class="cell" data-sgid="' + id + '"><span class="hsic" aria-hidden="true">' + iconOf(id) + '</span><span class="grow">' + esc(nameOf(id)) + '</span><span class="val">' + (g[id] ? esc(t('study.perWeek', { h: hours(g[id]) })) : so.show[id] ? esc(t('study.noGoalShort')) : '—') + '</span></button>').join('') + '</div><p class="ftr">' + t('study.hint') + '</p>'; }, (el) => {
+    '<button class="cell" data-sgid="' + id + '"><span class="hsic" aria-hidden="true">' + iconOf(id) + '</span><span class="grow">' + esc(nameOf(id)) + '</span><span class="val">' + (g[id] ? esc(t('study.perWeek', { h: hours(g[id]) })) : so.show[id] ? esc(t('study.noGoalShort')) : '—') + '</span></button>').join('') + '</div>'; }, (el) => {
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-sgid]'); if (b) { api.close(); goalSheet(app, b.dataset.sgid, onDone); } });
   });
 }
