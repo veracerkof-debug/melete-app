@@ -15,7 +15,7 @@ export function renderTrain(app, root) {
   const st = app.store.state.settings, list = trainList(st).map(moduleById);
   const phone = !document.documentElement.classList.contains('desk') && st.uiStyle !== 'mono';
   root.classList.toggle('wtools', phone);
-  root.innerHTML = '<h1 class="vh">' + esc(t('nav.train')) + '</h1><div class="tgrid tgtop" style="--rows:' + Math.max(1, Math.ceil(list.length / 2)) + '">' + list.map((m) => {
+  root.innerHTML = '<h1 class="vh">' + esc(t('nav.train')) + '</h1><div class="tgrid tgtop trn" style="--rows:' + Math.max(1, Math.ceil(list.length / 2)) + '">' + list.map((m) => {
     let s2 = ''; try { s2 = m.status ? m.status(makeCtx(app, m)) : ''; } catch { /* статус необязателен */ }
     return '<button class="tcard2" data-open-tool="' + m.id + '" style="--c:' + m.color + ';--on:' + (m.on || '#fff') + '"><span class="tci2">' + m.icon + '</span><span class="tcb"><span class="tcn2">' + esc(moduleName(m)) + '</span><span class="tcs2">' + esc(s2) + '</span></span></button>';
   }).join('') + '</div>';

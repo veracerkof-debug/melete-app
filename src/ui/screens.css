@@ -1249,3 +1249,8 @@ html:not(.desk) #main.wtools .tgrid .tcard2.thid .tcn2{font-weight:600}
 .hfirst .hfb b{font-size:14px}
 .hfirst .hfb small{font-size:11px}
 .hfirst .hfskip{min-height:32px}
+/* «Тренажёры»: все значки одного цвета и одного стиля; на компьютере плитки не растягиваются на весь экран */
+.tgrid.trn .tci2{color:var(--tint,var(--ink))}
+.tgrid.trn .tci2 svg{fill:none;stroke:currentColor}
+html.desk .tgrid.trn{max-width:880px;margin:14px auto 0;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:170px!important;min-height:0!important;align-content:start}
+html.desk .tgrid.trn .tcard2{min-height:0}
