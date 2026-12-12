@@ -138,3 +138,10 @@
 .session .ws .pane.toolhost:has(.dwrap.bleed){padding-top:0!important}
 /* То же в отдельном окне инструмента (.tview): плитки от самого верха карточки, без белой полосы (слово автора 22.11.2026) */
 .tview .tvhost:has(.dwrap.bleed){padding-top:0!important;overflow:hidden}
+
+/* рисунок арпеджио — картинкой, длительность нот — нотами (слово автора 12.12.2026) */
+.astys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.dch.ico{min-width:0;min-height:48px;padding:6px 4px;display:grid;place-items:center}
+.dch.ico svg{width:100%;max-width:46px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.arates button{min-height:48px;display:grid;place-items:center}
+.arates button svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

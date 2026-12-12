@@ -63,3 +63,36 @@ test('пэды: второй тембр и «вдох» — включаются
   await expect(page.locator(T + '.dtile.on')).toHaveCount(1); // пэд всё ещё звучит
   void errors;
 });
+
+test('пэды: крутилки вместо ползунков, рисунок арпеджио и длительность — картинками, без пояснительного текста', async ({ page, melete, errors }) => {
+  await melete.open();
+  await melete.tools({ drone: {} });
+  await melete.free('F', ['drone']);
+  const T = '.session .pane[data-tool="drone"] ';
+  await page.click(T + '[data-x="dset"]');
+  await page.locator('.dfine summary').click();
+  await expect(page.locator('.sheet .knob.big')).toHaveCount(3); // три слоя — три большие крутилки
+  await expect(page.locator('.sheet .ftr')).toHaveCount(0);
+  // ведём крутилку слоя пальцем вверх: значение растёт, настройка сохраняется
+  const k = page.locator('.sheet .knob.big[data-dk="lv3"]');
+  const before = await k.getAttribute('data-kv');
+  const box = await k.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + 30);
+  await page.mouse.down(); await page.mouse.move(box.x + box.width / 2, box.y - 40, { steps: 6 }); await page.mouse.up();
+  const after = await k.getAttribute('data-kv');
+  expect(+after).toBeGreaterThan(+before);
+  expect(await page.evaluate(() => window.__melete.device.drone.layerVol[3])).toBeCloseTo(+after, 2);
+  // двойное касание — к заводскому
+  await k.dblclick();
+  expect(+(await k.getAttribute('data-kv'))).toBeCloseTo(0.8, 2);
+  // арпеджио: рисунок и ноты — картинками
+  await page.click('.sheet [data-tab="arp"]');
+  await expect(page.locator('.sheet .astys .dch.ico')).toHaveCount(8);
+  await expect(page.locator('.sheet .arates button svg')).toHaveCount(4);
+  await expect(page.locator('.sheet .ftr')).toHaveCount(0);
+  await page.click('.sheet .astys [data-asty="arc"]');
+  expect(await page.evaluate(() => window.__melete.device.drone.arp.style)).toBe('arc');
+  await page.click('.sheet .arates [data-v="1/16"]');
+  expect(await page.evaluate(() => window.__melete.device.drone.arp.rate)).toBe('1/16');
+  void errors;
+});
