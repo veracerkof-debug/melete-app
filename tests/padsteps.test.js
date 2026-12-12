@@ -35,3 +35,33 @@ describe('ступени пэда', () => {
     }
   });
 });
+
+// Приёмы Upperroom: второй тембр, вдох, мягкий переход
+import { s2Of, s2volOf, swellSec, isFar } from '../src/audio/drone.js';
+describe('приёмы Upperroom', () => {
+  it('второй тембр: по умолчанию нет; совпадающий с основным или неизвестный — нет', () => {
+    expect(s2Of({ sound: 'warm' })).toBe('');
+    expect(s2Of({ sound: 'warm', s2: 'warm' })).toBe('');
+    expect(s2Of({ sound: 'warm', s2: 'xxx' })).toBe('');
+    expect(s2Of({ sound: 'warm', s2: 'glass' })).toBe('glass');
+    expect(s2volOf({})).toBe(0.5); expect(s2volOf({ s2vol: 2 })).toBe(0.5); expect(s2volOf({ s2vol: 0.2 })).toBe(0.2);
+  });
+  it('второй тембр с любым основным и максимумом громкости не перегружает (< 0 дБ)', () => {
+    for (const s of Object.keys(SOUNDS)) for (const s2 of Object.keys(SOUNDS)) {
+      if (s === s2) continue;
+      const d = { ...normalizeDrone({ sound: s, pc: 9, layers: { 2: true, 3: true, 4: true } }), s2, s2vol: 1, shimmer: 1, layerVol: { 2: 1, 3: 1, 4: 1 } };
+      expect(20 * Math.log10(padPeak(d)), s + '+' + s2).toBeLessThan(0);
+    }
+  });
+  it('второй тембр при умолчаниях добавляет не больше 3 дБ к пику', () => {
+    const b = normalizeDrone({ sound: 'warm', pc: 9, layers: { 2: true, 3: true, 4: true } });
+    expect(20 * Math.log10(padPeak({ ...b, s2: 'glass' }) / padPeak(b))).toBeLessThan(3);
+  });
+  it('длина вдоха по темпу: 4 доли при 60 — 4 с; 8 при 120 — 4 с; без темпа — 84; в пределах 1,5…12 с', () => {
+    expect(swellSec({ swellLen: 4 }, 60)).toBeCloseTo(4); expect(swellSec({ swellLen: 8 }, 120)).toBeCloseTo(4);
+    expect(swellSec({}, 0)).toBeCloseTo((4 * 60) / 84); expect(swellSec({ swellLen: 8 }, 40)).toBeCloseTo(12); expect(swellSec({ swellLen: 4 }, 200)).toBeCloseTo(1.5);
+  });
+  it('далёкая тональность — не кварта, не квинта, не та же', () => {
+    expect(isFar(7, 2)).toBe(false); expect(isFar(2, 9)).toBe(false); expect(isFar(4, 2)).toBe(true); expect(isFar(0, 6)).toBe(true); expect(isFar(3, 3)).toBe(false);
+  });
+});

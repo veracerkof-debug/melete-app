@@ -203,5 +203,18 @@
   "cap.step": "Level",
   "step.0": "quiet",
   "step.1": "medium",
-  "step.2": "loud"
+  "step.2": "loud",
+  "upper": "Upperroom techniques",
+  "k.s2": "Second timbre",
+  "s2.none": "off",
+  "k.s2vol": "Second timbre volume",
+  "s2.ftr": "A second timbre over the main one, upper layers only, a bit brighter — how Upperroom stacks pads. When turning it on, check the vocal still has room.",
+  "swell": "Swell",
+  "swell.go": "Play",
+  "swell.len": "Swell length",
+  "swell.4": "4 beats",
+  "swell.8": "8 beats",
+  "swell.loop": "Repeat in a loop",
+  "soft": "Soft transition",
+  "swell.ftr": "Swell — the key tone rises and cuts off while the hall rings the tail (like a reverse looper for prayer). Length follows the metronome tempo. Soft transition: a far key crossfades twice as long."
 }

@@ -203,5 +203,18 @@
   "cap.step": "Daraja",
   "step.0": "sekin",
   "step.1": "o‘rta",
-  "step.2": "baland"
+  "step.2": "baland",
+  "upper": "Upperroom usullari",
+  "k.s2": "Ikkinchi tembr",
+  "s2.none": "yoʻq",
+  "k.s2vol": "Ikkinchi tembr ovozi",
+  "s2.ftr": "Asosiy tembr ustiga ikkinchisi, faqat yuqori qatlamlar, biroz yorqinroq: Upperroom pedlarni shunday “qatlam-qatlam” quradi. Yoqqanda vokalga joy yetarliligini tekshiring.",
+  "swell": "Nafas",
+  "swell.go": "Chalish",
+  "swell.len": "Nafas uzunligi",
+  "swell.4": "4 ulush",
+  "swell.8": "8 ulush",
+  "swell.loop": "Doira boʻylab takrorlash",
+  "soft": "Yumshoq oʻtish",
+  "swell.ftr": "Nafas — tonallik tovushi koʻtarilib, birdan uziladi, zal dumini yangratadi (ibodat uchun teskari looper kabi). Uzunlik metronom tempiga qarab. Yumshoq oʻtish: uzoq tonallikka kross-fade ikki barobar uzoqroq."
 }

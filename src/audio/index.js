@@ -19,7 +19,7 @@ export function createAudio({ device, metroCfg, onTempo, onBpmChange, saveMetro,
   const mixer = createMixer(device.mix, { onChange: save });
   if (device.mix.out) setSinkPref(device.mix.out);
   const synth = createSynth({ mixer, getPatch: () => pianoPatch(device.piano), getLayer: () => pianoLayer(device.piano), getA4: a4 });
-  const drone = createDrone({ mixer, getSettings: () => device.drone, getA4: a4 });
+  const drone = createDrone({ mixer, getSettings: () => device.drone, getA4: a4, getBpm: () => (metro && metro.cfg && metro.cfg.bpm) || 0 });
   const metro = createMetronome({ mixer, cfg: metroCfg, onTempo, onBpmChange, onSave: saveMetro });
   // арпеджиатор пэдов (вместо тампуры): аккорд звучащего пэда рисунком, звуком пианино, по темпу метронома
   const arp = createArp({ drone, synth, metro, mixer, getArp: () => (device.drone.arp ??= {}), getDrone: () => device.drone, getA4: a4 });

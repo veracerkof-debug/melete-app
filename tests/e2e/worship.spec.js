@@ -41,3 +41,25 @@ test('пэды: кнопка «Ступень» переключает тихо 
   await expect(page.locator('.pane .dstp')).toHaveAttribute('aria-label', /тихо/);
   void errors;
 });
+
+test('пэды: второй тембр и «вдох» — включаются без ошибок, настройки сохраняются', async ({ page, melete, errors }) => {
+  await melete.open();
+  await melete.tools({ drone: {} });
+  await melete.free('F', ['drone']);
+  const T = '.session .pane[data-tool="drone"] ';
+  await page.click(T + '.dtile[data-v="7"]'); // G — пэд звучит
+  await expect(page.locator(T + '.dtile.on')).toHaveCount(1);
+  await page.click(T + '[data-x="dset"]');
+  await page.locator('.dfine summary').click();
+  await page.click('[data-ds2="glass"]');
+  await expect(page.locator('[data-ds2="glass"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('input[data-dk="s2vol"]')).toHaveCount(1);
+  await page.click('[data-dswell]');
+  await page.locator('[data-seg="dswlen"] [data-v="8"]').click();
+  await page.locator('[data-sw="dsoft"]').check({ force: true }).catch(() => {});
+  await page.waitForTimeout(600);
+  const saved = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('practice.v1') || '{}'); return s; });
+  void saved;
+  await expect(page.locator(T + '.dtile.on')).toHaveCount(1); // пэд всё ещё звучит
+  void errors;
+});

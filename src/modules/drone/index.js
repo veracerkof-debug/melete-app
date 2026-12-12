@@ -9,7 +9,8 @@ import ru from './i18n/ru.json';
 import uz from './i18n/uz.json';
 import en from './i18n/en.json';
 import el from './i18n/el.json';
-import { SOUNDS, CHORD_SET, LAYERS, DIRS, SENS, CUT_LO, CUT_HI, FACTORY_KEYS, normalizeDrone, applyFactory, markEdit } from '../../audio/drone.js';
+import { DEV } from '../../core/variants.js'; // приёмы Upperroom — пока только в dev: pre = как было (решение автора 24.10.2026)
+import { SOUNDS, CHORD_SET, LAYERS, DIRS, SENS, CUT_LO, CUT_HI, FACTORY_KEYS, normalizeDrone, applyFactory, markEdit, s2Of, s2volOf } from '../../audio/drone.js';
 import { TREM_DIV_ORDER } from '../../audio/fx.js';
 import { presetRow, promptName, presetManager } from '../../ui/presets.js';
 
@@ -35,7 +36,7 @@ const FX = () => ctx.audio.mixer.fx('drone');
 const setFx = (patch) => ctx.audio.mixer.setFx('drone', patch);
 const WHITE = [0, 2, 4, 5, 7, 9, 11], BLACK = [[1, 1], [3, 2], [6, 4], [8, 5], [10, 6]]; // чёрная — после белой №
 // Что сохраняется в пресет пэдов
-const PRESET_KEYS = ['sound', 'chord', 'bright', 'move', 'width', 'fade', 'rev', 'hall', 'air', 'vol', 'layers', 'xfade', 'shimmer', 'layerVol', 'lcOn', 'lc', 'hcOn', 'hc', 'room'];
+const PRESET_KEYS = ['sound', 'chord', 'bright', 'move', 'width', 'fade', 'rev', 'hall', 'air', 'vol', 'layers', 'xfade', 'shimmer', 'layerVol', 's2', 's2vol', 'lcOn', 'lc', 'hcOn', 'hc', 'room'];
 
 let host = null, ctx = null, size = 'full';
 let onClick = null, onDown = null, onMove = null, onUp = null, offs = [], raf = 0;
@@ -178,6 +179,13 @@ function droneSheet(tab) {
     '<div class="hdr">' + t('character') + '</div><div class="group sgroup">' + sl('bright', 0, 1, 0.01, P) + sl('move', 0, 1, 0.01, P) + sl('width', 0, 1, 0.01, P) + '</div>' +
     '<div class="hdr">' + t('layers') + '</div><div class="group sgroup">' + LAYERS.map((o) => sl('lv' + o, 0, 1, 0.01, P, d.layerVol[o], t('layer.' + o + '.full'))).join('') + '</div>' +
     '<div class="hdr">' + t('k.shimmer') + '</div><div class="group sgroup">' + sl('shimmer', 0, 1, 0.01, P) + '</div><p class="ftr">' + t('shimmer.ftr') + '</p>' +
+    (DEV ? '<div class="hdr">' + t('upper') + '</div><div class="group"><div class="cellcol"><span>' + t('k.s2') + '</span><div class="dsnd s2" role="group" aria-label="' + t('k.s2') + '" style="margin-top:8px">' +
+      ['', ...Object.keys(SOUNDS).filter((k) => k !== d.sound)].map((k) => '<button class="dsb" data-ds2="' + k + '" aria-pressed="' + (s2Of(d) === k) + '"' + (s2Of(d) === k ? ' style="outline:2px solid var(--tint)"' : '') + '><b>' + (k ? t('snd.' + k) : t('s2.none')) + '</b></button>').join('') + '</div></div></div>' +
+      (s2Of(d) ? '<div class="group sgroup">' + sl('s2vol', 0, 1, 0.01, P, s2volOf(d), t('k.s2vol')) + '</div>' : '') + '<p class="ftr">' + t('s2.ftr') + '</p>' +
+    '<div class="group"><div class="cell"><span class="grow">' + t('swell') + '</span><button class="chipc" data-dswell>' + t('swell.go') + '</button></div>' +
+      '<div class="cellcol"><span>' + t('swell.len') + '</span><div style="margin-top:8px">' + ui.seg('dswlen', [['4', t('swell.4')], ['8', t('swell.8')]], String(d.swellLen === 8 ? 8 : 4), t('swell.len')) + '</div></div>' +
+      '<div class="cell"><span class="grow">' + t('swell.loop') + '</span>' + ui.sw('dswloop', !!d.swellLoop, t('swell.loop')) + '</div>' +
+      '<div class="cell"><span class="grow">' + t('soft') + '</span>' + ui.sw('dsoft', !!d.soft, t('soft')) + '</div></div><p class="ftr">' + t('swell.ftr') + '</p>' : '') +
     '<div class="hdr">' + t('space') + '</div><div class="group sgroup">' + sl('fade', 0.5, 10, 0.1, SF) + sl('rev', 0, 1, 0.01, P) + sl('hall', 0, 1, 0.01, P) + sl('air', 0, 1, 0.01, P) + '</div><p class="ftr">' + t('worship.ftr') + '</p>' +
     '<div class="hdr">' + t('cuts') + '</div><div class="group"><div class="cell"><span class="grow">' + t('k.lc') + '</span>' + ui.sw('dlc', d.lcOn, t('k.lc')) + '</div>' +
       (d.lcOn ? '<div class="sgroup">' + sl('lc', CUT_LO[0], CUT_LO[1], 1, HZ) + '</div>' : '') +
@@ -248,6 +256,9 @@ function droneSheet(tab) {
       }
       if (g('[data-dfactory]')) { applyFactory(d, d.sound, true); d.preset = null; changed(); DR().live(); ctx.ui.toast(t('factory.done')); }
       else if ((b = g('[data-ds]'))) { d.preset = null; d.sound = b.dataset.ds; applyFactory(d, d.sound); changed(); DR().retune(); } // свои правки остаются, остальное — заводское
+      else if ((b = g('[data-ds2]'))) { d.preset = null; d.s2 = b.dataset.ds2; changed(); DR().retune(); ctx.log('второй тембр: ' + (d.s2 || 'нет')); }
+      else if (g('[data-dswell]')) { unlocked() && DR().swell(); }
+      else if ((b = g('[data-seg="dswlen"] [data-v]'))) { d.swellLen = +b.dataset.v === 8 ? 8 : 4; changed(); }
       else if ((b = g('[data-dch]'))) { d.chord = b.dataset.dch; d.fifth = d.chord !== 'root'; changed(); if (DR().on) DR().swap(); }
       else if ((b = g('[data-seg="dsens"] [data-v]'))) { d.sens = b.dataset.v; changed(); }
       else if ((b = g('[data-seg="dwshape"] [data-v]'))) { setFx({ tremShape: b.dataset.v }); changed(); }
@@ -281,6 +292,8 @@ function droneSheet(tab) {
       else if (k === 'dgest') { d.gest = e.target.checked; changed(); }
       else if (k === 'dlc' || k === 'dhc' || k === 'droom') { if (k === 'dlc') d.lcOn = e.target.checked; else if (k === 'dhc') d.hcOn = e.target.checked; else d.room = e.target.checked; d.preset = null; changed(); DR().cuts(); }
       else if (k === 'dwave') { setFx({ trem: e.target.checked ? d.wave : 0 }); changed(); }
+      else if (k === 'dsoft') { d.soft = e.target.checked; ctx.store.save(); }
+      else if (k === 'dswloop') { if (e.target.checked && !unlocked()) { e.target.checked = false; return; } DR().swellLoop(e.target.checked); ctx.store.save(); }
     });
   });
 }
@@ -374,7 +387,7 @@ function keyUp(e) {
   keyMark();
 }
 
-function stopAll() { DR().stop(); DR().keysOff(); fingers.clear(); }
+function stopAll() { DR().stop(); DR().keysOff(); DR().swellLoop(false); fingers.clear(); }
 
 // Круг: точка касания → кольцо и место; ведение по дуге — поворот, отпустили — к ближайшей тональности
 let spin = null;

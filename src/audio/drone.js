@@ -6,6 +6,7 @@ import { getContext, masterNode, sendToReverb, sendToHall, midiFreq } from './co
 import { pinkNoise } from './waves.js';
 import { airVoice, AIR } from './airsound.js';
 import { cancel, after, every } from './clock.js';
+import { log as jlog } from '../core/log.js';
 
 // Тембры: id → яркость по умолчанию. Названия — ключи i18n drone.snd.<id>. Все четыре — рецепты airsound.js (pwarm, pglass,
 // pchoir, porgan): тёмная середина, воздух по бокам стерео, медленный фильтр, большой тёплый зал.
@@ -129,6 +130,15 @@ const SHIM_K = 0.05; // уровень одной составляющей ши�
 // Нижний слой — тёмный и по центру, верхний — ярче и шире по сторонам стерео
 const LAYER_W = { 2: 0.45, 3: 1, 4: 1.25 }, LAYER_B = { 2: 0.8, 3: 1, 4: 1.1 };
 const NOTE_K = 0.14; // уровень одной ноты пэда (раньше 0,16; на 1,2 дБ тише: пэд под группой, пики суммы слоёв не выше −6 дБ)
+// Приёмы пэдов из курса Upperroom (11–12.12.2026): «второй тембр» поверх основного (у них пэды стопкой: тёплый + яркий + пульс на
+// октаву выше), «вдох» (реверс-нарастание с обрывом и хвостом зала), «мягкий переход» (дальняя тональность — дольше). Всё выключено
+// по умолчанию; поля d.s2 / d.s2vol / d.soft / d.swellLen / d.swellLoop читаются здесь, в normalizeDrone их нет (старые данные те же)
+export const s2Of = (d) => (d.s2 && d.s2 !== d.sound && d.s2 in AIRS ? d.s2 : '');
+export const s2volOf = (d) => (d.s2vol >= 0 && d.s2vol <= 1 ? +d.s2vol : 0.5);
+const S2_K = 0.7, S2_BRIGHT = 1.25, S2_MAX = 4; // уровень второго тембра, его яркость относительно основного, нот не больше
+export const swellSec = (d, bpm) => clamp((d.swellLen === 8 ? 8 : 4) * 60 / (bpm >= 40 && bpm <= 200 ? bpm : 84), 1.5, 12);
+export const isFar = (a, b) => { const x = (((b - a) % 12) + 12) % 12; return x !== 0 && x !== 5 && x !== 7; }; // дальняя тональность: не кварта и не квинта
+
 export function padPeak(d0, { vol = 0.7 } = {}) {
   const d = normalizeDrone({ ...d0 }), R = AIR[AIRS[d.sound]], W = LAYER_W;
   const mf0 = (m) => midiFreq(m, 440);
@@ -143,6 +153,15 @@ export function padPeak(d0, { vol = 0.7 } = {}) {
   });
   const top = Math.max(...LAYERS.filter((o) => d.layers[o]), 2), partials = layeredNotes(d).filter(([, , o]) => o === top).slice(0, 4).length * 2;
   sq += partials * Math.pow(SHIM_K * d.shimmer * 0.8, 2);
+  const s2 = s2Of(d);
+  if (s2) { // второй тембр: до S2_MAX нот верхних слоёв, один голос на ноту
+    const R2 = AIR[AIRS[s2]];
+    layeredNotes(d).filter(([, , o]) => o >= 3).slice(0, S2_MAX).forEach(([m, lvl, o]) => {
+      const f = mf0(m), parts = [0.8, R2.oct || 0, R2.fifth || 0, (R2.sub || 0) * subK(f), R2.breath || 0], g = Math.sqrt(parts.reduce((x, y) => x + y * y, 0)) * (R2.formant ? 0.575 : 1);
+      const a = lvl * layerVolOf(d, o) * NOTE_K * toneTilt(f) * (R2.lvl || 1) * g * s2volOf(d) * S2_K;
+      sq += a * a;
+    });
+  }
   return Math.sqrt(sq) * 3.2 * vol;
 }
 
@@ -157,9 +176,10 @@ export function stepped(d, f = d.lvl) {
   return { ...d, bright: clamp(d.bright + m('b'), 0, 1), shimmer: clamp(d.shimmer * m('sh'), 0, 1), layerVol: lv };
 }
 
-export function createDrone({ mixer, getSettings, getA4 = () => 440 }) {
+export function createDrone({ mixer, getSettings, getA4 = () => 440, getBpm = () => 84 }) {
   // nodes — пэд сетки (одна нота с созвучием); keys — голоса режима «пиано» (нота → голос, все слои, без созвучия)
   let nodes = null, over = {};
+  let lastPc = null, swellTm = 0, swellN = 0; // lastPc — тональность пэда до смены; swellTm — повтор «вдоха»; swellN — звучащие «вдохи»
   let sf = null, stepTm = 0; // sf — плавающая ступень во время перехода (null — как в настройках)
   const nd = () => stepped(normalizeDrone(getSettings()), sf == null ? undefined : sf);
   const keys = new Map();
@@ -255,6 +275,20 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440 }) {
       os.push(...a.srcs);
       v.voices.push({ a, o });
     });
+    // второй тембр поверх основного: свои голоса верхних слоёв, общий регулятор громкости на слой (s2g), параметром
+    const s2 = s2Of(d);
+    v.s2g = {};
+    if (s2) {
+      layeredNotes(d).filter(([, , o]) => o >= 3).slice(0, S2_MAX).forEach(([m, lvl, o]) => {
+        const f = mf(m), g = c.createGain();
+        g.gain.value = lvl * NOTE_K * toneTilt(f);
+        if (!v.s2g[o]) { const sg = c.createGain(); sg.gain.value = s2volOf(d) * S2_K; sg.connect(v.lg[o]); v.s2g[o] = sg; }
+        g.connect(v.s2g[o]);
+        const a = airVoice(c, g, AIRS[s2], f, t, { width: (0.3 + d.width * 1.4) * LAYER_W[o], bright: (0.45 + d.bright * 1.1) * LAYER_B[o] * S2_BRIGHT, fade: att ?? Math.max(2, d.fade * 1.6), uni: 1, mul: { sub: subK(f) } });
+        os.push(...a.srcs);
+        v.voices.push({ a, o, k: S2_BRIGHT });
+      });
+    }
     v.notes = droneNotes(d).map(([m, lvl]) => [mf(m), lvl]);
     if (d.air > 0.01) v.air = addAir(c, master, v.notes, d.air, t, os);
     if (d.shimmer > 0.01) addShimmer(c, d, master, t, v);
@@ -306,6 +340,7 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440 }) {
       if (!c) return;
       over = o ? { ...o } : {};
       const d = { ...nd(), ...over };
+      lastPc = d.pc;
       nodes = voice(c, d, att ?? d.fade);
       changed();
     },
@@ -337,7 +372,12 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440 }) {
       if (!nodes) { dr.start(over); return; }
       const d = nd();
       if (!d.xfade) { dr.retune(); return; }
-      const x = Math.max(0.4, Math.min(10, d.fade)); // кроссфейд между тональностями — как «Нарастание», до 10 с
+      let x = Math.max(0.4, Math.min(10, d.fade)); // кроссфейд между тональностями — как «Нарастание», до 10 с
+      // «Мягкий переход» (Upperroom: соседние тональности — мягко, дальние требуют паузы): дальняя — кроссфейд вдвое дольше
+      const far = d.soft && lastPc != null && isFar(lastPc, d.pc);
+      if (far) x = Math.min(10, x * 2);
+      lastPc = d.pc;
+      if (far) jlog('pads', 'мягкий переход: дальняя тональность, кроссфейд ' + x.toFixed(1) + ' с');
       dr.stop(x);
       const f0 = d.fade;
       d.fade = x;
@@ -392,13 +432,14 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440 }) {
       [nodes, ...keys.values()].forEach((v) => {
         if (!v) return;
         const c = v.g.context, now = c.currentTime;
-        v.voices.forEach(({ a, o }) => a.live && a.live({ bright: (0.45 + d.bright * 1.1) * LAYER_B[o], width: (0.3 + d.width * 1.4) * LAYER_W[o] }));
+        v.voices.forEach(({ a, o, k }) => a.live && a.live({ bright: (0.45 + d.bright * 1.1) * LAYER_B[o] * (k || 1), width: (0.3 + d.width * 1.4) * LAYER_W[o] }));
         if (v.move) {
           v.move.bgn.gain.setTargetAtTime(0.12 * d.move, now, 0.03);
           v.move.l.frequency.setTargetAtTime(0.04 + d.move * 0.11, now, 0.03);
           v.move.lg.gain.setTargetAtTime(9000 * 0.15 * d.move, now, 0.03);
         }
         if (v.hallS) v.hallS.gain.setTargetAtTime(Math.max(0.45, d.hall), now, 0.03);
+        if (v.s2g) Object.values(v.s2g).forEach((sg) => smooth(sg.gain, s2volOf(d) * S2_K, now));
         // «Air»: уже есть — громкость параметром; ещё нет — создаётся (узлы добавляются, голос не трогаем)
         if (v.air) { smooth(v.air.g.gain, d.air * 0.9, now); v.air.sg.gain.setTargetAtTime(d.air * 0.25, now, 0.03); } else if (d.air > 0.01) v.air = addAir(c, v.g, v.notes, d.air, now, v.os);
         if (v.shim) smooth(v.shim.g.gain, d.shimmer, now); else if (d.shimmer > 0.01) addShimmer(c, { ...v.d, shimmer: d.shimmer }, v.g, now, v);
@@ -419,6 +460,45 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440 }) {
         dr.live();
         if (k >= 1) { cancel(stepTm); stepTm = 0; sf = null; dr.live(); }
       });
+    },
+    // «Вдох» (реверс-нарастание, как реверс-лупер Upperroom для молитвы): тон тональности пэда (корень и квинта, верхние слои)
+    // нарастает за swellLen долей и обрывается — зал доигрывает хвост. Отдельные временные узлы, убираются сами; не больше трёх сразу
+    swell() {
+      const c = getContext(mixer.state.mode);
+      if (!c) return false;
+      if (swellN >= 3) { jlog('pads', 'вдох: уже звучат три, пропущен', 'w'); return false; }
+      try {
+        const d = { ...nd(), chord: 'fifth', layers: { 2: false, 3: true, 4: true } }, T = swellSec(d, getBpm()), t = c.currentTime;
+        const notes = layeredNotes(d).filter(([, , o]) => o >= 3).slice(0, 4);
+        const m = c.createGain();
+        m.gain.setValueAtTime(0.0001, t);
+        m.gain.exponentialRampToValueAtTime(Math.max(0.001, level() * 0.8), t + T);
+        m.gain.linearRampToValueAtTime(0, t + T + 0.06); // быстрый обрыв (60 мс, без щелчка): хвост — у зала, который уже принял звук
+        m.connect(chainFor(c).inG);
+        const hall = sendToHall(m, 1, wet('cathedral')), rev = sendToReverb(m, 0.6, wet('hall'));
+        const os = [];
+        notes.forEach(([n, lvl], i) => {
+          const f = mf(n), g = c.createGain();
+          g.gain.value = lvl * NOTE_K * toneTilt(f);
+          g.connect(m);
+          os.push(...airVoice(c, g, AIRS[d.sound], f, t, { width: 1, bright: 1.1, fade: T * 0.85, uni: 1, mul: { sub: 0 } }).srcs);
+        });
+        swellN++;
+        after((T + 5) * 1000, () => { swellN = Math.max(0, swellN - 1); os.forEach((o) => { try { o.stop(); } catch { /* уже */ } }); [m, hall, rev].forEach((x) => { try { x && x.disconnect(); } catch { /* уже */ } }); });
+        jlog('pads', 'вдох: ' + T.toFixed(1) + ' с, нот ' + notes.length + (swellTm ? ', по кругу' : ''));
+        return true;
+      } catch (e) { jlog('pads', 'вдох не удался: ' + (e && e.message), 'w'); return false; }
+    },
+    // Повтор «вдоха» по кругу (реверс-лупер): следующий — когда кончился предыдущий; выключается кнопкой и «Стоп всё»
+    swellLoop(on) {
+      if (swellTm) { cancel(swellTm); swellTm = 0; }
+      const s = getSettings();
+      s.swellLoop = !!on;
+      if (!on) return;
+      const per = () => Math.round(swellSec(nd(), getBpm()) * 1000);
+      dr.swell();
+      const tick = () => { dr.swell(); swellTm = after(per(), tick); };
+      swellTm = after(per(), tick);
     },
     setShimmer() { dr.live(); },
     // Громкость (настройка пэдов × микшер)
