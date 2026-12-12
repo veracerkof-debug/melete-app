@@ -2,7 +2,7 @@
 // Перенесено из legacy/practice.html (homeHTML, quickList, quickEdit, streakPill, streakSheet).
 import { t, tn, getLang, hasMascot } from '../../i18n/index.js';
 import { warmPending } from '../warmplan.js';
-import { esc, sheet, snav, toast } from '../../ui/index.js';
+import { esc, sheet, snav, toast, sw } from '../../ui/index.js';
 import { goalRing, FLAME } from '../../ui/cards.js';
 import { fmtDur } from '../format.js';
 import { weekData, weekCats, CAT_KEYS, songStatsMap, streakInfo, weekPlan } from '../stats.js';
@@ -64,7 +64,10 @@ import { classCard } from './classpage.js';
 
 // Тренажёр слуха временно убран (вернётся на этапе 2) — вместо него пэды
 export const QUICK_DEF = ['metro', 'notes', 'audio', 'voice']; // слово автора 30.11.2026: метроном, материалы, медиатека, диктофон; до пяти. «Ещё» нет: остальное — вкладка «Инструменты»
-export const QUICK_MAX = 5;
+export const QUICK_MAX = 7; // до семи любимых: столько лепестков в первом уровне веера (ui/fan.js)
+export const FAN_DEF = ['metro', 'tuner', 'drone', 'voice', 'ear', 'notes', 'audio']; // умолчание веера, если любимых меньше семи
+// Веер вместо быстрого доступа на главной (слово автора 12.12.2026); настройка settings.radial — выключить: вернётся ряд значков
+export const radialOn = (st) => st.radial !== false;
 const QUICK_BEGINNER = ['metro', 'tuner', 'book']; // новичку — три кнопки (слово автора 25.11.2026)
 
 // Объединённые инструменты (groups.js): старый id отдела («beat») в списке заменяется представителем группы («ear»), повторов нет
@@ -346,7 +349,7 @@ export function homeHTML(app) {
   const q = quickList(st);
   // Быстрый доступ — только значки, без заголовка и «Изменить» (слово автора 25.11.2026); правка — удержанием значка (toolHoldMenu)
   // ряд из четырёх-пяти инструментов, один тон, подпись под значком; последняя кнопка — «Ещё» (вкладка «Инструменты»)
-  P.quick = '<div class="qgrid qgrid2" style="--n:' + Math.max(1, q.length) + '">' + q.map((id) => { const m = moduleById(id), nm = toolLabel(st, m); return '<button class="qbtn" data-open-tool="' + id + '" aria-label="' + esc(nm) + '" title="' + esc(nm) + '" style="--c:' + m.color + ';--on:' + (m.on || '#fff') + '"><span class="qic">' + m.icon + '</span><span class="qlb">' + esc(nm) + '</span></button>'; }).join('') + '</div>';
+  P.quick = radialOn(st) ? (st.radialUsed ? '' : '<button class="rdhint" data-act="quickedit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg><span>' + esc(t('fan.hint')) + '</span></button>') : '<div class="qgrid qgrid2" style="--n:' + Math.max(1, q.length) + '">' + q.map((id) => { const m = moduleById(id), nm = toolLabel(st, m); return '<button class="qbtn" data-open-tool="' + id + '" aria-label="' + esc(nm) + '" title="' + esc(nm) + '" style="--c:' + m.color + ';--on:' + (m.on || '#fff') + '"><span class="qic">' + m.icon + '</span><span class="qlb">' + esc(nm) + '</span></button>'; }).join('') + '</div>';
   P.review = plain ? '' : reviewHTML(app, false);
   P.events = ''; // события дня — в панели «Сегодня» внутри карточки недели (слово автора 25.11.2026: отдельной строки календаря нет)
   const songs = app.store.songs();
@@ -495,11 +498,12 @@ export function quickEdit(app, rerender) {
     return snav(t('home.quick')) + '<div class="hdr" style="margin-top:4px">' + t('quick.onHome', { n: q.length, max: QUICK_MAX }) + '</div><div class="group">' +
       (q.length ? q.map((id, i) => row(id, true, i)).join('') : '<div class="cell l2">' + t('quick.empty') + '</div>') + '</div>' +
       (rest.length ? '<div class="hdr">' + t('quick.canAdd') + '</div><div class="group">' + rest.map((id) => row(id, false)).join('') + '</div>' : '') +
-      '<p class="ftr">' + t('quick.hint') + '</p>';
+      '<div class="group" style="margin-top:12px"><div class="cell"><span class="grow">' + esc(t('fan.on')) + '</span>' + sw('fanon', radialOn(st), t('fan.on')) + '</div></div>';
   };
   sheet(body, (el, sh) => {
     // удержать строку и вести вверх-вниз — новый порядок (выключенные инструменты — на своих местах в конце)
     sortable(el, '[data-q-row]', 'data-q-row', (ids) => { st.quick = ids.concat(sel().filter((x) => !ids.includes(x))); app.store.settingsChanged(); sh.update(); rerender(); });
+    el.addEventListener('change', (e) => { if (e.target.dataset.sw === 'fanon') { st.radial = e.target.checked; app.store.settingsChanged(); rerender(); } });
     el.addEventListener('click', (e) => {
       const g = (s) => e.target.closest(s);
       let b, q = sel();

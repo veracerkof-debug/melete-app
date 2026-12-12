@@ -25,6 +25,9 @@ import { listSongs, ensureLib } from '../library.js';
 import { getLang } from '../../i18n/index.js';
 import { routinesClick } from './routine.js';
 import { renderTools, openToolView, toolsTab, setToolsTab } from './tools.js';
+import { bindFan } from '../../ui/fan.js';
+import { quickList, QUICK_MAX, radialOn, FAN_DEF } from './home.js';
+import { toolLabel } from '../groups.js';
 import { reportSheet, ideaSheet } from './report.js';
 import { checkSheet } from './selfcheck.js';
 import { diagSheet } from './diag.js';
@@ -83,6 +86,25 @@ export function createShell(app, root) {
   };
   // Правка вкладок и «Инструментов»: удержание — режим правки, перенос жестом (arrange.js)
   const arrange = createArrange(app, { root, bar: tabs, main, render: () => render(), cardMenu: (b) => toolHoldMenu(app, b, render, (id) => openToolView(app, id, render)) });
+  // Веер инструментов: потянуть вкладку «Инструменты» вверх (ui/fan.js) — вместо быстрого доступа на главной (слово автора 12.12.2026)
+  {
+    const st = () => app.store.state.settings;
+    const mod = (id) => (isPage(id) ? null : moduleById(id));
+    const shown = () => toolsTab(st()).shown.filter((id) => isPage(id) || mod(id));
+    const first = () => { const out = quickList(st()).filter((id) => shown().includes(id)); for (const id of FAN_DEF) if (out.length < QUICK_MAX && shown().includes(id) && !out.includes(id)) out.push(id); return out.slice(0, QUICK_MAX).map((id) => ({ id })); };
+    const more = () => { const f = first().map((x) => x.id); return shown().filter((id) => !f.includes(id)).slice(0, 8).map((id) => ({ id })); };
+    const pageIcon = (id) => (TAB_ICONS[id] || '');
+    bindFan(tabs, {
+      sel: '.tab[data-tab="tools"]',
+      ok: () => radialOn(st()) && !begBarOn(st()),
+      first, more, moreName: t('fan.more'),
+      icon: (id) => (isPage(id) ? pageIcon(id) : mod(id).icon),
+      name: (id) => (isPage(id) ? t('nav.' + id) : toolLabel(st(), mod(id))),
+      color: (id) => (isPage(id) ? 'var(--tint)' : mod(id).color),
+      onPick: (id) => { st().radialUsed = true; app.store.settingsChanged(); if (isPage(id)) go(id); else openToolView(app, id, render); },
+      onMore: () => { st().radialUsed = true; go('tools'); },
+    });
+  }
 
   // Вкладки-модули («Библия» в церковном режиме, «Студия»): модуль на всё окно над вкладками; остаётся открытым,
   // пока выбрана вкладка

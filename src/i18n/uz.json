@@ -4075,5 +4075,8 @@
   "stage.keyDetectPart": "Parcha boʻyicha aniqlash",
   "stage.keyDetectPartHint": "Pleyerning joriy joyidan 90 soniya: akkordlar yaxshi eshitiladigan joyni tanlang",
   "stage.keyFound": "Tonallik: {k}",
-  "sl.noteAdded": "Eslatma qoʻshildi"
+  "sl.noteAdded": "Eslatma qoʻshildi",
+  "fan.more": "Yana",
+  "fan.hint": "«Asboblar»ni tepaga torting: sevimlilar",
+  "fan.on": "Asboblar yelpigʻichi"
 }

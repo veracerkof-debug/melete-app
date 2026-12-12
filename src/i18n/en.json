@@ -4121,5 +4121,8 @@
   "stage.keyDetectPart": "Detect from a section",
   "stage.keyDetectPartHint": "From the player’s current position, 90 seconds: pick where chords are clear",
   "stage.keyFound": "Key: {k}",
-  "sl.noteAdded": "Note added after the song"
+  "sl.noteAdded": "Note added after the song",
+  "fan.more": "More",
+  "fan.hint": "Pull “Tools” up for your favorites",
+  "fan.on": "Tools fan"
 }
