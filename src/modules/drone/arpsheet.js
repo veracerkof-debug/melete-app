@@ -17,10 +17,10 @@ export function arpPages(ctx) {
   const rk = (id, lo, hi, label) => rangeKeysHTML({ id, lo, hi, label, t: { lo: t('rk.lo'), hi: t('rk.hi'), oct: (n) => t('arp.oct', { n }), octs: label, less: t('rk.less'), more: t('rk.more'), aria: t('rk.aria') } });
   const sw = (id, on, title, hint) => '<div class="cell"><span class="grow"><span>' + title + '</span><span class="st l2" style="display:block;font-size:13px">' + hint + '</span></span>' + ui.sw(id, on, title) + '</div>';
   return {
-    arp: () => { const a = A(ctx), metro = ctx.audio.metro && ctx.audio.metro.running; return '<div class="group">' + sw('arpon', a.on, t('arp.on'), t('arp.onHint')) + sl('lvl', a.lvl, 0, 1, 0.025, DB(a.lvl)).replace('class="sslider"', 'class="sslider cell"') + '</div><p class="ftr">' + t('arp.lvlHint') + '</p>' +
+    arp: () => { const a = A(ctx), metro = ctx.audio.metro && ctx.audio.metro.running; return '<div class="group">' + sw('arpon', a.on, t('arp.on'), '') + sl('lvl', a.lvl, 0, 1, 0.025, DB(a.lvl)).replace('class="sslider"', 'class="sslider cell"') + '</div>' +
       chips(t('arp.style'), 'data-asty', STYLES, a.style, (k) => t('arp.st.' + k)) +
       '<div class="group" style="margin-top:10px"><div class="cellcol"><span>' + t('arp.rate') + '</span><div style="margin-top:8px">' + ui.seg('arate', Object.keys(RATES).map((k) => [k, t('arp.r.' + k.replace('/', '_'))]), a.rate, t('arp.rate')) + '</div></div>' +
-      '<div class="cellcol"><span>' + t('arp.range') + '</span><div style="margin-top:8px">' + rk('arp', a.lo, a.hi, t('arp.range')) + '</div></div></div><p class="ftr">' + t('rk.ftr') + '</p>' +
+      '<div class="cellcol"><span>' + t('arp.range') + '</span><div style="margin-top:8px">' + rk('arp', a.lo, a.hi, t('arp.range')) + '</div></div></div>' +
       '<div class="hdr">' + t('arp.motion') + '</div><div class="group sgroup">' + sl('life', a.life, 0, 1, 0.05, P(a.life)) + sl('density', a.density, 0.3, 1, 0.05, P(a.density)) + sl('gate', a.gate, 0, 1, 0.05, P(a.gate)) + sl('swing', a.swing, 0, 1, 0.05, P(a.swing)) + '</div>' +
       '<p class="ftr">' + t('arp.motionHint') + '</p>' +
       chips(t('arp.sound'), 'data-asnd', ARP_SOUNDS, a.sound, (k) => t('arp.snd.' + k)) +

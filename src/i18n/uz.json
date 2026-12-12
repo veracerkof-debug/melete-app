@@ -2586,7 +2586,6 @@
   "lic.mr.text": "Mel-Band RoFormer: Kimberley Jensen ogʻirliklari (MIT litsenziyasi), Wang va b. (ByteDance) arxitekturasi, Phil Wang va Roman Solovyev (ZFTurbo) kodi; ONNX toʻplami audiojs/mel-roformer (MIT). Spektr va segmentlarni ulash — oʻz kodimiz (src-tauri/src/roformer.rs), @audio/neural-separate etaloni bilan solishtirilgan.",
   "lic.df.sub": "Yozuvlarda shovqinni kamaytirish (Windows): DeepFilterNet3 modeli dastur ichida, bajarish — tract; tarmoq kerak emas",
   "lic.df.text": "DeepFilterNet (Hendrik Schröter va b., MIT va Apache-2.0 litsenziyalari) — oʻrnatilgan DeepFilterNet3 modeli bilan deep_filter kreyti; tract (Sonos, MIT va Apache-2.0) — Rust da neyron tarmoqlarni bajarish.",
-  "stage.capo": "Kapo",
   "stage.capoN": "kapo {n}",
   "stage.capoSub": "{k} shakllari",
   "stage.capoHint": "akkord shakllari pastroq pardalarda; 0 — kaposiz",
@@ -3120,8 +3119,8 @@
   "stage.mix.metro": "Metronom",
   "stage.mix.pad": "Pad",
   "stage.mix.sounds": "Tovushlar",
-  "stage.mix.track": "Minus",
-  "stage.mixHint": "Faqat sahna uchun: ilova ovozi o‘zgarmaydi.",
+  "stage.mix.track": "Yozuv",
+  "stage.mixHint": "Sahna darajalari. Arpedjio va glayd — ped sozlamalari bilan umumiy.",
   "stage.mixReset": "Ilovadagidek",
   "stage.tabs": "Tablar",
   "stage.scoreLoad": "Yuklanmoqda…",
@@ -4068,5 +4067,13 @@
   "stage.keyBig": "Fayl avtoaniqlash uchun juda katta",
   "demo.by.tomlin": "Chris Tomlin",
   "demo.by.uzfolk": "Xalq (oʻzbek)",
-  "beg.freePlay": "Darssiz chalish"
+  "beg.freePlay": "Darssiz chalish",
+  "stage.playIn": "Tonallikda chalish",
+  "stage.shiftNow": "Hozir {k} da ({n} yt)",
+  "stage.shiftNone": "Siljishsiz: yozilganidek",
+  "stage.shiftReset": "Siljishsiz",
+  "stage.keyDetectPart": "Parcha boʻyicha aniqlash",
+  "stage.keyDetectPartHint": "Pleyerning joriy joyidan 90 soniya: akkordlar yaxshi eshitiladigan joyni tanlang",
+  "stage.keyFound": "Tonallik: {k}",
+  "sl.noteAdded": "Eslatma qoʻshildi"
 }

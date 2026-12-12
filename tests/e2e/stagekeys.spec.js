@@ -30,7 +30,7 @@ test('сет-лист и сцена: выбор тональности песн�
   await page.click('.stage [data-sg="sets"]'); await page.waitForTimeout(600);
   await page.click('.slh.cur .slhmain'); await page.waitForTimeout(250);
   await page.click('.slh.cur [data-slhedit]'); await page.waitForTimeout(600);
-  const sub = (id) => page.locator('.slrow[data-slrow="' + id + '"] .slmain .bksub').innerText();
+  const sub = (id) => page.locator('.slrow[data-slrow="' + id + '"] .slmain').innerText(); // тональность — значок .slkey (12.12.2026)
   expect(await sub('k1')).toContain('G·A');
   // у песни с одной тональностью чипов нет
   await page.locator('.slrow[data-slrow="k2"] .slmain').click(); await page.waitForTimeout(250);

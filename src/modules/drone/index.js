@@ -179,8 +179,8 @@ function droneSheet(tab) {
     '<div class="hdr">' + t('character') + '</div><div class="group sgroup">' + sl('bright', 0, 1, 0.01, P) + sl('move', 0, 1, 0.01, P) + sl('width', 0, 1, 0.01, P) + '</div>' +
     '<div class="hdr">' + t('layers') + '</div><div class="group sgroup">' + LAYERS.map((o) => sl('lv' + o, 0, 1, 0.01, P, d.layerVol[o], t('layer.' + o + '.full'))).join('') + '</div>' +
     '<div class="hdr">' + t('k.shimmer') + '</div><div class="group sgroup">' + sl('shimmer', 0, 1, 0.01, P) + '</div><p class="ftr">' + t('shimmer.ftr') + '</p>' +
-    (DEV ? '<div class="hdr">' + t('upper') + '</div><div class="group"><div class="cellcol"><span>' + t('k.s2') + '</span><div class="dsnd s2" role="group" aria-label="' + t('k.s2') + '" style="margin-top:8px">' +
-      ['', ...Object.keys(SOUNDS).filter((k) => k !== d.sound)].map((k) => '<button class="dsb" data-ds2="' + k + '" aria-pressed="' + (s2Of(d) === k) + '"' + (s2Of(d) === k ? ' style="outline:2px solid var(--tint)"' : '') + '><b>' + (k ? t('snd.' + k) : t('s2.none')) + '</b></button>').join('') + '</div></div></div>' +
+    (DEV ? '<div class="hdr">' + t('upper') + '</div><div class="group"><div class="cellcol"><span>' + t('k.s2') + '</span><div class="dchs" role="group" aria-label="' + t('k.s2') + '" style="margin-top:8px">' +
+      ['', ...Object.keys(SOUNDS).filter((k) => k !== d.sound)].map((k) => '<button class="dch' + (s2Of(d) === k ? ' on' : '') + '" data-ds2="' + k + '" aria-pressed="' + (s2Of(d) === k) + '">' + (k ? t('snd.' + k) : t('s2.none')) + '</button>').join('') + '</div></div></div>' +
       (s2Of(d) ? '<div class="group sgroup">' + sl('s2vol', 0, 1, 0.01, P, s2volOf(d), t('k.s2vol')) + '</div>' : '') + '<p class="ftr">' + t('s2.ftr') + '</p>' +
     '<div class="group"><div class="cell"><span class="grow">' + t('swell') + '</span><button class="chipc" data-dswell>' + t('swell.go') + '</button></div>' +
       '<div class="cellcol"><span>' + t('swell.len') + '</span><div style="margin-top:8px">' + ui.seg('dswlen', [['4', t('swell.4')], ['8', t('swell.8')]], String(d.swellLen === 8 ? 8 : 4), t('swell.len')) + '</div></div>' +

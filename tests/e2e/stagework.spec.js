@@ -210,7 +210,7 @@ test('сцена: сдвиг тональности записи — подпи�
   await page.waitForTimeout(800);
   await expect(page.locator('[data-sgpl="key"]')).toHaveText('C');
   await page.click('[data-sgpl="key"]'); await page.waitForTimeout(400);
-  await page.click('[data-uksh="1"]'); await page.click('[data-uksh="1"]'); await page.waitForTimeout(500);
+  await page.click('[data-ukto="D"]'); await page.waitForTimeout(500); // «играть в тональности» вместо счёта полутонов (12.12.2026)
   await page.click('[data-close]'); await page.waitForTimeout(500);
   await expect(page.locator('[data-sgpl="key"]')).toHaveText('D (+2)');
   expect(await page.evaluate(() => window.__melete.files.get('plx').stageShift)).toBe(2);
@@ -218,7 +218,7 @@ test('сцена: сдвиг тональности записи — подпи�
   await expect(page.locator('[data-sgpl="pp"]')).toHaveAttribute('aria-pressed', 'true');
   // сдвиг на ходу — без остановки
   await page.click('[data-sgpl="key"]'); await page.waitForTimeout(400);
-  await page.click('[data-uksh="-1"]'); await page.waitForTimeout(400);
+  await page.click('[data-ukto="C♯"]'); await page.waitForTimeout(400);
   await page.click('[data-close]'); await page.waitForTimeout(400);
   await expect(page.locator('[data-sgpl="key"]')).toHaveText('D♭ (+1)');
   await expect(page.locator('[data-sgpl="pp"]')).toHaveAttribute('aria-pressed', 'true');

@@ -22,18 +22,26 @@ const MIX = ['up', 'updown', 'broken', 'alberti', 'pedal', 'arc', 'wave', 'open'
 export const RATES = { '1/4': 1, '1/8': 2, '1/8t': 3, '1/16': 4 }; // нот на долю
 export const ARP_SOUNDS = ['wkpad', 'wfelt', 'fmep', 'bell', 'sine', 'wflute', 'piano', 'organ']; // любой звук пианино; первыми — мягкие
 
-// Громкость ползунком 0…1: LVL0 — прежний фон (0 дБ), вниз до −36 дБ (было −18: тише сделать было нельзя, слово автора 05.12.2026), вверх до +12 дБ
+// Громкость ползунком 0…1 — шкала в децибелах равномерная: −45…+6 дБ (слово автора 12.12.2026: нужный диапазон −20…−35 дБ был
+// сжат в левую пятую ползунка, настроить точно не получалось). Левые 3 % плавно уходят в полную тишину. По умолчанию арпеджио
+// −30 дБ, глайдер −28 дБ — далеко на фоне, «где-то за всеми слоями»; −25…−26 уже заметно, но не мешает. Прежняя шкала (0 дБ при 0,4,
+// вниз до −36, вверх до +12) переводится один раз по децибелам (флаг lv2); нетронутый прежний «0 дБ» становится новым умолчанием
 export const RANGE_MIN = 24, RANGE_MAX = 96, RANGE_SPAN = 7; // C1…C7; не уже квинты
-export const LVL0 = 0.4;
-export const lvlDb = (v) => (v >= LVL0 ? ((v - LVL0) / (1 - LVL0)) * 12 : ((v - LVL0) / LVL0) * 36);
-// крайняя левая четверть до −36 дБ плавно уходит в полную тишину (раньше ползунок кончался на −18 дБ и совсем не выключал)
-export const lvlGain = (v) => (v <= 0 ? 0 : Math.pow(10, lvlDb(v) / 20) * Math.min(1, v / 0.1));
-const dbLvl = (db) => Math.max(0, Math.min(1, db >= 0 ? LVL0 + (db / 12) * (1 - LVL0) : LVL0 + (db / 36) * LVL0));
+export const LVL_DB_MIN = -45, LVL_DB_MAX = 6, ARP_DB = -30, GLIDE_DB = -28;
+const LVL_K = LVL_DB_MAX - LVL_DB_MIN;
+export const lvlDb = (v) => LVL_DB_MIN + Math.max(0, Math.min(1, v)) * LVL_K;
+export const lvlGain = (v) => (v <= 0 ? 0 : Math.pow(10, lvlDb(v) / 20) * Math.min(1, v / 0.03));
+export const dbLvl = (db) => Math.max(0, Math.min(1, (db - LVL_DB_MIN) / LVL_K));
+export const LVL_ARP = dbLvl(ARP_DB), LVL_GLIDE = dbLvl(GLIDE_DB);
+export const LVL0 = 0.4; // прежняя шкала: 0 дБ при 0,4 — нужна только переводу
+const oldDb = (v) => (v >= LVL0 ? ((v - LVL0) / (1 - LVL0)) * 12 : ((v - LVL0) / LVL0) * 36);
 
 export function normalizeArp(a = {}) {
   const o = { ...a };
   if (o.on == null) o.on = false;
-  if (!STYLES.includes(o.style)) o.style = 'mix';
+  if (!STYLES.includes(o.style)) o.style = 'updown';
+  // Стандарт (слово автора 12.12.2026: «хаотичное годится только глубоко на фоне; нужна хоть какая-то логика»): по умолчанию — ровный
+  // рисунок вверх-вниз и малая «Жизнь»; «Смешивать» остаётся в один тап. Старые настройки переводятся один раз при запуске (audio/index.js)
   if (!RATES[o.rate]) o.rate = '1/8';
   // диапазон (слово автора 29.11.2026): нижняя и верхняя ноты MIDI; прежние «октав от нижнего слоя» (range) — в них
   if (!(o.lo >= RANGE_MIN && o.lo <= RANGE_MAX && o.hi >= RANGE_MIN && o.hi <= RANGE_MAX && o.hi - o.lo >= RANGE_SPAN)) {
@@ -43,16 +51,18 @@ export function normalizeArp(a = {}) {
   }
   o.lo = Math.round(o.lo); o.hi = Math.round(o.hi);
   delete o.range;
-  for (const [k, d] of [['life', 0.5], ['density', 0.85], ['gate', 0.6], ['vol', 0.7], ['swing', 0]]) if (!(o[k] >= 0 && o[k] <= 1)) o[k] = d;
+  for (const [k, d] of [['life', 0.25], ['density', 0.9], ['gate', 0.6], ['vol', 0.7], ['swing', 0]]) if (!(o[k] >= 0 && o[k] <= 1)) o[k] = d;
   if (!(o.bpm >= 40 && o.bpm <= 200)) o.bpm = 84;
   if (!o.sound || !(PRESETS[o.sound] || presetOf(o.sound))) o.sound = 'wkpad';
   // громкость (слово автора 14.11.2026): по умолчанию — фон, как раньше; можно до «сильно слышно» (+12 дБ)
   // прежняя «Громкость» (сила нот 0,1…1, по умолчанию 0,7) — переводится в уровень, тише остаётся тише
-  if (!(o.lvl >= 0 && o.lvl <= 1)) o.lvl = o.vol > 0 && o.vol !== 0.7 ? dbLvl(20 * Math.log10(o.vol / 0.7)) : LVL0;
+  if (!(o.lvl >= 0 && o.lvl <= 1)) { o.lvl = o.vol > 0 && o.vol !== 0.7 ? dbLvl(ARP_DB + 20 * Math.log10(o.vol / 0.7)) : LVL_ARP; o.lv2 = 1; }
+  else if (!o.lv2) { o.lvl = o.lvl === LVL0 ? LVL_ARP : dbLvl(oldDb(o.lvl)); o.lv2 = 1; }
   o.glide = { on: false, vol: 0.5, echo: 0.6, busy: 0.4, ...(o.glide || {}) };
   // диапазон спутника — отдельный (по умолчанию как было: от E4 до G5)
   if (!(o.glide.lo >= RANGE_MIN && o.glide.hi <= RANGE_MAX && o.glide.hi - o.glide.lo >= RANGE_SPAN)) { o.glide.lo = 64; o.glide.hi = 79; }
-  if (!(o.glide.lvl >= 0 && o.glide.lvl <= 1)) o.glide.lvl = o.glide.vol > 0 && o.glide.vol !== 0.5 ? dbLvl(20 * Math.log10(o.glide.vol / 0.5)) : LVL0;
+  if (!(o.glide.lvl >= 0 && o.glide.lvl <= 1)) { o.glide.lvl = o.glide.vol > 0 && o.glide.vol !== 0.5 ? dbLvl(GLIDE_DB + 20 * Math.log10(o.glide.vol / 0.5)) : LVL_GLIDE; o.glide.lv2 = 1; }
+  else if (!o.glide.lv2) { o.glide.lvl = o.glide.lvl === LVL0 ? LVL_GLIDE : dbLvl(oldDb(o.glide.lvl)); o.glide.lv2 = 1; }
   return o;
 }
 
@@ -246,7 +256,7 @@ export function createArp({ drone, synth, metro, mixer, getArp, getDrone, getA4 
     const lv = c.createGain(); lv.gain.value = 0.5 * lvlGain(a.glide.lvl);
     lp.connect(g); g.gain.value = 0;
     g.connect(lv); lv.connect(out);
-    dl.delayTime.value = Math.min(1.9, beatLen() * 0.75); fb.gain.value = 0.45 + a.glide.echo * 0.3; wet.gain.value = 0.35 + a.glide.echo * 0.45;
+    dl.delayTime.value = Math.min(1.9, beatLen() * 0.75); fb.gain.value = 0.35 + a.glide.echo * 0.25; wet.gain.value = 0.35 + a.glide.echo * 0.45;
     lv.connect(dl); dl.connect(fb).connect(dl); dl.connect(wet).connect(out);
     const hall = mixer.wet ? mixer.wet('drone', 'cathedral') : null; if (hall) { const s = c.createGain(); s.gain.value = 0.5; lv.connect(s).connect(hall); }
     const t = c.currentTime;
@@ -260,25 +270,30 @@ export function createArp({ drone, synth, metro, mixer, getArp, getDrone, getA4 
     // громкость и эхо — на ходу, с любой нотой; подвижность — со следующей, поэтому после паузы в движении ползунка
     // текущая нота обрывается и начинается новая (иначе нота тянулась бы до 8 долей)
     glide.lv.gain.setTargetAtTime(0.5 * lvlGain(a.glide.lvl), now, 0.05);
-    glide.fb.gain.setTargetAtTime(0.45 + a.glide.echo * 0.3, now, 0.08);
+    glide.fb.gain.setTargetAtTime(0.35 + a.glide.echo * 0.25, now, 0.08); // обратная связь до 0,6: при 0,75 эхо склеивало ноты в одну длинную (отчёт автора 12.12.2026)
     glide.wet.gain.setTargetAtTime(0.35 + a.glide.echo * 0.45, now, 0.08);
     glide.dl.delayTime.setTargetAtTime(Math.min(1.9, beatLen() * 0.75), now, 0.3);
     const gs = String(a.glide.busy);
     if (gs !== gsig) { if (gsig) gBusyAt = now; gsig = gs; }
     if (gBusyAt && now - gBusyAt > 0.3) { gBusyAt = 0; holdAt(glide.g.gain, now); gNext = now + 0.05; }
     while (gNext < c.currentTime + lookahead) {
-      const bl = beatLen(), len = bl * (a.glide.busy > 0.66 ? 1 : a.glide.busy > 0.33 ? 2 : 4) * (Math.random() < 0.3 ? 2 : 1);
+      // Длина ноты по «Подвижности» (отчёт автора 12.12.2026: даже при 100 % глайдер тянул одну длинную ноту): 100 % — восьмые и четверти,
+      // средняя — четверти и половинные, низкая — половинные и целые; каждая нота заново берётся (нарастание) и отпускается
+      // перед следующей — между нотами короткий зазор, а не сплошной тон. Высота скользит (портаменто), как и раньше
+      const bl = beatLen(), b = a.glide.busy, unit = b > 0.66 ? 0.5 : b > 0.33 ? 1 : 2, len = bl * unit * (Math.random() < 0.3 ? 2 : 1);
       // дыхание — но не первой нотой: включённый глайдер сразу звучит
-      if (!gFirst && Math.random() < 0.18 * (1 - a.glide.busy)) { glide.g.gain.setTargetAtTime(0, gNext, bl * 0.6); gNext += len; continue; }
+      if (!gFirst && Math.random() < 0.18 * (1 - b)) { glide.g.gain.setTargetAtTime(0, gNext, bl * 0.6); gNext += len; continue; }
       gFirst = false;
       gNote = glideNext(gNote, d.pc, drone.chord, Math.random, a.glide.lo, a.glide.hi, scale);
       arpStat.glide++;
       const f = midiFreq(gNote, getA4());
-      [glide.o1, glide.o2].forEach((o) => o.frequency.setTargetAtTime(f, gNext, 0.09)); // скольжение
+      [glide.o1, glide.o2].forEach((o) => o.frequency.setTargetAtTime(f, gNext, 0.06)); // скольжение
       glide.lp.frequency.setTargetAtTime(Math.min(6000, f * 5), gNext, 0.3);
-      // громкость спутника (по умолчанию — прежний фон, до +12 дБ) стоит на узле lv и меняется на ходу
-      glide.g.gain.setTargetAtTime(0.09, gNext, Math.min(bl * 0.35, 0.25)); // нарастание — не дольше четверти секунды
-      glide.g.gain.setTargetAtTime(0.05, gNext + len * 0.6, len * 0.3);
+      // громкость спутника (по умолчанию — далеко на фоне) стоит на узле lv и меняется на ходу; здесь — огибающая самой ноты
+      const att = Math.min(len * 0.2, 0.18), gap = Math.min(0.12, len * 0.18);
+      glide.g.gain.setTargetAtTime(0.09, gNext, att * 0.5); // взять ноту
+      glide.g.gain.setTargetAtTime(0.055, gNext + len * 0.35, len * 0.2); // немного осесть
+      glide.g.gain.setTargetAtTime(0.004, gNext + len - gap, gap * 0.35); // отпустить перед следующей
       note({ k: 'g', t: gNext, m: gNote, d: len, v: 1 });
       gNext += len;
     }

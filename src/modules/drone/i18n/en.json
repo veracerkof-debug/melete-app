@@ -160,7 +160,7 @@
   "arp.lvl0": "background",
   "arp.lvlOff": "off",
   "arp.db": "dB",
-  "arp.lvlHint": "By default — in the background under the pad; to the right — louder, up to +12 dB.",
+  "arp.lvlHint": "By default far in the background (−30 dB); −25…−26 dB is audible without getting in the way; to the right — louder, up to +6 dB.",
   "tab.sound": "Sound",
   "tab.chord": "Chord",
   "tab.space": "Space",

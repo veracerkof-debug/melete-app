@@ -2626,7 +2626,6 @@
   "lic.mr.text": "Mel-Band RoFormer: weights by Kimberley Jensen (MIT license), architecture by Wang et al. (ByteDance), code by Phil Wang and Roman Solovyev (ZFTurbo); ONNX export audiojs/mel-roformer (MIT). Spectrogram and segment stitching are our own code (src-tauri/src/roformer.rs), checked against the @audio/neural-separate reference.",
   "lic.df.sub": "Noise reduction for recordings (Windows): the DeepFilterNet3 model inside the program, run by tract; no network",
   "lic.df.text": "DeepFilterNet (Hendrik Schröter et al., MIT and Apache-2.0 licenses) — the deep_filter crate with the built-in DeepFilterNet3 model; tract (Sonos, MIT and Apache-2.0) — neural network inference in Rust.",
-  "stage.capo": "Capo",
   "stage.capoN": "capo {n}",
   "stage.capoSub": "{k} shapes",
   "stage.capoHint": "chord shapes a few frets lower; 0 — no capo",
@@ -3160,8 +3159,8 @@
   "stage.mix.metro": "Metronome",
   "stage.mix.pad": "Pad",
   "stage.mix.sounds": "Sounds",
-  "stage.mix.track": "Backing track",
-  "stage.mixHint": "Stage only: the app volume is not changed.",
+  "stage.mix.track": "Recording",
+  "stage.mixHint": "Stage levels. Arp and glide are shared with the pad settings.",
   "stage.mixReset": "Like the app",
   "stage.tabs": "Tabs",
   "stage.scoreLoad": "Loading…",
@@ -4114,5 +4113,13 @@
   "stage.keyBig": "File is too large for auto-detection",
   "demo.by.tomlin": "Chris Tomlin",
   "demo.by.uzfolk": "Folk (Uzbek)",
-  "beg.freePlay": "Play without a lesson"
+  "beg.freePlay": "Play without a lesson",
+  "stage.playIn": "Play in key",
+  "stage.shiftNow": "Now in {k} ({n} st)",
+  "stage.shiftNone": "No shift: plays as recorded",
+  "stage.shiftReset": "No shift",
+  "stage.keyDetectPart": "Detect from a section",
+  "stage.keyDetectPartHint": "From the player’s current position, 90 seconds: pick where chords are clear",
+  "stage.keyFound": "Key: {k}",
+  "sl.noteAdded": "Note added after the song"
 }

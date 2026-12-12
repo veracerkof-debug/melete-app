@@ -68,13 +68,15 @@ export function rangeKeysHTML(o) {
   let keys = '', blacks = '';
   for (let m = v.from; m <= v.to; m++) {
     const [a, b] = keyEdges(m, v), st = 'left:' + (a * 100).toFixed(3) + '%;width:' + ((b - a) * 100).toFixed(3) + '%';
-    if (isBlack(m)) blacks += '<i class="rk-b" data-m="' + m + '" style="' + st + '"></i>';
-    else keys += '<i class="rk-w" data-m="' + m + '" style="' + st + '">' + (m % 12 === 0 ? '<b>' + noteName(m) + '</b>' : '') + '</i>';
+    // диапазон рисуется сразу в разметке (слово автора 12.12.2026: при открытии окна полоса стояла у левого края, пока не тронешь)
+    const cls = (m >= o.lo && m <= o.hi ? ' in' : '') + (m === o.lo || m === o.hi ? ' edge' : '');
+    if (isBlack(m)) blacks += '<i class="rk-b' + cls + '" data-m="' + m + '" style="' + st + '"></i>';
+    else keys += '<i class="rk-w' + cls + '" data-m="' + m + '" style="' + st + '">' + (m % 12 === 0 ? '<b>' + noteName(m) + '</b>' : '') + '</i>';
   }
   const val = '<div class="rk-row" aria-hidden="true"><b class="num" data-rk-v="lo">' + noteName(o.lo) + '</b><span>–</span><b class="num" data-rk-v="hi">' + noteName(o.hi) + '</b></div>';
   return '<div class="rk" data-rk="' + o.id + '" data-lo="' + o.lo + '" data-hi="' + o.hi + '" data-from="' + v.from + '" data-to="' + v.to + '" data-min="' + lim.min + '" data-max="' + lim.max + '" data-span="' + lim.span + '" role="group" aria-label="' + (o.label || '') + '">' +
     '<div class="rk-kb" role="slider" tabindex="0" aria-label="' + T.aria + '" aria-valuemin="' + lim.min + '" aria-valuemax="' + lim.max + '" aria-valuenow="' + o.lo + '" aria-valuetext="' + noteName(o.lo) + '–' + noteName(o.hi) + '"><div class="rk-keys">' + keys + blacks +
-    '<div class="rk-band"><u class="rk-h l"></u><u class="rk-h r"></u></div></div></div>' +
+    '<div class="rk-band" style="left:' + (keyEdges(o.lo, v)[0] * 100) + '%;width:' + ((keyEdges(o.hi, v)[1] - keyEdges(o.lo, v)[0]) * 100) + '%"><u class="rk-h l"></u><u class="rk-h r"></u></div></div></div>' +
     val + '</div>';
 }
 

@@ -160,7 +160,7 @@
   "arp.lvl0": "fon",
   "arp.lvlOff": "oʻchiq",
   "arp.db": "dB",
-  "arp.lvlHint": "Odatda — pad ostida fon sifatida; o‘ngga — balandroq, +12 dB gacha.",
+  "arp.lvlHint": "Odatda — uzoq fonda (−30 dB); −25…−26 dB eshitiladi, lekin xalaqit bermaydi; o‘ngga — balandroq, +6 dB gacha.",
   "tab.sound": "Tovush",
   "tab.chord": "Akkord",
   "tab.space": "Makon",

@@ -2652,7 +2652,6 @@
   "lic.mr.text": "Mel-Band RoFormer: веса Kimberley Jensen (лицензия MIT), архитектура Wang и др. (ByteDance), код Phil Wang и Roman Solovyev (ZFTurbo); ONNX-сборка audiojs/mel-roformer (MIT). Спектр и склейка сегментов — свой код (src-tauri/src/roformer.rs), сверен с эталоном @audio/neural-separate.",
   "lic.df.sub": "Шумоподавление записей (Windows): модель DeepFilterNet3 внутри программы, выполнение — tract; сеть не нужна",
   "lic.df.text": "DeepFilterNet (Hendrik Schröter и др., лицензии MIT и Apache-2.0) — крейт deep_filter с встроенной моделью DeepFilterNet3; tract (Sonos, MIT и Apache-2.0) — выполнение нейросетей на Rust.",
-  "stage.capo": "Капо",
   "stage.capoN": "капо {n}",
   "stage.capoSub": "формы {k}",
   "stage.capoHint": "аккорды формами на ладов ниже; 0 — без капо",
@@ -3186,8 +3185,8 @@
   "stage.mix.metro": "Метроном",
   "stage.mix.pad": "Пэд",
   "stage.mix.sounds": "Звуки",
-  "stage.mix.track": "Минусовка",
-  "stage.mixHint": "Только для сцены: общая громкость приложения не меняется.",
+  "stage.mix.track": "Запись",
+  "stage.mixHint": "Уровни сцены. Арпеджио и глайдер — общие с настройками пэдов.",
   "stage.mixReset": "Как в приложении",
   "stage.tabs": "Табы",
   "stage.scoreLoad": "Загрузка…",
@@ -4142,5 +4141,13 @@
   "stage.keyBig": "Файл слишком большой для автоопределения",
   "demo.by.tomlin": "Chris Tomlin",
   "demo.by.uzfolk": "Народная (узб.)",
-  "beg.freePlay": "Играть без урока"
+  "beg.freePlay": "Играть без урока",
+  "stage.playIn": "Играть в тональности",
+  "stage.shiftNow": "Сейчас в {k} ({n} пт)",
+  "stage.shiftNone": "Без сдвига: звучит как записано",
+  "stage.shiftReset": "Без сдвига",
+  "stage.keyDetectPart": "Определить по отрывку",
+  "stage.keyDetectPartHint": "С текущего места плеера, 90 секунд: выбрать, где хорошо слышны аккорды",
+  "stage.keyFound": "Тональность: {k}",
+  "sl.noteAdded": "Заметка добавлена после песни"
 }

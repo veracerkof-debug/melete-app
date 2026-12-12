@@ -23,6 +23,7 @@ import * as SM from '../../music/show.js';
 import { DIRS, SENS, normalizeDrone } from '../../audio/drone.js';
 import { saveEvent, liveEvents } from '../calendar.js';
 import { setlistsOf } from '../metrosets.js';
+import * as SLC from '../setlists.js';
 import * as MF from '../mediafolders.js';
 import { arrange, bindLayout, isEditing, scaleOf, tierOf } from '../../ui/layout.js';
 import { effTier, envNow, has } from '../../ui/bigview.js';
@@ -47,7 +48,7 @@ const I = {
   next: '<svg viewBox="0 0 24 24"><path d="M8.5 5.5 15.5 12l-7 6.5"/></svg>',
   up: '<svg viewBox="0 0 24 24"><path d="M6 14.5l6-6 6 6"/></svg>',
   down: '<svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg>',
-  x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  x: '<svg viewBox="0 0 24 24"><path d="M10 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H10M14 8l4 4-4 4M18 12H9.5"/></svg>', // выход из сцены: стрелка из рамки (12.12.2026: крестик не читался как «выйти»)
   list: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>',
   sets: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5.5h2v3H4zM4 11h2v3H4zM4 16.5h2v3H4z"/></svg>',
   lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
@@ -197,14 +198,15 @@ export function openStage(app, evId, i = 0) {
     else if (S.track) S.track.volume = Math.max(0, Math.min(1, v / 100));
   });
   const mixSheet = () => {
-    sheet(() => snav(t('stage.mix')) + '<div class="group sgroup">' + MIXES.map(([k]) => '<label class="cell"><span class="grow">' + esc(t('stage.mix.' + k)) + '</span><input type="range" class="sgrng" data-sgmix="' + k + '" min="0" max="100" value="' + mixVal(k) + '" aria-label="' + esc(t('stage.mix.' + k)) + '"></label>').join('') + '</div>' +
+    sheet(() => snav(t('stage.mix')) + '<div class="group sgroup">' + MIXES.filter(([k]) => k !== 'player').map(([k]) => '<label class="cell"><span class="grow">' + esc(t('stage.mix.' + k)) + '</span><input type="range" class="sgrng" data-sgmix="' + k + '" min="0" max="100" value="' + mixVal(k) + '" aria-label="' + esc(t('stage.mix.' + k)) + '"></label>').join('') + '</div>' +
       '<div class="group sgroup">' + [['arp', t('stage.pfx.arpLvl'), arpState().lvl], ['glide', t('stage.pfx.glideLvl'), arpState().glide.lvl]].map(([k, lb, v]) => '<label class="cell"><span class="grow">' + esc(lb) + '</span><input type="range" class="sgrng" data-sglvl="' + k + '" min="0" max="100" step="1" value="' + Math.round(v * 100) + '" aria-label="' + esc(lb) + '"></label>').join('') + '</div>' +
       '<p class="ftr">' + esc(t('stage.mixHint')) + '</p><div class="group"><button class="cell act center" data-sgmixreset>' + esc(t('stage.mixReset')) + '</button></div>',
     (el, sh) => {
       el.addEventListener('input', (e) => {
         const l = e.target.closest('[data-sglvl]');
         if (l) { const a = arpState(), v = +l.value / 100; if (l.dataset.sglvl === 'arp') a.lvl = v; else a.glide.lvl = v; safe('arp', () => audio.arp.sync()); return; } // громкость арпа и глайда — плавно, параметром
-        const r = e.target.closest('[data-sgmix]'); if (!r) return; mixSet()[r.dataset.sgmix] = +r.value; mixApply(r.dataset.sgmix);
+        const r = e.target.closest('[data-sgmix]'); if (!r) return; const mk = r.dataset.sgmix; mixSet()[mk] = +r.value; mixApply(mk);
+        if (mk === 'track') { mixSet().player = +r.value; mixApply('player'); } // «Запись» — одна: и минусовка песни, и плеер (слово автора 12.12.2026: это одно и то же)
       });
       el.addEventListener('change', () => { app.store.save(); if (app.saveDevice) app.saveDevice(); });
       el.addEventListener('click', (e) => {
@@ -326,20 +328,28 @@ export function openStage(app, evId, i = 0) {
   };
   // Тональность записи — автоматически (слово автора 06.12.2026): модель S-KEY (0,3 МБ) на устройстве, один раз на запись; результат — r.ukey с пометкой
   // «авто» (правится вручную). Короткие записи — сами, в тишине, чуть позже загрузки в плеер; длинные — кнопкой «Определить» (разбор тяжёлый для слабых телефонов)
-  const keyDetect = async (r, manual = false) => {
-    if (!r || S.detecting || !r.blob) return;
-    let mod; try { mod = await import('../../audio/mir.js'); } catch (e) { logErr('stage', e); return; }
-    if (!mod.mirSupported()) { if (manual) toast(t('stage.keyNoMir')); return; }
+  // range — { from, sec }: определять по отрывку (слово автора 12.12.2026: «пусть будет по отрывку, но определение точно»); нет — по всей записи (большой файл — кусок из середины).
+  // Нет модели (веб, не загрузилась) или она отказала — запасной путь: хрома со строем (songanalyze.js), с отметкой «~» в журнале; человек всегда видит ответ
+  const keyDetect = async (r, manual = false, range = null) => {
+    if (!r || S.detecting) return;
+    const rec = app.files.get(r.id), blob = rec && rec.blob;
+    if (!blob) { log('stage', 'тональность записи: нет файла в памяти', 'w'); if (manual) toast(t('stage.keyNone')); return; }
     S.detecting = r.id; render();
-    const t0 = performance.now();
+    const t0 = performance.now(), dur = r.dur || 0, how = (manual ? 'кнопка' : 'авто') + (range ? ' · отрывок ' + Math.round(range.from) + '+' + Math.round(range.sec) + ' с' : ' · вся запись');
+    const rg = range ? { from: range.from, sec: range.sec, dur } : null;
+    let a = null, via = 'S-KEY';
     try {
-      const blob = app.files.get(r.id).blob;
-      const a = await mod.analyzeMir(blob, { what: ['key'], dur: r.dur || 0 }).promise; // большой файл — по куску из середины (songanalyze.js: midSlice)
-      if (a && a.key && a.key.pc != null) { r.ukey = recKey(a.key.pc, !!a.key.minor); r.ukeyAuto = true; await app.files.save(r); log('stage', 'тональность записи: ' + r.ukey + ' · ' + (manual ? 'кнопка' : 'авто') + ' · ' + Math.round(blob.size / 1048576) + ' МБ, ' + Math.round(r.dur || 0) + ' с · ' + Math.round(performance.now() - t0) + ' мс'); }
-      else { log('stage', 'тональность записи не найдена · ' + Math.round(blob.size / 1048576) + ' МБ · ' + Math.round(performance.now() - t0) + ' мс', 'w'); if (manual) toast(t('stage.keyNone')); }
+      const mod = await import('../../audio/mir.js');
+      if (mod.mirSupported()) a = await mod.analyzeMir(blob, { what: ['key'], dur, range: rg }).promise; // большой файл — по куску (songanalyze.js: midSlice)
+      else via = 'хрома (нет модели)';
+    } catch (e) { log('stage', 'S-KEY не сработал: ' + ((e && (e.reason || e.message)) || e) + ' · ' + how, 'w'); via = 'хрома (запасной путь)'; }
+    try {
+      if (!(a && a.key && a.key.pc != null)) { const m = await import('../../core/songanalyze.js'); a = await m.analyzeAudio(blob, { mid: { dur }, range: rg }); if (via === 'S-KEY') via = 'хрома (S-KEY без ответа)'; }
+      if (a && a.key && a.key.pc != null) { r.ukey = recKey(a.key.pc, !!a.key.minor); r.ukeyAuto = true; await app.files.save(r); log('stage', 'тональность записи: ' + r.ukey + ' · ' + via + ' · ' + how + ' · ' + Math.round(blob.size / 1048576) + ' МБ, ' + Math.round(dur) + ' с · ' + Math.round(performance.now() - t0) + ' мс'); if (manual) toast(t('stage.keyFound', { k: r.ukey })); }
+      else { log('stage', 'тональность записи не найдена · ' + how + ' · ' + Math.round(blob.size / 1048576) + ' МБ · ' + Math.round(performance.now() - t0) + ' мс', 'w'); if (manual) toast(t('stage.keyNone')); }
     } catch (e) {
-      log('stage', 'тональность записи не определена: ' + ((e && (e.reason || e.message)) || e) + ' · ' + Math.round(((app.files.get(r.id) || {}).blob || { size: 0 }).size / 1048576) + ' МБ · ' + Math.round(performance.now() - t0) + ' мс', 'w');
-      if (manual) toast(t(e && e.reason === 'toobig' ? 'stage.keyBig' : 'stage.keyNone'));
+      log('stage', 'тональность записи не определена: ' + ((e && (e.reason || e.message)) || e) + ' · ' + how + ' · ' + Math.round(blob.size / 1048576) + ' МБ · ' + Math.round(performance.now() - t0) + ' мс', 'w');
+      toast(t(e && e.reason === 'toobig' ? 'stage.keyBig' : 'stage.keyNone'));
     }
     finally { r.keyTried = true; S.detecting = ''; render(); }
   };
@@ -351,17 +361,22 @@ export function openStage(app, evId, i = 0) {
     const r = id && app.files ? app.files.get(id) : null; if (!r) return;
     const roots = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
     const cur = () => r.ukey || '', minor = () => /m$/.test(cur());
+    const pcOf = (k) => roots.indexOf(String(k).replace(/m$/, '')); // C♯/E♭… в roots; запись r.ukey делает recKey — те же имена
+    // сдвиг записи в тональность target: ближайший, −6…+5 (человек выбирает тональность, а не считает полутона)
+    const shiftFor = (target) => { const a = pcOf(cur()), b = pcOf(target); if (a < 0 || b < 0) return 0; return ((b - a + 18) % 12) - 6; };
+    const shiftKeyName = (n) => roots[(pcOf(cur()) + n + 120) % 12] + (minor() ? 'm' : '');
     const body = () => snav(t('stage.trackKey'), { right: '<button class="link b r" data-close>' + esc(t('ui.done')) + '</button>' }) +
       '<div class="group"><div class="cellcol"><div class="shchips" role="group">' + roots.map((n) => { const v = n + (minor() ? 'm' : ''); return '<button class="sgchip' + (cur() === v ? ' on' : '') + '" data-uk="' + esc(v) + '" aria-pressed="' + (cur() === v) + '">' + esc(v) + '</button>'; }).join('') + '</div></div>' +
       '<div class="cellcol"><div class="shchips"><button class="sgchip' + (!minor() ? ' on' : '') + '" data-ukm="0">' + esc(t('stage.keyMaj')) + '</button><button class="sgchip' + (minor() ? ' on' : '') + '" data-ukm="1">' + esc(t('stage.keyMin')) + '</button></div></div></div>' +
-      '<div class="group" style="margin-top:12px"><div class="cell"><span class="grow">' + esc(t('stage.shift')) + '<span class="bksub">' + esc(t(shiftOk(r) ? 'stage.shiftHint' : 'stage.shiftBig')) + '</span></span><span class="stepper"><button type="button" data-uksh="-1" aria-label="' + esc(t('stage.shift') + ' −') + '">−</button><b class="num sgv">' + ((r.stageShift || 0) > 0 ? '+' : '') + (r.stageShift || 0) + '</b><button type="button" data-uksh="1" aria-label="' + esc(t('stage.shift') + ' +') + '">+</button></span></div></div>' +
-      '<div class="group" style="margin-top:12px"><button class="cell act" data-ukdet><span class="grow">' + esc(t('stage.keyDetect')) + '</span></button><button class="cell act" data-ukclear><span class="grow">' + esc(t('stage.keyClear')) + '</span></button></div>';
+      (cur() ? '<div class="hdr">' + esc(t('stage.playIn')) + '</div><div class="group"><div class="cellcol"><div class="shchips" role="group" aria-label="' + esc(t('stage.playIn')) + '">' + roots.map((n) => { const v = n + (minor() ? 'm' : ''), on = shiftFor(v) === (r.stageShift || 0); return '<button class="sgchip' + (on ? ' on' : '') + '" data-ukto="' + esc(v) + '" aria-pressed="' + on + '">' + esc(v) + '</button>'; }).join('') + '</div></div>' +
+        '<div class="cell"><span class="grow bksub">' + esc(!shiftOk(r) ? t('stage.shiftBig') : (r.stageShift || 0) ? t('stage.shiftNow', { k: shiftKeyName(r.stageShift), n: (r.stageShift > 0 ? '+' : '') + r.stageShift }) : t('stage.shiftNone')) + '</span>' + ((r.stageShift || 0) ? '<button type="button" class="link" data-ukto0>' + esc(t('stage.shiftReset')) + '</button>' : '') + '</div></div>' : '') +
+      '<div class="group" style="margin-top:12px"><button class="cell act" data-ukdet><span class="grow">' + esc(t('stage.keyDetect')) + '</span></button><button class="cell act" data-ukdetx><span class="grow">' + esc(t('stage.keyDetectPart')) + '<span class="bksub">' + esc(t('stage.keyDetectPartHint')) + '</span></span></button><button class="cell act" data-ukclear><span class="grow">' + esc(t('stage.keyClear')) + '</span></button></div>';
     const save = () => { Promise.resolve(app.files.save(r)).catch((e) => logErr('stage', e)); };
     sheet(body, (el, sh) => el.addEventListener('click', (e) => {
-      const k = e.target.closest('[data-uk]'), m = e.target.closest('[data-ukm]'), bs = e.target.closest('[data-uksh]');
+      const k = e.target.closest('[data-uk]'), m = e.target.closest('[data-ukm]'), bs = e.target.closest('[data-uksh],[data-ukto],[data-ukto0]');
       if (bs) {
         // сдвиг записи на полутоны (темп не меняется): уже идёт на движке — параметром, на лету; нет — запись перезагружается с того же места
-        const n = shiftClamp((r.stageShift || 0) + +bs.dataset.uksh);
+        const n = shiftClamp(bs.dataset.ukto != null ? shiftFor(bs.dataset.ukto) : bs.dataset.ukto0 != null ? 0 : (r.stageShift || 0) + +bs.dataset.uksh);
         if (n && !shiftOk(r)) { toast(t('stage.shiftBig')); return; }
         if (n) r.stageShift = n; else delete r.stageShift;
         if (S.plNoShift === r.id) S.plNoShift = '';
@@ -374,6 +389,7 @@ export function openStage(app, evId, i = 0) {
       else if (m) { const base = cur().replace(/m$/, ''); if (base) { r.ukey = base + (m.dataset.ukm === '1' ? 'm' : ''); save(); } else r.ukey = ''; sh.update(); }
       else if (e.target.closest('[data-ukclear]')) { delete r.ukey; delete r.ukeyAuto; r.keyTried = false; save(); sh.update(); }
       else if (e.target.closest('[data-ukdet]')) { sh.close(); keyDetect(r, true); }
+      else if (e.target.closest('[data-ukdetx]')) { const at = S.pl && S.pl.id === r.id && S.pl.el ? S.pl.el.currentTime : 0; sh.close(); keyDetect(r, true, { from: Math.max(0, at - 15), sec: 90 }); }
     }), { onClose: () => render() });
   };
   const plPaint = () => {
@@ -623,8 +639,20 @@ export function openStage(app, evId, i = 0) {
       { icon: I.next, label: t('stage.pedal') + ': ' + t(pedalMode() === 'song' ? 'stage.pedalSong' : 'stage.pedalPage'), run: () => { app.store.state.settings.stagePedal = pedalMode() === 'song' ? 'page' : 'song'; app.store.save(); toast(t('stage.pedal') + ': ' + t(pedalMode() === 'song' ? 'stage.pedalSong' : 'stage.pedalPage')); } },
       { icon: I.next, label: t('stage.tapReact') + ': ' + t('stage.tap.' + tapAct()), run: () => { app.store.state.settings.stageTap = TAPS[(TAPS.indexOf(tapAct()) + 1) % TAPS.length]; app.store.save(); toast(t('stage.tapReact') + ': ' + t('stage.tap.' + tapAct())); } },
       { icon: I.play, label: t(x.it.scroll ? 'stage.scrollOff' : 'stage.scrollOn'), run: () => { if (ev) { setItem(ev, x.s.id, { scroll: !x.it.scroll }); persist(app, ev); } render(); } },
+      ...songActions(x.s, ev),
     ], x.s.title);
   };
+  // Действия над песней прямо на сцене (слово автора 12.12.2026): поделиться, заметка и отрывок после неё — по удержанию названия или строки списка
+  const songActions = (sg, ev) => {
+    const out = [];
+    if (!sg.extra) out.push({ icon: I.next, label: t('share.title'), run: () => import('./share.js').then((m) => m.shareSheet(app, { songIds: [sg.id] })) });
+    if (ev) {
+      out.push({ icon: I.next, label: t('sl.addNote'), run: () => { SLC.addExtra(ev, { kind: 'note', title: '', text: '' }, sg.id); persist(app, ev); render(); toast(t('sl.noteAdded')); } });
+      if (app.store.state.settings.church) out.push({ icon: I.next, label: t('sl.addPassage'), run: () => import('./setlists.js').then((m) => m.passageSheet(app, (item) => { SLC.addExtra(ev, item, sg.id); persist(app, ev); render(); toast(t('sl.passAdded', { ref: item.ref })); })) });
+    }
+    return out;
+  };
+  const rowMenu = (anchor) => { const sg = list()[+anchor.dataset.sgrow], ev = evOf(app, evId); if (!sg) return; holdMenu(anchor, songActions(sg, ev), sg.title); };
   const go = (d) => {
     const n = list().length, j = Math.max(0, Math.min(n - 1, S.i + d));
     if (j === S.i) return;
@@ -1104,6 +1132,7 @@ export function openStage(app, evId, i = 0) {
   addEventListener('keydown', onKey);
   S.el.addEventListener('scroll', onUserScroll, true);
   onHold(S.el, '.sgsongs, .sghead', (el) => stageMenu(el));
+  onHold(S.el, '.sgrow', (el) => rowMenu(el)); // удержание строки списка — действия над этой песней
   // удержание кнопки сет-листов — состав прямо на сцене: добавить, убрать, переставить, тональность, капо, темп (слово автора 05.12.2026)
   onHold(S.el, '[data-sg="sets"]', () => {
     const back = () => { S.i = Math.max(0, Math.min(list().length - 1, S.i)); if (!list().length) close(true); else render(); };
