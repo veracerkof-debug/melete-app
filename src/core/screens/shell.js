@@ -447,7 +447,10 @@ export function createShell(app, root) {
   root.addEventListener('pointerup', pend);
   root.addEventListener('pointercancel', pend);
   // Вкладка «Инструменты» обрабатывает свои карточки сама
-  root.addEventListener('click', (e) => { if (!e.target.closest('[data-open-tool]') || view.tab !== 'tools') act(e); });
+  root.addEventListener('click', (e) => {
+    if (tabMod && tabMod.id === 'notebook' && e.target.closest('.btab')) return; // «Блокнот» — вкладка-модуль со своими data-атрибутами (song, tab, go…): общие обработчики экранов их не трогают
+    if (!e.target.closest('[data-open-tool]') || view.tab !== 'tools') act(e);
+  });
   // Переходы с главного экрана Ἐλάχιστον (bridge.js): занятие — идущее или сразу свободная практика; Библия — на чтении дня
   app.route = (r) => {
     if (r === 'free' || r === 'session') { if (app.active) app.session.open(); else app.startSession('free'); return true; }

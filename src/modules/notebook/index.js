@@ -156,11 +156,11 @@ function refreshList() { const l = root.querySelector('[data-list]'); if (l) l.i
 
 function crumbsHTML(p) {
   const anc = ancestors(pages(), p.id);
-  const btn = (id, html, cls = '') => '<button type="button" class="nbcr0 ' + cls + '" data-go="' + esc(id || '') + '">' + html + '</button>';
+  const btn = (id, html, cls = '') => '<button type="button" class="nbcr0 ' + cls + '" data-nbgo="' + esc(id || '') + '">' + html + '</button>';
   const sepH = '<span class="nbsep" aria-hidden="true">›</span>';
   let parts = anc.map((a) => btn(a.id, esc(label(a))));
   if (anc.length > 2) parts = [btn(anc[anc.length - 3].id, '…'), parts[parts.length - 2], parts[parts.length - 1]];
-  return '<nav class="nbcrumbs" aria-label="' + esc(T('crumbs')) + '"><button type="button" class="nbcr0 home" data-go="" aria-label="' + esc(T('home')) + '">' + I.home + '</button>' +
+  return '<nav class="nbcrumbs" aria-label="' + esc(T('crumbs')) + '"><button type="button" class="nbcr0 home" data-nbgo="" aria-label="' + esc(T('home')) + '">' + I.home + '</button>' +
     parts.map((x) => sepH + x).join('') + sepH + '<span class="nbcc" data-cc>' + esc(label(p)) + '</span></nav>';
 }
 function topHTML(p) {
@@ -1009,7 +1009,7 @@ function onClick(e) {
     return;
   }
   if (g('.nbscrim')) { sideOpen = false; applySide(); return; }
-  if ((el = g('[data-go]'))) { nav(el.dataset.go || null); return; }
+  if ((el = g('[data-nbgo]'))) { nav(el.dataset.nbgo || null); return; }
   if ((el = g('[data-ex]'))) { const id = el.dataset.ex; if (openSet.has(id)) openSet.delete(id); else openSet.add(id); keep('exp', [...openSet].slice(-300)); side.innerHTML = sideHTML(); return; }
   if ((el = g('[data-add]'))) { createPage('blank', 'боковая колонка', el.dataset.add); return; }
   if ((el = g('[data-open]'))) { nav(el.dataset.open); return; }

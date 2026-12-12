@@ -97,10 +97,10 @@ test('блокнот: подстраница, крошки, история, бо
   await page.click('[data-x="more"]'); await page.waitForTimeout(400);
   await page.click('.sheet [data-m="p1"]'); await page.waitForTimeout(400);
   await page.fill('.nbtitle', 'Разбор пятницы'); await page.waitForTimeout(100);
-  await expect(page.locator('.nbcrumbs [data-go="a"]')).toHaveText('Репетиция');
+  await expect(page.locator('.nbcrumbs [data-nbgo="a"]')).toHaveText('Репетиция');
   await expect(page.locator('[data-cc]')).toHaveText('Разбор пятницы');
   // крошка ведёт к родителю; у родителя подстраницы показаны карточкой; назад по истории
-  await page.click('.nbcrumbs [data-go="a"]'); await page.waitForTimeout(300);
+  await page.click('.nbcrumbs [data-nbgo="a"]'); await page.waitForTimeout(300);
   await expect(page.locator('.nbtitle')).toHaveValue('Репетиция');
   await expect(page.locator('.nbtail .nbc[data-open]')).toHaveCount(1);
   await expect(page.locator('.nbtail .nbc[data-open]')).toContainText('Разбор пятницы');
@@ -143,7 +143,7 @@ test('блокнот: широкое окно — постоянная коло�
   await page.click('.nbside [data-ex="a"]'); await page.waitForTimeout(200);
   await expect(page.locator('.nbside .nbtr[data-open="b"]')).toBeVisible();
   await page.click('.nbside .nbtr[data-open="b"]'); await page.waitForTimeout(300);
-  await expect(page.locator('.nbcrumbs [data-go="a"]')).toBeVisible();
+  await expect(page.locator('.nbcrumbs [data-nbgo="a"]')).toBeVisible();
   await expect(page.locator('.nbside .nbtr[data-open="b"]')).toHaveClass(/cur/);
   // значок и закрепление
   await page.click('[data-x="icon"]'); await page.waitForTimeout(400);
