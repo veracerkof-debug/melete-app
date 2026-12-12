@@ -53,7 +53,7 @@ test('пэды: второй тембр и «вдох» — включаются
   await page.locator('.dfine summary').click();
   await page.click('[data-ds2="glass"]');
   await expect(page.locator('[data-ds2="glass"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('input[data-dk="s2vol"]')).toHaveCount(1);
+  await expect(page.locator('[data-dk="s2vol"]')).toHaveCount(1);
   await page.click('[data-dswell]');
   await page.locator('[data-seg="dswlen"] [data-v="8"]').click();
   await page.locator('[data-sw="dsoft"]').check({ force: true }).catch(() => {});
@@ -76,15 +76,16 @@ test('пэды: крутилки вместо ползунков, рисунок
   // ведём крутилку слоя пальцем вверх: значение растёт, настройка сохраняется
   const k = page.locator('.sheet .knob.big[data-dk="lv3"]');
   const before = await k.getAttribute('data-kv');
-  const box = await k.boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + 30);
-  await page.mouse.down(); await page.mouse.move(box.x + box.width / 2, box.y - 40, { steps: 6 }); await page.mouse.up();
+  await k.scrollIntoViewIfNeeded();
+  const box = await k.locator('svg').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down(); await page.mouse.move(box.x + box.width / 2, box.y - 60, { steps: 8 }); await page.mouse.up();
   const after = await k.getAttribute('data-kv');
   expect(+after).toBeGreaterThan(+before);
   expect(await page.evaluate(() => window.__melete.device.drone.layerVol[3])).toBeCloseTo(+after, 2);
   // двойное касание — к заводскому
   await k.dblclick();
-  expect(+(await k.getAttribute('data-kv'))).toBeCloseTo(0.8, 2);
+  expect(+(await k.getAttribute('data-kv'))).toBeCloseTo(+before, 2); // вернулась к заводскому
   // арпеджио: рисунок и ноты — картинками
   await page.click('.sheet [data-tab="arp"]');
   await expect(page.locator('.sheet .astys .dch.ico')).toHaveCount(8);

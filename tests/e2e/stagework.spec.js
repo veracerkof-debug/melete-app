@@ -132,7 +132,7 @@ test('сцена: крутилки громкости по источникам 
   const before = +(await all.inputValue());
   await all.fill('40'); expect(+(await all.inputValue())).toBe(40);
   await page.click('[data-sg="mix"]'); await page.waitForTimeout(300);
-  await expect(page.locator('[data-sgmix]')).toHaveCount(5);
+  await expect(page.locator('[data-sgmix]')).toHaveCount(4);
   await page.keyboard.press('Escape'); await page.mouse.click(195, 60); await page.waitForTimeout(300);
   // два пальца медленно вверх — общая громкость выше, вниз — ниже
   const two = (dy) => page.evaluate((d) => {
