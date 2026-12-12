@@ -29,7 +29,7 @@ import { lessonOpen } from './classroom.js';
 import { studentOn } from './student.js';
 import { moduleById } from '../modules/index.js';
 import { createSetlists } from './metrosets.js';
-import { newEvent, saveEvent } from './calendar.js';
+import { newEvent, saveEvent, upcoming as upcomingEvents } from './calendar.js';
 import { dayStart } from './time.js';
 import { outBtnHTML, bindOutput, outRefresh } from './screens/outputsheet.js';
 
@@ -211,6 +211,14 @@ export function makeCtx(app, mod) {
     songText(id, text) { const s = app.store.songs().find((x) => x.id === id); if (!s) return false; s.notes = String(text || ''); s.updatedAt = app.store.now(); app.store.save(); return true; },
     // Календарь: добавить событие { title, start (мс), allDay?, note? } → id или null (блокнот: «В календарь» у даты в тексте)
     calendar: {
+      // Ближайшие события (с песнями — songsOnly): [{ id, title, start, allDay, songs: [id песен] }] — блокнот собирает из них сет-лист
+      upcoming(days = 45, songsOnly = true) {
+        try {
+          return upcomingEvents((app.store.state.events || []).filter((e) => !e.deleted), app.store.now(), days)
+            .map((o) => ({ id: o.ev.id, title: o.ev.title || '', start: o.start, allDay: !!o.ev.allDay, songs: (o.ev.songs || []).slice() }))
+            .filter((e) => !songsOnly || e.songs.length);
+        } catch (e) { log('calendar', 'события для «' + mod.id + '» не прочитаны (' + (e && (e.name || e.message) || e) + ')', 'w'); return []; }
+      },
       add(p) {
         try {
           const start = +p.start;

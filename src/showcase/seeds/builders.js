@@ -76,19 +76,26 @@ export function vocalDemo(now = Date.now(), seed = 13) {
 // Текст — на языке витрины (как у шаблонов блокнота); ссылки — на первые песни библиотеки, если они есть
 const NB = {
   ru: { reh: 'Репетиция в четверг', warm: 'Разогрев', warmT: 'Гаммы под метроном, 10 минут', songs: 'Песни', review: 'Разбор', rev1: 'Куплет — вступление не вместе', task1: 'Заменить струну на второй гитаре', task2: 'Выучить мост', task3: 'Распечатать ноты', next: 'Следующая репетиция — завтра в 18:00',
-    prac: 'План занятия', goal: 'Цель', goalT: 'Чисто сыграть переход в припев', mat: 'Материал', mat1: 'Аккорды: ', res: 'Итог', ch: 'Идеи для вступления', chT: 'Хорошо ложится на куплет:', chL: 'Am F C G', chL2: 'Dm7 G7 Cmaj7', chN: 'Записать демо — 15.12' },
+    prac: 'План занятия', goal: 'Цель', goalT: 'Чисто сыграть переход в припев', mat: 'Материал', mat1: 'Аккорды: ', res: 'Итог', ch: 'Идеи для вступления', chT: 'Хорошо ложится на куплет:', chL: 'Am F C G', chL2: 'Dm7 G7 Cmaj7', chN: 'Записать демо — 15.12',
+    grp: 'Наша группа', grpC: 'Главное на этот месяц: чистый вход в припев и ровный темп', grpT: 'Репетиции и планы — в подстраницах: ', grpH: 'Репертуар', th: ['Песня', 'Тональность', 'Темп'], tg: 'Что взять на сцену', tg1: 'Кабель и запасные струны', tg2: 'Распечатанный сет-лист', link: 'Ссылка для нот: ', sub: 'Подстраницы' },
   en: { reh: 'Thursday rehearsal', warm: 'Warm-up', warmT: 'Scales with the metronome, 10 minutes', songs: 'Songs', review: 'Review', rev1: 'Verse — the intro was not together', task1: 'Change a string on the second guitar', task2: 'Learn the bridge', task3: 'Print the charts', next: 'Next rehearsal — tomorrow at 18:00',
-    prac: 'Practice plan', goal: 'Goal', goalT: 'Play the change into the chorus cleanly', mat: 'Material', mat1: 'Chords: ', res: 'Result', ch: 'Intro ideas', chT: 'Fits the verse well:', chL: 'Am F C G', chL2: 'Dm7 G7 Cmaj7', chN: 'Record a demo — 15.12' },
+    prac: 'Practice plan', goal: 'Goal', goalT: 'Play the change into the chorus cleanly', mat: 'Material', mat1: 'Chords: ', res: 'Result', ch: 'Intro ideas', chT: 'Fits the verse well:', chL: 'Am F C G', chL2: 'Dm7 G7 Cmaj7', chN: 'Record a demo — 15.12',
+    grp: 'Our band', grpC: 'Focus this month: a clean entry into the chorus and a steady tempo', grpT: 'Rehearsals and plans live in subpages: ', grpH: 'Repertoire', th: ['Song', 'Key', 'Tempo'], tg: 'What to bring on stage', tg1: 'Cable and spare strings', tg2: 'Printed set list', link: 'Sheet music link: ', sub: 'Subpages' },
   uz: { reh: 'Payshanba mashqi', warm: 'Isinish', warmT: 'Metronom bilan gammalar, 10 daqiqa', songs: 'Qo‘shiqlar', review: 'Tahlil', rev1: 'Kuplet — kirish birga emas edi', task1: 'Ikkinchi gitarada torni almashtirish', task2: 'Ko‘prikni o‘rganish', task3: 'Notalarni chop etish', next: 'Keyingi mashq — ertaga soat 18:00 da',
-    prac: 'Mashg‘ulot rejasi', goal: 'Maqsad', goalT: 'Xorga o‘tishni toza chalish', mat: 'Material', mat1: 'Akkordlar: ', res: 'Natija', ch: 'Kirish uchun g‘oyalar', chT: 'Kuplet bilan yaxshi mos keladi:', chL: 'Am F C G', chL2: 'Dm7 G7 Cmaj7', chN: 'Demo yozish — 15.12' },
+    prac: 'Mashg‘ulot rejasi', goal: 'Maqsad', goalT: 'Xorga o‘tishni toza chalish', mat: 'Material', mat1: 'Akkordlar: ', res: 'Natija', ch: 'Kirish uchun g‘oyalar', chT: 'Kuplet bilan yaxshi mos keladi:', chL: 'Am F C G', chL2: 'Dm7 G7 Cmaj7', chN: 'Demo yozish — 15.12',
+    grp: 'Bizning guruh', grpC: 'Bu oyning maqsadi: xorga toza kirish va barqaror temp', grpT: 'Mashqlar va rejalar — ichki sahifalarda: ', grpH: 'Repertuar', th: ['Qo‘shiq', 'Tonallik', 'Temp'], tg: 'Sahnaga nima olish kerak', tg1: 'Kabel va ehtiyot torlar', tg2: 'Chop etilgan qoʻshiqlar roʻyxati', link: 'Notalar havolasi: ', sub: 'Ichki sahifalar' },
 };
 export function notebookDemo(now = Date.now(), lang = 'ru', songs = []) {
-  const L = NB[lang] || NB.en, ref = (i) => (songs[i] ? encodeRef('s', songs[i].id, songs[i].title) : ''), b = (id, t, text, done) => ({ id, t, text, ...(t === 'todo' ? { done: !!done } : {}) });
-  const pg = (id, title, blocks, ago) => ({ id, title, blocks: blocks.filter((x) => !(x.t === 'li' && !x.text)), createdAt: now - ago * DAY - 3600000, updatedAt: now - ago * DAY });
+  const L = NB[lang] || NB.en, ref = (i) => (songs[i] ? encodeRef('s', songs[i].id, songs[i].title) : ''), b = (id, t, text, extra = {}) => ({ id, t, text, ...(t === 'todo' ? { done: !!extra.done } : {}), ...extra });
+  const pg = (id, title, blocks, ago, extra = {}) => ({ id, title, blocks: blocks.filter((x) => !(x.t === 'li' && !x.text) && !(x.t === 'link' && !x.text)), createdAt: now - ago * DAY - 3600000, updatedAt: now - ago * DAY, ...extra });
+  const row = (i, key, bpm) => (songs[i] ? [songs[i].title, key, String(bpm)] : ['—', key, String(bpm)]);
   return { pages: [
+    pg('nd0', L.grp, [b('g1', 'callout', L.grpC), b('g2', 'p', L.grpT + encodeRef('p', 'nd1', L.reh) + ', ' + encodeRef('p', 'nd2', L.prac)), b('g3', 'h', L.grpH, { lv: 2 }),
+      b('g4', 'table', '', { rows: [L.th, row(0, 'Am', 92), row(1, 'G', 76)] }), b('g5', 'toggle', L.tg, { open: true }), b('g6', 'todo', L.tg1, { d: 1 }), b('g7', 'todo', L.tg2, { d: 1, done: true }),
+      b('g8', 'link', songs[1] ? ref(1) : ''), b('g9', 'p', '**' + L.sub + '**'), b('g10', 'sub', '')], 0.1, { icon: '🎸', pinned: true }),
     pg('nd1', L.reh, [b('a1', 'h', L.warm), b('a2', 'p', L.warmT), b('a3', 'h', L.songs), b('a4', 'li', ref(0)), b('a5', 'li', ref(1)), b('a6', 'h', L.review), b('a7', 'p', L.rev1),
-      b('a8', 'todo', L.task1, true), b('a9', 'todo', L.task2), b('a10', 'todo', L.task3), b('a11', 'p', L.next)], 0.2),
-    pg('nd2', L.prac, [b('c1', 'h', L.goal), b('c2', 'p', L.goalT), b('c3', 'h', L.mat), b('c4', 'li', L.mat1 + 'Am F C G'), b('c5', 'li', ref(0)), b('c6', 'h', L.res), b('c7', 'todo', '')], 2),
-    pg('nd3', L.ch, [b('d1', 'p', L.chT), b('d2', 'p', L.chL), b('d3', 'p', L.chL2), b('d4', 'todo', L.chN)], 5),
+      b('a8', 'todo', L.task1, { done: true }), b('a9', 'todo', L.task2), b('a10', 'todo', L.task3), b('a11', 'p', L.next)], 0.2, { parent: 'nd0', icon: '🥁' }),
+    pg('nd2', L.prac, [b('c1', 'h', L.goal), b('c2', 'p', L.goalT), b('c3', 'h', L.mat), b('c4', 'li', L.mat1 + 'Am F C G'), b('c5', 'li', ref(0)), b('c6', 'h', L.res), b('c7', 'todo', '')], 2, { parent: 'nd0' }),
+    pg('nd3', L.ch, [b('d1', 'p', L.chT), b('d2', 'chords', L.chL + '\n' + L.chL2), b('d3', 'p', L.link + '[docs](https://github.com/veracerkof-debug/melete-app)'), b('d4', 'todo', L.chN)], 5, { parent: 'nd2' }),
   ] };
 }
