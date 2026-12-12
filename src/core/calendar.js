@@ -16,7 +16,25 @@ export function ensureCal(state, t = (k) => k) {
   const st = state.settings;
   if (!st.cal) st.cal = {};
   if (!st.cal.kinds) st.cal.kinds = KINDDEF.map(([key, color, task]) => ({ id: key, name: t('cal.kind.' + key), color, ...(task ? { task: true } : {}) }));
+  migrateKinds(state, st.cal, t);
   return st.cal;
+}
+
+// Названия типов по умолчанию создавались один раз на языке первого запуска: у кого это был английский, в русском интерфейсе
+// остались Rehearsal / Lesson / Concert / Recording (отчёт автора 12.12.2026). Нетронутое английское имя → язык интерфейса;
+// переименованное человеком не трогаем. В церковном режиме добавляется «Служение» (один раз, в начало списка)
+const EN_KIND = { rehearsal: 'Rehearsal', lesson: 'Lesson', concert: 'Concert', recording: 'Recording', deadline: 'Deadline', goal: 'Song goal' };
+function migrateKinds(state, cal, t) {
+  const ru = t('cal.kind.rehearsal');
+  if (!ru || ru === 'cal.kind.rehearsal') return; // переводов нет (t по умолчанию)
+  for (const k of cal.kinds) {
+    const now = EN_KIND[k.id] && t('cal.kind.' + k.id);
+    if (now && k.name === EN_KIND[k.id] && now !== k.name) k.name = now;
+  }
+  if (state.settings.church && !cal.service && !cal.kinds.some((k) => k.id === 'service')) {
+    cal.service = true; // один раз: удалённый человеком тип обратно не возвращается
+    cal.kinds.unshift({ id: 'service', name: t('cal.kind.service'), color: '#B08A3E' });
+  }
 }
 
 export const liveEvents = (state) => (state.events || []).filter((e) => !e.deleted);

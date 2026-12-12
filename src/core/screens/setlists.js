@@ -3,10 +3,10 @@
 // не меняется (ev.songs, ev.stage[songId]); логика без DOM — src/core/setlists.js. Стили — src/styles/setlists.css.
 import { t, tn, getLang } from '../../i18n/index.js';
 import { esc, sheet, snav, toast, confirm } from '../../ui/index.js';
-import { dragSort } from '../../ui/hold.js';
+import { dragSort, holdMenu } from '../../ui/hold.js';
 import { isDesk } from '../../ui/desk.js';
 import { ensureCal, liveEvents, newEvent, saveEvent, kindOf } from '../calendar.js';
-import { itemOf, keysLine, pickPatch, setItem, TR_MAX, WORK, workEvent, extraSong } from '../stage.js';
+import { itemOf, keysLine, pickPatch, setItem, TR_MAX, WORK, workEvent, extraSong, songKey } from '../stage.js';
 import { BOOKS, loadBook, passage } from '../bible.js';
 import { keyChips } from './keychips.js';
 import { keyLabel } from '../../music/transpose.js';
@@ -36,6 +36,15 @@ const fromDT = (ds, ts = '00:00') => {
 };
 const hm = (ts) => pad2(new Date(ts).getHours()) + ':' + pad2(new Date(ts).getMinutes());
 const sumText = (sm) => tn('sl.nSongs', sm.n) + (sm.n ? ' · ' + t('sl.min', { n: sm.minutes }) + (sm.keys.length ? ' · ' + t('sl.keys') + ' ' + sm.keys.join(' ') : '') : '');
+// Исполнитель коротко (слово автора 12.12.2026: длинные имена съедали тональность): первый, без скобок, не длиннее 22 знаков
+const shortArtist = (a) => { const f = String(a || '').split(/[,;&]/)[0].replace(/\s*\(.*$/, '').trim(); return f.length > 22 ? f.slice(0, 21) + '…' : f; };
+// Тональность значком у каждой песни: своя; нет — по аккордам текста (со знаком «~»); нет и их — «—»
+const keyBadge = (song, own = '') => {
+  const k = own || (song && song.key) || '';
+  if (k) return '<span class="slkey" aria-label="' + esc(t('stage.keyOf')) + ' ' + esc(k) + '">' + esc(k) + '</span>';
+  const g = song && songKey(song);
+  return g ? '<span class="slkey guess" title="' + esc(t('sl.keyGuess')) + '">~' + esc(keyLabel(g)) + '</span>' : '<span class="slkey none">—</span>';
+};
 const typing = (x) => !!x && (/^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) || x.isContentEditable);
 
 /* ---------- редактор ---------- */
@@ -88,7 +97,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
   const rowHTML = (s, i, e, n) => {
     if (s.extra) return extraRow(s, i, e, n);
     const it = itemOf(e, s, audioFiles(app)), open = S.open === s.id;
-    const sub = [keysLine(it), it.bpm ? it.bpm + ' bpm' : '', it.dur ? fmtDur(it.dur) : '', it.note].filter(Boolean).join(' · ');
+    const sub = [it.bpm ? it.bpm + ' bpm' : '', it.dur ? fmtDur(it.dur) : '', it.note].filter(Boolean).join(' · ');
     const panel = open ? '<div class="slx">' + (it.keys.length > 1 ? '<div class="slcell"><div class="pickrow" role="group" aria-label="' + esc(t('stage.keyOf')) + '">' + keyChips(it, 'data-slkp') + '</div></div>' : '') + line(t('stage.tr'), stp('tr', (it.trUser > 0 ? '+' : '') + it.trUser, t('stage.tr'), !it.srcKey), it.key ? keyLabel(it.key) : t('stage.noKey')) +
       line(t('stage.capo'), stp('capo', s.capo ? s.capo : '—', t('stage.capo'))) + line(t('stage.bpm'), stp('bpm', it.bpm || '—', t('stage.bpm'))) + line(t('stage.dur'), stp('dur', fmtDur(it.dur), t('stage.dur'))) +
       '<label class="slcell"><input class="inp left" data-slnote maxlength="300" placeholder="' + esc(t('stage.notePh')) + '" aria-label="' + esc(t('stage.noteHdr')) + '" value="' + esc(it.note) + '"></label>' +
@@ -96,7 +105,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
       '<button type="button" class="btn" data-slmv="1"' + (i < n - 1 ? '' : ' disabled') + ' aria-label="' + esc(t('stage.down')) + '">' + IC.down + '</button>' +
       '<button type="button" class="btn danger grow" data-slrm>' + esc(t('sl.remove')) + '</button></div><button type="button" class="link slmore" data-slall>' + esc(t('sl.more')) + '</button></div>' : '';
     return '<div class="slrow' + (open ? ' open' : '') + '" data-slrow="' + esc(s.id) + '"><button class="slmain" data-slopen="' + esc(s.id) + '" aria-expanded="' + open + '"><span class="num sgn">' + (i + 1) + '</span>' +
-      '<span class="grow"><b>' + esc(s.title) + '</b><span class="bksub">' + esc(sub || t('stage.nothing')) + '</span></span><i class="slgrip" aria-hidden="true">' + IC.grip + '</i></button>' + panel + '</div>';
+      '<span class="grow"><b>' + esc(s.title) + '</b><span class="bksub">' + esc(sub || shortArtist(s.artist) || t('stage.nothing')) + '</span></span>' + keyBadge(s, keysLine(it)) + '</button>' + panel + '</div>';
   };
   const setHTML = (e) => {
     const L = (e.songs || []).map((id) => entry(e, id)).filter(Boolean), q = foldQ(S.sq);
@@ -130,9 +139,9 @@ export function setlistEditor(app, evId = null, opts = {}) {
     return sorted.map((s) => {
       const gh = gk(s), head = gh !== last && !(S.grp === 'genre' && S.genre) ? '<div class="slletter" role="presentation">' + esc(gh) + '</div>' : ''; last = gh;
       const inn = (e.songs || []).includes(s.id), on = S.sel.has(s.id), n = played(s.id);
-      const sub = [s.artist, s.key, s.targetBpm || s.currentBpm ? (s.targetBpm || s.currentBpm) + ' bpm' : ''].filter(Boolean).join(' · ');
+      const sub = [shortArtist(s.artist), s.targetBpm || s.currentBpm ? (s.targetBpm || s.currentBpm) + ' bpm' : ''].filter(Boolean).join(' · ');
       return head + '<button class="slsong' + (inn ? ' in' : on ? ' on' : '') + '" data-slsong="' + esc(s.id) + '" role="checkbox" aria-checked="' + (inn || on) + '"' + (inn ? ' aria-disabled="true"' : '') + '><i class="slbox">' + IC.check + '</i>' +
-        '<span class="grow"><b>' + esc(s.title) + '</b>' + (sub ? '<span class="bksub">' + esc(sub) + '</span>' : '') + '</span>' + (inn ? '<span class="slin">' + esc(t('sl.inSet')) + '</span>' : n ? '<span class="slplayed num" title="' + esc(tn('sl.times', n)) + '">×' + n + '</span>' : '') + '</button>';
+        '<span class="grow"><b>' + esc(s.title) + '</b>' + (sub ? '<span class="bksub">' + esc(sub) + '</span>' : '') + '</span>' + keyBadge(s) + (inn ? '<span class="slin">' + esc(t('sl.inSet')) + '</span>' : n ? '<span class="slplayed num" title="' + esc(tn('sl.times', n)) + '">×' + n + '</span>' : '') + '</button>';
     }).join('');
   };
   const footHTML = (e) => {
@@ -249,6 +258,16 @@ export function setlistEditor(app, evId = null, opts = {}) {
     dragSort(el, '[data-slrow]', 'data-slrow', {
       skip: (e0) => !!(e0.target.closest && e0.target.closest('.slx')),
       onDrop: (order) => { const e = ev(); if (!e) return; SL.reorder(e, order); save(); sh.update(); },
+      // удержание без движения — мини-меню строки (слово автора 12.12.2026: ручка мала, всё — удержанием)
+      onStill: (row) => {
+        const id = row.dataset.slrow, e = ev(); if (!e) return;
+        const items = [];
+        if (store.songById(id)) items.push({ icon: IC.plus, label: t('share.title'), run: () => import('./share.js').then((m) => m.shareSheet(app, { songIds: [id] })) });
+        items.push({ icon: IC.plus, label: t('sl.addNote'), run: () => { const id2 = SL.addExtra(ev(), { kind: 'note', title: '', text: '' }, id); S.open = id2; save(); sh.update(); setTimeout(() => { const x = q('[data-slxt]'); x && x.focus(); }, 60); } });
+        if (!!(store.state.settings && store.state.settings.church)) items.push({ icon: IC.plus, label: t('sl.addPassage'), run: () => passageSheet(app, (item) => { const e2 = ev(); if (!e2) return; S.open = SL.addExtra(e2, item, id); save(); sh.update(); toast(t('sl.passAdded', { ref: item.ref })); }) });
+        items.push({ icon: IC.minus || IC.plus, label: t('sl.remove'), danger: true, run: () => { const e2 = ev(); if (!e2) return; SL.removeSong(e2, id); if (S.open === id) S.open = ''; save(); sh.update(); } });
+        holdMenu(row, items, (entry(e, id) || {}).title || '');
+      },
     });
     // компьютер: Ctrl+A — выбрать все показанные, Enter — добавить выбранные, Escape — снять выбор
     const onKey = (k) => {

@@ -1507,6 +1507,8 @@
   "cal.soon": "Coming up",
   "cal.songCal": "In the calendar",
   "cal.songNone": "Rehearsals, gigs and goals for this song will show up here.",
+  "sl.keyGuess": "Key guessed from the chords in the text",
+  "cal.kind.service": "Service",
   "cal.kind.rehearsal": "Rehearsal",
   "cal.kind.lesson": "Lesson",
   "cal.kind.concert": "Concert",
