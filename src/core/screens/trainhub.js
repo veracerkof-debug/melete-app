@@ -5,7 +5,7 @@ import { esc } from '../../ui/index.js';
 import { isOn } from '../settings.js';
 import { moduleById } from '../../modules/index.js';
 import { moduleName, makeCtx } from '../modules.js';
-import { openToolView, fitToolsGrid, watchFit } from './tools.js';
+import { fitToolsGrid, watchFit } from './tools.js';
 
 // Что считается тренажёром: исчезает из «Инструментов» и из веера
 export const TRAIN_IDS = ['ear', 'beat', 'vocal', 'chords', 'scales'];
@@ -20,5 +20,5 @@ export function renderTrain(app, root) {
     return '<button class="tcard2" data-open-tool="' + m.id + '" style="--c:' + m.color + ';--on:' + (m.on || '#fff') + '"><span class="tci2">' + m.icon + '</span><span class="tcb"><span class="tcn2">' + esc(moduleName(m)) + '</span><span class="tcs2">' + esc(s2) + '</span></span></button>';
   }).join('') + '</div>';
   if (phone) { fitToolsGrid(root); watchFit(root); }
-  root.onclick = (e) => { const b = e.target.closest('[data-open-tool]'); if (b) openToolView(app, b.dataset.openTool, () => renderTrain(app, root)); };
+  // нажатие на плитку открывает инструмент общий обработчик оболочки (shell.js: data-open-tool → openToolView, после закрытия — render)
 }

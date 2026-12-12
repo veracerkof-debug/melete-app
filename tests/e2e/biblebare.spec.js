@@ -21,6 +21,7 @@ test('«Вместе» — кнопка в Библии, а не отдельн�
   await melete.open({ settings: { church: true } });
   await melete.tab('tools');
   await expect(page.locator('[data-open-tool="together"]')).toHaveCount(0);
+  await melete.tab('home');
   await melete.click('.brow[data-act="bible"]'); await page.waitForTimeout(700); // Библия — строкой на главной (12.12.2026)
   await page.waitForSelector('.bwrap .bv', { timeout: 15_000 });
   await expect(page.locator('.bbar [data-x="btogether"]')).toHaveCount(1);

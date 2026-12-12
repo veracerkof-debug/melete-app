@@ -16,8 +16,8 @@ test('веер: потянуть «Инструменты» вверх — ле�
   await swipe(page, c, { x: c.x, y: c.y - 14 }); await expect(page.locator('.fn')).toHaveCount(0); await page.mouse.up();
   // вбок — веера нет
   await swipe(page, c, { x: c.x - 120, y: c.y - 20 }); await expect(page.locator('.fn')).toHaveCount(0); await page.mouse.up();
-  // вверх — веер, восемь лепестков (семь любимых и «Ещё»)
-  await swipe(page, c, { x: c.x, y: c.y - 60 });
+  // вверх на 45 px — веер открыт, но палец в мёртвой зоне (центр): лепестков столько, сколько любимых и «Ещё»
+  await swipe(page, c, { x: c.x, y: c.y - 45 });
   await expect(page.locator('.fn')).toHaveCount(1);
   const n = await page.locator('.fn-p').count(); expect(n).toBeGreaterThanOrEqual(4);
   // отпустить в мёртвой зоне — ничего не открылось, веер закрыт
@@ -25,7 +25,7 @@ test('веер: потянуть «Инструменты» вверх — ле�
   await expect(page.locator('.session .pane, .toolview, .toolhost').first()).toBeHidden().catch(() => {});
   // вверх до первого лепестка слева и отпустить — открылся инструмент
   const a = await page.evaluate(() => { const t = document.querySelector('.tab[data-tab="tools"]').getBoundingClientRect(); return { x: t.left + t.width / 2, y: t.top + 8 }; });
-  await swipe(page, c, { x: c.x, y: c.y - 60 });
+  await swipe(page, c, { x: c.x, y: c.y - 45 });
   const p = await page.locator('.fn-p').first().boundingBox();
   await page.mouse.move(p.x + p.width / 2, p.y + p.height / 2, { steps: 6 });
   await expect(page.locator('.fn-p.on')).toHaveCount(1);
