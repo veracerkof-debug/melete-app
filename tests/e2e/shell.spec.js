@@ -63,8 +63,8 @@ test('смахивание: нижние вкладки', async ({ page, melete,
   expect(await cur()).toBe('home');
   await melete.swipe('#main', 170, 0, { fy: 0.3 });
   expect(await cur()).toBe('library');
-  await melete.swipe('#main', 170, 0, { fy: 0.3 }); // левее — «Настройки»: смахиванием не открываются, остаёмся
-  expect(await cur()).toBe('library');
+  await melete.swipe('#main', 170, 0, { fy: 0.3 }); // левее — «Блокнот» (с 12.12.2026 вечером вместо «Настроек»)
+  expect(await cur()).toBe('notebook');
   expect(errors).toEqual([]);
 });
 
@@ -80,7 +80,7 @@ test('смахивание: «Песни» — по списку и по пол�
   expect(await cur()).not.toBe('library'); // вправо от «Песен» — главная
   await melete.tab('library'); await page.waitForTimeout(300);
   const fb = await page.evaluate(() => { const m = document.querySelector('#main').getBoundingClientRect(), r = (document.querySelector('#main .slist')).getBoundingClientRect(); return (r.y + r.height / 2 - m.y) / m.height; });
-  await melete.swipe('#main', 170, 0, { fy: fb }); // без полосы чипов — вправо можно сразу; левее «Песен» — «Настройки» (смахиванием не открываются)
-  expect(await cur()).toBe('library');
+  await melete.swipe('#main', 170, 0, { fy: fb }); // без полосы чипов — вправо можно сразу; левее «Песен» — «Блокнот» (открываются)
+  expect(await cur()).toBe('notebook');
   expect(errors).toEqual([]);
 });
