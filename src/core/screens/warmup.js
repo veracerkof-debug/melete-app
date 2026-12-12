@@ -14,8 +14,8 @@ const IC = {
 };
 export const WARM_KINDS = ['chromatic', 'scale', 'seq', 'arp'];
 
-// Предлагать ли: раз за занятие (блок расписания, core/warmplan.js), первым начатым — свободным или с песней; не «только инструменты», не новичок, не план; не выключено
-export const warmEligible = (st, type, opts = {}, now = Date.now()) => !!warmPending(st, now) && (type === 'free' || type === 'song') && !opts.beg && !opts.routine && opts.warm === undefined;
+// Предлагать ли: раз за занятие (блок расписания, core/warmplan.js), только при свободной практике (занятие), песня разогрев не предлагает (слово автора 12.12.2026); не «только инструменты», не новичок, не план; не выключено
+export const warmEligible = (st, type, opts = {}, now = Date.now()) => !!warmPending(st, now) && type === 'free' && !opts.beg && !opts.routine && opts.warm === undefined;
 
 // → в cb(kind | null)
 export function warmupOffer(app, cb) {
