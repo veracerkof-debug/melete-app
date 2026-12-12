@@ -26,7 +26,7 @@ import { getLang } from '../../i18n/index.js';
 import { routinesClick } from './routine.js';
 import { renderTools, openToolView, toolsTab, setToolsTab } from './tools.js';
 import { renderTrain, TRAIN_IDS } from './trainhub.js';
-import { bindFan } from '../../ui/fan.js';
+import { bindFan, openPxOf } from '../../ui/fan.js';
 import { quickList, QUICK_MAX, radialOn, FAN_DEF } from './home.js';
 import { toolLabel } from '../groups.js';
 import { reportSheet, ideaSheet } from './report.js';
@@ -99,6 +99,9 @@ export function createShell(app, root) {
     bindFan(tabs, {
       sel: '.tab[data-tab="tools"]',
       ok: () => radialOn(st()) && !begBarOn(st()),
+      // пока звучит звук или идёт запись, веер открывается вдвое дальше (защита от случайных касаний на занятии и на сцене, третий принцип)
+      busy: () => !!(app.sounding && app.sounding()),
+      openPx: () => openPxOf(st().fanSens, !!(app.sounding && app.sounding())),
       first, more, moreName: t('fan.more'),
       icon: (id) => (isPage(id) ? pageIcon(id) : mod(id).icon),
       name: (id) => (isPage(id) ? t('nav.' + id) : toolLabel(st(), mod(id))),

@@ -4081,5 +4081,9 @@
   "fan.on": "Asboblar yelpigʻichi",
   "nav.settings": "Sozlamalar",
   "nav.train": "Trenajyorlar",
-  "hb.bible": "Bibliya"
+  "hb.bible": "Bibliya",
+  "fan.sens": "Yelpigʻich sezgirligi",
+  "fan.sens.low": "Kamroq",
+  "fan.sens.mid": "Oddiy",
+  "fan.sens.high": "Koʻproq"
 }

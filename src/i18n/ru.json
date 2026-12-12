@@ -4155,5 +4155,9 @@
   "fan.on": "Веер инструментов",
   "nav.settings": "Настройки",
   "nav.train": "Тренажёры",
-  "hb.bible": "Библия"
+  "hb.bible": "Библия",
+  "fan.sens": "Чувствительность веера",
+  "fan.sens.low": "Меньше",
+  "fan.sens.mid": "Обычная",
+  "fan.sens.high": "Больше"
 }

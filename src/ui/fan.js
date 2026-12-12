@@ -5,6 +5,7 @@
 // ничего не открывает; в веере только «открыть инструмент» (ничего не запускается и не удаляется). Всё пишется в журнал (раздел `fan`).
 import './fan.css';
 import { log } from '../core/log.js';
+import { count as dCount } from '../core/diag.js';
 
 export const OPEN_PX = 34, DEAD_PX = 52, RADIUS = 124, SPREAD = 168; // порог открытия, мёртвая зона у центра, радиус веера, раскрытие веера (градусы)
 export const MORE_DWELL = 260; // мс на «Ещё», после которых раскрывается второй уровень
@@ -32,7 +33,10 @@ export function petalAt(dx, dy, n, { dead = DEAD_PX, lo = -SPREAD / 2, hi = SPRE
   return bd <= half + 6 ? best : null;
 }
 // Жест открытия: вверх не меньше OPEN_PX и больше, чем вбок
-export const opens = (dx, dy) => -dy >= OPEN_PX && -dy > Math.abs(dx) * 1.2;
+export const opens = (dx, dy, px = OPEN_PX) => -dy >= px && -dy > Math.abs(dx) * 1.2;
+// Порог открытия по чувствительности (настройка settings.fanSens) и по обстановке: пока звучит звук или идёт запись, нужно вытянуть вдвое дальше
+export const SENS_PX = { low: 52, mid: OPEN_PX, high: 24 };
+export const openPxOf = (sens, busy) => (SENS_PX[sens] || OPEN_PX) * (busy ? 2 : 1);
 
 
 // host — контейнер вкладок (делегирование); o: { sel, ok(), first(), more(), icon(id), name(id), color(id), onPick(id), onMore() }
@@ -53,7 +57,12 @@ export function bindFan(host, o) {
   const close = (why) => {
     clearTimeout(dwell);
     if (ov) { ov.remove(); ov = null; }
-    if (g) log('fan', 'веер закрыт: ' + why + ' · ' + Math.round(performance.now() - g.t0) + ' мс');
+    if (g) {
+      const ms = Math.round(performance.now() - g.t0), none = why === 'без выбора' || why === 'отмена';
+      // «открыли и сразу закрыли» — признак случайного срабатывания: считаем отдельно, смотреть в диагностике (fan.quick) и журнале
+      log('fan', 'веер закрыт: ' + why + ' · ' + ms + ' мс' + (none && ms < 700 ? ' · СЛУЧАЙНО?' : ''), none && ms < 700 ? 'w' : 'i');
+      dCount(none ? (ms < 700 ? 'fan.quick' : 'fan.none') : 'fan.pick');
+    }
     g = null; level = 0; active = -1;
   };
   host.addEventListener('pointerdown', (e) => {
@@ -61,19 +70,21 @@ export function bindFan(host, o) {
     if (!tab || (e.button != null && e.button > 0) || !o.ok()) return;
     try { tab.setPointerCapture(e.pointerId); } catch { /* */ } // мышь: движение вверх уходит за вкладку — события должны идти к ней (у пальца захват и так неявный)
     const { lo, hi } = rangeFor(e.clientX, innerWidth);
-    g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, lo, hi, t0: performance.now(), open: false };
+    const px = (o.openPx ? o.openPx() : OPEN_PX);
+    g = { px, id: e.pointerId, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, lo, hi, t0: performance.now(), open: false };
   });
   host.addEventListener('pointermove', (e) => {
     if (!g || e.pointerId !== g.id) return;
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (!g.open) {
-      if (opens(dx, dy)) {
+      if (opens(dx, dy, g.px)) {
         g.open = true; swallow = true;
         ov = document.createElement('div'); ov.className = 'fn'; ov.style.left = g.cx + 'px'; ov.style.top = g.cy + 'px'; document.body.appendChild(ov);
         if (navigator.vibrate) { try { navigator.vibrate(12); } catch { /* */ } }
         draw();
-        log('fan', 'веер открыт: любимых ' + o.first().length + ' · вверх ' + Math.round(-dy) + ' px');
-      } else if (Math.abs(dx) > 40 && -dy < OPEN_PX) { g = null; } // ушёл вбок: это не наш жест
+        log('fan', 'веер открыт: любимых ' + o.first().length + ' · вверх ' + Math.round(-dy) + ' px · порог ' + g.px + (g.px > SENS_PX.high * 2 && o.busy && o.busy() ? ' (звучит)' : ''));
+        dCount('fan.open');
+      } else if (Math.abs(dx) > 40 && -dy < g.px) { g = null; } // ушёл вбок: это не наш жест
       return;
     }
     // палец считается от точки, где он лёг на вкладку: веер раскрывается из неё

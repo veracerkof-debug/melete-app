@@ -2,7 +2,7 @@
 // Перенесено из legacy/practice.html (homeHTML, quickList, quickEdit, streakPill, streakSheet).
 import { t, tn, getLang, hasMascot } from '../../i18n/index.js';
 import { warmPending } from '../warmplan.js';
-import { esc, sheet, snav, toast, sw } from '../../ui/index.js';
+import { esc, sheet, snav, toast, sw, seg } from '../../ui/index.js';
 import { goalRing, FLAME } from '../../ui/cards.js';
 import { fmtDur } from '../format.js';
 import { weekData, weekCats, CAT_KEYS, songStatsMap, streakInfo, weekPlan } from '../stats.js';
@@ -499,12 +499,13 @@ export function quickEdit(app, rerender) {
     return snav(t('home.quick')) + '<div class="hdr" style="margin-top:4px">' + t('quick.onHome', { n: q.length, max: QUICK_MAX }) + '</div><div class="group">' +
       (q.length ? q.map((id, i) => row(id, true, i)).join('') : '<div class="cell l2">' + t('quick.empty') + '</div>') + '</div>' +
       (rest.length ? '<div class="hdr">' + t('quick.canAdd') + '</div><div class="group">' + rest.map((id) => row(id, false)).join('') + '</div>' : '') +
-      '<div class="group" style="margin-top:12px"><div class="cell"><span class="grow">' + esc(t('fan.on')) + '</span>' + sw('fanon', radialOn(st), t('fan.on')) + '</div></div>';
+      '<div class="group" style="margin-top:12px"><div class="cell"><span class="grow">' + esc(t('fan.on')) + '</span>' + sw('fanon', radialOn(st), t('fan.on')) + '</div>' + (radialOn(st) ? '<div class="cellcol"><span>' + esc(t('fan.sens')) + '</span><div style="margin-top:8px">' + seg('fansens', [['low', t('fan.sens.low')], ['mid', t('fan.sens.mid')], ['high', t('fan.sens.high')]], st.fanSens || 'mid', t('fan.sens')) + '</div></div>' : '') + '</div>';
   };
   sheet(body, (el, sh) => {
     // удержать строку и вести вверх-вниз — новый порядок (выключенные инструменты — на своих местах в конце)
     sortable(el, '[data-q-row]', 'data-q-row', (ids) => { st.quick = ids.concat(sel().filter((x) => !ids.includes(x))); app.store.settingsChanged(); sh.update(); rerender(); });
-    el.addEventListener('change', (e) => { if (e.target.dataset.sw === 'fanon') { st.radial = e.target.checked; app.store.settingsChanged(); rerender(); } });
+    el.addEventListener('change', (e) => { if (e.target.dataset.sw === 'fanon') { st.radial = e.target.checked; app.store.settingsChanged(); rerender(); sh.update(); } });
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-seg="fansens"] [data-v]'); if (b) { st.fanSens = b.dataset.v; app.store.settingsChanged(); sh.update(); } });
     el.addEventListener('click', (e) => {
       const g = (s) => e.target.closest(s);
       let b, q = sel();

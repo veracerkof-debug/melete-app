@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { anglesFor, petalAt, opens, rangeFor, OPEN_PX, DEAD_PX } from '../src/ui/fan.js';
+import { anglesFor, petalAt, opens, rangeFor, openPxOf, SENS_PX, OPEN_PX, DEAD_PX } from '../src/ui/fan.js';
 
 // Веер инструментов (12.12.2026): геометрия и защита от случайных срабатываний
 describe('веер инструментов', () => {
@@ -25,5 +25,11 @@ describe('веер инструментов', () => {
     const R = rangeFor(325, 390); expect(R.hi).toBeLessThan(30); expect(R.lo).toBeLessThan(-80);
     const mid = rangeFor(195, 390); expect(mid.lo).toBeCloseTo(-84, 0); expect(mid.hi).toBeCloseTo(84, 0);
     for (const n of [4, 8]) anglesFor(n, R.lo, R.hi).forEach((a, i) => { const r = (a * Math.PI) / 180; expect(petalAt(Math.sin(r) * 100, -Math.cos(r) * 100, n, R), n + ':' + i).toBe(i); });
+  });
+  it('порог открытия: по чувствительности, вдвое дальше, пока звучит звук или идёт запись', () => {
+    expect(openPxOf(undefined, false)).toBe(OPEN_PX); expect(openPxOf('low', false)).toBe(SENS_PX.low); expect(openPxOf('high', false)).toBe(SENS_PX.high);
+    expect(openPxOf('mid', true)).toBe(OPEN_PX * 2); expect(openPxOf('xxx', true)).toBe(OPEN_PX * 2);
+    expect(SENS_PX.high).toBeLessThan(SENS_PX.mid); expect(SENS_PX.mid).toBeLessThan(SENS_PX.low);
+    expect(opens(0, -(OPEN_PX + 4), OPEN_PX * 2)).toBe(false); expect(opens(0, -(OPEN_PX * 2 + 2), OPEN_PX * 2)).toBe(true);
   });
 });

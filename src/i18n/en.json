@@ -4127,5 +4127,9 @@
   "fan.on": "Tools fan",
   "nav.settings": "Settings",
   "nav.train": "Trainers",
-  "hb.bible": "Bible"
+  "hb.bible": "Bible",
+  "fan.sens": "Fan sensitivity",
+  "fan.sens.low": "Lower",
+  "fan.sens.mid": "Normal",
+  "fan.sens.high": "Higher"
 }
