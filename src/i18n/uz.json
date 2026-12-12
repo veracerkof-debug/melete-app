@@ -4086,10 +4086,10 @@
   "fan.sens.low": "Kamroq",
   "fan.sens.mid": "Oddiy",
   "fan.sens.high": "Koʻproq",
-  "prof.factory": "Zavod sozlamalariga qaytarish",
-  "prof.factoryAsk": "Balandliklar, o‘chirilgan manbalar va ekvalayzer zavod qiymatlariga qaytadi. Saqlangan profillar o‘zgarmaydi.",
-  "prof.factoryDone": "Tovush zavod holatiga qaytarildi",
-  "scn.factory": "Zavod sozlamalariga qaytarish",
-  "scn.factoryAsk": "Ped, glayder, tereminvoks, pianino va boshqa asboblar sozlamalari zavod qiymatlariga qaytadi. Saqlangan sahnalar o‘zgarmaydi.",
+  "prof.factory": "Odatiy holatga qaytarish",
+  "prof.factoryAsk": "Balandliklar, o‘chirilgan manbalar va ekvalayzer odatiy holatga qaytadi. Saqlangan profillar o‘zgarmaydi.",
+  "prof.factoryDone": "Tovush odatiy holatga qaytarildi",
+  "scn.factory": "Odatiy holatga qaytarish",
+  "scn.factoryAsk": "Ped, glayder, tereminvoks, pianino va boshqa asboblar sozlamalari odatiy holatga qaytadi. Saqlangan sahnalar o‘zgarmaydi.",
   "scn.factoryDone": "Asbob sozlamalari qaytarildi"
 }

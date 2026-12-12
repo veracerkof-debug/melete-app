@@ -4132,10 +4132,10 @@
   "fan.sens.low": "Lower",
   "fan.sens.mid": "Normal",
   "fan.sens.high": "Higher",
-  "prof.factory": "Reset to factory",
-  "prof.factoryAsk": "Levels, muted sources and the equalizer return to factory values. Saved profiles stay as they are.",
-  "prof.factoryDone": "Sound reset to factory",
-  "scn.factory": "Reset to factory",
-  "scn.factoryAsk": "Settings of pads, glider, theremin, piano and other instruments return to factory values. Saved scenes stay as they are.",
+  "prof.factory": "Reset to default",
+  "prof.factoryAsk": "Levels, muted sources and the equalizer return to default. Saved profiles stay as they are.",
+  "prof.factoryDone": "Sound reset to default",
+  "scn.factory": "Reset to default",
+  "scn.factoryAsk": "Settings of pads, glider, theremin, piano and other instruments return to default. Saved scenes stay as they are.",
   "scn.factoryDone": "Instrument settings reset"
 }
