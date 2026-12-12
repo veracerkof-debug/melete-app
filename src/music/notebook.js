@@ -491,7 +491,7 @@ export function setlistPage(ev, songs, tr, when = '', now = Date.now(), extra = 
 
 /* ---------- команды «/» и быстрый набор ---------- */
 
-export const COMMANDS = ['h', 'h2', 'h3', 'li', 'ol', 'todo', 'quote', 'callout', 'hr', 'code', 'toggle', 'table', 'sub', 'chords', 'page', 'song', 'rec', 'date', 'tpl'];
+export const COMMANDS = ['h', 'h2', 'h3', 'li', 'ol', 'todo', 'quote', 'callout', 'hr', 'code', 'toggle', 'table', 'sub', 'chords', 'page', 'card', 'song', 'rec', 'date', 'tpl'];
 // Строка вида «/зап» целиком в блоке → запрос команды (без «/»), иначе null
 export const commandQuery = (text) => { const m = /^\/(\S*)$/.exec(String(text || '')); return m ? m[1].toLowerCase() : null; };
 // Команды, подходящие запросу: tr(ключ) — слово команды; совпадение по началу слова или по латинскому коду

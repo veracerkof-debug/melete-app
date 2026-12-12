@@ -7,7 +7,7 @@ test('блокнот: страница, блоки, песня по «[[», ак
   await melete.open({ songs: [{ id: 's1', title: 'Круг', notes: 'Am F C G', targetBpm: 90 }] });
   await melete.openTool('notebook');
   // пустой блокнот: сразу шаблоны карточками (светские — «Служения» нет)
-  await expect(page.locator('.nb [data-tpl]')).toHaveCount(3);
+  await expect(page.locator('.nb [data-tpl]')).toHaveCount(5);
   await expect(page.locator('.nb [data-tpl="service"]')).toHaveCount(0);
   await page.click('.nb [data-tpl="rehearsal"]'); await page.waitForTimeout(300);
   await expect(page.locator('.nbtitle')).toHaveValue('Репетиция');

@@ -18,6 +18,8 @@ export const HL_COLORS = ['y', 'g', 'b', 'r'];
 
 // Текст блока → куски с оформлением: [{ t, b?, i?, u?, s?, h?: 'y'|'g'|'b'|'r', href? }]
 export function parseInline(text) {
+  const raw = String(text || '');
+  if (!/[*_+~=\[]/.test(raw)) return raw ? [{ t: raw }] : []; // быстрый путь: в тексте нет ни одного маркера
   const refs = [];
   const masked = String(text || '').replace(/[\uE000\uE001]/g, '').replace(REF_ALL, (m) => { refs.push(m); return MASK_A + (refs.length - 1) + MASK_B; });
   const out = [];
