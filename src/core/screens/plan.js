@@ -46,7 +46,7 @@ export function planHTML(app) {
     '<div class="pscroll" data-noswipe><div class="pgrid' + (off ? ' isoff' : '') + '" style="height:' + 24 * PX + 'px">' + hours + now + blocks + '</div></div>' +
     '<p class="ftr">' + t('plan.hint') + '</p></div>' +
     '<div class="wkinfo"><button class="wkhead" data-pl="goal" style="all:unset;display:flex;justify-content:space-between;width:100%;cursor:pointer" aria-label="' + esc(t('plan.goal')) + '"><span>' + t('plan.week') + '</span><b class="num">' + (mins ? fmtDur(mins * 60) + ' · ' + t('plan.nDays', { n: days }) : t('plan.empty')) + ' ✎</b></button>' + wkBars(p, w0, WD, today) + '</div>' +
-    '<p class="ftr">' + t('plan.weekHint') + '</p>' +
+    '' +
     '<div class="hdr">' + t('plan.breaks') + '</div><div class="group">' + p.off.map((o) => '<div class="cell"><span class="grow"><span>' + esc(o.title || t('plan.break')) + '</span><span class="st l2" style="display:block;font-size:13px">' +
       esc(o.from === o.to ? dShort(new Date(o.from + 'T12:00').getTime()) : dShort(new Date(o.from + 'T12:00').getTime()) + ' — ' + dShort(new Date(o.to + 'T12:00').getTime())) + '</span></span><button class="ic sm plain" data-poff="' + esc(o.id) + '" aria-label="' + esc(t('plan.delBreak')) + '">×</button></div>').join('') +
     '<button class="cell act" data-pl="addoff">' + t('plan.addBreak') + '</button></div><p class="ftr">' + t('plan.breaksHint') + '</p>';

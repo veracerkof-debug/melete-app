@@ -182,7 +182,7 @@ function weekHTML(app, cv) {
     if (d === today) h += '<i class="cwnow" style="top:' + ((now - d) / HOUR) * ROW + 'px"></i>';
     h += '</div>';
   });
-  return h + '</div></div></div><p class="ftr">' + t('cal.weekHint') + '</p>';
+  return h + '</div></div></div>';
 }
 
 function listHTML(app, cv) {

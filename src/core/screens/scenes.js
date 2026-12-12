@@ -37,7 +37,7 @@ export function scenesSheet(app, onDone = () => {}) {
   });
   const moreSheet = (sid) => {
     const x = S().scenes.find((q) => q.id === sid); if (!x) return;
-    const sh = sheet(() => snav(x.name) + '<div class="group"><button class="cell act" data-m="upd">' + esc(t('scn.update')) + '</button><button class="cell act" data-m="ren">' + esc(t('scn.rename')) + '</button><button class="cell act danger" data-m="del">' + esc(t('scn.del')) + '</button></div><p class="ftr">' + t('scn.updHint') + '</p>', (el) => {
+    const sh = sheet(() => snav(x.name) + '<div class="group"><button class="cell act" data-m="upd">' + esc(t('scn.update')) + '</button><button class="cell act" data-m="ren">' + esc(t('scn.rename')) + '</button><button class="cell act danger" data-m="del">' + esc(t('scn.del')) + '</button></div>', (el) => {
       el.addEventListener('click', async (e) => {
         const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m;
         if (m === 'upd') { SC.updateScene(S(), app, sid); commit(); toast(t('scn.saved', { name: x.name })); sh.close(); api.update(); }

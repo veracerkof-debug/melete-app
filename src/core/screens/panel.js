@@ -247,7 +247,7 @@ async function outSheet(app, done) {
   const O = app.audio.outputs; let list = await O.list();
   if (!list.length || list.every((d) => /^#\d+$/.test(d.label))) { try { const m = await app.audio.openMic(''); m.stop(); list = await O.list(); } catch { /* без разрешения — только «Авто» */ } }
   const row = (id, name) => '<button class="cell act" data-od="' + esc(id) + '" aria-pressed="' + (O.id === id) + '"><span class="grow">' + esc(name) + '</span>' + (O.id === id ? '<span class="l2">✓</span>' : '') + '</button>';
-  const sh = sheet(() => snav(t('snd.out')) + '<div class="group">' + row('', t('snd.outAuto')) + list.map((d) => row(d.id, d.label)).join('') + '</div><div class="group"><button class="cell act" data-odp>' + esc(t('prof.title')) + '</button></div><p class="ftr">' + t('snd.outHint') + '</p>', (el) => {
+  const sh = sheet(() => snav(t('snd.out')) + '<div class="group">' + row('', t('snd.outAuto')) + list.map((d) => row(d.id, d.label)).join('') + '</div><div class="group"><button class="cell act" data-odp>' + esc(t('prof.title')) + '</button></div>', (el) => {
     el.addEventListener('click', async (e) => {
       if (e.target.closest('[data-odp]')) { sh.close(); import('./profiles.js').then((m) => m.profilesSheet(app, done)); return; }
       const b = e.target.closest('[data-od]'); if (!b) return;
@@ -274,7 +274,7 @@ function soundHTML(app) {
     '<p class="ftr">' + t('snd.hint') + '</p>' +
     '<div class="group">' + (app.audio.outputs && app.audio.outputs.supported() ? '<button class="cell act" data-act="sndout"><span class="grow">' + t('snd.out') + '</span><span class="val l2" data-sndoutn>' + esc(app.audio.outputs.id ? t('snd.outSel') : t('snd.outAuto')) + '</span></button>' : '') +
     '<button class="cell act" data-act="sndprof"><span class="grow">' + t('prof.title') + '</span><span class="val l2">' + t('prof.sub') + '</span></button></div>' +
-    (app.audio.outputs && app.audio.outputs.supported() ? '<p class="ftr">' + t('snd.outHint') + '</p>' : '') +
+    (app.audio.outputs && app.audio.outputs.supported() ? '' : '') +
     '<div class="group"><button class="cell act" data-act="sndscn"><span class="grow">' + t('scn.title') + '</span><span class="val l2">' + t('scn.sub') + '</span></button></div>' +
     '';
 }
@@ -302,7 +302,7 @@ function bibleHTML(app) {
     normHTML(app) +
     '<p class="ftr">' + t('church.hintOn') + (st.bible && st.bible.start ? ' ' + t('church.since', { d: st.bible.start.split('-').reverse().join('.') }) : '') + '</p>' +
     '<div class="hdr">' + t('bset.view') + '</div><div class="group"><div class="cell"><span class="grow">' + t('bset.barTop') + '</span><label class="sw"><input type="checkbox" data-bbartop' + (top ? ' checked' : '') + ' aria-label="' + esc(t('bset.barTop')) + '"><i></i></label></div></div>' +
-    '<p class="ftr">' + t('bset.hint') + '</p>';
+    '';
 }
 
 // Уведомления: каждое выключается раз и навсегда
@@ -447,15 +447,15 @@ function lookHTML(app) {
     '<div class="hdr">' + t('look.lang') + '</div><div class="group"><div class="cellcol"><div class="seg uc" role="group" aria-label="' + t('look.lang') + '">' +
     LANGS.map((k) => '<button data-lang="' + k + '" lang="' + k + '" aria-pressed="' + (getLang() === k) + '">' + LANG_NAMES[k] + '</button>').join('') + '</div></div></div>') +
     sizeHTML(app) +
-    '<div class="group"><div class="cell"><span class="grow">' + t('caps.title') + '</span>' + psw('iconCaps', capsOn(st), t('caps.title')) + '</div></div><p class="ftr">' + t('caps.hint') + '</p>' +
-    (isMono ? '' : '<div class="group"><div class="cell"><span class="grow">' + t('glass.title') + '</span>' + psw('glass', !!st.glass, t('glass.title')) + '</div></div><p class="ftr">' + t('glass.hint') + '</p>' +
-      (st.glass && RIM_ON ? '<div class="group"><div class="cell"><span class="grow">' + t('glassr.title') + '<small class="wsub" data-glref-st>' + glassRefStatus() + '</small></span>' + psw('glassRefract', st.glassRefract !== false, t('glassr.title')) + '</div>' + (st.glassRefract !== false ? '<div class="cellcol">' + seg('glref', [['soft', t('glassr.soft')], ['normal', t('glassr.normal')], ['strong', t('glassr.strong')]], normStrength(st.glassRefStrength), t('glassr.strength')) + '</div>' : '') + '</div><p class="ftr">' + t('glassr.hint') + '</p>' : '') + (st.glass ? wallHTML(st) : '')) +
+    '<div class="group"><div class="cell"><span class="grow">' + t('caps.title') + '</span>' + psw('iconCaps', capsOn(st), t('caps.title')) + '</div></div>' +
+    (isMono ? '' : '<div class="group"><div class="cell"><span class="grow">' + t('glass.title') + '</span>' + psw('glass', !!st.glass, t('glass.title')) + '</div></div>' +
+      (st.glass && RIM_ON ? '<div class="group"><div class="cell"><span class="grow">' + t('glassr.title') + '<small class="wsub" data-glref-st>' + glassRefStatus() + '</small></span>' + psw('glassRefract', st.glassRefract !== false, t('glassr.title')) + '</div>' + (st.glassRefract !== false ? '<div class="cellcol">' + seg('glref', [['soft', t('glassr.soft')], ['normal', t('glassr.normal')], ['strong', t('glassr.strong')]], normStrength(st.glassRefStrength), t('glassr.strength')) + '</div>' : '') + '</div>' : '') + (st.glass ? wallHTML(st) : '')) +
     themeCards(st) +
         (!MONO_AVAILABLE ? '' : '<div class="hdr">' + t('mono.title') + '</div><div class="group"><div class="cellcol">' + seg('uistyle', [['default', t('mono.default')], ['mono', t('mono.name')]], st.uiStyle === 'mono' ? 'mono' : 'default', t('mono.title')) +
     '<div class="segcap">' + t('mono.hint') + '</div></div></div>') +
     (MONO_AVAILABLE && st.uiStyle === 'mono' ? '<div class="group" style="margin-top:10px"><div class="cell"><span class="grow">' + t('mono.lang') + '</span>' + psw('monoLang', st.monoLang !== false, t('mono.lang')) + '</div></div><p class="ftr">' + t('mono.langHint') + '</p>' +
       // без текста: значки, графика и цифры на рабочих экранах; настройки и диалоги — с текстом
-      '<div class="group"><div class="cell"><span class="grow">' + t('mono.bare') + '</span>' + psw('monoBare', !!st.monoBare, t('mono.bare')) + '</div></div><p class="ftr">' + t('mono.bareHint') + '</p>' : '') +
+      '<div class="group"><div class="cell"><span class="grow">' + t('mono.bare') + '</span>' + psw('monoBare', !!st.monoBare, t('mono.bare')) + '</div></div>' : '') +
     '';
   const colorP = isMono ? '' : paletteHTML(st) +
     '<div class="hdr">' + t('look.accent') + '</div><div class="group"><div class="cellcol"><div class="swgrid">' + ACCENTS.map(([k]) =>
@@ -467,7 +467,7 @@ function lookHTML(app) {
     (st.church ? '<div class="group" style="margin-top:16px"><button class="cell act" data-verses>' + t('verses.title') + '</button></div><p class="ftr">' + t('verses.hint') + '</p>' : '') +
         (displayAvailable() ? '<div class="hdr">' + t('hirefresh.title') + '</div><div class="group"><div class="cellcol">' + seg('hirefresh', [['auto', t('hirefresh.auto')], ['60', t('hirefresh.s60')]], refreshMode(st), t('hirefresh.title')) + '<div class="segcap">' + t('hirefresh.hint') + (displayInfo() && displayInfo().hz ? ' ' + t('hirefresh.now', { hz: displayInfo().hz }) : '') + '</div></div></div>' : '') +
         '<div class="hdr">' + t('look.scale') + '</div><div class="group"><div class="cellcol">' + seg('scale', [['5', '1–5'], ['10', '1–10'], ['100', '%']], String(scaleOf(st)), t('look.scale')) + '</div><div class="cell center" style="gap:12px">' +
-    [20, 60, 100].map((p) => mBadge(p, st)).join('') + '</div></div><p class="ftr">' + t('look.scaleHint') + '</p>';
+    [20, 60, 100].map((p) => mBadge(p, st)).join('') + '</div></div>';
   return '<div class="large">' + t('look.title') + '</div>' +
     '<div class="seg lktabs" role="tablist" aria-label="' + esc(t('look.title')) + '">' + tabs.map((k) => '<button data-lktab="' + k + '" role="tab" aria-selected="' + (cur === k) + '" aria-pressed="' + (cur === k) + '">' + esc(t('look.tab.' + k)) + '</button>').join('') + '</div>' +
     (cur === 'view' ? viewP : cur === 'color' ? colorP : moreP);
@@ -648,7 +648,7 @@ function featHTML(app) {
       '<label class="sw"><input type="checkbox" data-bgctl="' + k + '"' + (c[k] ? ' checked' : '') + ' aria-label="' + esc(t('pl.' + k)) + '"><i></i></label></div>';
       return '<div class="hdr">' + t('pl.hdr') + '</div><div class="group">' + ['float'].map(row).join('') + '</div><p class="ftr">' + t('pl.hint') + '</p>'; })() : '') +
     // экран не гаснет, пока приложение открыто (src/core/screenon.js), — по умолчанию включено
-    '<div class="hdr">' + t('scr.hdr') + '</div><div class="group"><div class="cell"><span class="grow">' + t('scr.on') + '</span><label class="sw"><input type="checkbox" data-psw="screenOn"' + (st.screenOn === true ? ' checked' : '') + ' aria-label="' + esc(t('scr.on')) + '"><i></i></label></div></div><p class="ftr">' + t('scr.hint') + '</p>' +
+    '<div class="hdr">' + t('scr.hdr') + '</div><div class="group"><div class="cell"><span class="grow">' + t('scr.on') + '</span><label class="sw"><input type="checkbox" data-psw="screenOn"' + (st.screenOn === true ? ' checked' : '') + ' aria-label="' + esc(t('scr.on')) + '"><i></i></label></div></div>' +
     // защита игры от снимка экрана тремя пальцами (Android)
     (guardAvailable() ? '<div class="hdr">' + t('guard.hdr') + '</div><div class="group"><div class="cell"><span class="grow">' + t('guard.on') + '</span><label class="sw"><input type="checkbox" data-psw="guardShots"' + (st.guardShots !== false ? ' checked' : '') + ' aria-label="' + esc(t('guard.on')) + '"><i></i></label></div></div><p class="ftr">' + t('guard.hint') + '</p>' : '') +
     '<p class="ftr">' + t('feat.own') + '</p>' +

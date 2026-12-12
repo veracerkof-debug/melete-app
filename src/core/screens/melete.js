@@ -47,7 +47,7 @@ export function remindFormHTML(st, { plan = '', test = true } = {}) {
   const r = remindOf(st), mode = r.mode;
   let h = '<div class="group gform"><div class="cellcol"><div class="mlhead">' + faceOr(st, FACE[mode]) +
     seg('mlmode', STYLES.map((k) => [k, t('rem.' + k)]), mode, t('rem.style')) + '</div><div class="segcap">' + t('rem.' + mode + 'Hint') + '</div></div>';
-  if (mode === 'quiet') return h + '</div><p class="ftr">' + t('rem.quietHint') + '</p>';
+  if (mode === 'quiet') return h + '</div>';
   // когда занятия — одно место, «Неделя» (расписание, screens/plan.js); здесь — только ссылка туда
   h += '<button class="gfrow gflink" data-pp="week"><span class="gfic" aria-hidden="true">' + GI.time + '</span><span class="gfbody"><span>' + t('rem.schedule') + '</span><span class="l2 gfsub">' + esc(plan || t('rem.noDays')) + '</span></span>' + CHEV_R + '</button>';
   let list = '';
