@@ -32,7 +32,7 @@ html.lite .bbar :is(.bpick,.btr,.ic,.bseln){-webkit-backdrop-filter:none;backdro
 /* шторка выбора: книги с долей прочитанного (заливка снизу), главы — прочитанные отмечены */
 .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-bottom:6px}
 .bgrid.ch{grid-template-columns:repeat(auto-fill,minmax(48px,1fr))}
-.bbook,.bch{min-height:48px;border-radius:12px;font-weight:600;font-size:16px;color:var(--ink);
+.bbook,.bch{min-height:48px;border-radius:var(--r-3);font-weight:600;font-size:16px;color:var(--ink);
   background:linear-gradient(to top,color-mix(in srgb,var(--tint) 22%,transparent) var(--r,0%),var(--fill) var(--r,0%))}
 .bbook.cur,.bch.cur{box-shadow:inset 0 0 0 2px var(--tint)}
 .bch.read{background:color-mix(in srgb,var(--tint) 22%,var(--fill))}
@@ -53,7 +53,7 @@ html.lite .bbar :is(.bpick,.btr,.ic,.bseln){-webkit-backdrop-filter:none;backdro
 .bpbrk{display:block;height:.6em}
 .bsub{font-family:var(--font);font-weight:600;font-size:.82em;color:var(--l2);margin:14px 0 4px;line-height:1.35}
 .bsub:first-child{margin-top:0}
-.bv{border-radius:4px;transition:background-color .8s}
+.bv{border-radius:var(--r-1);transition:background-color .8s}
 .bv.flash{background:color-mix(in srgb,var(--tint) 22%,transparent)}
 /* статьи словарей и комментариев (шторка) */
 .bart{margin-bottom:18px}
@@ -78,7 +78,7 @@ html.bible-pure .tabbar{display:none}
 .bselm .btext{-webkit-user-select:none;user-select:none}
 .bseln{font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;min-height:40px;padding:0 14px;display:inline-flex;align-items:center;border-radius:999px}
 /* поиск */
-.bsq{width:100%;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--sep);background:var(--fill);color:var(--ink);font-size:16px;margin:2px 0 10px;box-sizing:border-box}
+.bsq{width:100%;min-height:44px;padding:0 14px;border-radius:var(--r-3);border:1px solid var(--sep);background:var(--fill);color:var(--ink);font-size:16px;margin:2px 0 10px;box-sizing:border-box}
 [data-seg="bscope"]{margin-bottom:8px}
 .bsst{font-size:13px;margin:4px 2px 8px;min-height:18px}
 .bshit{text-align:left;min-height:44px;display:block;padding:8px 14px;font-family:Georgia,"Noto Serif",serif;font-size:15px;line-height:1.45;color:var(--ink)}

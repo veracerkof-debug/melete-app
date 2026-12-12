@@ -13,8 +13,8 @@ button { background: none; border: 0; cursor: pointer; }
 .glost { padding: 8px 16px; background: color-mix(in srgb, var(--red) 14%, var(--bg)); color: var(--red); font-size: 14px; text-align: center; }
 .gmain { max-width: 900px; margin: 0 auto; padding: 12px 16px 48px; }
 .gmain h2 { font-size: 15px; font-weight: 600; color: var(--l2); text-transform: uppercase; letter-spacing: .04em; margin: 8px 4px; }
-.gsearch { width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--fill); margin-bottom: 12px; }
-.glist { background: var(--cell); border-radius: 12px; overflow: hidden; }
+.gsearch { width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-3); background: var(--fill); margin-bottom: 12px; }
+.glist { background: var(--cell); border-radius: var(--r-3); overflow: hidden; }
 .grow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 16px; text-align: left; border-bottom: .5px solid var(--sep); }
 .grow:last-child { border-bottom: 0; }
 .gnum { width: 22px; color: var(--l2); font-variant-numeric: tabular-nums; }
@@ -27,16 +27,16 @@ button { background: none; border: 0; cursor: pointer; }
 .gart { margin: 0 0 10px; color: var(--l2); }
 .gctl { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0 12px; font-size: 14px; color: var(--l2); }
 .gctl label { display: inline-flex; align-items: center; gap: 6px; }
-.gctl select { min-height: 36px; border-radius: 9px; border: 0; background: var(--fill); padding: 0 8px; color: var(--ink); }
-.gstep { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; color: var(--ink); }
+.gctl select { min-height: 36px; border-radius: var(--r-2); border: 0; background: var(--fill); padding: 0 8px; color: var(--ink); }
+.gstep { display: inline-flex; align-items: center; background: var(--fill); border-radius: var(--r-2); overflow: hidden; color: var(--ink); }
 .gstep button { width: 40px; height: 36px; font-size: 20px; color: var(--tint-text); }
 .gstep b { min-width: 28px; text-align: center; font-weight: 600; padding: 0 4px; font-variant-numeric: tabular-nums; }
 .gaudio { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; }
 .gaudio audio { width: 100%; }
-.gaudio select { min-height: 40px; border-radius: 10px; border: 0; background: var(--fill); padding: 0 10px; }
+.gaudio select { min-height: 40px; border-radius: var(--r-2); border: 0; background: var(--fill); padding: 0 10px; }
 /* аккорды строкой над словами (chordsAbove): моноширинный шрифт держит аккорд над своим слогом; длинная строка — прокрутка вбок, не перенос */
 .gtext { margin: 0 -16px; padding: 0 16px; white-space: pre; overflow-x: auto; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace; font-size: var(--fs, 18px); line-height: 1.45; }
 .gtext .chd { color: var(--tint-text); font-weight: 700; }
 .gcenter { min-height: calc(100 * var(--dvh)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 16px; text-align: center; color: var(--l2); }
 .gcenter .gsearch { max-width: 360px; margin: 0; }
-.gbtn { min-height: 50px; padding: 0 28px; border-radius: 14px; background: var(--tint); color: var(--on-tint); font-weight: 600; }
+.gbtn { min-height: 50px; padding: 0 28px; border-radius: var(--r-3); background: var(--tint); color: var(--on-tint); font-weight: 600; }

@@ -15,7 +15,7 @@ html[data-glass] .pfull .notes-root .atbar {
 html[data-glass] .mkdock { border-radius: var(--gl-r) var(--gl-r) 0 0; border-bottom: 0; }
 html[data-glass] :is(.glmel, .vclvl, .stselbar) { border-radius: var(--gl-r); }
 html[data-glass] :is(.glov, .pdffbar, .bunpure, .nedpos, .wft, .tview.pure .notes-root .atbar, .pfull .notes-root .atbar) { border-radius: 999px; }
-html[data-glass] .lptkb { border-radius: 14px; }
+html[data-glass] .lptkb { border-radius: var(--r-3); }
 html[data-glass] .bunpure { opacity: .9; }
 /* мелкие показания и подписи на поверхности — без размытия (экономим слои), плотнее для читаемости */
 html[data-glass] :is(.nedpos, .wft, .lptkb) {

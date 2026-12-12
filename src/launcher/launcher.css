@@ -294,14 +294,14 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--ink); outli
 .l-edit-main span { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .l-edit-main small { font-size: 12px; color: var(--l2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .l-mini { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--sep); flex: none; font-size: 14px; }
-.l-slot-ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+.l-slot-ico { width: 44px; height: 44px; border-radius: var(--r-3); display: grid; place-items: center; flex: none; }
 .l-slot-ico:active { background: var(--fill); }
 .l-slot-ico .ico { width: 24px; height: 24px; }
 .l-glyph { width: 44px; flex: none; display: grid; place-items: center; color: var(--l2); }
 .l-glyph svg { width: 22px; height: 22px; }
 
 .l-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 12px; }
-.l-icon-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 4px 10px; border-radius: 16px; border: 1px solid var(--fill); text-align: center; }
+.l-icon-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 4px 10px; border-radius: var(--r-3); border: 1px solid var(--fill); text-align: center; }
 .l-icon-cell.on { border-color: var(--ink); }
 .l-icon-cell .ico { width: 28px; height: 28px; }
 .l-icon-cell small { font-size: 11px; color: var(--l2); line-height: 1.2; }
@@ -312,7 +312,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--ink); outli
 
 /* крест: выбор вида */
 .l-cross-picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.l-cross-pick { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 2px 8px; border-radius: 14px; border: 1px solid var(--fill); min-height: 84px; }
+.l-cross-pick { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 2px 8px; border-radius: var(--r-3); border: 1px solid var(--fill); min-height: 84px; }
 .l-cross-pick.on { border-color: var(--ink); }
 .l-cross-ico { width: 18px; height: 24px; }
 .l-cross-ico svg { width: 100%; height: 100%; display: block; }
@@ -334,7 +334,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--ink); outli
 .l-lay-row.off .l-lay-name { opacity: .4; text-decoration: line-through; }
 .l-lay-name { flex: 1; min-width: 0; font-size: 15px; text-align: left; padding: 8px 0; }
 .l-lay-name small { font-size: 12px; color: var(--l2); margin-left: 6px; }
-.l-lay-btn { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--l2); font-size: 18px; }
+.l-lay-btn { width: 40px; height: 40px; border-radius: var(--r-3); display: grid; place-items: center; color: var(--l2); font-size: 18px; }
 .l-lay-btn:active { background: var(--fill); }
 .l-lay-btn[disabled] { opacity: .25; }
 .l-lay-size { padding: 0 0 10px; }
@@ -400,12 +400,12 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--ink); outli
 /* ——— Правка главного на месте (arrange.js): удержание элемента ——— */
 .l-home.editing { padding-bottom: calc(var(--l-sab) + 132px); }
 .l-home.editing .l-spacer { min-height: 44px; }
-.l-arr-blk { position: relative; border-radius: 12px; outline: 1px dashed var(--sep); outline-offset: 4px; touch-action: none; }
+.l-arr-blk { position: relative; border-radius: var(--r-3); outline: 1px dashed var(--sep); outline-offset: 4px; touch-action: none; }
 .l-arr-blk.sel { outline: 1.5px solid var(--tint); }
 .l-arr-blk.dragging, .l-home.editing .dragging { z-index: 5 !important; opacity: .85; }
 .l-home.editing .l-spacer.l-arr-blk::after { content: attr(data-name); position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--l3); }
 .l-home.editing .l-app, .l-home.editing .l-dock-btn { touch-action: none; }
-.l-home.editing .l-app.dragging, .l-home.editing .l-dock-btn.dragging { background: var(--fill); border-radius: 10px; }
+.l-home.editing .l-app.dragging, .l-home.editing .l-dock-btn.dragging { background: var(--fill); border-radius: var(--r-2); }
 .l-arr-bar {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 25;
   padding: 10px max(var(--l-gut), calc((100% - 640px) / 2)) calc(var(--l-sab) + 12px);
@@ -440,13 +440,13 @@ html.l-instant *, html.l-instant *::before, html.l-instant *::after { transition
 .l-home > .l-cross.at-bottom:has(svg[data-cross^="dove"]) { width: 20px; height: 26px; }
 
 /* удержать и перетащить (reorder.js): поднятый элемент — над остальными */
-.l-lifted { position: relative; z-index: 5; background: var(--fill); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.14); transition: box-shadow .15s; }
+.l-lifted { position: relative; z-index: 5; background: var(--fill); border-radius: var(--r-3); box-shadow: 0 8px 24px rgba(0,0,0,.14); transition: box-shadow .15s; }
 .l-d-tab.l-lifted { background: var(--fill2); }
 .l-fold-list { display: flex; flex-direction: column; }
 /* приложения папки — галочками */
 .l-check-list { display: flex; flex-direction: column; margin: 6px 0 12px; }
 .l-check { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 50px; padding: 0 2px; text-align: left; border-bottom: 1px solid var(--fill); }
-.l-check-box { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--l3); display: grid; place-items: center; transition: background .15s, border-color .15s; }
+.l-check-box { flex: none; width: 22px; height: 22px; border-radius: var(--r-1); border: 1.5px solid var(--l3); display: grid; place-items: center; transition: background .15s, border-color .15s; }
 .l-check.on .l-check-box { background: var(--ink); border-color: var(--ink); }
 .l-check.on .l-check-box::after { content: ''; width: 10px; height: 5px; border: 2px solid var(--bg); border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
 .l-check-t { flex: 1; min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -488,8 +488,8 @@ img.app-ico { filter: grayscale(1) contrast(1.05); object-fit: contain; display:
 .l-folder-t { flex: 1; min-width: 0; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .l-folder-n { color: var(--l3); font-size: 15px; }
 .l-folder-go { color: var(--l3); font-size: 22px; line-height: 1; }
-.l-warn { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; margin: 6px 0 10px; border-radius: 14px; border: 1px solid var(--ink); font-size: 15px; }
-.l-diag { margin: 0 0 12px; padding: 12px; border-radius: 12px; background: var(--fill); font: 11px/1.45 ui-monospace, monospace; white-space: pre-wrap; word-break: break-word; user-select: text; -webkit-user-select: text; max-height: 62vh; overflow: auto; }
+.l-warn { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; margin: 6px 0 10px; border-radius: var(--r-3); border: 1px solid var(--ink); font-size: 15px; }
+.l-diag { margin: 0 0 12px; padding: 12px; border-radius: var(--r-3); background: var(--fill); font: 11px/1.45 ui-monospace, monospace; white-space: pre-wrap; word-break: break-word; user-select: text; -webkit-user-select: text; max-height: 62vh; overflow: auto; }
 /* перелистывание папок: соседняя папка стоит рядом со списком и въезжает вместе с ним (drawer.js: ghost) */
 .l-drawer { overflow: hidden; }
 .l-d-body { position: relative; }
@@ -497,7 +497,7 @@ img.app-ico { filter: grayscale(1) contrast(1.05); object-fit: contain; display:
 .l-d-ghost { overflow: hidden; }
 /* выбор шрифта часов (настройки «Вид») */
 .l-clockfonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin-bottom: 14px; }
-.l-clockfont { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px 8px; border-radius: 14px; border: 1px solid var(--fill); min-height: 84px; color: var(--ink); }
+.l-clockfont { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px 8px; border-radius: var(--r-3); border: 1px solid var(--fill); min-height: 84px; color: var(--ink); }
 .l-clockfont.on { border-color: var(--ink); }
 .l-clockfont-n { font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .l-clockfont small { font-size: 11px; color: var(--l2); }
@@ -548,7 +548,7 @@ html:root[data-style="menu"][data-theme="dark"], html:root[data-style="menu"][da
 [data-style="soft"] .clock { font-size: 92px; color: var(--ink); }
 [data-style="soft"] .clock i { color: var(--l-acc); opacity: 1; }
 [data-style="soft"] .l-date { justify-content: center; letter-spacing: .12em; text-transform: uppercase; font-size: 12px; margin-bottom: 22px; }
-[data-style="soft"] .l-home > .l-tracker, [data-style="soft"] .l-balance { align-self: stretch; padding: 10px 18px; border-radius: 22px; background: var(--bg); box-shadow: inset 4px 4px 10px var(--l-lo), inset -4px -4px 10px var(--l-hi); margin-bottom: 12px; justify-content: center; }
+[data-style="soft"] .l-home > .l-tracker, [data-style="soft"] .l-balance { align-self: stretch; padding: 10px 18px; border-radius: var(--r-4); background: var(--bg); box-shadow: inset 4px 4px 10px var(--l-lo), inset -4px -4px 10px var(--l-hi); margin-bottom: 12px; justify-content: center; }
 [data-style="soft"] .l-trl { justify-content: center; }
 [data-style="soft"] .l-trl-bar { height: 3px; border-radius: 3px; background: var(--fill2); margin-top: 4px; }
 [data-style="soft"] .l-trl-bar u { background: var(--l-acc); border-radius: 3px; }
@@ -563,7 +563,7 @@ html:root[data-style="menu"][data-theme="dark"], html:root[data-style="menu"][da
 
 /* ——— Терминал: тёмные карточки, моно, цифры и клетки ——— */
 [data-style="term"] .l-home { gap: 10px; }
-[data-style="term"] .l-home > .clock-wrap, [data-style="term"] .l-home > .l-tracker, [data-style="term"] .l-balance, [data-style="term"] .l-home > .l-apps { align-self: stretch; background: var(--cell); border: 1px solid var(--sep); border-radius: 14px; padding: 12px 14px; margin: 0; }
+[data-style="term"] .l-home > .clock-wrap, [data-style="term"] .l-home > .l-tracker, [data-style="term"] .l-balance, [data-style="term"] .l-home > .l-apps { align-self: stretch; background: var(--cell); border: 1px solid var(--sep); border-radius: var(--r-3); padding: 12px 14px; margin: 0; }
 [data-style="term"] .l-home [data-cap]::before { display: block; content: attr(data-cap); font-size: 11px; color: var(--l2); margin-bottom: 8px; text-transform: lowercase; }
 [data-style="term"] .l-home > .clock-wrap { display: flex; flex-direction: column; }
 [data-style="term"] .clock { font-size: 64px; }
@@ -681,10 +681,10 @@ html:root[data-style="menu"][data-theme="dark"], html:root[data-style="menu"][da
 
 /* ——— выбор стиля (настройки «Вид») ——— */
 .l-styles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-.l-style { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 6px; border-radius: 16px; border: 1px solid var(--fill); color: var(--ink); }
+.l-style { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 6px; border-radius: var(--r-3); border: 1px solid var(--fill); color: var(--ink); }
 .l-style.on { border-color: var(--ink); }
 .l-style small { font-size: 11px; color: var(--l2); text-align: center; padding-bottom: 2px; }
-.l-pv { position: relative; height: 92px; border-radius: 11px; overflow: hidden; }
+.l-pv { position: relative; height: 92px; border-radius: var(--r-2); overflow: hidden; }
 .l-pv i { position: absolute; display: block; }
 [data-style="cli"] .l-dock-btn.l-cli-key { width: auto; height: auto; min-height: 40px; display: inline-flex; align-items: center; white-space: nowrap; }
 [data-style="cli"] .l-dock-btn.l-cli-key svg { display: none; }
@@ -705,14 +705,14 @@ html:root[data-style="diary"] { --bg: #EEECE5; --cell: #F6F4EE; --ink: #2E3A55; 
 
 /* ——— Приборы ——— */
 [data-style="inst"] .l-home { gap: 10px; }
-.l-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: 12px 14px; border-radius: 22px; background: var(--cell); box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 6px 18px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.08); color: var(--ink); text-align: left; overflow: hidden; }
+.l-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-4); background: var(--cell); box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 6px 18px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.08); color: var(--ink); text-align: left; overflow: hidden; }
 [data-style="inst"] .l-home > .clock-wrap.l-tile { align-self: stretch; padding: 18px 18px 14px; min-height: 128px; justify-content: center; }
 [data-style="inst"] .clock { font-size: 64px; }
 .l-lcd { height: 1em; width: auto; display: block; overflow: visible; }
 .l-lcd .on { fill: var(--ink); }
 .l-lcd .off { fill: var(--ink); opacity: .07; }
-[data-style="inst"] .clock-wrap .clock { padding: 10px 12px; border-radius: 10px; background: #D3D6CC; box-shadow: inset 0 2px 4px rgba(0,0,0,.18); }
-.l-grille { position: absolute; right: 14px; top: 16px; bottom: 30px; width: 30%; background-image: radial-gradient(circle, rgba(0,0,0,.22) 1.2px, transparent 1.6px); background-size: 7px 7px; border-radius: 6px; }
+[data-style="inst"] .clock-wrap .clock { padding: 10px 12px; border-radius: var(--r-2); background: #D3D6CC; box-shadow: inset 0 2px 4px rgba(0,0,0,.18); }
+.l-grille { position: absolute; right: 14px; top: 16px; bottom: 30px; width: 30%; background-image: radial-gradient(circle, rgba(0,0,0,.22) 1.2px, transparent 1.6px); background-size: 7px 7px; border-radius: var(--r-1); }
 .l-brand { position: absolute; left: 18px; bottom: 8px; font-size: 9px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--l2); }
 .l-nub { position: absolute; top: -1px; right: 46px; width: 18px; height: 5px; border-radius: 0 0 3px 3px; background: var(--l-acc); }
 .l-tiles { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; align-self: stretch !important; margin: 0 !important; }
@@ -724,16 +724,16 @@ html:root[data-style="diary"] { --bg: #EEECE5; --cell: #F6F4EE; --ink: #2E3A55; 
 .l-gauge { overflow: visible; } .l-gauge path { stroke: var(--ink); stroke-width: 1.3; fill: none; } .l-gauge .g-n { stroke: var(--l-acc); stroke-width: 2; stroke-linecap: round; } .l-gauge .g-a { stroke-opacity: .9; }
 .l-pill { display: flex; align-items: baseline; gap: 8px; padding: 12px 18px; border-radius: 999px; background: var(--cell); box-shadow: 0 4px 12px rgba(0,0,0,.07); align-self: stretch !important; }
 .l-pill-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--l-acc); align-self: center; }
-[data-style="inst"] .l-home > .l-apps { align-self: stretch !important; background: var(--cell); border-radius: 22px; padding: 6px 16px; box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+[data-style="inst"] .l-home > .l-apps { align-self: stretch !important; background: var(--cell); border-radius: var(--r-4); padding: 6px 16px; box-shadow: 0 6px 18px rgba(0,0,0,.08); }
 [data-style="inst"] .l-apps .l-app { font-size: 19px; padding: 8px 0; }
 [data-style="inst"] .l-dock { gap: 10px; justify-content: space-between !important; margin-left: 0 !important; margin-right: 0 !important; align-self: stretch !important; }
-[data-style="inst"] .l-dock-btn { width: 52px; height: 52px; border-radius: 14px; background: var(--cell); box-shadow: 0 4px 10px rgba(0,0,0,.09); }
+[data-style="inst"] .l-dock-btn { width: 52px; height: 52px; border-radius: var(--r-3); background: var(--cell); box-shadow: 0 4px 10px rgba(0,0,0,.09); }
 [data-style="inst"] .l-dock-btn:first-child { background: var(--l-acc); color: #fff; }
 [data-style="inst"][data-mono] .l-dock-btn:first-child { color: var(--bg); }
 
 /* ——— Панели ——— */
 [data-style="panel"] .l-home { gap: 10px; }
-.l-pan { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 14px; background: var(--l-pan, var(--cell)); color: var(--l-pan-ink, var(--ink)); align-self: stretch !important; text-align: left; min-height: 84px; }
+.l-pan { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: var(--r-3); background: var(--l-pan, var(--cell)); color: var(--l-pan-ink, var(--ink)); align-self: stretch !important; text-align: left; min-height: 84px; }
 .l-pan-l { display: flex; flex-direction: column; min-width: 0; }
 .l-pan-l small { font-size: 14px; }
 .l-pan-l b { font-size: 34px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; white-space: nowrap; }
@@ -747,12 +747,12 @@ html:root[data-style="diary"] { --bg: #EEECE5; --cell: #F6F4EE; --ink: #2E3A55; 
 .l-bars .on { fill: #111; } .l-bars .off { fill: #111; opacity: .3; }
 .l-arcdot path { fill: none; stroke-width: 9; stroke-linecap: round; } .l-arcdot .ad-b { stroke: #111; } .l-arcdot .ad-a { stroke: var(--l-acc); } .l-arcdot .ad-d { fill: #111; }
 .l-pan-tmp { gap: 6px; }
-.l-pan-tmp i { display: block; height: 40px; border-radius: 6px; }
+.l-pan-tmp i { display: block; height: 40px; border-radius: var(--r-1); }
 .l-pan-tmp i:first-child { flex: 3; background: linear-gradient(90deg, #111, #777); }
 .l-pan-tmp i:last-child { flex: 1; background: var(--l-acc); }
-[data-style="panel"] .l-home > .l-apps { background: var(--l-pan); border-radius: 14px; padding: 6px 16px; align-self: stretch !important; color: var(--l-pan-ink); }
+[data-style="panel"] .l-home > .l-apps { background: var(--l-pan); border-radius: var(--r-3); padding: 6px 16px; align-self: stretch !important; color: var(--l-pan-ink); }
 [data-style="panel"] .l-apps .l-app { color: var(--l-pan-ink); font-size: 20px; padding: 9px 0; }
-[data-style="panel"] .l-dock { background: var(--l-pan); border-radius: 14px; padding: 4px 8px; justify-content: space-between !important; margin: 0 !important; align-self: stretch !important; }
+[data-style="panel"] .l-dock { background: var(--l-pan); border-radius: var(--r-3); padding: 4px 8px; justify-content: space-between !important; margin: 0 !important; align-self: stretch !important; }
 [data-style="panel"] .l-dock-btn { color: var(--l-pan-ink); }
 
 /* ——— Телеметрия ——— */
@@ -785,7 +785,7 @@ html:root[data-style="diary"] { --bg: #EEECE5; --cell: #F6F4EE; --ink: #2E3A55; 
 
 /* ——— Контур ——— */
 [data-style="cont"] .l-home { gap: 12px; }
-.l-cpill, .l-cbox, [data-style="cont"] .l-balance, [data-style="cont"] .l-home > .l-apps { border: 2px solid var(--ink); border-radius: 22px; background: var(--bg); box-shadow: 0 6px 14px rgba(0,0,0,.08); align-self: stretch !important; }
+.l-cpill, .l-cbox, [data-style="cont"] .l-balance, [data-style="cont"] .l-home > .l-apps { border: 2px solid var(--ink); border-radius: var(--r-4); background: var(--bg); box-shadow: 0 6px 14px rgba(0,0,0,.08); align-self: stretch !important; }
 .l-cpill { display: flex !important; align-items: center; justify-content: space-between; padding: 10px 14px 10px 22px; border-radius: 999px; }
 [data-style="cont"] .clock { font-size: 52px; }
 [data-style="cont"] .clock i { opacity: 1; }
@@ -798,13 +798,13 @@ html:root[data-style="diary"] { --bg: #EEECE5; --cell: #F6F4EE; --ink: #2E3A55; 
 .l-cdate-t b { font-size: 24px; font-weight: 700; }
 .l-cdate-t span { font-size: 14px; color: var(--l2); }
 .l-cdate-t b::first-letter { text-transform: uppercase; }
-.l-cdate-n { width: 78px; height: 78px; border: 2px solid var(--ink); border-radius: 22px; display: grid; place-items: center; font-size: 40px; font-weight: 700; box-shadow: 0 6px 14px rgba(0,0,0,.08); }
+.l-cdate-n { width: 78px; height: 78px; border: 2px solid var(--ink); border-radius: var(--r-4); display: grid; place-items: center; font-size: 40px; font-weight: 700; box-shadow: 0 6px 14px rgba(0,0,0,.08); }
 .l-cbox { display: flex !important; flex-direction: row !important; align-items: flex-end; justify-content: space-between; padding: 12px 18px; text-align: left; }
 .l-cbox-l { display: flex; flex-direction: column; gap: 2px; }
 .l-cbox-l small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--l2); }
 .l-cbox-l b { font-size: 28px; font-weight: 400; }
 .l-cbox-g { display: flex; align-items: flex-end; gap: 4px; height: 58px; }
-.l-cbox-g i { width: 7px; border: 1.5px solid var(--ink); border-radius: 4px; }
+.l-cbox-g i { width: 7px; border: 1.5px solid var(--ink); border-radius: var(--r-1); }
 .l-cbox-g i.on { background: var(--ink); }
 [data-style="cont"] .l-balance { padding: 12px 18px; margin: 0; }
 [data-style="cont"] .l-home > .l-apps { padding: 2px 0; gap: 0; }
@@ -812,7 +812,7 @@ html:root[data-style="diary"] { --bg: #EEECE5; --cell: #F6F4EE; --ink: #2E3A55; 
 [data-style="cont"] .l-apps .l-app:last-child { border-bottom: 0; }
 [data-style="cont"] .l-apps .l-app::after { content: '›'; color: var(--l2); }
 [data-style="cont"] .l-dock { gap: 10px; justify-content: center !important; margin: 4px 0 0 !important; align-self: stretch !important; }
-[data-style="cont"] .l-dock-btn { width: 50px; height: 50px; border-radius: 10px; border: 2px solid var(--ink); background: var(--bg); box-shadow: 4px 4px 0 rgba(22,24,22,.22); }
+[data-style="cont"] .l-dock-btn { width: 50px; height: 50px; border-radius: var(--r-2); border: 2px solid var(--ink); background: var(--bg); box-shadow: 4px 4px 0 rgba(22,24,22,.22); }
 
 /* ——— Дневник ——— */
 [data-style="diary"] .l-home { font-family: var(--font); }
@@ -869,7 +869,7 @@ html:root[data-style="diary"] { --bg: #EEECE5; --cell: #F6F4EE; --ink: #2E3A55; 
 [data-style="menu"] .l-home.editing > .l-dock { bottom: calc(var(--l-arr-h, 140px) + 10px); }
 [data-style="menu"] .l-home.editing::before { bottom: calc(var(--l-arr-h, 140px) + 10px); }
 [data-style="menu"] .l-balance .l-bal-k, [data-style="tele"] .l-balance::before { display: none; }
-.l-home.editing .l-spacer.l-arr-blk::after { z-index: 2; background: color-mix(in srgb, var(--bg) 70%, transparent); border-radius: 8px; inset: auto 30% 6px; padding: 2px 8px; }
+.l-home.editing .l-spacer.l-arr-blk::after { z-index: 2; background: color-mix(in srgb, var(--bg) 70%, transparent); border-radius: var(--r-1); inset: auto 30% 6px; padding: 2px 8px; }
 .l-seg button { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* ═════════ Элементы управления по стилям (шторки, настройки, все приложения, правка) ═════════ */
@@ -1014,7 +1014,7 @@ body { transition: background-color .35s var(--ease), color .35s var(--ease); }
 [data-style="term"] .l-now, [data-style="inst"] .l-now, [data-style="panel"] .l-now, [data-style="cont"] .l-now, [data-style="menu"] .l-now { border: 0; border-radius: var(--l-r-sheet); background: var(--cell); padding: 2px 14px; }
 [data-style="panel"] .l-now { background: var(--l-pan); color: #111; } [data-style="panel"] .l-now .l-now-k, [data-style="panel"] .l-now .l-now-a { color: #555; }
 [data-style="cont"] .l-now { border: 2px solid var(--ink); background: var(--bg); }
-[data-style="soft"] .l-now { border: 0; border-radius: 22px; padding: 2px 18px; box-shadow: inset 4px 4px 10px var(--l-lo), inset -4px -4px 10px var(--l-hi); }
+[data-style="soft"] .l-now { border: 0; border-radius: var(--r-4); padding: 2px 18px; box-shadow: inset 4px 4px 10px var(--l-lo), inset -4px -4px 10px var(--l-hi); }
 .l-now .l-now-r:last-child { border-bottom: 0; }
 [data-style="cli"] .l-now { border: 0; } [data-style="cli"] .l-now-r { border: 0; min-height: 40px; padding: 6px 0; }
 [data-style="cli"] .l-now-k::before { content: '$ '; color: var(--l-acc); } [data-style="cli"] .l-now-r.start .l-now-a { background: none; color: var(--l-acc); } [data-style="cli"] .l-now-r.start .l-now-a::before { content: '['; } [data-style="cli"] .l-now-r.start .l-now-a::after { content: ']'; }
@@ -1033,8 +1033,8 @@ body { transition: background-color .35s var(--ease), color .35s var(--ease); }
 [data-style] .l-cross.at-center svg { height: clamp(90px, 100%, 160px); max-height: 100%; }
 /* мягкий: выпуклый медальон; контур: в рамке, как дата; панели: на светлой панели */
 [data-style="soft"] .l-cross.at-center svg { height: clamp(84px, 86%, 124px); aspect-ratio: 1; padding: 20px; border-radius: 50%; background: var(--bg); box-shadow: 8px 8px 18px var(--l-lo), -8px -8px 18px var(--l-hi); box-sizing: border-box; }
-[data-style="cont"] .l-cross.at-center svg { height: clamp(84px, 86%, 118px); aspect-ratio: 1; padding: 16px; border: 2px solid var(--ink); border-radius: 22px; background: var(--bg); box-shadow: 4px 4px 0 rgba(22,24,22,.2); box-sizing: border-box; }
-[data-style="panel"] .l-cross.at-center svg { height: clamp(84px, 86%, 118px); aspect-ratio: 1; padding: 16px; border-radius: 14px; background: var(--l-pan); color: #111; box-sizing: border-box; }
+[data-style="cont"] .l-cross.at-center svg { height: clamp(84px, 86%, 118px); aspect-ratio: 1; padding: 16px; border: 2px solid var(--ink); border-radius: var(--r-4); background: var(--bg); box-shadow: 4px 4px 0 rgba(22,24,22,.2); box-sizing: border-box; }
+[data-style="panel"] .l-cross.at-center svg { height: clamp(84px, 86%, 118px); aspect-ratio: 1; padding: 16px; border-radius: var(--r-3); background: var(--l-pan); color: #111; box-sizing: border-box; }
 [data-style="panel"] .l-cross.at-center svg .l-dove { fill: var(--l-acc); }
 /* места креста у стилей (home.js: crossSlot) */
 .l-cross.in-slot { pointer-events: none; }
@@ -1072,7 +1072,7 @@ body { transition: background-color .35s var(--ease), color .35s var(--ease); }
 [data-style="inst"] .l-home > .clock-wrap.l-tile { min-height: 112px; padding: 14px 16px 12px; }
 [data-style="inst"] .l-tile-g { width: 58%; margin: 2px 0; }
 [data-style="inst"] .l-tile-v { font-size: 20px; }
-[data-style="inst"] .l-tile { padding: 10px 12px; border-radius: 20px; }
+[data-style="inst"] .l-tile { padding: 10px 12px; border-radius: var(--r-4); }
 [data-style="inst"] .l-apps .l-app { font-size: 18px; padding: 7px 0; }
 [data-style="panel"] .clock { font-size: 54px; }
 [data-style="panel"] .l-pan { min-height: 74px; padding: 10px 16px; }
@@ -1081,7 +1081,7 @@ body { transition: background-color .35s var(--ease), color .35s var(--ease); }
 [data-style="tele"] .clock { font-size: 68px; }
 [data-style="tele"] .l-tl-ring { width: 80px; }
 [data-style="cont"] .clock { font-size: 50px; }
-[data-style="cont"] .l-cdate-n { width: 66px; height: 66px; font-size: 34px; border-radius: 18px; }
+[data-style="cont"] .l-cdate-n { width: 66px; height: 66px; font-size: 34px; border-radius: var(--r-4); }
 [data-style="cont"] .l-cdate-t b { font-size: 21px; }
 [data-style="cont"] .l-apps .l-app { padding: 10px 18px; }
 [data-style="diary"] .clock { font-size: 52px; }

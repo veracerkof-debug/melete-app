@@ -15,16 +15,16 @@ html[data-glass] .session .sdock {
   box-shadow: var(--gl-lip), var(--gl-shadow);
 }
 html[data-glass] .session .sdock .tbar { padding: 0 6px; }
-html[data-glass] .session .sdock .tb { border-radius: 18px; transition: transform .22s var(--e-spring, ease), background .15s, color .15s; }
+html[data-glass] .session .sdock .tb { border-radius: var(--r-4); transition: transform .22s var(--e-spring, ease), background .15s, color .15s; }
 html[data-glass] .session .sdock .tb:active { transform: var(--gl-press); }
 html[data-glass] .session .sdock .tb.used { background: var(--gl-clear); }
 /* тихий вид: dock уезжает и прячет рамку/тень целиком */
 html[data-glass] .session.calm .sdock { margin-bottom: 0; border-width: 0; box-shadow: none; }
 /* телефон на боку: dock — узкая колонка справа, поля поменьше */
 @media (orientation:landscape) and (max-height:600px) {
-  html[data-glass]:not(.desk) .session:not(.toolmode) .sdock { margin: 6px 6px 6px 0; border: var(--gl-rim); border-radius: 22px; padding: 6px 0; }
+  html[data-glass]:not(.desk) .session:not(.toolmode) .sdock { margin: 6px 6px 6px 0; border: var(--gl-rim); border-radius: var(--r-4); padding: 6px 0; }
 }
-html[data-glass] .session.rot:not(.toolmode) .sdock { margin: 6px 6px 6px 0; border: var(--gl-rim); border-radius: 22px; padding: 6px 0; }
+html[data-glass] .session.rot:not(.toolmode) .sdock { margin: 6px 6px 6px 0; border: var(--gl-rim); border-radius: var(--r-4); padding: 6px 0; }
 
 /* Шапка занятия: без подложки; кнопки и таймер — мягкие «таблетки» (без блюра) */
 html[data-glass] .session .shd .ic.sm,
@@ -40,7 +40,7 @@ html[data-glass] .session .shd .ic.sm:active, html[data-glass] .session .shd .pc
 html[data-glass] .session .splan {
   background: var(--gl-fill);
   border: var(--gl-rim);
-  border-radius: 16px;
+  border-radius: var(--r-3);
   box-shadow: var(--gl-lip);
 }
 html[data-glass] .session .splan.due { background: color-mix(in srgb, var(--tint) 14%, var(--gl-clear-hi)); box-shadow: none; }
@@ -72,7 +72,7 @@ html[data-glass] .lybi {
   background: var(--gl-fill-hi);
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
   border: var(--gl-rim);
-  border-radius: 22px;
+  border-radius: var(--r-4);
   box-shadow: var(--gl-lip), var(--gl-shadow);
 }
 html[data-glass] .lybi button { border-radius: 999px; background: color-mix(in srgb, var(--ink) 10%, transparent); box-shadow: none; transition: transform .22s var(--e-spring, ease); }
@@ -87,7 +87,7 @@ html[data-glass] .slast, html[data-glass] .sbrk {
   border: var(--gl-rim);
   box-shadow: var(--gl-lip), var(--gl-shadow);
 }
-html[data-glass] .slast { border-radius: 18px; border-left: 4px solid var(--tint); }
+html[data-glass] .slast { border-radius: var(--r-4); border-left: 4px solid var(--tint); }
 html[data-glass] .sbrk button { box-shadow: none; transition: transform .22s var(--e-spring, ease); }
 html[data-glass] .sbrk button:active { transform: var(--gl-press); }
 html[data-glass] .sstage { background: var(--gl-fill); box-shadow: var(--gl-lip); }

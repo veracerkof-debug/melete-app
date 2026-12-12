@@ -1,13 +1,13 @@
 /* Медиатека, новое (не из прототипа): видео, тайм-коды, выбор нескольких файлов */
 #medHold{display:none}
-.vidbox{position:relative;flex:1;min-height:0;width:100%;border-radius:14px;background:#000;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.vidbox{position:relative;flex:1;min-height:0;width:100%;border-radius:var(--r-3);background:#000;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .vidbox video{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
 .vidbox:focus-visible{outline:3px solid var(--tint);outline-offset:2px}
 .vidbox.f{min-height:120px}
 .vidbox.h{min-height:80px}
 .vidbox.q{min-height:60px}
-.vidbox.s{flex:none;width:auto;height:clamp(40px,80cqh,90px);aspect-ratio:16/9;border-radius:8px}
-.vidbox.mini{flex:none;width:40px;height:40px;border-radius:8px;cursor:inherit}
+.vidbox.s{flex:none;width:auto;height:clamp(40px,80cqh,90px);aspect-ratio:16/9;border-radius:var(--r-1)}
+.vidbox.mini{flex:none;width:40px;height:40px;border-radius:var(--r-1);cursor:inherit}
 .vfs{position:absolute;right:6px;top:6px;z-index:1;background:rgba(0,0,0,.45)!important;color:#fff!important}
 .vfs svg{stroke:#fff}
 .vidf .wform.s,.vidh .wform.s{height:30px}
@@ -16,24 +16,24 @@
 .vidstrip{gap:10px}
 .wform.flat .wfbase,.wform.flat .wfplayed{stroke-width:.9}
 .wfm{position:absolute;bottom:0;width:0;border-left:1.5px dashed color-mix(in srgb,var(--ink) 55%,transparent);top:0;pointer-events:none}
-.wfm b{position:absolute;bottom:1px;left:0;transform:translateX(-50%);min-width:13px;padding:0 3px;border-radius:4px;background:var(--ink);color:var(--bg);font-size:9px;font-weight:700;line-height:13px;text-align:center}
+.wfm b{position:absolute;bottom:1px;left:0;transform:translateX(-50%);min-width:13px;padding:0 3px;border-radius:var(--r-1);background:var(--ink);color:var(--bg);font-size:9px;font-weight:700;line-height:13px;text-align:center}
 .amarks{flex:none;gap:6px}
 .amarks .chip{display:inline-flex;align-items:center;gap:5px;flex:none}
 .amarks .chip svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.amarks .chip b{font-size:10px;font-weight:700;min-width:15px;height:15px;line-height:15px;border-radius:5px;background:var(--fill);text-align:center}
+.amarks .chip b{font-size:10px;font-weight:700;min-width:15px;height:15px;line-height:15px;border-radius:var(--r-1);background:var(--fill);text-align:center}
 .amarks .chip.on b{background:var(--on-tint);color:var(--tint-text)}
 .amadd{color:var(--tint-text)}
 .mkrow{gap:8px}
 .mkt{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-weight:600;color:var(--tint-text);flex:none}
-.mkt b{font-size:11px;min-width:18px;height:18px;line-height:18px;border-radius:6px;background:var(--fill);color:var(--ink);text-align:center}
+.mkt b{font-size:11px;min-width:18px;height:18px;line-height:18px;border-radius:var(--r-1);background:var(--fill);color:var(--ink);text-align:center}
 .mkrow .inp{min-width:0;flex:1}
 .mlselt{flex:1;text-align:center;font-size:15px}
 .mlhead .link{min-height:38px;padding:0 4px}
 .mlchk{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--l3);display:flex;align-items:center;justify-content:center}
 .mlchk.on{background:var(--tint);border-color:var(--tint)}
 .mlchk .check{width:14px;height:14px;stroke:var(--on-tint);fill:none;stroke-width:2.4}
-.mlselbar{flex:none;display:flex;gap:8px;align-items:center;margin:6px 0 0;padding:6px;border-radius:16px;background:color-mix(in srgb,var(--cell) 70%,var(--fill));box-shadow:0 4px 18px rgba(0,0,0,.1)}
-.mlsa{flex:1 1 0;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;border-radius:12px;background:var(--cell);color:var(--tint-text);font-size:12px;line-height:1.1;touch-action:manipulation}
+.mlselbar{flex:none;display:flex;gap:8px;align-items:center;margin:6px 0 0;padding:6px;border-radius:var(--r-3);background:color-mix(in srgb,var(--cell) 70%,var(--fill));box-shadow:0 4px 18px rgba(0,0,0,.1)}
+.mlsa{flex:1 1 0;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;border-radius:var(--r-3);background:var(--cell);color:var(--tint-text);font-size:12px;line-height:1.1;touch-action:manipulation}
 .mlsa svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .mlsa span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mlsa.mldel{color:var(--red)}
@@ -59,7 +59,7 @@
 .stemrow input[type=range]{width:100%;accent-color:var(--tint);margin-top:4px}
 .stemrow.mu .grow,.stemrow.mu .num{color:var(--l2)}
 /* шторка «Дорожки и ноты»: ход обработки */
-.sjob .sbar{height:8px;border-radius:4px;background:var(--fill);overflow:hidden;margin-top:6px}
+.sjob .sbar{height:8px;border-radius:var(--r-1);background:var(--fill);overflow:hidden;margin-top:6px}
 .sjob .sbar b{display:block;height:100%;background:var(--tint);transition:width .4s}
 /* такты и аккорды на волне (rec.ana: доли и аккорды моделями, src/audio/mir.js) */
 .wfdb{position:absolute;top:0;bottom:16px;width:0;border-left:1px solid color-mix(in srgb,var(--ink) 22%,transparent);pointer-events:none}
@@ -80,16 +80,16 @@
 .wvfill{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
 .mcard.av.pv>.wform.s{height:48px;margin-top:6px}
 .mcard.av.pv>.atimes{margin-top:4px}
-.pview{flex:1;min-height:80px;overflow:auto;overscroll-behavior:contain;border-radius:10px}
+.pview{flex:1;min-height:80px;overflow:auto;overscroll-behavior:contain;border-radius:var(--r-2)}
 .pempty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:var(--l2);font-size:14px;padding:16px;background:var(--fill)}
 .pvsw{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;flex:none;margin-top:4px}
-.pvb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 4px;border-radius:12px;background:transparent;color:var(--l2);font-size:11px;line-height:1;min-height:44px}
+.pvb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 4px;border-radius:var(--r-3);background:transparent;color:var(--l2);font-size:11px;line-height:1;min-height:44px}
 .pvb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pvb.on{background:var(--fill);color:var(--tint-text)}
 .mono .pvb span{display:none}
 /* дорожки: строки микшера, ползунки на всю ширину */
 .pstems{display:flex;flex-direction:column;gap:2px;padding:4px 0}
-.pstems .stemrow{padding:8px 10px;border-radius:10px;background:var(--fill)}
+.pstems .stemrow{padding:8px 10px;border-radius:var(--r-2);background:var(--fill)}
 .pstems .pic svg,.stemrow .pic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
 .pstems .stemrow input[type=range]{height:28px}
 .pstbtns{display:flex;gap:8px;justify-content:center;padding:6px 0}
@@ -102,7 +102,7 @@
 .chbar{flex:none}
 .chbar{display:grid;grid-template-columns:22px repeat(var(--n,4),1fr);gap:4px;align-items:stretch}
 .chbn{align-self:center;font-size:11px;color:var(--l2);text-align:center}
-.chc{width:100%;height:52px;min-height:52px;border-radius:9px;background:var(--fill);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;padding:0 4px;overflow:hidden}
+.chc{width:100%;height:52px;min-height:52px;border-radius:var(--r-2);background:var(--fill);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;padding:0 4px;overflow:hidden}
 .chc b{white-space:nowrap}
 .chbar.on .chc{background:color-mix(in srgb,var(--tint) 22%,var(--fill))}
 .chc.on{background:var(--tint);color:var(--on-tint)}
@@ -113,7 +113,7 @@
 /* Вид «Аккорды» (chordview.js): «сейчас» — аккорд крупно, ступень, схема на грифе, следующий; такты — по четыре в ряд,
    аккорды внутри такта по долям, цвет — функция в тональности; в текущем такте — полоса хода (--p) */
 .pchords{gap:10px}
-.chnow{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,auto) auto;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:var(--cell);box-shadow:0 1px 0 var(--sep);--fc:var(--tint)}
+.chnow{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,auto) auto;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--r-3);background:var(--cell);box-shadow:0 1px 0 var(--sep);--fc:var(--tint)}
 .chnow[data-fn="t"]{--fc:var(--tint)}.chnow[data-fn="s"]{--fc:var(--ok)}.chnow[data-fn="d"]{--fc:#A75750}.chnow[data-fn="x"]{--fc:var(--l2)}
 .chcur{display:flex;align-items:baseline;gap:8px;min-width:0}
 .chcur b{font-size:clamp(34px,10cqi,64px);line-height:1;font-weight:800;color:var(--fc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -130,10 +130,10 @@
 .chnx b{font-size:22px;font-weight:700;white-space:nowrap}
 .chin{font-size:12px;color:var(--l2);white-space:nowrap}
 .chgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
-.chb{position:relative;height:58px;border-radius:10px;background:var(--fill);overflow:hidden;padding:0;display:block;text-align:left}
+.chb{position:relative;height:58px;border-radius:var(--r-2);background:var(--fill);overflow:hidden;padding:0;display:block;text-align:left}
 .chbn{position:absolute;left:6px;top:3px;font-size:10px;color:var(--l2)}
 .chps{position:absolute;inset:14px 4px 6px;display:flex;gap:2px}
-.chps i{font-style:normal;display:flex;align-items:center;justify-content:center;min-width:0;border-radius:6px;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.chps i{font-style:normal;display:flex;align-items:center;justify-content:center;min-width:0;border-radius:var(--r-1);font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
 .chps i.fn-t{background:color-mix(in srgb,var(--tint) 22%,transparent)}
 .chps i.fn-s{background:color-mix(in srgb,var(--ok) 16%,transparent)}
 .chps i.fn-d{background:color-mix(in srgb,#A75750 16%,transparent)}
@@ -155,13 +155,13 @@
 .sghd{display:flex;align-items:baseline;gap:12px;min-height:30px;padding:0 4px}
 .sghd b{font-size:clamp(22px,7cqmin,34px);font-weight:700;color:var(--tint-text,var(--tint));min-width:2ch}
 .sghd span{flex:1;min-width:0;font-size:clamp(15px,4.4cqmin,20px);font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sgsurf{position:relative;flex:1;min-height:90px;border-radius:12px;background:var(--cell);box-shadow:inset 0 0 0 1px var(--sep);overflow:hidden}
+.sgsurf{position:relative;flex:1;min-height:90px;border-radius:var(--r-3);background:var(--cell);box-shadow:inset 0 0 0 1px var(--sep);overflow:hidden}
 .sgsurf canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .sgnow{position:absolute;right:10px;top:6px;font-size:14px;font-weight:700;color:var(--l2);pointer-events:none}
 .sgres{display:flex;flex-direction:column;gap:6px;padding:2px 4px}
 .sgsum{font-size:13px;color:var(--l2)}
 .sgphr{display:flex;flex-wrap:wrap;gap:5px}
-.sgp{min-width:40px;height:40px;border-radius:12px;font-weight:700;font-size:13px;color:#fff}
+.sgp{min-width:40px;height:40px;border-radius:var(--r-3);font-weight:700;font-size:13px;color:#fff}
 .sgp.ok{background:var(--ok)}.sgp.near{background:#C9962C}.sgp.miss{background:#C2564B}
 .sgbtns{display:flex;gap:8px;justify-content:center}
 .sgbtns .btn.on{background:var(--tint);color:var(--on-tint)}
@@ -211,7 +211,7 @@
 .vfb.big svg{width:34px;height:34px;fill:white;stroke:none}
 .vfb.sm{width:40px;height:40px}
 .vfb.sm svg{width:20px;height:20px}
-.vfb.txt{width:auto;min-width:52px;padding:0 10px;border-radius:20px;height:40px;font-weight:600}
+.vfb.txt{width:auto;min-width:52px;padding:0 10px;border-radius:var(--r-4);height:40px;font-weight:600}
 .vfsd{display:flex;align-items:center;gap:10px;min-height:48px}
 .vfsbar{position:relative;flex:1;height:36px;display:flex;align-items:center;cursor:pointer;touch-action:none}
 .vfsbar::before{content:"";position:absolute;left:0;right:0;height:4px;border-radius:2px;background:rgb(255 255 255/.25)}
@@ -221,7 +221,7 @@
 .vfsrate{display:flex;align-items:center;gap:4px}
 /* Корзина — маленький значок со счётчиком в полосе фильтров, рядом с сортировкой (слово автора 03.12.2026) */
 .mltrb{position:relative;flex:none;color:var(--l2)}
-.mltrb b{position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--fill);color:var(--ink);font-size:10px;line-height:16px;text-align:center;font-weight:600}
+.mltrb b{position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;padding:0 4px;border-radius:var(--r-1);background:var(--fill);color:var(--ink);font-size:10px;line-height:16px;text-align:center;font-weight:600}
 
 /* Мультитрек в списке (03.12.2026): другая категория — свой цвет (--mtc), значок «лестница полос» и стопка цветных полосок по классам дорожек */
 :root{--mtc:color-mix(in srgb,var(--c-ear) 55%,var(--ok))}

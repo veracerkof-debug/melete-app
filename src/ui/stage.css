@@ -4,7 +4,7 @@
 .stage button{color:inherit;-webkit-tap-highlight-color:transparent}
 .sgtop{flex:none;display:flex;align-items:center;gap:6px;padding:8px 8px 6px}
 .sgtop .grow{flex:1}
-.sgic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.sgic{flex:none;width:44px;height:44px;border-radius:var(--r-3);display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .sgic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .sgic.txt{font-weight:700;font-size:15px}
 .sghead{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 6px}
@@ -21,11 +21,11 @@
 .sgbig{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:1.6em;font-weight:700;gap:8px}
 .sgbig small{font-size:.5em;font-weight:400;color:color-mix(in srgb,var(--ink) 60%,transparent)}
 .sgchips{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px}
-.sgchip{min-height:40px;padding:0 14px;border-radius:20px;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:15px;font-weight:600;color:color-mix(in srgb,var(--ink) 70%,transparent);max-width:calc(60 * var(--vw));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sgchip{min-height:40px;padding:0 14px;border-radius:var(--r-4);background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:15px;font-weight:600;color:color-mix(in srgb,var(--ink) 70%,transparent);max-width:calc(60 * var(--vw));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sgchip.on{background:var(--tint);color:var(--on-tint)}
 .sgnext{margin-left:auto;font-size:14px;color:color-mix(in srgb,var(--ink) 55%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(50 * var(--vw))}
 .sgbar{flex:none;display:flex;gap:10px;padding:6px 12px 14px}
-.sgbtn{flex:1;min-height:72px;border-radius:20px;background:color-mix(in srgb,var(--ink) 8%,transparent);display:grid;place-items:center}
+.sgbtn{flex:1;min-height:72px;border-radius:var(--r-4);background:color-mix(in srgb,var(--ink) 8%,transparent);display:grid;place-items:center}
 .sgbtn svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .sgbtn.main{flex:1.6;background:var(--tint);color:var(--on-tint)}
 .sgbtn.main.on{background:var(--red)}
@@ -62,17 +62,17 @@
 /* ---- «Сцена — один экран» (слово автора 22.11.2026): сет-лист, текст, темп, барабанные пэды с залом и эхом, минусовка, замок ---- */
 .stage{--gold:rgb(232 194 122);--coral:rgb(242 140 107)}
 .sghead{cursor:pointer}
-.sgseek{position:relative;flex:none;height:22px;margin:0 14px;border-radius:11px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden;touch-action:manipulation}
+.sgseek{position:relative;flex:none;height:22px;margin:0 14px;border-radius:var(--r-2);background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden;touch-action:manipulation}
 .sgseek i{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--tint) 45%,transparent);pointer-events:none}
 .sgtime{position:absolute;right:10px;top:0;line-height:22px;font-size:12px;color:color-mix(in srgb,var(--ink) 80%,transparent);pointer-events:none}
 .sgtempo{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 10px 0}
 .sgtempo .sgic{width:48px;height:44px}
-.sgbpm{min-width:120px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--tint) 22%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.sgbpm{min-width:120px;height:44px;border-radius:var(--r-3);background:color-mix(in srgb,var(--tint) 22%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
 .sgbpm b{font-size:24px;font-weight:700;color:var(--tint-text)}
 .sgbpm small{font-size:11px;color:color-mix(in srgb,var(--ink) 60%,transparent);letter-spacing:.03em}
 .sgpads{flex:none;padding:4px 10px 0}
 .sgpgrid{display:grid;grid-template-columns:repeat(var(--c,4),1fr);gap:6px;touch-action:none}
-.sgpad{position:relative;min-height:64px;border-radius:14px;background:color-mix(in srgb,var(--ink) 7%,transparent);border:1.5px solid color-mix(in srgb,var(--pc,var(--tint)) 55%,transparent);display:flex;align-items:flex-end;justify-content:center;padding:0 2px 7px;touch-action:none;-webkit-touch-callout:none}
+.sgpad{position:relative;min-height:64px;border-radius:var(--r-3);background:color-mix(in srgb,var(--ink) 7%,transparent);border:1.5px solid color-mix(in srgb,var(--pc,var(--tint)) 55%,transparent);display:flex;align-items:flex-end;justify-content:center;padding:0 2px 7px;touch-action:none;-webkit-touch-callout:none}
 .sgpad b{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--pc,var(--tint));text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .sgpad i{position:absolute;left:8px;top:5px;font-size:11px;font-style:normal;color:color-mix(in srgb,var(--ink) 40%,transparent)}
 .sgpad.hit{animation:sgpadhit .28s ease-out}
@@ -85,7 +85,7 @@
 .sgroup .cell .grow{flex:0 0 auto;min-width:5.5em;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sgroup .cell .sgrng{flex:1 1 0;width:auto;min-width:0}
 .sglock{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.55);display:grid;place-items:center;touch-action:none}
-.sgunlock{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 30px;border-radius:24px;background:color-mix(in srgb,var(--ink) 10%,transparent);font-size:15px;font-weight:600}
+.sgunlock{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 30px;border-radius:var(--r-4);background:color-mix(in srgb,var(--ink) 10%,transparent);font-size:15px;font-weight:600}
 .sgunlock svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 @media (orientation:landscape) and (max-height:520px){
   .stage.pads{grid-template-columns:1fr minmax(0,44%) 132px;grid-template-rows:auto 1fr auto auto auto}
@@ -102,7 +102,7 @@
 .sgbpm small{text-transform:uppercase}
 .sgic.tapb{width:auto;min-width:52px;padding:0 10px;font-size:13px;letter-spacing:.04em}
 .sgkeys{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:var(--sp-2);padding:var(--sp-1) 12px 0}
-.sgkey{min-height:42px;border-radius:12px;background:color-mix(in srgb,var(--ink) 7%,transparent);border:1.5px solid color-mix(in srgb,var(--ink) 14%,transparent);font-size:15px;font-weight:600;touch-action:none;user-select:none;-webkit-user-select:none}
+.sgkey{min-height:42px;border-radius:var(--r-3);background:color-mix(in srgb,var(--ink) 7%,transparent);border:1.5px solid color-mix(in srgb,var(--ink) 14%,transparent);font-size:15px;font-weight:600;touch-action:none;user-select:none;-webkit-user-select:none}
 .sgkey.on{background:color-mix(in srgb,var(--tint) 30%,transparent);border-color:var(--tint);color:var(--tint-text)}
 .sgbanks{display:flex;gap:6px;padding:0 0 6px;overflow-x:auto}
 .sgpad.off{pointer-events:none;opacity:.25;border-style:dashed}
@@ -110,7 +110,7 @@
 .p-kick,.p-kickw,.p-snare,.p-rim,.p-clap,.p-hat,.p-crash,.p-tom{--pc:var(--tint)}
 .p-kick,.p-kickw{--pc:var(--coral)}.p-hat,.p-crash,.p-tom{--pc:color-mix(in srgb,var(--ink) 85%,transparent)}
 .sglist{display:flex;flex-direction:column;gap:2px;padding:4px 0}
-.sgrow{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border-radius:12px;text-align:left;touch-action:manipulation}
+.sgrow{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border-radius:var(--r-3);text-align:left;touch-action:manipulation}
 .sgrow.cur{background:color-mix(in srgb,var(--tint) 20%,transparent);box-shadow:inset 3px 0 0 var(--tint)}
 .sgrow .grow{display:flex;flex-direction:column;min-width:0}
 .sgrow b{font-size:18px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -121,7 +121,7 @@
 
 /* ---- панель табов и нот на сцене ---- */
 .sgscore{display:flex;flex-direction:column;gap:6px;padding:6px 8px}
-.sgsurfhost{background:rgb(255 255 255);color:rgb(17 17 17);border-radius:12px;padding:6px;overflow:hidden}
+.sgsurfhost{background:rgb(255 255 255);color:rgb(17 17 17);border-radius:var(--r-3);padding:6px;overflow:hidden}
 .sgsurf{width:100%;touch-action:pan-y}
 .sgscoretxt{margin:0;padding:10px;font:600 14px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow:auto}
 .sgscoremsg{padding:18px 12px;color:color-mix(in srgb,var(--ink) 70%,transparent);text-align:center}
@@ -206,7 +206,7 @@
 /* «Пэд: управление» (26.11.2026): мелко — ряд кнопок арп, глайд, волна, настройки; крупно — ещё громкости и настройки арпеджиатора и глайдера */
 .sgpfx{display:flex;flex-direction:column;gap:6px;padding:var(--sp-1) 6px 0}
 .sgpfx .sgap{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.sgpfx .sgab{width:auto;min-width:44px;height:max(40px, calc(40px * var(--lz, 1)));padding:0 10px;font:700 var(--fs-2) var(--font);border-radius:10px}
+.sgpfx .sgab{width:auto;min-width:44px;height:max(40px, calc(40px * var(--lz, 1)));padding:0 10px;font:700 var(--fs-2) var(--font);border-radius:var(--r-2)}
 .sgpfx .sgab.ic{width:44px;padding:0}
 .sgpfx .sgab.ic svg{width:20px;height:20px}
 .sgpfx-more{display:none}
@@ -217,7 +217,7 @@
 .sgmv .sgrng{flex:1;min-width:0;height:36px;touch-action:none}
 .sgmv b{min-width:2.4em;text-align:right;color:var(--ink)}
 .sgmixb{flex:none;min-width:58px;min-height:44px}
-.sgvolhint{position:absolute;left:50%;top:38%;transform:translateX(-50%);padding:10px 18px;border-radius:16px;background:color-mix(in srgb,var(--bg) 88%,transparent);box-shadow:0 6px 24px rgba(0,0,0,.2);font:600 var(--fs-5) var(--font-num,inherit);pointer-events:none;z-index:50}
+.sgvolhint{position:absolute;left:50%;top:38%;transform:translateX(-50%);padding:10px 18px;border-radius:var(--r-3);background:color-mix(in srgb,var(--bg) 88%,transparent);box-shadow:0 6px 24px rgba(0,0,0,.2);font:600 var(--fs-5) var(--font-num,inherit);pointer-events:none;z-index:50}
 
 /* ---------- сцена 06.12.2026: замок, арп/глайд, регистры, пэды, тональность ---------- */
 .sgunlock{position:relative;transition:transform .12s ease,background .2s}

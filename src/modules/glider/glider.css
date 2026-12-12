@@ -1,6 +1,6 @@
 /* Глайдер: поверхность занимает всё окно; поверх — только узкая панель в углу и то, что касаний не перехватывает */
 .gl{flex:1;display:flex;min-height:0;width:100%;height:100%}
-.glpad{position:relative;flex:1;min-height:80px;border-radius:16px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair;
+.glpad{position:relative;flex:1;min-height:80px;border-radius:var(--r-3);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair;
   background:linear-gradient(0deg,color-mix(in srgb,var(--tint) 3%,var(--cell)),color-mix(in srgb,var(--tint) 22%,var(--cell)))}
 .tview.imm .glpad,.gl.bleed .glpad{border-radius:0 0 var(--pane-r,18px) var(--pane-r,18px)}
 .gl.bleed{width:auto}
@@ -11,7 +11,7 @@
 .gll.c{border-left-color:color-mix(in srgb,var(--ink) 35%,transparent)}
 .gll.root{border-left:2px solid color-mix(in srgb,var(--tint) 75%,transparent)}
 .gll b{position:absolute;bottom:calc(8px + env(safe-area-inset-bottom,0px));left:0;transform:translateX(-50%);font-size:11px;font-weight:600;font-style:normal;color:var(--l2);white-space:nowrap;
-  background:color-mix(in srgb,var(--cell) 80%,transparent);padding:0 3px;border-radius:4px}
+  background:color-mix(in srgb,var(--cell) 80%,transparent);padding:0 3px;border-radius:var(--r-1)}
 .gll.root b{color:var(--tint-text)}
 .gll.el b{transform:translateX(-2px)}
 .gll.er b{transform:translateX(calc(-100% + 2px))}
@@ -39,7 +39,7 @@
 /* размеры окна */
 .gl.quarter .glnote{top:22%}
 .gl.quarter .glnote span{display:none}
-.gl.strip .glpad{min-height:0;border-radius:12px}
+.gl.strip .glpad{min-height:0;border-radius:var(--r-3)}
 .gl.strip .glaxis,.gl.strip .glnote{display:none}
 .gl.strip .gll b{bottom:2px;font-size:10px}
 .gl.strip .glov{top:50%;transform:translateY(-50%);right:4px}
@@ -67,7 +67,7 @@
   box-shadow:inset 2px 0 0 color-mix(in srgb,var(--tint) 55%,transparent),inset -2px 0 0 color-mix(in srgb,var(--tint) 55%,transparent);transition:left .18s var(--e-out,ease),background .2s}
 .gltg.hit{background:color-mix(in srgb,var(--tint) 45%,transparent)}
 .gltc.demo{opacity:.9}
-.glmel{position:absolute;z-index:2;top:50px;right:6px;max-width:calc(100% - 12px);padding:6px 8px 8px;border-radius:16px;background:color-mix(in srgb,var(--cell) 74%,transparent);
+.glmel{position:absolute;z-index:2;top:50px;right:6px;max-width:calc(100% - 12px);padding:6px 8px 8px;border-radius:var(--r-3);background:color-mix(in srgb,var(--cell) 74%,transparent);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:none;color:var(--ink)}
 .tview.imm .glmel{top:calc(50px + env(safe-area-inset-top,0px));right:calc(6px + env(safe-area-inset-right,0px))}
 .mlhead{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--l2)}
@@ -93,12 +93,12 @@
 .fclist{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .fcrow{display:flex;align-items:center;gap:6px;min-height:40px}
 .fcrow .grow{color:var(--l2);font-size:13px;min-width:20px}
-.fcinp{width:76px;text-align:center;font-size:16px;padding:6px 4px;border-radius:10px;border:1px solid var(--sep);background:var(--fill);color:var(--ink)}
+.fcinp{width:76px;text-align:center;font-size:16px;padding:6px 4px;border-radius:var(--r-2);border:1px solid var(--sep);background:var(--fill);color:var(--ink)}
 b.fcinp{border-color:transparent;display:inline-block}
 .fcacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 /* Вкладки настроек (глайдер и терменвокс): под заголовком шторки, всегда на виду */
 .gltabs{position:sticky;top:52px;z-index:2;background:var(--bg);display:flex;gap:4px;margin:0 -16px 10px;padding:2px 12px 10px}
-.gltab{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;border-radius:14px;font-size:12px;font-weight:600;color:var(--l2);padding:4px 2px;transition:background .15s,color .15s}
+.gltab{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;border-radius:var(--r-3);font-size:12px;font-weight:600;color:var(--l2);padding:4px 2px;transition:background .15s,color .15s}
 .gltab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gltab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .gltab[aria-selected="true"]{background:var(--fill);color:var(--tint-text)}

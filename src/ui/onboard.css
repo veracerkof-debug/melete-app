@@ -11,7 +11,7 @@
 .obfoot{flex:none;padding:10px 16px 14px;max-width:640px;width:100%;margin:0 auto;box-sizing:border-box}
 .obgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .oblist{display:flex;flex-direction:column;gap:10px}
-.obcard{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:56px;padding:12px 16px;border-radius:16px;background:var(--cell);color:var(--ink);text-align:left;
+.obcard{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:56px;padding:12px 16px;border-radius:var(--r-3);background:var(--cell);color:var(--ink);text-align:left;
   box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .15s,background .15s}
 .obcard b{font-size:16px;font-weight:600}
 .obcard small{font-size:14px;line-height:1.35;color:var(--l2)}
@@ -24,7 +24,7 @@
 .obgem small{font-size:13px;line-height:1.4;color:var(--l2)}
 /* набор инструментов: значок слева, название и одна строка о нём */
 .obtool{flex-direction:row;align-items:center;justify-content:flex-start;gap:12px}
-.obtic{flex:none;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--on-fixed,#fff)}
+.obtic{flex:none;width:38px;height:38px;border-radius:var(--r-2);display:flex;align-items:center;justify-content:center;color:var(--on-fixed,#fff)}
 .obtic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .obtool:not(.on) .obtic{filter:grayscale(1);opacity:.55}
 .obtool>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
@@ -36,7 +36,7 @@
 .lgbox{width:min(calc(92 * var(--vw)),380px);margin:auto;display:flex;flex-direction:column;align-items:center;gap:28px}
 .lglogo{transform:scale(1.4)}
 .lglist{display:flex;flex-direction:column;gap:10px;width:100%}
-.lgbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:60px;padding:12px 18px;border-radius:16px;border:0;background:var(--cell);color:var(--ink);cursor:pointer;text-align:left;font:inherit}
+.lgbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:60px;padding:12px 18px;border-radius:var(--r-3);border:0;background:var(--cell);color:var(--ink);cursor:pointer;text-align:left;font:inherit}
 .lgbtn b{font-size:18px;font-weight:650}
 .lgbtn span{font-size:13px;color:var(--l2)}
 .lgbtn:active{transform:scale(.98)}
@@ -52,7 +52,7 @@
 .wlh{font-size:24px;line-height:1.2;margin:4px 0 0;text-align:center;font-weight:700;letter-spacing:-.01em}
 .wlp{margin:0;font-size:16px;line-height:1.5}
 .wlgood{font-weight:600}
-.wllegal{font-size:14px;line-height:1.45;color:var(--l2);padding:12px 14px;border-radius:14px;background:var(--fill)}
+.wllegal{font-size:14px;line-height:1.45;color:var(--l2);padding:12px 14px;border-radius:var(--r-3);background:var(--fill)}
 .wldocs{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center}
 .wldocs .link{font-size:15px;min-height:40px}
 .wlaccept{margin:4px 0 0;font-size:13px;line-height:1.4;color:var(--l2);text-align:center}
@@ -81,7 +81,7 @@
 .whmid span{font-size:14px;color:var(--l2)}
 .whmid em{margin-top:8px;font-style:normal;font-size:15px;font-weight:600;color:var(--tint-text);padding:4px 12px;border-radius:999px;background:color-mix(in srgb,var(--tint) 22%,transparent)}
 .whtools{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:320px;min-height:44px}
-.whtool{width:36px;height:36px;border-radius:10px;background:var(--c);color:var(--on);display:flex;align-items:center;justify-content:center;animation:whin .25s ease-out}
+.whtool{width:36px;height:36px;border-radius:var(--r-2);background:var(--c);color:var(--on);display:flex;align-items:center;justify-content:center;animation:whin .25s ease-out}
 .whtool svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @keyframes whin{from{transform:scale(.6);opacity:0}}
 .obimp{display:block;margin:10px auto 0;min-height:44px;font-size:15px}
@@ -89,21 +89,21 @@
 /* Мелетий спрашивает имя (после регистрации) */
 .askname{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;justify-content:center;padding:0 12px;animation:anin .3s cubic-bezier(.2,.9,.3,1.1)}
 .askname.leaving{opacity:0;transform:translateY(12px);transition:.2s}
-.anbox{display:flex;gap:12px;align-items:flex-start;width:min(100%,440px);padding:14px;border-radius:20px;background:var(--cell);box-shadow:0 12px 40px rgba(0,0,0,.22)}
+.anbox{display:flex;gap:12px;align-items:flex-start;width:min(100%,440px);padding:14px;border-radius:var(--r-4);background:var(--cell);box-shadow:0 12px 40px rgba(0,0,0,.22)}
 .anface{flex:none}
 .anmain{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
 .anmain b{font-size:17px}
 .anbtns{display:flex;justify-content:flex-end;gap:12px;align-items:center}
 @keyframes anin{from{opacity:0;transform:translateY(16px)}}
-.anmain .inp{width:100%;box-sizing:border-box;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--sep);background:var(--fill);color:var(--ink);font-size:17px}
+.anmain .inp{width:100%;box-sizing:border-box;min-height:44px;padding:8px 12px;border-radius:var(--r-3);border:1px solid var(--sep);background:var(--fill);color:var(--ink);font-size:17px}
 /* уровень: четыре карточки (решение автора 31.10.2026) */
 .oblv{gap:14px}
 .lvcards{display:flex;flex-direction:column;gap:8px;width:min(calc(92 * var(--vw)),440px)}
-.lvc{display:flex;flex-direction:column;gap:6px;text-align:left;padding:12px 14px;border-radius:16px;background:var(--cell);border:2px solid transparent;min-height:44px}
+.lvc{display:flex;flex-direction:column;gap:6px;text-align:left;padding:12px 14px;border-radius:var(--r-3);background:var(--cell);border:2px solid transparent;min-height:44px}
 .lvc.on{border-color:var(--tint);background:color-mix(in srgb,var(--tint) 8%,var(--cell))}
 .lvhd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .lvhd b{font-size:17px}.lvh{font-size:13px;color:var(--l2)}
 .lvt{font-size:13px;color:var(--l2);line-height:1.35}
 .lvc .whtools{justify-content:flex-start;min-height:0;gap:5px;max-width:none}
-.lvc .whtool{width:26px;height:26px;border-radius:8px;animation:none}
+.lvc .whtool{width:26px;height:26px;border-radius:var(--r-1);animation:none}
 .lvc .whtool svg{width:15px;height:15px}

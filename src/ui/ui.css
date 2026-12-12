@@ -4,7 +4,7 @@
 .ftr.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;cursor:pointer}
 .ftr.clamp.open{display:block;-webkit-line-clamp:unset;line-clamp:none}
 .l2{color:var(--l2)}
-.group{background:var(--cell);border-radius:12px;overflow:hidden}
+.group{background:var(--cell);border-radius:var(--r-3);overflow:hidden}
 .cell{display:flex;align-items:center;gap:12px;min-height:46px;padding:10px 16px;position:relative;width:100%;text-align:left}
 .cell+.cell::before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--sep)}
 .cell .grow{flex:1;min-width:0}
@@ -16,7 +16,7 @@ button.cell:active{background:var(--fill)}
 .cell.act{color:var(--tint-text)}
 .cell.danger{color:var(--red)}
 .cell.center{justify-content:center}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:14px;background:var(--fill);color:var(--tint-text);font-weight:600;font-size:17px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:var(--r-3);background:var(--fill);color:var(--tint-text);font-weight:600;font-size:17px}
 .btn.fill{background:var(--tint);color:var(--on-tint)}
 .btn.block{width:100%}
 .btn.sm{min-height:34px;padding:0 14px;border-radius:999px;font-size:15px}
@@ -24,9 +24,9 @@ button.cell:active{background:var(--fill)}
 .link.b{font-weight:600}
 .round{width:44px;height:44px;border-radius:50%;background:var(--fill);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;flex:none;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .round svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
-.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;gap:2px;width:100%}
+.seg{display:flex;background:var(--fill);border-radius:var(--r-2);padding:2px;gap:2px;width:100%}
 .cell>.seg{width:auto;flex:1 1 55%;min-width:0} /* рядом с подписью — делит строку, не ложится поверх */
-.seg button{flex:1;min-width:0;min-height:40px;border-radius:7px;font-size:14px;font-weight:500;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* min-width:0 — длинная подпись не раздвигает ряд шире экрана */
+.seg button{flex:1;min-width:0;min-height:40px;border-radius:var(--r-1);font-size:14px;font-weight:500;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* min-width:0 — длинная подпись не раздвигает ряд шире экрана */
 .seg button[aria-pressed="true"]{background:var(--cell);box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
 .sw{position:relative;width:51px;height:31px;flex:none}
 .sw input{position:absolute;inset:-8px -6px;opacity:0;margin:0;cursor:pointer;z-index:1}
@@ -35,7 +35,7 @@ button.cell:active{background:var(--fill)}
 .sw input:checked+i{background:var(--ok)}
 .sw input:checked+i::after{transform:translateX(20px)}
 .sw input:focus-visible+i{outline:2px solid var(--tint);outline-offset:2px}
-.stepper{display:inline-flex;background:var(--fill);border-radius:9px;overflow:hidden;flex:none}
+.stepper{display:inline-flex;background:var(--fill);border-radius:var(--r-2);overflow:hidden;flex:none}
 .stepper button{width:46px;height:32px;font-size:20px;font-weight:400;display:flex;align-items:center;justify-content:center}
 .stepper button+button{border-left:.5px solid var(--sep)}
 .hscroll{display:flex;gap:8px;overflow-x:auto;padding:0 0 12px;scrollbar-width:none}
@@ -53,7 +53,7 @@ button.cell:active{background:var(--fill)}
 .snav .l{justify-self:start}
 @media (min-width:700px){
   .scrim{align-items:center}
-  .sheet{border-radius:14px;max-height:88%}
+  .sheet{border-radius:var(--r-3);max-height:88%}
 }
 .inp{flex:1;min-width:0;border:0;background:none;outline:none;text-align:right;font-size:17px;color:var(--ink)}
 .inp.left{text-align:left}
@@ -65,7 +65,7 @@ button.cell:active{background:var(--fill)}
 .range::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.06);cursor:pointer}
 .range::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#fff;border:0;box-shadow:0 3px 8px rgba(0,0,0,.18)}
 .ask{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:24px}
-.alert{background:var(--cell);border-radius:14px;max-width:270px;width:100%;text-align:center;overflow:hidden}
+.alert{background:var(--cell);border-radius:var(--r-3);max-width:270px;width:100%;text-align:center;overflow:hidden}
 .alert .ab{padding:20px 16px 18px}
 .alert h3{margin:0 0 4px;font-size:17px;font-weight:600}
 .alert p{margin:0;font-size:13px}
@@ -131,9 +131,9 @@ button.cell:active{background:var(--fill)}
 /* главная кнопка листа — внизу, под пальцем (сохранение занятия и т. п.) */
 .sheetfoot{position:sticky;bottom:0;margin:16px -4px 0;padding:10px 4px calc(6px + env(safe-area-inset-bottom,0px));background:linear-gradient(to bottom,transparent,var(--bg) 30%);z-index:2}
 .sortsel.sortr{margin-left:auto;text-align:right;text-align-last:right}
-.toast{pointer-events:none;border-radius:22px;text-align:center;line-height:1.35} /* длинное сообщение в две строки — не «пузырь» */
+.toast{pointer-events:none;border-radius:var(--r-4);text-align:center;line-height:1.35} /* длинное сообщение в две строки — не «пузырь» */
 /* файл перетаскивают в окно (веб-версия на компьютере): рамка по краю */
-.dropping body::after{content:"";position:fixed;inset:8px;border:3px dashed var(--tint);border-radius:22px;background:color-mix(in srgb,var(--tint) 8%,transparent);pointer-events:none;z-index:9999}
+.dropping body::after{content:"";position:fixed;inset:8px;border:3px dashed var(--tint);border-radius:var(--r-4);background:color-mix(in srgb,var(--tint) 8%,transparent);pointer-events:none;z-index:9999}
 /* Панель эффектов (ui/fxpanel.js) — шина микшера, слой лупера, дорожка студии: полотно эквалайзера и ползунки */
 .fxhead{display:flex;gap:8px;align-items:center;padding:0 0 10px}
 .fxhead .seg{flex:1;min-width:0}
@@ -145,19 +145,19 @@ button.cell:active{background:var(--fill)}
 .fxf{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
 .fxfn{font-size:14px;font-weight:600}
 .fxfv{font-size:13px;color:var(--l2)}
-.fxft{position:relative;width:100%;height:132px;border-radius:14px;background:var(--cell);touch-action:none;cursor:ns-resize;outline:none;--p:50;--lo:50;--hi:50}
+.fxft{position:relative;width:100%;height:132px;border-radius:var(--r-3);background:var(--cell);touch-action:none;cursor:ns-resize;outline:none;--p:50;--lo:50;--hi:50}
 .fxft:focus-visible{box-shadow:0 0 0 2px var(--tint)}
 .fxft::before{content:"";position:absolute;left:12px;right:12px;top:50%;height:1px;background:var(--l2);opacity:.5}
-.fxft b{position:absolute;left:50%;width:10px;margin-left:-5px;border-radius:5px;background:var(--c);bottom:calc(var(--lo) * 1%);height:calc((var(--hi) - var(--lo)) * 1%)}
+.fxft b{position:absolute;left:50%;width:10px;margin-left:-5px;border-radius:var(--r-1);background:var(--c);bottom:calc(var(--lo) * 1%);height:calc((var(--hi) - var(--lo)) * 1%)}
 .fxft i{position:absolute;left:50%;width:30px;height:30px;margin:0 0 -15px -15px;border-radius:999px;background:var(--c);border:3px solid var(--cell);box-sizing:border-box;bottom:calc(var(--p) * 1%)}
 .fxfine .stepper button{width:52px;height:40px}
 .fxv2{width:100px;line-height:1.2}
 .fxv small{white-space:nowrap}
 .fxv small{display:block;font-size:11px}
-.fxcv{display:block;width:100%;height:min(230px,calc(36 * var(--vh)));border-radius:14px;background:var(--cell);touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
+.fxcv{display:block;width:100%;height:min(230px,calc(36 * var(--vh)));border-radius:var(--r-3);background:var(--cell);touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
 .fxcv:focus-visible{box-shadow:0 0 0 2px var(--tint)}
 .fxbands{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 10px}
-.fxb{flex:none;min-height:40px;min-width:40px;padding:0 10px;border-radius:10px;background:var(--fill);font-size:13px;font-weight:600;white-space:nowrap;border-bottom:3px solid var(--c,transparent)}
+.fxb{flex:none;min-height:40px;min-width:40px;padding:0 10px;border-radius:var(--r-2);background:var(--fill);font-size:13px;font-weight:600;white-space:nowrap;border-bottom:3px solid var(--c,transparent)}
 .fxb.off{opacity:.45;text-decoration:line-through}
 .fxb.on,.fxab.on{background:var(--c,var(--tint));color:#fff}
 .fxb.add{color:var(--l2);font-size:18px;border-bottom-color:transparent}
@@ -165,7 +165,7 @@ button.cell:active{background:var(--fill)}
 .fxtypes .seg button{font-size:12px;padding:0 2px;line-height:1.1;min-height:44px;white-space:normal}
 .fxwave{justify-content:center;min-height:40px}
 /* живая полоска тремоло: громкость накатывает и уходит с той же частотой и силой */
-.fxwave i{display:block;width:100%;height:10px;border-radius:5px;background:linear-gradient(90deg,color-mix(in srgb,var(--tint) 30%,transparent),var(--tint),color-mix(in srgb,var(--tint) 30%,transparent));animation:fxwave var(--per,0.5s) ease-in-out infinite alternate}
+.fxwave i{display:block;width:100%;height:10px;border-radius:var(--r-1);background:linear-gradient(90deg,color-mix(in srgb,var(--tint) 30%,transparent),var(--tint),color-mix(in srgb,var(--tint) 30%,transparent));animation:fxwave var(--per,0.5s) ease-in-out infinite alternate}
 .fxwave i.pulse{animation-name:fxpulse;animation-direction:normal;animation-timing-function:linear}
 @keyframes fxwave{from{opacity:1;transform:scaleY(1)}to{opacity:calc(1 - var(--d,0) * .85);transform:scaleY(calc(1 - var(--d,0) * .7))}}
 @keyframes fxpulse{0%,42%{opacity:1;transform:scaleY(1)}50%,92%{opacity:calc(1 - var(--d,0) * .85);transform:scaleY(calc(1 - var(--d,0) * .7))}100%{opacity:1;transform:scaleY(1)}}
@@ -188,7 +188,7 @@ button.cell:active{background:var(--fill)}
 .lphint[hidden],.hintx[hidden]{display:none!important}
 .hqt{cursor:pointer;-webkit-tap-highlight-color:transparent} /* вид названия не меняется — оно просто кликабельное (слово автора 22.11.2026) */
 .hqline{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent} /* две строки вместо одной (слово автора 27.11.2026): подсказка читается, длинная — по касанию целиком */
-.hintpop{position:fixed;z-index:300;background:var(--cell);color:var(--ink);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 8px 28px rgba(0,0,0,.22),0 0 0 .5px var(--sep);animation:m-pop var(--t-mid) var(--e-out)}
+.hintpop{position:fixed;z-index:300;background:var(--cell);color:var(--ink);border-radius:var(--r-3);padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 8px 28px rgba(0,0,0,.22),0 0 0 .5px var(--sep);animation:m-pop var(--t-mid) var(--e-out)}
 
 /* Строка-ползунок (подпись, значение, дорожка; слово автора 02.12.2026): сверху «подпись … значение» (значение справа, не переносится), под ней дорожка на всю ширину.
    Раньше всё лежало в одну flex-строку: подпись и дорожка налезали друг на друга, «0 %» переносилось. Строки с кнопкой (перемотка) — прежние. */

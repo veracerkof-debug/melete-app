@@ -9,7 +9,7 @@
 .mtpre::-webkit-scrollbar{display:none}
 .mtp{flex:none;min-height:40px;white-space:nowrap}
 .mtpadd{color:var(--tint-text)}
-.mtbox{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;position:relative;border-radius:10px;scrollbar-width:thin}
+.mtbox{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;position:relative;border-radius:var(--r-2);scrollbar-width:thin}
 .mtin{position:relative;display:flex;flex-direction:column;min-width:100%}
 /* шкала времени: липнет к верху, её подпись-угол — к левому краю */
 .mtrul{position:sticky;top:0;z-index:7;display:flex;height:22px;flex:none;background:var(--cell);touch-action:pan-x}
@@ -29,20 +29,20 @@
 .mthd{position:sticky;left:0;z-index:6;flex:none;width:var(--mth);box-sizing:border-box;padding:2px 4px 2px 6px;display:grid;column-gap:4px;row-gap:0;align-items:center;
   grid-template-columns:1fr;grid-template-rows:1fr auto;grid-template-areas:"nm" "ms";background:var(--cell);border-right:1px solid var(--sep)}
 .mtic{display:none}
-.mtnm{grid-area:nm;display:flex;align-items:center;gap:6px;min-width:0;min-height:30px;text-align:left;font-weight:600;font-size:13px;color:inherit;background:var(--fill2);border-radius:8px;touch-action:manipulation;padding:0 8px;margin-top:4px}
-.mtnm::before{content:"";flex:none;width:8px;height:8px;border-radius:4px;background:var(--mc)}
+.mtnm{grid-area:nm;display:flex;align-items:center;gap:6px;min-width:0;min-height:30px;text-align:left;font-weight:600;font-size:13px;color:inherit;background:var(--fill2);border-radius:var(--r-1);touch-action:manipulation;padding:0 8px;margin-top:4px}
+.mtnm::before{content:"";flex:none;width:8px;height:8px;border-radius:var(--r-1);background:var(--mc)}
 .mtnt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .mtwarn{display:none;color:var(--red);flex:none}
 .mtwarn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mtlane.err .mtwarn{display:inline-flex}
 .mtlane.err .mtnt{color:var(--red)}
 .mtmsb{grid-area:ms;display:flex;gap:6px;padding:4px 0}
-.mtb{position:relative;flex:1;min-width:0;height:28px;border-radius:8px;font-weight:700;font-size:13px;color:var(--ink);background:var(--fill2);touch-action:manipulation}
+.mtb{position:relative;flex:1;min-width:0;height:28px;border-radius:var(--r-1);font-weight:700;font-size:13px;color:var(--ink);background:var(--fill2);touch-action:manipulation}
 .mtb::after{content:"";position:absolute;inset:-6px -2px}
 .mtm[aria-pressed=true]{background:var(--red);color:var(--on-tint)}
 .mts[aria-pressed=true]{background:var(--tint);color:var(--on-tint)}
 /* волна — блок цвета класса, как клип в студии; рисуется один раз на полосу (canvas), без перерисовки по кадрам */
-.mtwv{position:relative;flex:1;min-width:0;margin:3px 4px 3px 3px;border-radius:10px;overflow:hidden;color:var(--mc);background:color-mix(in srgb,var(--mc) 15%,var(--cell));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mc) 40%,transparent);touch-action:pan-y;cursor:pointer}
+.mtwv{position:relative;flex:1;min-width:0;margin:3px 4px 3px 3px;border-radius:var(--r-2);overflow:hidden;color:var(--mc);background:color-mix(in srgb,var(--mc) 15%,var(--cell));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mc) 40%,transparent);touch-action:pan-y;cursor:pointer}
 .mtwv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .mtlane.add .mtwv{box-shadow:inset 0 0 0 1px var(--mc),inset 0 0 0 3px color-mix(in srgb,var(--mc) 18%,transparent)}
 .mtlane.mu .mtwv{opacity:.4}

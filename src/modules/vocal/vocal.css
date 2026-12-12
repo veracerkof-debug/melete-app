@@ -11,10 +11,10 @@
 .vcstaff .bkscore .beam{stroke:var(--ink);stroke-width:5}
 .vcstaff .bkscore .st{font:700 15px var(--font);fill:var(--l2);text-anchor:middle}
 .vcstaff .bkscore .smf.nh.cur{fill:var(--tint)}
-.vcstaff{background:var(--cell);border-radius:16px;padding:4px 10px}
+.vcstaff{background:var(--cell);border-radius:var(--r-3);padding:4px 10px}
 .vcstaff .bkscore .st.up{fill:var(--tint-text,var(--tint))}
 .vcstaff .bkscore .tie{fill:none;stroke:var(--ink);stroke-width:1.3}
-.vcsurf{position:relative;flex:1;min-height:0;border-radius:16px;background:var(--cell);overflow:hidden;touch-action:pan-y;box-shadow:inset 0 0 0 1px var(--sep)}
+.vcsurf{position:relative;flex:1;min-height:0;border-radius:var(--r-3);background:var(--cell);overflow:hidden;touch-action:pan-y;box-shadow:inset 0 0 0 1px var(--sep)}
 .vcsurf canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .vcov{position:absolute;left:0;right:0;top:0;padding:8px 10px 10px 38px;display:flex;flex-direction:column;gap:2px;pointer-events:none;background:linear-gradient(var(--cell) 75%,transparent)}
 .vcov b{font-size:clamp(15px,4.4cqmin,20px);font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -38,15 +38,15 @@
 .vc.quarter .vcov .how{display:none}
 /* Голос: диапазон */
 .vcv{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:4px 6px 12px}
-.vcv .card{background:var(--cell);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.vcv .card{background:var(--cell);border-radius:var(--r-3);padding:14px;display:flex;flex-direction:column;gap:10px}
 .vcv h3{margin:0;font-size:17px}
 .vcv .big{font-size:clamp(26px,8cqmin,40px);font-weight:700;letter-spacing:-.01em}
 .vcv .l2{color:var(--l2);font-size:13px;line-height:1.4}
 .vcv .typ::first-letter{text-transform:uppercase}
 .vcrl{position:relative;height:64px;touch-action:none;user-select:none;-webkit-user-select:none}
-.vcrl .trk{position:absolute;left:0;right:0;top:22px;height:20px;border-radius:10px;background:var(--fill)}
-.vcrl .ext{position:absolute;top:22px;height:20px;border-radius:10px;background:color-mix(in srgb,var(--tint) 28%,var(--fill))}
-.vcrl .cmf{position:absolute;top:22px;height:20px;border-radius:10px;background:var(--tint)}
+.vcrl .trk{position:absolute;left:0;right:0;top:22px;height:20px;border-radius:var(--r-2);background:var(--fill)}
+.vcrl .ext{position:absolute;top:22px;height:20px;border-radius:var(--r-2);background:color-mix(in srgb,var(--tint) 28%,var(--fill))}
+.vcrl .cmf{position:absolute;top:22px;height:20px;border-radius:var(--r-2);background:var(--tint)}
 .vcrl .hd{position:absolute;top:14px;width:40px;height:36px;margin-left:-20px;display:flex;align-items:center;justify-content:center;cursor:ew-resize}
 .vcrl .hd::after{content:"";width:6px;height:30px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--cell)}
 .vcrl .tk{position:absolute;top:46px;font-size:11px;color:var(--l2);transform:translateX(-50%)}
@@ -54,7 +54,7 @@
 .vcrl .lab{position:absolute;top:0;font-size:12px;font-weight:700;transform:translateX(-50%);white-space:nowrap}
 .vcrefs{display:flex;flex-direction:column;gap:5px}
 .vcref{position:relative;height:18px}
-.vcref i{position:absolute;top:5px;height:8px;border-radius:4px;background:var(--fill2)}
+.vcref i{position:absolute;top:5px;height:8px;border-radius:var(--r-1);background:var(--fill2)}
 .vcref.on i{background:color-mix(in srgb,var(--tint) 55%,var(--fill2))}
 .vcref span{position:absolute;top:0;font-size:11px;color:var(--l2);white-space:nowrap}
 .vcadj{display:flex;justify-content:space-between;gap:8px}
@@ -76,7 +76,7 @@
 .vcim .ok{color:#3E8E5A}.vcim .sc{color:#B8892A}
 /* Список распевок */
 .vcpr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:4px 0 14px}
-.vcpr button{min-height:64px;border-radius:14px;background:var(--fill);color:var(--ink);text-align:left;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.vcpr button{min-height:64px;border-radius:var(--r-3);background:var(--fill);color:var(--ink);text-align:left;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .vcpr button b{font-size:15px}
 .vcpr button span{font-size:12px;color:var(--l2)}
 .vcpr button[aria-pressed="true"]{background:var(--tint);color:var(--on-tint)}
@@ -126,7 +126,7 @@
 .vcrl .hd.sel::after{background:var(--tint);box-shadow:0 0 0 3px color-mix(in srgb,var(--tint) 30%,transparent)}
 .vcrl .hd.plo::after,.vcrl .hd.phi::after{height:22px;width:5px;opacity:.7}
 .vcedges{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.vcedge{min-height:48px;border-radius:12px;background:var(--fill);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 2px}
+.vcedge{min-height:48px;border-radius:var(--r-3);background:var(--fill);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 2px}
 .vcedge span{font-size:11px;color:var(--l2)}
 .vcedge b{font-size:15px;font-variant-numeric:tabular-nums}
 .vcedge[aria-pressed="true"]{background:var(--tint);color:var(--on-tint)}
@@ -141,7 +141,7 @@
 .vctest .l2{max-width:420px}
 .vcim{position:absolute;left:38px;right:10px;top:8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;pointer-events:none;font-size:13px;font-weight:700}
 .vcim b{font-size:15px;color:var(--ink)}
-.vcim b i{font-style:normal;font-size:11px;font-weight:700;color:var(--on-tint);background:var(--tint);border-radius:6px;padding:1px 5px;margin-left:4px;vertical-align:2px}
+.vcim b i{font-style:normal;font-size:11px;font-weight:700;color:var(--on-tint);background:var(--tint);border-radius:var(--r-1);padding:1px 5px;margin-left:4px;vertical-align:2px}
 .vcim .ok{color:var(--ok)}.vcim .sc{color:#B8862A}
 .vcnowim{position:absolute;right:12px;bottom:10px;font-size:clamp(16px,5cqmin,24px);font-weight:700;pointer-events:none;font-variant-numeric:tabular-nums}
 .vcfree.bottom{justify-content:flex-end;padding-bottom:44px}
@@ -153,7 +153,7 @@
 
 /* Прогресс (14.11.2026): неделя, график по дням, предложение расширить рабочий */
 .vcweek{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.vcweek div{background:var(--fill);border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.vcweek div{background:var(--fill);border-radius:var(--r-3);padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
 .vcweek b{font-size:18px}
 .vcweek span{font-size:11px;color:var(--l2);line-height:1.2}
 .vcchart{width:100%;height:auto;display:block}
@@ -168,11 +168,11 @@
 .vclegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .vclegend i.wk{background:color-mix(in srgb,var(--tint) 45%,var(--fill))}.vclegend i.ph{background:color-mix(in srgb,var(--tint) 18%,var(--fill))}
 .vclegend i.rg{background:var(--ink);width:4px}.vclegend i.pu{background:var(--ok)}
-.vcsug{background:color-mix(in srgb,var(--tint) 22%,var(--cell));border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.vcsug{background:color-mix(in srgb,var(--tint) 22%,var(--cell));border-radius:var(--r-3);padding:12px;display:flex;flex-direction:column;gap:8px;font-size:14px}
 /* Низкое и маленькое окно (data-fit): «Сначала — диапазон» — заголовок и кнопка, без пояснения */
 .pane[data-fit="1"] .vcv .card.first>.l2,.pane[data-fit="2"] .vcv .card.first>.l2{display:none}
 .pane[data-fit="1"] .vcv .card.first,.pane[data-fit="2"] .vcv .card.first{gap:8px;padding:10px}
-.vclvl{position:absolute;left:10px;right:10px;bottom:10px;z-index:2;background:color-mix(in srgb,var(--cell) 92%,transparent);border-radius:20px;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;box-shadow:inset 0 0 0 1px var(--sep)}
+.vclvl{position:absolute;left:10px;right:10px;bottom:10px;z-index:2;background:color-mix(in srgb,var(--cell) 92%,transparent);border-radius:var(--r-4);padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;box-shadow:inset 0 0 0 1px var(--sep)}
 .vclr{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .vclr .ic{font-size:24px;font-weight:700;color:var(--l2)}
 .vclt{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}

@@ -81,7 +81,7 @@
 :root[data-style="mono"] .ftr:not([style]), :root[data-style="mono"] .segcap, :root[data-style="mono"] .tcs2 { display: none; }
 
 /* ---------- группы и строки: белые карточки с тонкими разделителями ---------- */
-:root[data-style="mono"] .group { border-radius: 22px; border: 1px solid var(--sep); }
+:root[data-style="mono"] .group { border-radius: var(--r-4); border: 1px solid var(--sep); }
 :root[data-style="mono"] .cell { min-height: 56px; padding-top: 12px; padding-bottom: 12px; }
 :root[data-style="mono"] .ticon { background: var(--fill) !important; border-radius: 50%; width: 40px; height: 40px; }
 :root[data-style="mono"] .ticon svg { stroke: var(--ink); width: 20px; height: 20px; stroke-width: 1.6; }
@@ -120,7 +120,7 @@
 :root[data-style="mono"] .pav svg { stroke: var(--ink); }
 :root[data-style="mono"] .prname { color: var(--l2); text-transform: uppercase; letter-spacing: .18em; font-size: 12px; padding: 0; min-height: 32px; }
 :root[data-style="mono"] .phero .l2 { text-align: left !important; }
-:root[data-style="mono"] .tile { background: transparent; border: 1px solid var(--sep); border-radius: 18px; }
+:root[data-style="mono"] .tile { background: transparent; border: 1px solid var(--sep); border-radius: var(--r-4); }
 :root[data-style="mono"] .tile span { text-transform: uppercase; letter-spacing: .1em; font-size: 11px; }
 :root[data-style="mono"] .avatar { background: transparent; border: 1px solid var(--line); color: var(--ink); }
 :root[data-style="mono"] .about b { letter-spacing: .2em; text-transform: uppercase; }
@@ -184,7 +184,7 @@
 .mono-home .hhdr { margin: 34px 2px 10px; }
 
 /* ---------- инструменты (вкладка), календарь, песни ---------- */
-:root[data-style="mono"] .tcard2 { box-shadow: none; border: 1px solid var(--sep); border-radius: 24px; }
+:root[data-style="mono"] .tcard2 { box-shadow: none; border: 1px solid var(--sep); border-radius: var(--r-4); }
 :root[data-style="mono"] .tci2 { background: transparent !important; border: 1px solid var(--line); border-radius: 50%; box-shadow: none !important; }
 :root[data-style="mono"] .tci2 svg { stroke: var(--ink); stroke-width: 1.5; width: 24px; height: 24px; }
 :root[data-style="mono"] .tcn2 { font-weight: 500; letter-spacing: -.01em; }

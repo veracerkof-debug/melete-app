@@ -58,7 +58,7 @@ html[data-glass] :is(.group, .card, .hcard, .plan, .hfirst, .hcourse, .stile3, .
   box-shadow: var(--gl-soft-in), 6px 12px 28px -8px var(--gl-shc);
 }
 html[data-glass] :is(.stile3, .tcard2) { box-shadow: var(--gl-soft-in), 4px 8px 18px -8px var(--gl-shc); }
-html[data-glass] :is(.hfirst, .hcourse) { border-radius: 20px; }
+html[data-glass] :is(.hfirst, .hcourse) { border-radius: var(--r-4); }
 html[data-glass] .sheet :is(.group, .card, .plan) { background: var(--gl-clear-hi); box-shadow: none; }   /* стекло на стекле — без тени и оттенка */
 /* Строки списков и карточки — БЕЗ размытия (Стекло 6: backdrop-filter только у неподвижных панелей; в «Матовом» — плотнее заливка и диагональный свет). На слабом телефоне — плотная плоская панель. */
 html.lite[data-glass][data-wall] :is(.group, .card, .hcard, .plan, .tcard2, .scard) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--gl-fill-hi); }

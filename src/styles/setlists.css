@@ -3,7 +3,7 @@
 /* ---- редактор: на телефоне — две вкладки, на компьютере — две колонки ---- */
 .sled{display:block}
 .sltabs{display:flex;gap:8px;margin:0 0 12px;position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0 8px}
-.sltab{flex:1;min-height:44px;border-radius:12px;background:var(--cell);color:var(--l2);font-weight:600;font-size:15px}
+.sltab{flex:1;min-height:44px;border-radius:var(--r-3);background:var(--cell);color:var(--l2);font-weight:600;font-size:15px}
 .sltab.on{background:var(--tint);color:var(--on-tint)}
 .sled[data-tab="set"] .sllib{display:none}
 .sled[data-tab="lib"] .slset{display:none}
@@ -11,17 +11,17 @@ html.desk .sled{display:grid}
 html.desk .sled .slset,html.desk .sled .sllib{display:block;min-width:0}
 html.desk .sltabs{display:none}
 
-.slhead{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:52px;padding:8px 14px;margin-bottom:10px;border-radius:14px;background:var(--cell);text-align:left}
+.slhead{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:52px;padding:8px 14px;margin-bottom:10px;border-radius:var(--r-3);background:var(--cell);text-align:left}
 .slhead b{font-size:17px}
 .slhead span{font-size:13px;color:var(--l2)}
 .slempty{text-align:center;padding:24px 8px}
 
 /* состав: строки с перетаскиванием */
 .slrows{display:grid;gap:6px}
-.slrow{background:var(--cell);border-radius:16px;overflow:hidden}
-.slrow.lifting{opacity:1;border-radius:16px}
+.slrow{background:var(--cell);border-radius:var(--r-3);overflow:hidden}
+.slrow.lifting{opacity:1;border-radius:var(--r-3)}
 .slrow.open{background:color-mix(in srgb,var(--tint) 8%,var(--cell))}
-.slkey{flex:none;min-width:34px;padding:3px 8px;border-radius:10px;background:color-mix(in srgb,var(--tint) 14%,var(--cell));color:var(--tint-text,var(--ink));font-weight:700;font-size:14px;text-align:center}
+.slkey{flex:none;min-width:34px;padding:3px 8px;border-radius:var(--r-2);background:color-mix(in srgb,var(--tint) 14%,var(--cell));color:var(--tint-text,var(--ink));font-weight:700;font-size:14px;text-align:center}
 .slkey.guess{opacity:.75;font-weight:600}.slkey.none{background:none;color:var(--l2);font-weight:400}
 .slmain{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 12px;text-align:left;color:inherit}
 .slmain .grow{min-width:0}
@@ -55,10 +55,10 @@ html.desk .sltabs{display:none}
 .slbar .link[disabled]{opacity:.4}
 .slbar .selt{margin-left:auto;font-size:14px}
 .sllist{display:grid;gap:6px}
-.slsong{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 12px;text-align:left;color:inherit;background:var(--cell);border-radius:16px}
+.slsong{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 12px;text-align:left;color:inherit;background:var(--cell);border-radius:var(--r-3)}
 .slsong .grow{min-width:0}
 .slsong b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.slbox{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--l3,var(--l2));display:grid;place-items:center}
+.slbox{flex:none;width:24px;height:24px;border-radius:var(--r-1);border:2px solid var(--l3,var(--l2));display:grid;place-items:center}
 .slbox svg{width:14px;height:14px;fill:none;stroke:var(--on-tint);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 .slsong.on{background:color-mix(in srgb,var(--tint) 12%,var(--cell))}
 .slsong.on .slbox,.slsong.in .slbox{background:var(--tint);border-color:var(--tint)}
