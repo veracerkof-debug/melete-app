@@ -421,5 +421,19 @@
   "mt.panning": "Panorama",
   "mt.only": "Faqat shu",
   "mt.reset": "Tiklash",
-  "mt.trackOpts": "«{name}» treki: ovoz va panorama"
+  "mt.trackOpts": "«{name}» treki: ovoz va panorama",
+  "sp.title": "Tovush tahlili",
+  "sp.wait": "Hisoblanmoqda…",
+  "sp.loud": "Balandlik",
+  "sp.peak": "Cho‘qqi",
+  "sp.crest": "Oraliq",
+  "sp.compare": "Namuna bilan solishtirish…",
+  "sp.refChange": "Namuna: {name}",
+  "sp.copy": "Hisobotni nusxalash",
+  "sp.copied": "Hisobot nusxalandi",
+  "sp.copyFail": "Nusxalab bo‘lmadi",
+  "sp.failed": "Tahlil bajarilmadi",
+  "sp.nofile": "Fayl xotirada yo‘q",
+  "sp.noRef": "Boshqa yozuvlar yo‘q",
+  "sp.btn": "Tovush tahlili"
 }

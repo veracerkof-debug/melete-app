@@ -343,7 +343,12 @@ export function openStage(app, evId, i = 0) {
     let a = null, via = 'S-KEY';
     try {
       const mod = await import('../../audio/mir.js');
-      if (mod.mirSupported()) a = await mod.analyzeMir(blob, { what: ['key'], dur, range: rg }).promise; // большой файл — по куску (songanalyze.js: midSlice)
+      if (mod.mirSupported()) {
+        const job = mod.analyzeMir(blob, { what: ['key'], dur, range: rg }); // большой файл — по куску (songanalyze.js: midSlice)
+        let tm = 0; // модель не отвечает дольше 30 с (не загрузилась, воркер завис) — не ждём вечно: запасная хрома
+        const stuck = new Promise((_, rej) => { tm = setTimeout(() => { try { job.cancel(); } catch { /* уже закончено */ } rej(new Error('S-KEY не ответил за 30 с')); }, 30000); });
+        try { a = await Promise.race([job.promise, stuck]); } finally { clearTimeout(tm); }
+      }
       else via = 'хрома (нет модели)';
     } catch (e) { log('stage', 'S-KEY не сработал: ' + ((e && (e.reason || e.message)) || e) + ' · ' + how, 'w'); via = 'хрома (запасной путь)'; }
     try {

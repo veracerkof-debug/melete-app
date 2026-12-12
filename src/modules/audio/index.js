@@ -1540,7 +1540,7 @@ function menuSheet(id) {
     return ui.snav(x.name) + '<div class="mlmh">' + artHTML(x, 'big') + '<div><b>' + esc(x.name) + '</b><div class="l2" style="font-size:13px">' + [x.dur ? fmtT(x.dur) : '', sizeMb(x)].filter(Boolean).join(' · ') +
       '</div></div></div><div class="group"><button class="cell act" data-m="play">' + t('play') + '</button><button class="cell act" data-m="send">' + t('shareRec') + '</button>' +
       // конвертер (src/modules/convert): «Поделиться как …» — в нужном формате одним касанием, «Конвертировать…» — с настройкой
-      '<button class="cell act" data-m="shareAs">' + t('shareAs') + '</button><button class="cell act" data-m="conv">' + t('convertTo') + '</button>' +
+      '<button class="cell act" data-m="shareAs">' + t('shareAs') + '</button><button class="cell act" data-m="conv">' + t('convertTo') + '</button><button class="cell act" data-m="spec">' + t('sp.btn') + '</button>' +
       (isVideo(x) ? '<button class="cell act" data-m="vaudio">' + t('videoAudio') + '</button>' : '') +
       (ctx.canSendTo && ctx.canSendTo() ? '<button class="cell act" data-m="todev">' + t('toDevice') + '</button>' : '') + // на сопряжённое устройство (Melete DEV)
       '<button class="cell act" data-m="ren">' + t('rename') + '</button><button class="cell" data-m="folder"><span class="grow">' + t('folder') + '</span><span class="val">' + esc(catLabel({ id: ctx.folders.catOf(x), auto: !ctx.folders.list().some((f) => f.id === ctx.folders.catOf(x)), name: (ctx.folders.list().find((f) => f.id === ctx.folders.catOf(x)) || {}).name })) + '</span></button></div>' + formatsHTML(x) +
@@ -1567,6 +1567,7 @@ function menuSheet(id) {
     else if (m === 'conv') { sh.close(); convSheet([x.id]); }
     else if (m === 'vaudio') { sh.close(); convSheet([x.id], { fmt: 'm4a' }); }
     else if (m === 'shareAs') shareAsSheet(x, sh);
+    else if (m === 'spec') { sh.close(); import('./specsheet.js').then((M) => M.spectrumSheet(ctx, x)).catch((e) => { ctx.log && ctx.log('анализ звука не открылся: ' + (e && e.message), 'w'); }); }
     else if (m === 'del') { sh.close(); removeTrack(x); }
   }));
 }

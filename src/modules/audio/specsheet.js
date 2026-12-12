@@ -1,0 +1,57 @@
+// Анализ звука записи (слово автора 12.12.2026): шторка из меню записи в медиатеке — полосы частот, громкость, сравнение с образцом.
+// Расчёт — src/music/spectrum.js (чистый); здесь только окно. Записи не меняются; отчёт можно скопировать — показать нейросети или другу.
+import { analyzeSpectrum, compareSpectra, reportText } from '../../music/spectrum.js';
+import { decodeMono } from '../../core/songanalyze.js';
+import { SR } from '../../music/analyze.js';
+
+const hz = (v) => (v >= 1000 ? v / 1000 + 'k' : String(v));
+const cache = new Map(); // id → отчёт (в пределах запуска)
+
+async function reportOf(ctx, x) {
+  const hit = cache.get(x.id + ':' + (x.size || 0)); if (hit) return hit;
+  const rec = ctx.files.get(x.id), blob = rec && rec.blob;
+  if (!blob) throw Object.assign(new Error('нет файла в памяти'), { reason: 'nofile' });
+  const t0 = performance.now(), pcm = await decodeMono(blob, { mid: { dur: x.dur || 0 } });
+  const r = analyzeSpectrum(pcm, SR);
+  cache.set(x.id + ':' + (x.size || 0), r);
+  ctx.log('анализ звука: ' + x.name + ' · ' + Math.round(blob.size / 1048576 * 10) / 10 + ' МБ · ' + r.sec + ' с · ' + Math.round(performance.now() - t0) + ' мс');
+  return r;
+}
+
+export function spectrumSheet(ctx, x) {
+  const { t, ui } = ctx, esc = ui.esc;
+  let rep = null, ref = null, refRec = null, cmp = null, err = '', busy = true, pick = false;
+  const bar = (v) => Math.max(2, Math.min(100, Math.round(((v + 90) / 80) * 100))); // −90…−10 дБ → 0…100 %
+  const body = () => {
+    let h = ui.snav(t('sp.title'), { right: '<button class="link b r" data-close>' + esc(t('done')) + '</button>' }) + '<div class="hdr">' + esc(x.name) + '</div>';
+    if (busy) return h + '<div class="cell l2">' + esc(t('sp.wait')) + '</div>';
+    if (err) return h + '<div class="cell l2">' + esc(err) + '</div>';
+    if (pick) {
+      const list = ctx.files.list('audio').filter((r) => !r.stem && !r.mt && r.id !== x.id).sort((a, b) => (b.created || 0) - (a.created || 0)).slice(0, 60);
+      return h + '<div class="group">' + (list.length ? list.map((r) => '<button class="cell act" data-sp-ref="' + esc(r.id) + '">' + esc(r.name) + '</button>').join('') : '<div class="cell l2">' + esc(t('sp.noRef')) + '</div>') + '</div>';
+    }
+    h += '<div class="group"><div class="cell"><span class="grow">' + esc(t('sp.loud')) + '</span><span class="val num">' + rep.rmsDb + ' дБ</span></div>' +
+      '<div class="cell"><span class="grow">' + esc(t('sp.peak')) + '</span><span class="val num">' + rep.peakDb + ' дБ</span></div>' +
+      '<div class="cell"><span class="grow">' + esc(t('sp.crest')) + '</span><span class="val num">' + rep.crestDb + ' дБ</span></div></div>';
+    h += '<div class="group spbars">' + rep.bands.map((b, i) => '<div class="spb"><span class="spl num">' + hz(b.lo) + '–' + hz(b.hi) + '</span><span class="spt"><i style="width:' + bar(b.db) + '%"></i>' +
+      (ref ? '<u style="left:' + bar(ref.bands[i].db + (rep.rmsDb - ref.rmsDb)) + '%"></u>' : '') + '</span>' +
+      '<span class="spv num">' + (cmp ? (cmp.bands[i].diff > 0 ? '+' : '') + cmp.bands[i].diff : Math.round(b.share * 100) + ' %') + '</span></div>').join('') + '</div>';
+    h += '<div class="group"><button class="cell act" data-sp="ref">' + esc(ref ? t('sp.refChange', { name: refRec.name }) : t('sp.compare')) + '</button>' +
+      '<button class="cell act" data-sp="copy">' + esc(t('sp.copy')) + '</button></div>';
+    return h;
+  };
+  ui.sheet(body, (el, sh) => {
+    reportOf(ctx, x).then((r) => { rep = r; busy = false; sh.update(); }).catch((e) => { busy = false; err = t(e && e.reason === 'nofile' ? 'sp.nofile' : 'sp.failed'); ctx.log('анализ звука не удался: ' + x.name + ' · ' + ((e && (e.reason || e.message)) || e), 'w'); sh.update(); });
+    el.addEventListener('click', async (e) => {
+      const rf = e.target.closest('[data-sp-ref]'), b = e.target.closest('[data-sp]');
+      if (rf) {
+        pick = false; busy = true; sh.update();
+        try { refRec = ctx.files.get(rf.dataset.spRef); ref = await reportOf(ctx, refRec); cmp = compareSpectra(rep, ref); } catch (er) { ref = null; cmp = null; err = t('sp.failed'); ctx.log('анализ образца не удался · ' + ((er && (er.reason || er.message)) || er), 'w'); }
+        busy = false; sh.update(); return;
+      }
+      if (!b) return;
+      if (b.dataset.sp === 'ref') { pick = true; sh.update(); }
+      else if (b.dataset.sp === 'copy') { try { await navigator.clipboard.writeText(reportText(rep, x.name, cmp, refRec && refRec.name)); ui.toast(t('sp.copied')); } catch (er) { ctx.log('отчёт не скопирован · ' + (er && er.message), 'w'); ui.toast(t('sp.copyFail')); } }
+    });
+  });
+}
