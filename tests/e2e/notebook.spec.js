@@ -289,3 +289,103 @@ test('блокнот: экспорт в Markdown, вставка Markdown бло
   await expect(page.locator('.nbt')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+test('блокнот: списки и отступы, код, сворачиваемый блок, смена типа, карточка-ссылка, перенос блока', async ({ page, melete, errors }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open({ songs: [{ id: 's1', title: 'Круг', notes: 'Am F C G', targetBpm: 90 }], settings: { notebook: { pages: [pg('a', 'Блоки', '', 3000)] } } });
+  await melete.openTool('notebook');
+  await page.click('.nb .nbc[data-open="a"]'); await page.waitForTimeout(300);
+  await page.click('.nbb.p .nbx'); await page.waitForTimeout(200);
+  // «1. » → нумерованный список; Enter продолжает; пустая строка списка — обратно в абзац
+  await page.keyboard.type('1. '); await page.waitForTimeout(150);
+  await page.keyboard.type('раз'); await page.keyboard.press('Enter'); await page.keyboard.type('два'); await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  await expect(page.locator('.nbb.ol')).toHaveCount(3);
+  await page.keyboard.press('Tab'); await page.waitForTimeout(150); // пустой пункт можно вложить
+  await expect(page.locator('.nbb.ol').nth(2)).toHaveAttribute('style', /--d:1/);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(150); // пустой вложенный — сначала выход на уровень выше
+  await expect(page.locator('.nbb.ol').nth(2)).toHaveAttribute('style', /--d:0/);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(150); // и пустой пункт — в абзац
+  await expect(page.locator('.nbb.ol')).toHaveCount(2);
+  await expect(page.locator('.nbnum')).toHaveText(['1.', '2.']);
+  // код: Enter — новая строка внутри блока; двойной Enter в конце — выход
+  await page.keyboard.type('/код'); await page.waitForTimeout(200);
+  await page.click('[data-cmd="code"]'); await page.waitForTimeout(200);
+  await page.keyboard.type('x=1'); await page.keyboard.press('Enter'); await page.keyboard.type('y=2'); await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.__melete.store.state.settings.notebook.pages[0].blocks.find((b) => b.t === 'code').text)).toBe('x=1\ny=2');
+  // сворачиваемый блок: Enter внутри создаёт вложенный абзац; свёрнутый прячет детей
+  await page.keyboard.type('/сворач'); await page.waitForTimeout(200);
+  await page.click('[data-cmd="toggle"]'); await page.waitForTimeout(200);
+  await page.keyboard.type('Секция'); await page.keyboard.press('Enter'); await page.keyboard.type('внутри'); await page.waitForTimeout(150);
+  await page.click('[data-bar="kb"]'); await page.waitForTimeout(200);
+  const before = await page.locator('.nbb').count();
+  await page.click('[data-tg]'); await page.waitForTimeout(200);
+  expect(await page.locator('.nbb').count()).toBe(before - 1);
+  await page.click('[data-tg]'); await page.waitForTimeout(200);
+  expect(await page.locator('.nbb').count()).toBe(before);
+  // смена типа через шторку: «внутри» → цитата
+  await page.click('.nbb.p:last-of-type .nbx'); await page.waitForTimeout(200);
+  await page.click('[data-bar="type"]'); await page.waitForTimeout(400);
+  await page.click('.sheet [data-m="quote"]'); await page.waitForTimeout(300);
+  await expect(page.locator('.nbb.quote')).toHaveCount(1);
+  // карточка-ссылка на песню отдельным блоком, открывается касанием
+  await page.click('[data-bar="more"]'); await page.waitForTimeout(400);
+  await page.click('.sheet [data-m="type"]'); await page.waitForTimeout(400);
+  await page.click('.sheet [data-m="card"]'); await page.waitForTimeout(500);
+  await page.click('.sheet .nbc[data-pick="s1"]'); await page.waitForTimeout(500);
+  await expect(page.locator('.nbb.link .nbcard')).toContainText('Круг');
+  // перенос блока вверх через меню блока
+  const order = () => page.evaluate(() => window.__melete.store.state.settings.notebook.pages[0].blocks.map((b) => b.t));
+  const was = await order();
+  await page.click('.nbb.quote .nbx'); await page.waitForTimeout(200);
+  await page.click('[data-bar="more"]'); await page.waitForTimeout(400);
+  await page.click('.sheet [data-m="up"]'); await page.waitForTimeout(300);
+  const now = await order();
+  expect(now.length).toBe(was.length);
+  expect(now.indexOf('quote')).toBe(was.indexOf('quote') - 1);
+  expect(errors).toEqual([]);
+});
+
+test('блокнот: сет-лист из события календаря; шаблон «План урока»', async ({ page, melete, errors }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open({ songs: [{ id: 's1', title: 'Круг', key: 'Am', targetBpm: 90 }, { id: 's2', title: 'Река', targetBpm: 76 }] });
+  await page.evaluate(() => { const t = Date.now() + 2 * 86400000; (window.__melete.store.state.events ||= []).push({ id: 'e1', title: 'Воскресное служение', kind: 'rehearsal', start: t, end: t + 3600000, allDay: false, repeat: 'none', days: null, until: null, songs: ['s2', 's1'], place: '', note: '', color: null, skip: [], done: [], remind: null }); });
+  await melete.openTool('notebook');
+  await expect(page.locator('.nb [data-tpl="setlist"]')).toBeVisible();
+  await page.click('.nb [data-tpl="setlist"]'); await page.waitForTimeout(400);
+  await page.click('.sheet [data-m]'); await page.waitForTimeout(500);
+  await expect(page.locator('.nbtitle')).toHaveValue('Воскресное служение');
+  await expect(page.locator('.nbb.ol')).toHaveCount(2);
+  await expect(page.locator('.nbb.ol .nbchip.song').first()).toContainText('Река'); // порядок как в событии
+  const t = await page.evaluate(() => window.__melete.store.state.settings.notebook.pages[0].blocks.filter((b) => b.t === 'ol').map((b) => b.text));
+  expect(t).toEqual(['[[s:s2|Река]] · 76', '[[s:s1|Круг]] · Am · 90']);
+  // шаблон «План урока» из меню новой страницы
+  await page.click('.nbtop [data-x="more"]'); await page.waitForTimeout(300);
+  await page.click('.sheet [data-m="tpl"]'); await page.waitForTimeout(400);
+  await page.click('.sheet [data-m="lesson"]'); await page.waitForTimeout(400);
+  await expect(page.locator('.nbb.ol').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('блокнот: страница на 800 блоков открывается быстро, ввод и сохранение не теряют текст', async ({ page, melete, errors }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const blocks = Array.from({ length: 800 }, (_, i) => ({ id: 'k' + i, t: i % 9 === 0 ? 'h' : i % 4 === 0 ? 'li' : 'p', text: 'Строка ' + i + (i % 5 === 0 ? ' **жирная** Am F C G' : ' обычный текст блока'), ...(i % 4 === 0 && i % 9 ? { d: 1 } : {}) }));
+  await melete.open({ settings: { notebook: { pages: [{ id: 'big', title: 'Большая', blocks, createdAt: NOW, updatedAt: NOW }] } } });
+  await melete.openTool('notebook');
+  const ms = await page.evaluate(() => { const t0 = performance.now(); document.querySelector('.nb [data-open="big"]').click(); return performance.now() - t0; });
+  expect(ms, 'открытие страницы на 800 блоков, мс').toBeLessThan(1500);
+  await expect(page.locator('.nbb').first()).toBeVisible();
+  // правка блока в середине: пишется в данные, на диск — через паузу; остальные блоки не перерисовываются (метка на соседе остаётся)
+  await page.evaluate(() => { document.querySelector('[data-b="k400"]').dataset.mark = '1'; });
+  await page.evaluate(() => document.querySelector('[data-b="k401"] .nbx').click());
+  await page.waitForTimeout(200);
+  await page.keyboard.press('End'); await page.keyboard.type(' ПРАВКА'); await page.waitForTimeout(600);
+  expect(await page.evaluate(() => document.querySelector('[data-b="k400"]').dataset.mark)).toBe('1');
+  const saved = JSON.parse(await page.evaluate(() => localStorage.getItem('practice.v1'))).settings.notebook.pages[0].blocks.find((b) => b.id === 'k401').text;
+  expect(saved).toContain('ПРАВКА');
+  expect(await page.evaluate(() => window.__melete.store.state.settings.notebook.pages[0].blocks.length)).toBe(800);
+  expect(errors).toEqual([]);
+});

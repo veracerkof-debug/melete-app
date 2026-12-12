@@ -19,7 +19,7 @@ import { parseInline, toggleMark, setLink } from '../../music/notebookfmt.js';
 import { toMarkdown, toText, fromMarkdown, looksLikeMarkdown } from '../../music/notebookmd.js';
 
 const SAVE_MS = 350;
-const STEPS = [1, 1.25, 1.6]; // размер текста: три ступени
+const STEPS = [0.9, 1, 1.3]; // размер текста: три ступени (средняя — обычный размер; в режиме чтения — на ступень крупнее)
 const GLYPH = { p: '¶', h: 'H', li: '•', ol: '1.', todo: '☑', quote: '❝', callout: 'i', hr: '—', code: '</>', toggle: '▸', table: '▦', sub: '▤', chords: '♯', link: '⧉' };
 const TYPE_ITEMS = [['p'], ['h', 1], ['h', 2], ['h', 3], ['li'], ['ol'], ['todo'], ['quote'], ['callout'], ['toggle'], ['code'], ['chords'], ['table'], ['hr'], ['sub'], ['card']];
 const HL = ['y', 'g', 'b', 'r'];
@@ -291,7 +291,7 @@ function refreshProg() { const p = cur(), el = root.querySelector('[data-prog]')
 function autosize(ta) { if (!ta) return; ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
 const autosizeAll = () => root.querySelectorAll('.nbt').forEach(autosize);
 const areaOf = (id) => root.querySelector('.nbt[data-t="' + CSS.escape(id) + '"]');
-function applyFs() { root.style.setProperty('--nbfs', STEPS[read ? Math.max(1, fs) : fs]); }
+function applyFs() { root.style.setProperty('--nbfs', STEPS[read ? Math.min(2, fs + 1) : fs]); }
 
 // Закончить ввод: поле закрывается, блок показывается разобранным (чипы, аккорды, оформление), клавиатура скрывается
 function deactivate() {
@@ -1013,7 +1013,7 @@ function onClick(e) {
   if ((el = g('[data-ex]'))) { const id = el.dataset.ex; if (openSet.has(id)) openSet.delete(id); else openSet.add(id); keep('exp', [...openSet].slice(-300)); side.innerHTML = sideHTML(); return; }
   if ((el = g('[data-add]'))) { createPage('blank', 'боковая колонка', el.dataset.add); return; }
   if ((el = g('[data-open]'))) { nav(el.dataset.open); return; }
-  if ((el = g('[data-tpl]'))) { createPage(el.dataset.tpl, 'пустой список'); return; }
+  if ((el = g('[data-tpl]'))) { if (el.dataset.tpl === 'setlist') setlistSheet('new', null); else createPage(el.dataset.tpl, 'пустой список'); return; }
   if ((el = g('[data-ck]'))) { const b = blockOf(el.dataset.ck); if (b) { b.done = !b.done; changed(); renderOne(b.id); refreshProg(); } return; }
   if ((el = g('[data-tg]'))) { const b = blockOf(el.dataset.tg); if (b) { b.open = !b.open; changed(); renderBlocks(); } return; }
   if ((el = g('[data-copy]'))) { const b = blockOf(el.dataset.copy); if (b) copyText(plain(b.text)); return; }
@@ -1083,7 +1083,8 @@ function mount_(h, c, sz) {
     if (Object.keys(nb.gone).length) data().gone = nb.gone;
   } catch (e) { log('данные не прочитаны, начат пустой блокнот (' + (e && e.message || e) + ')', 'e'); data().pages = []; }
   view = 'list'; pid = null; q = ''; ed = null; pend = null; tcell = null; dirty = false; find = null; read = false; sideOpen = false; hist = [null]; hi = 0;
-  openSet = new Set(store('exp', [])); recent = store('recent', []).filter((id) => pageById(id)); fs = Math.max(0, Math.min(2, +store('fs', 1) || 0));
+  const arr = (k) => { const v = store(k, []); return Array.isArray(v) ? v : []; };
+  openSet = new Set(arr('exp')); recent = arr('recent').filter((id) => typeof id === 'string' && pageById(id)); fs = Math.max(0, Math.min(2, +store('fs', 1) || 0));
   host.innerHTML = '';
   root = document.createElement('div');
   root.className = 'nb';
