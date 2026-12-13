@@ -176,3 +176,113 @@ describe('копирование', () => {
     expect(e.id).not.toBe('_work');
   });
 });
+
+/* ---------- экран составления 13.12.2026: цель по времени, «без аккордов», смена тональности, возврат убранного ---------- */
+describe('цель по времени сет-листа', () => {
+  it('по кругу 20 → 30 → 45 → 60 → без цели → 20', () => {
+    expect(SL.nextGoal(0)).toBe(20);
+    expect(SL.nextGoal(20)).toBe(30);
+    expect(SL.nextGoal(30)).toBe(45);
+    expect(SL.nextGoal(45)).toBe(60);
+    expect(SL.nextGoal(60)).toBe(0);
+    expect(SL.nextGoal(undefined)).toBe(20);
+    expect(SL.nextGoal(50)).toBe(20); // чужое число (из синхронизации) — круг начинается заново
+  });
+  it('хранится в ev.goalMin; нет поля — нет цели; старые события читаются', () => {
+    const e = ev('g', 0);
+    expect(SL.goalOf(e)).toBe(0);
+    SL.setGoal(e, 45);
+    expect(e.goalMin).toBe(45);
+    expect(SL.goalOf(e)).toBe(45);
+    SL.setGoal(e, 0);
+    expect('goalMin' in e).toBe(false);
+    expect(SL.goalOf({ goalMin: -5 })).toBe(0);
+    expect(SL.goalOf({ goalMin: 'abc' })).toBe(0);
+    expect(SL.goalOf(null)).toBe(0);
+  });
+  it('«осталось» и «больше на»', () => {
+    expect(SL.leftOf(25, 30)).toEqual({ diff: 5, over: false });
+    expect(SL.leftOf(35, 30)).toEqual({ diff: -5, over: true });
+    expect(SL.leftOf(30, 30)).toEqual({ diff: 0, over: false });
+    expect(SL.leftOf(25, 0)).toBe(null);
+  });
+});
+
+describe('разбор сет-листа для экрана составления', () => {
+  const chordy = 'G       D\nГосподь Ты Пастырь мой\nEm      C\nЯ не буду нуждаться\n';
+  const S = [
+    { id: 'a', title: 'А', key: 'G', notes: chordy, targetBpm: 70 },
+    { id: 'b', title: 'Б', key: 'G', notes: 'Только слова без аккордов\nвторая строка\n' },
+    { id: 'c', title: 'В', key: 'D', notes: chordy },
+    { id: 'd', title: 'Г', key: 'D', notes: '' },
+    { id: 'e', title: 'Д', key: 'A', notes: chordy },
+  ];
+  const byId = (id) => S.find((s) => s.id === id) || null;
+  const base = (songs, extra = {}) => ({ id: 'p', start: NOW, songs, stage: {}, ...extra });
+
+  it('«нет аккордов»: ни букв, ни ступеней; задана тональность руками — всё равно без аккордов', () => {
+    expect(SL.hasChords(S[0])).toBe(true);
+    expect(SL.hasChords(S[1])).toBe(false);
+    expect(SL.hasChords(S[3])).toBe(false);
+    expect(SL.hasChords(null)).toBe(false);
+    const p = SL.planOf(base(['a', 'b', 'c', 'd']), byId);
+    expect(p.noChords).toEqual(['b', 'd']);
+    expect(p.items.map((x) => x.noChords)).toEqual([false, true, false, true]);
+  });
+  it('смена тональности относительно ПРЕДЫДУЩЕЙ песни; отрывок между песнями не мешает', () => {
+    const e = base(['a', 'b', 'xnn1', 'c', 'e'], { items: { xnn1: { kind: 'note', title: 'Объявления', text: '' } } });
+    const p = SL.planOf(e, byId);
+    expect(p.items.map((x) => x.from)).toEqual(['', '', '', 'G', 'D']);
+    expect(p.items.map((x) => x.key)).toEqual(['G', 'G', '', 'D', 'A']);
+    expect(p.items[2].extra).toBe('note');
+    expect(p.items[2].noChords).toBe(false); // у заметки аккордов не требуют
+  });
+  it('личный сдвиг тональности пункта учитывается при сравнении', () => {
+    const e = base(['a', 'b'], { stage: { b: { tr: 2 } } }); // Б: G → A
+    const p = SL.planOf(e, byId);
+    expect(p.items[1].key).toBe('A');
+    expect(p.items[1].from).toBe('G');
+  });
+  it('минуты: песня без длительности — 3,5 мин, отрывок и заметка — минута, своя длительность в приоритете', () => {
+    const e = base(['a', 'xbp1', 'xnn1'], { stage: { a: { dur: 240 }, xbp1: { dur: 120 } }, items: { xbp1: { kind: 'bible', ref: 'Ин 3:16', text: '16 Ибо' }, xnn1: { kind: 'note', title: 'x', text: '' } }, goalMin: 30 });
+    const p = SL.planOf(e, byId);
+    expect(p.n).toBe(1); expect(p.extras).toBe(2); expect(p.bibles).toBe(1);
+    expect(p.sec).toBe(240 + 120 + 60);
+    expect(p.minutes).toBe(7);
+    expect(p.left).toEqual({ diff: 23, over: false });
+    const q = SL.planOf(base(['a', 'b', 'c', 'd', 'e'], { goalMin: 10 }), byId);
+    expect(q.est).toBe(true);
+    expect(q.left.over).toBe(true);
+  });
+  it('пропавшие из библиотеки песни пропускаются; пустой сет-лист — нулевые итоги', () => {
+    const p = SL.planOf(base(['zz', 'a']), byId);
+    expect(p.items.map((x) => x.id)).toEqual(['a']);
+    const z = SL.planOf(base([]), byId);
+    expect(z).toMatchObject({ n: 0, extras: 0, sec: 0, minutes: 0, left: null, noChords: [] });
+  });
+});
+
+describe('порядок и возврат убранного', () => {
+  it('moveItem сдвигает на соседнее место и не выходит за края', () => {
+    const e = { songs: ['a', 'b', 'c'] };
+    expect(SL.moveItem(e, 'b', -1)).toBe(true);
+    expect(e.songs).toEqual(['b', 'a', 'c']);
+    expect(SL.moveItem(e, 'b', -1)).toBe(false);
+    expect(SL.moveItem(e, 'c', 1)).toBe(false);
+    expect(SL.moveItem(e, 'zz', 1)).toBe(false);
+  });
+  it('убрать → «Отменить»: песня встаёт на прежнее место с настройками, заметка — с текстом', () => {
+    const e = { songs: ['a', 'xnn1', 'c'], stage: { a: { tr: 2 }, c: { bpm: 90 } }, items: { xnn1: { kind: 'note', title: 'Т', text: 'Текст' } } };
+    const s1 = SL.snapItem(e, 'a'), s2 = SL.snapItem(e, 'xnn1');
+    SL.removeSong(e, 'a'); SL.removeSong(e, 'xnn1');
+    expect(e.songs).toEqual(['c']);
+    expect(e.stage.a).toBeUndefined(); expect(e.items.xnn1).toBeUndefined();
+    expect(SL.restoreItem(e, s1)).toBe(true);
+    expect(SL.restoreItem(e, s2)).toBe(true);
+    expect(e.songs).toEqual(['a', 'xnn1', 'c']);
+    expect(e.stage.a).toEqual({ tr: 2 });
+    expect(e.items.xnn1.text).toBe('Текст');
+    expect(SL.restoreItem(e, s1)).toBe(false); // уже на месте — второй раз не дублируется
+    expect(e.songs).toEqual(['a', 'xnn1', 'c']);
+  });
+});

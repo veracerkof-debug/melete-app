@@ -2,8 +2,9 @@
 // Сет-лист — событие календаря с песнями (ev.songs — порядок, ev.stage[songId] — настройки пункта), формат не меняется:
 // от него зависят синхронизация, гости и ансамбль. Здесь только чистые функции над событиями; окна — screens/setlists.js.
 import { liveEvents, newEvent, saveEvent } from './calendar.js';
-import { itemOf, setItem, moveSong } from './stage.js';
+import { itemOf, setItem, moveSong, extraSong, keysLine } from './stage.js';
 import { keyLabel } from '../music/transpose.js';
+import { chordsIn, degreesIn } from '../music/lyrics.js';
 import { DAY, dayStart } from './time.js';
 
 // Песня без длительности в сет-листе — три с половиной минуты в среднем (на итоговую строку; не данные)
@@ -94,6 +95,28 @@ export function reorder(ev, ids) {
   return ev;
 }
 export { moveSong, setItem };
+// Переставить пункт сет-листа на новое место (с клавиатуры: стрелки у ручки); → true, если сдвинулся
+export function moveItem(ev, id, d) {
+  const L = ev.songs || [], i = L.indexOf(id), j = i + d;
+  if (i < 0 || j < 0 || j >= L.length) return false;
+  [L[i], L[j]] = [L[j], L[i]];
+  return true;
+}
+// Вернуть пункт на место (смахнули «Убрать» и нажали «Отменить»): позиция, песня, её настройки и описание отрывка или заметки
+export function restoreItem(ev, snap) {
+  if (!snap || !snap.id) return false;
+  const L = (ev.songs ||= []);
+  if (L.includes(snap.id)) return false;
+  L.splice(Math.max(0, Math.min(L.length, snap.at | 0)), 0, snap.id);
+  if (snap.stage) (ev.stage ||= {})[snap.id] = snap.stage;
+  if (snap.item) (ev.items ||= {})[snap.id] = snap.item;
+  return true;
+}
+// Снимок пункта перед удалением (для restoreItem)
+export function snapItem(ev, id) {
+  const at = (ev.songs || []).indexOf(id);
+  return { id, at, stage: ev.stage && ev.stage[id] ? JSON.parse(JSON.stringify(ev.stage[id])) : null, item: ev.items && ev.items[id] ? JSON.parse(JSON.stringify(ev.items[id])) : null };
+}
 
 // Сдвиг тональности пункта на шаг (−6…+6, зажимается в setItem)
 export function shiftItem(ev, song, d, files = []) {
@@ -114,6 +137,47 @@ export function summary(ev, songById, files = []) {
     if (k && !keys.includes(k)) keys.push(k);
   });
   return { n: songs.length, sec, minutes: Math.max(songs.length ? 1 : 0, Math.round(sec / 60)), est, keys };
+}
+
+/* ---------- цель по времени и итог составления (слово автора 13.12.2026) ---------- */
+
+// Отрывок или заметка в итоге — минута, если своей длительности нет (как таймер на сцене)
+export const EXTRA_SEC = 60;
+// Цель по времени: нажатие по кругу 20 → 30 → 45 → 60 → без цели → 20 (минуты в ev.goalMin; нет поля — нет цели)
+export const GOALS = [20, 30, 45, 60, 0];
+export const goalOf = (ev) => { const g = Math.round(+(ev && ev.goalMin) || 0); return g > 0 ? Math.min(600, g) : 0; };
+export const nextGoal = (cur) => { const i = GOALS.indexOf(Math.round(+cur || 0)); return GOALS[(i < 0 ? 0 : i + 1) % GOALS.length]; };
+export function setGoal(ev, min) { const g = Math.round(+min || 0); if (g > 0) ev.goalMin = Math.min(600, g); else delete ev.goalMin; return ev; }
+// Сколько осталось до цели: { diff — минут (отрицательное — больше цели), over }; цели нет — null
+export const leftOf = (minutes, goal) => (goal > 0 ? { diff: goal - minutes, over: minutes > goal } : null);
+
+// У песни нет аккордов: ни букв, ни ступеней в тексте (тональность при этом может быть задана руками)
+export const hasChords = (song) => !!song && !!song.notes && (chordsIn(song.notes).length > 0 || degreesIn(song.notes).length > 0);
+
+// Разбор сет-листа для экрана составления: по пунктам (песня или отрывок/заметка) — длительность, тональность, смена тональности
+// относительно предыдущей ПЕСНИ («G → D»; отрывки между песнями не считаются), «нет аккордов»; итог — песни, доп. пункты, секунды, минуты.
+// Не меняет события. songById(id) → песня | null
+export function planOf(ev, songById, files = []) {
+  const items = [];
+  let n = 0, prevKey = '', sec = 0, extras = 0, bibles = 0, est = false;
+  (ev.songs || []).forEach((id) => {
+    const s = songById(id), x = s ? null : extraSong(ev, id);
+    if (!s && !x) return;
+    if (x) {
+      const o = ((ev.stage || {})[id]) || {}, d = o.dur > 0 ? Math.round(o.dur) : EXTRA_SEC;
+      extras++; if (x.extra === 'bible') bibles++;
+      sec += d;
+      items.push({ id, extra: x.extra, sec: d, key: '', pc: -1, from: '', noChords: false });
+      return;
+    }
+    const it = itemOf(ev, s, files), key = it.key ? keyLabel(it.key) : '', d = it.dur > 0 ? it.dur : DEF_SEC;
+    if (!(it.dur > 0)) est = true;
+    n++; sec += d;
+    items.push({ id, extra: '', sec: d, key, pc: it.key ? it.key.pc : -1, from: key && prevKey && prevKey !== key ? prevKey : '', guess: !!key && !s.key && !it.kpick, multi: it.keys.length > 1 ? keysLine(it) : '', noChords: !hasChords(s) });
+    if (key) prevKey = key;
+  });
+  const goal = goalOf(ev), minutes = Math.max(items.length ? 1 : 0, Math.round(sec / 60));
+  return { items, n, extras, bibles, sec, minutes, est, goal, left: leftOf(minutes, goal), noChords: items.filter((x) => x.noChords).map((x) => x.id) };
 }
 
 /* ---------- история ---------- */
