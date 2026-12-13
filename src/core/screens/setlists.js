@@ -55,7 +55,6 @@ const isDark = () => { const th = document.documentElement.dataset.theme; return
 const keyCol = (pc) => (pc >= 0 ? pcColor(pc, isDark()) : 'var(--l3)');
 // Тональность значком у каждой песни: своя; нет — по аккордам текста (со знаком «~»); нет и их — «—»
 const keyText = (p) => (p.key ? (p.guess ? '~' : '') + p.key : '—');
-const foldQ = (x) => String(x || '').toLowerCase().replace(/ё/g, 'е');
 
 /* ---------- редактор ---------- */
 
