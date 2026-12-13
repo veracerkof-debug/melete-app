@@ -1,51 +1,61 @@
 // Сет-листы: редактор (состав, порядок, быстрый выбор из библиотеки), история и выбор сет-листа (слово автора 29.11.2026).
+// Экран составления переработан 13.12.2026 по макету автора: один экран (название, «дата · время» своей шторкой, цель по времени, тип чипами,
+// итог с полосой, список — песни крупно, отрывки и заметки приглушённо), внизу «Песни» (шторка-библиотека), «Отрывок», «Заметка», «На сцену», «⋯».
 // Один редактор на сцену, календарь и библиотеку: setlistEditor. Сет-лист — событие календаря с песнями; формат данных
-// не меняется (ev.songs, ev.stage[songId]); логика без DOM — src/core/setlists.js. Стили — src/styles/setlists.css.
+// не меняется (ev.songs, ev.stage[songId], ev.items; новое необязательное поле ev.goalMin — цель в минутах); логика без DOM —
+// src/core/setlists.js. Стили — src/styles/setlists.css.
 import { t, tn, getLang } from '../../i18n/index.js';
-import { esc, sheet, snav, toast, confirm } from '../../ui/index.js';
-import { dragSort, holdMenu } from '../../ui/hold.js';
+import { esc, sheet, snav, toast, confirm, closeAllSheets } from '../../ui/index.js';
+import { dragSort, holdMenu, holdRepeat } from '../../ui/hold.js';
+import { swipe } from '../../ui/gestures.js';
+import { dateTimeSheet } from '../../ui/datepick.js';
+import { pcColor } from '../../ui/voicelines.js';
 import { isDesk } from '../../ui/desk.js';
-import { ensureCal, liveEvents, newEvent, saveEvent, kindOf } from '../calendar.js';
-import { itemOf, keysLine, pickPatch, setItem, TR_MAX, WORK, workEvent, extraSong, songKey } from '../stage.js';
-import { BOOKS, loadBook, passage } from '../bible.js';
+import { ensureCal, liveEvents, newEvent, saveEvent, deleteEvent, kindOf } from '../calendar.js';
+import { itemOf, setItem, TR_MAX, WORK, workEvent, extraSong, capoClamp, pickPatch } from '../stage.js';
 import { keyChips } from './keychips.js';
-import { keyLabel } from '../../music/transpose.js';
-import { dayKey, pad2 } from '../time.js';
+import { BOOKS, loadBook, passage } from '../bible.js';
+import { keyLabel, shiftTo } from '../../music/transpose.js';
+import { pad2 } from '../time.js';
+import { log, logErr } from '../log.js';
 import * as SL from '../setlists.js';
 
-const fmtDur = (sec) => Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0');
 const IC = {
   check: '<svg viewBox="0 0 16 16"><path d="M3 8.5 6.5 12 13 4.5"/></svg>',
-  grip: '<svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg>',
-  up: '<svg viewBox="0 0 24 24"><path d="M6 14.5l6-6 6 6"/></svg>',
-  down: '<svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg>',
-  play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></svg>',
+  grip: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>',
+  cal: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/></svg>',
+  warn: '<svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.3v.1"/></svg>',
+  bible: '<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2zM8 7h6M8 11h6"/></svg>',
+  note: '<svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5zM14 4v5h5M8 13h8M8 17h5"/></svg>',
+  music: '<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  send: '<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+  copy: '<svg viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15V5h10"/></svg>',
+  tpl: '<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>',
+  close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  same: '<svg viewBox="0 0 24 24"><path d="M5 8h14M5 16h14"/></svg>',
 };
 const audioFiles = (app) => (app.files ? app.files.list('audio').filter((r) => !r.stem && !r.show) : []);
 const lang = () => { try { return getLang() || 'ru'; } catch { return 'ru'; } };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const whenTxt = (ts) => {
-  const d = new Date(ts), y = d.getFullYear() !== new Date().getFullYear();
-  return d.toLocaleDateString(lang(), { weekday: 'short', day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}) }) + ', ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
-};
-const monthTxt = (ts) => cap(new Date(ts).toLocaleDateString(lang(), { month: 'long', year: 'numeric' }));
-const fromDT = (ds, ts = '00:00') => {
-  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(ds || ''), n = /^(\d\d):(\d\d)/.exec(ts || '');
-  return m ? new Date(+m[1], +m[2] - 1, +m[3], n ? +n[1] : 0, n ? +n[2] : 0).getTime() : null;
-};
 const hm = (ts) => pad2(new Date(ts).getHours()) + ':' + pad2(new Date(ts).getMinutes());
-const sumText = (sm) => tn('sl.nSongs', sm.n) + (sm.n ? ' · ' + t('sl.min', { n: sm.minutes }) + (sm.keys.length ? ' · ' + t('sl.keys') + ' ' + sm.keys.join(' ') : '') : '');
+const dayTxt = (ts) => { const d = new Date(ts), y = d.getFullYear() !== new Date().getFullYear(); return d.toLocaleDateString(lang(), { weekday: 'short', day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}) }).replace(/\.$/, ''); };
+const whenTxt = (ts) => dayTxt(ts) + ', ' + hm(ts);
+const plateTxt = (ts) => cap(dayTxt(ts)) + ' · ' + hm(ts);
+const monthTxt = (ts) => cap(new Date(ts).toLocaleDateString(lang(), { month: 'long', year: 'numeric' }));
 // Исполнитель коротко (слово автора 12.12.2026: длинные имена съедали тональность): первый, без скобок, не длиннее 22 знаков
 const shortArtist = (a) => { const f = String(a || '').split(/[,;&]/)[0].replace(/\s*\(.*$/, '').trim(); return f.length > 22 ? f.slice(0, 21) + '…' : f; };
-// Тональность значком у каждой песни: своя; нет — по аккордам текста (со знаком «~»); нет и их — «—»
-const keyBadge = (song, own = '') => {
-  const k = own || (song && song.key) || '';
-  if (k) return '<span class="slkey" aria-label="' + esc(t('stage.keyOf')) + ' ' + esc(k) + '">' + esc(k) + '</span>';
-  const g = song && songKey(song);
-  return g ? '<span class="slkey guess" title="' + esc(t('sl.keyGuess')) + '">~' + esc(keyLabel(g)) + '</span>' : '<span class="slkey none">—</span>';
-};
 const typing = (x) => !!x && (/^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) || x.isContentEditable);
+const isDark = () => { const th = document.documentElement.dataset.theme; return th === 'dark' || th === 'oled' || (th !== 'light' && th !== 'paper' && matchMedia('(prefers-color-scheme: dark)').matches); };
+// Цвет тональности в полосе итога: по высоте тоники (как «голоса» в тренажёрах); нет тональности — нейтральный
+const keyCol = (pc) => (pc >= 0 ? pcColor(pc, isDark()) : 'var(--l3)');
+// Тональность значком у каждой песни: своя; нет — по аккордам текста (со знаком «~»); нет и их — «—»
+const keyText = (p) => (p.key ? (p.guess ? '~' : '') + p.key : '—');
+const foldQ = (x) => String(x || '').toLowerCase().replace(/ё/g, 'е');
 
 /* ---------- редактор ---------- */
 
@@ -54,280 +64,419 @@ const typing = (x) => !!x && (/^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) || x.i
 export function setlistEditor(app, evId = null, opts = {}) {
   const { songs: preset = [], onChange = () => {}, onClose = () => {} } = opts;
   const store = app.store, c = ensureCal(store.state, t);
-  let draft = null, root = null;
-  const foldQ = (x) => String(x || '').toLowerCase().replace(/ё/g, 'е');
+  let draft = null, root = null, dirty = false, shEd = null;
   if (!evId) {
     draft = newEvent(Date.now(), Date.now(), { kind: kindOf(c, 'concert') ? 'concert' : (c.kinds[0] || {}).id || 'rehearsal', songs: [], stage: {} });
     SL.addSongs(draft, preset, (id) => !!store.songById(id));
   }
   const ev = () => (evId ? liveEvents(store.state).find((e) => e.id === evId) || null : draft);
-  const save = () => { const e = ev(); if (!e) return; saveEvent(store, e); if (!evId) { evId = e.id; draft = null; } onChange(e.id); };
-  if (draft && draft.songs.length) save();
-  const S = { tab: (ev().songs || []).length ? 'set' : 'lib', q: '', sq: '', grp: 'letter', genre: '', key: '', week: false, sel: new Set(), selAnchor: '', open: '', meta: !evId || !(ev().title) };
-  const weekIds = SL.weekSongIds(store.state, Date.now(), 7, evId || '');
-  const shown = () => SL.filterSongs(store.activeSongs(), { q: S.q, genre: S.genre, key: S.key, ids: S.week ? weekIds : null });
-  const free = (list, e) => list.filter((s) => !(e.songs || []).includes(s.id));
-  const played = (id) => SL.playedStats(store.state, id).count;
-
-  const stp = (k, v, lab, dis = false) => '<span class="stepper"><button type="button" data-slst="' + k + '" data-d="-1" aria-label="' + esc(lab + ' −') + '"' + (dis ? ' disabled' : '') + '>−</button><b class="num sgv">' + v + '</b>' +
-    '<button type="button" data-slst="' + k + '" data-d="1" aria-label="' + esc(lab + ' +') + '"' + (dis ? ' disabled' : '') + '>+</button></span>';
-  const line = (lab, right, sub = '') => '<div class="slcell"><span class="grow">' + esc(lab) + (sub ? '<span class="bksub">' + esc(sub) + '</span>' : '') + '</span>' + right + '</div>';
-
-  const metaHTML = (e) => {
-    const k = kindOf(c, e.kind);
-    if (!S.meta) return '<button class="slhead" data-slmeta aria-expanded="false"><b>' + esc(e.title || (k ? k.name : t('sl.new'))) + '</b><span>' + esc(whenTxt(e.start) + (k ? ' · ' + k.name : '')) + '</span></button>';
-    return '<div class="group slmeta"><label class="cell"><input class="inp left" data-slf="title" maxlength="80" placeholder="' + esc(t('sl.titlePh')) + '" aria-label="' + esc(t('sl.titlePh')) + '" value="' + esc(e.title || '') + '"></label>' +
-      '<div class="cell cdtrow"><span class="grow">' + esc(t('sl.date')) + '</span><input type="date" class="cin" data-slf="date" value="' + dayKey(e.start) + '" aria-label="' + esc(t('sl.date')) + '"><input type="time" class="cin" data-slf="time" value="' + hm(e.start) + '" aria-label="' + esc(t('sl.time')) + '"></div>' +
-      '<div class="cellcol"><div class="pickrow" role="group" aria-label="' + esc(t('sl.kind')) + '">' + c.kinds.filter((x) => !x.task).map((x) => '<button type="button" class="lchip pick ck' + (e.kind === x.id ? ' on' : '') + '" data-slk="' + x.id + '" aria-pressed="' + (e.kind === x.id) + '" style="--c:' + x.color + ';--t:#fff">' + esc(x.name) + '</button>').join('') + '</div></div>' +
-      '<button class="cell act center" data-slmeta>' + esc(t('ui.done')) + '</button></div>';
+  const save = () => {
+    const e = ev(); if (!e) return false;
+    try { saveEvent(store, e); } catch (er) { logErr('setlist', er); log('setlist', 'сохранение сет-листа не удалось: ' + (er && er.message || er) + ' (песен ' + (e.songs || []).length + ')', 'w'); toast(t('sl.saveErr')); return false; }
+    dirty = false;
+    if (!evId) { evId = e.id; draft = null; log('setlist', 'новый сет-лист создан: ' + (e.songs || []).length + ' пунктов, ' + dayTxt(e.start)); }
+    onChange(e.id);
+    return true;
   };
+  if (draft && draft.songs.length) save();
+  const S = { warn: false, open: '' };
+  const weekIds = SL.weekSongIds(store.state, Date.now(), 7, evId || '');
+  const church = () => !!(store.state.settings && store.state.settings.church);
+  const onStage = () => !!document.querySelector('.stage');
   const entry = (e, id) => store.songById(id) || extraSong(e, id);
-  // особый пункт — отрывок Писания или заметка: строка без темпа и тональности; раскрытая — порядок, правка заметки, убрать
-  const extraRow = (s, i, e, n) => {
+  const plan = (e) => SL.planOf(e, store.songById, audioFiles(app));
+
+  /* --- разметка --- */
+  const kindsHTML = (e) => c.kinds.filter((x) => !x.task).map((x) => '<button type="button" class="slkind' + (e.kind === x.id ? ' on' : '') + '" data-slk="' + esc(x.id) + '" aria-pressed="' + (e.kind === x.id) + '" style="--c:' + esc(x.color) + '"><i></i>' + esc(x.name) + '</button>').join('');
+  const platesHTML = (e) => {
+    const g = SL.goalOf(e), gt = g ? t('sl.goalVal', { n: g }) : t('sl.goalNone');
+    return '<button type="button" class="slplate dt" data-sldt aria-label="' + esc(t('dp.title') + ': ' + plateTxt(e.start)) + '">' + IC.cal + '<span>' + esc(plateTxt(e.start)) + '</span></button>' +
+      '<button type="button" class="slplate goal' + (g ? '' : ' none') + '" data-slgoal aria-label="' + esc(t('sl.goal') + ': ' + gt) + '">' + IC.clock + '<span>' + esc(gt) + '</span></button>';
+  };
+  const sumHTML = (p) => {
+    const parts = [tn('sl.nSongs', p.n)];
+    if (p.extras) parts.push(t(p.bibles === p.extras ? 'sl.nPass' : 'sl.nExtra', { n: p.extras }));
+    if (p.items.length) parts.push(t('sl.min', { n: p.minutes }));
+    const warn = p.noChords.length ? '<button type="button" class="slwarn' + (S.warn ? ' on' : '') + '" data-slwarn aria-pressed="' + S.warn + '" aria-label="' + esc(t('sl.warnOnly')) + '">' + IC.warn + esc(t('sl.noChordsN', { n: p.noChords.length })) + '</button>' : '';
+    const left = p.left ? '<span class="slleft' + (p.left.over ? ' over' : '') + '">' + esc(p.left.over ? t('sl.over', { n: -p.left.diff }) : t('sl.left', { n: p.left.diff })) + '</span>' : '';
+    const bar = p.items.map((x) => '<i' + (S.warn && !x.noChords ? ' class="dim"' : '') + ' style="flex:' + Math.max(1, x.sec) + ';background:' + (x.extra ? 'var(--l3)' : keyCol(x.pc)) + '"></i>').join('');
+    return '<div class="slsumr"><b class="slsumt">' + esc(parts.join(' · ')) + '</b>' + warn + left + '</div><div class="slbarv" aria-hidden="true">' + bar + '</div>';
+  };
+  // особый пункт — отрывок или заметка: приглушённая компактная строка без тональности; раскрытая — правка заметки / текст отрывка
+  const extraRow = (s, p, e) => {
     const open = S.open === s.id, ex = (e.items || {})[s.id] || {};
     const first = String(s.notes || '').split('\n').find((l) => l.trim()) || '';
-    const panel = open ? '<div class="slx">' + (s.extra === 'note' ? '<label class="slcell"><input class="inp left" data-slxt maxlength="60" placeholder="' + esc(t('sl.noteTitlePh')) + '" aria-label="' + esc(t('sl.noteTitlePh')) + '" value="' + esc(ex.title || '') + '"></label>' +
-        '<label class="slcell"><textarea class="inp left" data-slxx rows="4" maxlength="4000" placeholder="' + esc(t('sl.noteTextPh')) + '" aria-label="' + esc(t('sl.noteTextPh')) + '">' + esc(ex.text || '') + '</textarea></label>' : '<p class="ftr" style="margin:6px 0">' + esc(first.slice(0, 120)) + '</p>') +
-      '<div class="slacts"><button type="button" class="btn" data-slmv="-1"' + (i ? '' : ' disabled') + ' aria-label="' + esc(t('stage.up')) + '">' + IC.up + '</button>' +
-      '<button type="button" class="btn" data-slmv="1"' + (i < n - 1 ? '' : ' disabled') + ' aria-label="' + esc(t('stage.down')) + '">' + IC.down + '</button>' +
-      '<button type="button" class="btn danger grow" data-slrm>' + esc(t('sl.remove')) + '</button></div></div>' : '';
-    return '<div class="slrow rowcard x ' + s.extra + (open ? ' open' : '') + '" data-slrow="' + esc(s.id) + '"><button class="slmain" data-slopen="' + esc(s.id) + '" aria-expanded="' + open + '"><span class="num sgn">' + (i + 1) + '</span>' +
-      '<span class="grow"><b>' + esc(s.title) + '</b><span class="bksub">' + esc(t('sl.x.' + s.extra) + (s.extra === 'note' && first ? ' · ' + first.slice(0, 60) : '')) + '</span></span><i class="slgrip" aria-hidden="true">' + IC.grip + '</i></button>' + panel + '</div>';
+    const panel = open ? '<div class="slxp">' + (s.extra === 'note'
+      ? '<input class="slfld" data-slxt maxlength="60" placeholder="' + esc(t('sl.noteTitlePh')) + '" aria-label="' + esc(t('sl.noteTitlePh')) + '" value="' + esc(ex.title || '') + '">' +
+        '<textarea class="slfld" data-slxx rows="3" maxlength="4000" placeholder="' + esc(t('sl.noteTextPh')) + '" aria-label="' + esc(t('sl.noteText')) + '">' + esc(ex.text || '') + '</textarea>'
+      : '<p class="slpasst">' + esc(String(s.notes || '').slice(0, 300)) + (String(s.notes || '').length > 300 ? '…' : '') + '</p>') +
+      '<div class="slxa"><button type="button" class="slb danger" data-slrm="' + esc(s.id) + '">' + esc(t('sl.remove')) + '</button><button type="button" class="slb" data-slopen="' + esc(s.id) + '">' + esc(t('ui.done')) + '</button></div></div>' : '';
+    return '<div class="slrow x ' + s.extra + (open ? ' open' : '') + (S.warn ? ' dim' : '') + '" role="listitem" data-slrow="' + esc(s.id) + '"><div class="slund" aria-hidden="true">' + esc(t('sl.remove')) + '</div>' +
+      '<div class="sltrk"><div class="slline"><span class="slgrip" role="button" tabindex="0" data-slgrip="' + esc(s.id) + '" aria-label="' + esc(t('sl.drag')) + '">' + IC.grip + '</span>' +
+      '<button type="button" class="slmn" data-slopen="' + esc(s.id) + '" aria-expanded="' + open + '"><b>' + esc(s.title || t('sl.x.' + s.extra)) + '</b><span class="slsub"><span class="slst">' + esc(t('sl.x.' + s.extra) + (s.extra === 'note' && first && first !== s.title ? ' · ' + first.slice(0, 60) : '')) + '</span></span></button>' +
+      '<span class="slxic" aria-hidden="true">' + (s.extra === 'bible' ? IC.bible : IC.note) + '</span></div>' + panel + '</div></div>';
   };
-  const rowHTML = (s, i, e, n) => {
-    if (s.extra) return extraRow(s, i, e, n);
-    const it = itemOf(e, s, audioFiles(app)), open = S.open === s.id;
-    const sub = [it.bpm ? it.bpm + ' bpm' : '', it.dur ? fmtDur(it.dur) : '', it.note].filter(Boolean).join(' · ');
-    const panel = open ? '<div class="slx">' + (it.keys.length > 1 ? '<div class="slcell"><div class="pickrow" role="group" aria-label="' + esc(t('stage.keyOf')) + '">' + keyChips(it, 'data-slkp') + '</div></div>' : '') + line(t('stage.tr'), stp('tr', (it.trUser > 0 ? '+' : '') + it.trUser, t('stage.tr'), !it.srcKey), it.key ? keyLabel(it.key) : t('stage.noKey')) +
-      line(t('stage.capo'), stp('capo', s.capo ? s.capo : '—', t('stage.capo'))) + line(t('stage.bpm'), stp('bpm', it.bpm || '—', t('stage.bpm'))) + line(t('stage.dur'), stp('dur', fmtDur(it.dur), t('stage.dur'))) +
-      '<label class="slcell"><input class="inp left" data-slnote maxlength="300" placeholder="' + esc(t('stage.notePh')) + '" aria-label="' + esc(t('stage.noteHdr')) + '" value="' + esc(it.note) + '"></label>' +
-      '<div class="slacts"><button type="button" class="btn" data-slmv="-1"' + (i ? '' : ' disabled') + ' aria-label="' + esc(t('stage.up')) + '">' + IC.up + '</button>' +
-      '<button type="button" class="btn" data-slmv="1"' + (i < n - 1 ? '' : ' disabled') + ' aria-label="' + esc(t('stage.down')) + '">' + IC.down + '</button>' +
-      '<button type="button" class="btn danger grow" data-slrm>' + esc(t('sl.remove')) + '</button></div><button type="button" class="link slmore" data-slall>' + esc(t('sl.more')) + '</button></div>' : '';
-    return '<div class="slrow rowcard' + (open ? ' open' : '') + '" data-slrow="' + esc(s.id) + '"><button class="slmain" data-slopen="' + esc(s.id) + '" aria-expanded="' + open + '"><span class="num sgn">' + (i + 1) + '</span>' +
-      '<span class="grow"><b>' + esc(s.title) + '</b><span class="bksub">' + esc(sub || shortArtist(s.artist) || t('stage.nothing')) + '</span></span>' + keyBadge(s, keysLine(it)) + '</button>' + panel + '</div>';
-  };
-  const setHTML = (e) => {
-    const L = (e.songs || []).map((id) => entry(e, id)).filter(Boolean), q = foldQ(S.sq);
-    const church = !!(store.state.settings && store.state.settings.church);
-    const add = '<div class="sladd"><button class="btn" data-slxadd="note">' + IC.plus + ' ' + esc(t('sl.addNote')) + '</button>' + (church ? '<button class="btn" data-slxadd="bible">' + IC.plus + ' ' + esc(t('sl.addPassage')) + '</button>' : '') + '</div>';
-    const search = L.length > 6 ? '<label class="search slsearch"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input type="search" data-slsq placeholder="' + esc(t('sl.searchSet')) + '" aria-label="' + esc(t('sl.searchSet')) + '" value="' + esc(S.sq) + '"></label>' : '';
-    const rows = L.map((s, i) => [s, i]).filter(([s]) => !q || foldQ(s.title + ' ' + (s.artist || '')).includes(q));
-    return '<div class="slset">' + metaHTML(e) + search + (L.length ? '<div class="slrows rowlist" role="list" aria-label="' + esc(t('sl.edit')) + '">' + (rows.length ? rows.map(([s, i]) => rowHTML(s, i, e, L.length)).join('') : '<p class="ftr slempty">' + esc(t('sl.noMatch')) + '</p>') + '</div>' + add +
-      '<div class="slgo"><button class="btn fill" data-slgo>' + esc(t('stage.go')) + '</button><button class="btn" data-slsend>' + esc(t('share.title')) + '</button>' +
-      (isDesk() && L.length > 1 ? '<button class="btn" data-slsame>' + esc(t('dsk.same')) + '</button>' : '') + '<button class="btn" data-slcopy>' + esc(t('sl.copyShort')) + '</button></div>'
-      : '<p class="ftr slempty">' + esc(t('sl.empty')) + '</p>' + add) + '</div>';
-  };
-  const chipsHTML = () => {
-    const all = store.activeSongs(), g = SL.genresOf(all), k = SL.keysOfSongs(all);
-    const chip = (attr, val, on, label) => '<button type="button" class="lchip pick ck' + (on ? ' on' : '') + '" ' + attr + '="' + esc(val) + '" aria-pressed="' + on + '" style="--c:var(--tint);--t:var(--on-tint)">' + esc(label) + '</button>';
-    const grp = '<span class="slgrp" role="group" aria-label="' + esc(t('sl.group')) + '">' + chip('data-slgrp', 'letter', S.grp === 'letter', t('sl.gLetter')) + (g.length ? chip('data-slgrp', 'genre', S.grp === 'genre', t('sl.gGenre')) : '') + '</span>';
-    return grp + (weekIds.size ? chip('data-slw', '1', S.week, t('sl.week')) : '') + g.map((x) => chip('data-slg', x, S.genre === x, x)).join('') + (g.length && k.length ? '<i class="slsepc" aria-hidden="true"></i>' : '') + k.map((x) => chip('data-slkey', x, S.key === x, x)).join('');
-  };
-  const barHTML = (e) => {
-    const list = shown(), fr = free(list, e);
-    return '<button class="link" data-slall1' + (fr.length ? '' : ' disabled') + '>' + esc(t('sl.allShown', { n: fr.length })) + '</button><button class="link" data-slnone' + (S.sel.size ? '' : ' disabled') + '>' + esc(t('sl.none')) + '</button>' +
-      '<b class="selt" aria-live="polite">' + esc(t('sl.picked', { n: S.sel.size })) + '</b>';
-  };
-  const listHTML = (e) => {
-    const list = shown();
-    if (!list.length) return '<p class="ftr slempty">' + esc(t('sl.noSongs')) + '</p>';
-    // группы с заголовками (слово автора 06.12.2026: «не могу делить по категориям»): по первой букве или по жанру
-    const gk = (s) => (S.grp === 'genre' && S.genre === '' ? String(s.genre || '').trim() || t('sl.noGenre') : S.grp === 'genre' ? String(s.genre || '').trim() : String(s.title || '').trim().charAt(0).toUpperCase() || '#');
-    const sorted = list.slice(0, 600).sort((a, b) => gk(a).localeCompare(gk(b), lang()) || String(a.title).localeCompare(String(b.title), lang()));
-    let last = null;
-    return sorted.map((s) => {
-      const gh = gk(s), head = gh !== last && !(S.grp === 'genre' && S.genre) ? '<div class="slletter" role="presentation">' + esc(gh) + '</div>' : ''; last = gh;
-      const inn = (e.songs || []).includes(s.id), on = S.sel.has(s.id), n = played(s.id);
-      const sub = [shortArtist(s.artist), s.targetBpm || s.currentBpm ? (s.targetBpm || s.currentBpm) + ' bpm' : ''].filter(Boolean).join(' · ');
-      return head + '<button class="slsong rowcard' + (inn ? ' in' : on ? ' on' : '') + '" data-slsong="' + esc(s.id) + '" role="checkbox" aria-checked="' + (inn || on) + '"' + (inn ? ' aria-disabled="true"' : '') + '><i class="slbox">' + IC.check + '</i>' +
-        '<span class="grow"><b>' + esc(s.title) + '</b>' + (sub ? '<span class="bksub">' + esc(sub) + '</span>' : '') + '</span>' + keyBadge(s) + (inn ? '<span class="slin">' + esc(t('sl.inSet')) + '</span>' : n ? '<span class="slplayed num" title="' + esc(tn('sl.times', n)) + '">×' + n + '</span>' : '') + '</button>';
+  const rowsHTML = (e, p) => {
+    if (!p.items.length) return '<p class="slempty" data-slempty>' + esc(t('sl.emptyNew')) + '</p>';
+    let n = 0;
+    return p.items.map((x) => {
+      const s = entry(e, x.id); if (!s) return '';
+      if (s.extra) return extraRow(s, x, e);
+      n++;
+      const it = itemOf(e, s, audioFiles(app));
+      const sub = [shortArtist(s.artist), it.bpm ? it.bpm + ' bpm' : '', x.noChords ? '' : t('sl.chords'), it.note].filter(Boolean).join(' · ');
+      return '<div class="slrow song' + (S.warn && !x.noChords ? ' dim' : '') + '" role="listitem" data-slrow="' + esc(s.id) + '"><div class="slund" aria-hidden="true">' + esc(t('sl.remove')) + '</div>' +
+        '<div class="sltrk"><div class="slline"><span class="slgrip" role="button" tabindex="0" data-slgrip="' + esc(s.id) + '" aria-label="' + esc(t('sl.drag')) + '">' + IC.grip + '</span><span class="sln num">' + n + '</span>' +
+        '<button type="button" class="slmn" data-slopen="' + esc(s.id) + '"><b>' + esc(s.title) + '</b><span class="slsub"><span class="slst">' + esc(sub) + '</span>' + (x.noChords ? '<span class="slnc">' + IC.warn + esc(t('sl.noChords')) + '</span>' : '') + '</span></button>' +
+        '<button type="button" class="slkeyb' + (x.from ? ' chg' : '') + (x.key ? '' : ' none') + '" data-slopen="' + esc(s.id) + '" aria-label="' + esc(t('stage.keyOf') + ' ' + (x.key || '—')) + '">' + esc(x.from ? x.from + ' → ' + x.key : x.multi || keyText(x)) + '</button></div></div></div>';
     }).join('');
   };
-  const footHTML = (e) => {
-    const sm = SL.summary(e, store.songById, audioFiles(app));
-    return '<div class="slsum" aria-live="polite">' + esc(sumText(sm)) + '</div>' + (S.sel.size ? '<button class="btn fill" data-sladd>' + esc(t('sl.addN', { n: S.sel.size })) + '</button>' : '');
-  };
-  const libHTML = (e) => '<div class="sllib"><label class="search slsearch"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input type="search" data-slq placeholder="' + esc(t('sl.search')) + '" aria-label="' + esc(t('sl.search')) + '" value="' + esc(S.q) + '"></label>' +
-    '<div class="slchips" data-slchips>' + chipsHTML() + '</div><div class="slbar" data-slbar>' + barHTML(e) + '</div><div class="sllist" data-sllist role="group" aria-label="' + esc(t('sl.lib')) + '">' + listHTML(e) + '</div></div>';
-
-  const body = () => {
+  const bodyHTML = () => {
     const e = ev();
     if (!e) return snav(t('sl.edit'));
-    const n = (e.songs || []).filter((id) => store.songById(id)).length;
-    return snav(t('sl.edit')) + '<div class="sled dset" data-tab="' + S.tab + '"><div class="sltabs" role="tablist"><button class="sltab' + (S.tab === 'set' ? ' on' : '') + '" role="tab" aria-selected="' + (S.tab === 'set') + '" data-sltab="set">' + esc(t('sl.tabSet')) + ' · ' + n + '</button>' +
-      '<button class="sltab' + (S.tab === 'lib' ? ' on' : '') + '" role="tab" aria-selected="' + (S.tab === 'lib') + '" data-sltab="lib">' + esc(t('sl.tabLib')) + '</button></div>' + setHTML(e) + libHTML(e) + '</div>' +
-      '<div class="slfoot" data-slfoot>' + footHTML(e) + '</div>';
+    return snav(t('sl.edit')) +
+      '<div class="sltop"><label class="slname"><input data-slf="title" maxlength="80" placeholder="' + esc(t('sl.titlePh')) + '" aria-label="' + esc(t('sl.titlePh')) + '" value="' + esc(e.title || '') + '"></label>' +
+      '<div class="slplates" data-slplates>' + platesHTML(e) + '</div>' +
+      '<div class="slstrip hscroll" role="group" aria-label="' + esc(t('sl.kind')) + '" data-slkinds>' + kindsHTML(e) + '</div>' +
+      '<div class="slsum2" data-slsum aria-live="polite">' + sumHTML(plan(e)) + '</div></div>' +
+      '<div class="slscroll" data-slscroll><div class="slrows" role="list" aria-label="' + esc(t('sl.edit')) + '" data-slrows>' + rowsHTML(e, plan(e)) + '</div></div>' +
+      '<div class="slbot"><div class="slsmall">' + (church() ? '<button type="button" class="slchipb" data-slxadd="bible">' + IC.bible + esc(t('sl.addPassage')) + '</button>' : '') + '<button type="button" class="slchipb" data-slxadd="note">' + IC.note + esc(t('sl.addNote')) + '</button></div>' +
+      '<div class="slmainb"><button type="button" class="slbig songs" data-slsongs>' + IC.music + esc(t('sl.songs')) + '</button><button type="button" class="slbig go" data-slgo>' + IC.play + esc(t('stage.go')) + '</button>' +
+      '<button type="button" class="slbig more" data-slmenu aria-label="' + esc(t('sl.menu')) + '" aria-haspopup="menu">' + IC.more + '</button></div></div>';
   };
 
-  sheet(body, (el, sh) => {
-    root = el;
+  /* --- перерисовка частями: поле названия и клавиатура не теряются --- */
+  const q = (s) => root && root.querySelector(s);
+  const paintSum = () => { const e = ev(), box = q('[data-slsum]'); if (e && box) box.innerHTML = sumHTML(plan(e)); };
+  const paintRows = () => { const e = ev(), box = q('[data-slrows]'); if (e && box) { box.innerHTML = rowsHTML(e, plan(e)); } paintSum(); };
+  const paintTop = () => { const e = ev(); if (!e) return; const a = q('[data-slplates]'), b = q('[data-slkinds]'); if (a) a.innerHTML = platesHTML(e); if (b) b.innerHTML = kindsHTML(e); };
+
+  const removeRow = (id) => {
+    const e = ev(); if (!e || !(e.songs || []).includes(id)) return;
+    const snap = SL.snapItem(e, id), s = entry(e, id), name = (s && s.title) || t('sl.x.note');
+    SL.removeSong(e, id);
+    if (S.open === id) S.open = '';
+    if (save()) log('setlist', 'пункт убран из сет-листа: «' + name + '» (было на месте ' + (snap.at + 1) + ')');
+    paintRows();
+    toast(t('sl.removed', { t: name }), { action: t('sl.undo'), onAction: () => {
+      const e2 = ev(); if (!e2) return;
+      if (SL.restoreItem(e2, snap)) { save(); paintRows(); log('setlist', 'возвращён пункт «' + name + '»'); }
+    } });
+  };
+
+  // дата и время: своя шторка (не системное окно Android); каждая правка сразу в календарь
+  const pickDate = () => {
+    const e = ev(); if (!e) return;
+    const t0 = Date.now();
+    dateTimeSheet({ at: e.start, onChange: (ts) => {
+      const e2 = ev(); if (!e2) return;
+      const len = Math.max(0, (e2.end || e2.start) - e2.start) || 3600000;
+      e2.start = ts; e2.end = ts + len;
+      if (save()) log('setlist', 'дата сет-листа изменена: ' + plateTxt(ts) + ' (шторка, ' + (Date.now() - t0) + ' мс от открытия)');
+      paintTop();
+    } });
+  };
+
+  /* --- шторка настроек песни --- */
+  const songSheet = (id) => {
+    const body = () => {
+      const e = ev(), s = store.songById(id);
+      if (!e || !s) return snav('');
+      const it = itemOf(e, s, audioFiles(app)), base = it.baseKey, cur = it.key, minor = !!(base && base.minor);
+      const keys = base ? Array.from({ length: 12 }, (_, pc) => {
+        const lab = keyLabel({ pc, minor, sharp: null }), on = !!cur && cur.pc === pc, orig = base.pc === pc;
+        return '<button type="button" class="slk' + (on ? ' on' : '') + '" data-sltr="' + pc + '" aria-pressed="' + on + '">' + esc(lab) + (orig ? '<i title="' + esc(t('sl.keyOrig', { k: lab })) + '"></i>' : '') + '</button>';
+      }).join('') : '';
+      const step = (k, v, lab) => '<div class="slstep"><span class="slcap">' + esc(lab) + '</span><div><button type="button" data-slst="' + k + '" data-d="-1" aria-label="' + esc(lab + ' −') + '">−</button><b class="num">' + v + '</b><button type="button" data-slst="' + k + '" data-d="1" aria-label="' + esc(lab + ' +') + '">+</button></div></div>';
+      return '<div class="slsh"><div class="slshh"><b>' + esc(s.title) + '</b><span>' + esc(shortArtist(s.artist)) + '</span></div>' +
+        (it.keys.length > 1 ? '<div class="slcap">' + esc(t('stage.keyOf')) + '</div><div class="slstrip hscroll" role="group" aria-label="' + esc(t('stage.keyOf')) + '">' + keyChips(it, 'data-slkp') + '</div>' : '') +
+        '<div class="slcap">' + esc(t('sl.keyHdr')) + (base ? ' <span>· ' + esc(t('sl.keyOrig', { k: keyLabel(base) })) + '</span>' : '') + '</div>' +
+        (base ? '<div class="slkeys" role="group" aria-label="' + esc(t('sl.keyHdr')) + '">' + keys + '</div>' : '<p class="slhint">' + esc(t('stage.noKey')) + '</p>') +
+        '<div class="slpair">' + step('capo', it.capo || '—', t('stage.capo')) + step('bpm', it.bpm || '—', t('stage.bpm')) + '</div>' +
+        '<div class="slcap">' + esc(t('sl.showHdr')) + '</div>' +
+        '<div class="slseg" role="group" aria-label="' + esc(t('sl.showHdr')) + '"><button type="button" data-slshow="0" aria-pressed="' + !it.text + '" class="' + (it.text ? '' : 'on') + '">' + esc(t('sl.showTitle')) + '</button><button type="button" data-slshow="1" aria-pressed="' + it.text + '" class="' + (it.text ? 'on' : '') + '">' + esc(t('sl.showText')) + '</button></div>' +
+        (SL.hasChords(s) ? '' : '<p class="slhint warn">' + IC.warn + esc(t('sl.noChordsHint')) + '</p>') +
+        '<div class="slacts2">' + (onStage() ? '' : '<button type="button" class="slb" data-slsopen>' + esc(t('sl.openSong')) + '</button>') + '<button type="button" class="slb danger" data-slsrm>' + esc(t('sl.remove')) + '</button></div>' +
+        '<button type="button" class="slb" data-slsmore>' + esc(t('sl.songMore')) + '</button>' +
+        '<button type="button" class="slb fill" data-close>' + esc(t('ui.done')) + '</button></div>';
+    };
+    sheet(body, (el, sh) => {
+      el.classList.add('slsheet');
+      const edit = (patch, what) => { const e = ev(); if (!e) return; setItem(e, id, patch); if (save()) log('setlist', 'настройка песни «' + id + '»: ' + what); sh.update(); paintRows(); };
+      holdRepeat(el, '[data-slst]', (b) => {
+        const e = ev(), s = store.songById(id); if (!e || !s) return;
+        const it = itemOf(e, s, audioFiles(app)), d = +b.dataset.d;
+        if (b.dataset.slst === 'capo') edit({ capo: capoClamp(it.capo + d) }, 'капо ' + capoClamp(it.capo + d));
+        else edit({ bpm: (it.bpm || 90) + d }, 'темп ' + ((it.bpm || 90) + d));
+      });
+      el.addEventListener('click', (ev2) => {
+        const g = (s) => ev2.target.closest(s), e = ev(), s = store.songById(id);
+        let b;
+        if (!e || !s) return;
+        if ((b = g('[data-sltr]'))) {
+          const it = itemOf(e, s, audioFiles(app)); if (!it.baseKey) return;
+          const d = Math.max(-TR_MAX, Math.min(TR_MAX, shiftTo(it.baseKey, +b.dataset.sltr)));
+          edit({ tr: d || null }, 'тональность ' + keyLabel({ pc: +b.dataset.sltr, minor: it.baseKey.minor, sharp: null }));
+        } else if ((b = g('[data-slkp]'))) edit(pickPatch(s, b.dataset.slkp), 'тональность песни из списка: ' + b.dataset.slkp);
+        else if ((b = g('[data-slshow]'))) edit({ text: b.dataset.slshow === '1' }, b.dataset.slshow === '1' ? 'на сцене текст и аккорды' : 'на сцене название');
+        else if (g('[data-slsrm]')) { sh.close(); removeRow(id); }
+        else if (g('[data-slsopen]')) { log('setlist', 'открыта песня из сет-листа: ' + id); closeAllSheets(); app.go('library', id); }
+        else if (g('[data-slsmore]')) import('./stage.js').then((m) => m.itemSheet(app, e.id, id, () => { sh.update(); paintRows(); onChange(e.id); })).catch((er) => logErr('setlist', er));
+      });
+    });
+  };
+
+  /* --- шторка-библиотека: выбрать песни и добавить --- */
+  const libSheet = () => {
+    const L = { q: '', cat: 'all', key: '', grp: 'letter', sel: new Set(), selAnchor: '' };
+    let off = () => {};
+    const all = () => store.activeSongs();
+    const free = (list, e) => list.filter((s) => !(e.songs || []).includes(s.id));
+    const genreOf = (s) => String(s.genre || '').trim();
+    const shown = () => {
+      let list = SL.filterSongs(all(), { q: L.q, genre: L.cat.startsWith('g:') ? L.cat.slice(2) : '', key: L.key, ids: L.cat === 'week' ? weekIds : null });
+      if (L.cat === 'none') list = list.filter((s) => !genreOf(s));
+      return list;
+    };
+    const played = (sid) => SL.playedStats(store.state, sid).count;
+    const catsHTML = () => {
+      const a = all(), g = SL.genresOf(a), k = SL.keysOfSongs(a), none = a.filter((s) => !genreOf(s)).length, wk = a.filter((s) => weekIds.has(s.id)).length;
+      const chip = (attr, val, label, n) => '<button type="button" class="slcat' + (attr === 'data-slcat' ? (L.cat === val ? ' on' : '') : (L.key === val ? ' on' : '')) + '" ' + attr + '="' + esc(val) + '" aria-pressed="' + (attr === 'data-slcat' ? L.cat === val : L.key === val) + '">' + esc(label) + (n != null ? '<span>' + n + '</span>' : '') + '</button>';
+      return chip('data-slcat', 'all', t('sl.catAll'), a.length) + g.map((x) => chip('data-slcat', 'g:' + x, x, a.filter((s) => genreOf(s) === x).length)).join('') +
+        (g.length && none ? chip('data-slcat', 'none', t('sl.catNone'), none) : '') + (wk ? chip('data-slcat', 'week', t('sl.week'), wk) : '') +
+        (k.length ? '<i class="slsepc" aria-hidden="true"></i>' + k.map((x) => chip('data-slkey', x, x, null)).join('') : '');
+    };
+    const barHTML = (e) => {
+      const fr = free(shown(), e), has = SL.genresOf(all()).length > 0;
+      const allOn = fr.length > 0 && fr.every((s) => L.sel.has(s.id));
+      return '<button type="button" class="link" data-slall1' + (fr.length ? '' : ' disabled') + '>' + esc(allOn ? t('sl.none') : t('sl.allShown', { n: fr.length })) + '</button>' +
+        (has ? '<button type="button" class="slgrpb" data-slgrp aria-label="' + esc(t('sl.group')) + '">' + esc(L.grp === 'genre' ? t('sl.gGenre') : t('sl.gLetter')) + '</button>' : '') +
+        '<span class="slcnt" aria-live="polite">' + esc(tn('sl.nSongs', shown().length)) + '</span>';
+    };
+    const listHTML = (e) => {
+      const list = shown();
+      if (!list.length) return '<p class="slempty">' + esc(t('sl.noSongs')) + '</p>';
+      // группы с заголовками (слово автора 06.12.2026): по первой букве или по жанру
+      const gk = (s) => (L.grp === 'genre' ? genreOf(s) || t('sl.noGenre') : String(s.title || '').trim().charAt(0).toUpperCase() || '#');
+      const sorted = list.slice(0, 600).sort((a, b) => gk(a).localeCompare(gk(b), lang()) || String(a.title).localeCompare(String(b.title), lang()));
+      let last = null;
+      return sorted.map((s) => {
+        const gh = gk(s), head = gh !== last ? '<div class="slletter" role="presentation">' + esc(gh) + '</div>' : ''; last = gh;
+        const inn = (e.songs || []).includes(s.id), on = L.sel.has(s.id), n = played(s.id), key = s.key || '';
+        const sub = [shortArtist(s.artist), inn ? t('sl.inSet') : genreOf(s), s.targetBpm || s.currentBpm ? (s.targetBpm || s.currentBpm) + ' bpm' : ''].filter(Boolean).join(' · ');
+        return head + '<button type="button" class="slsong' + (inn ? ' in' : on ? ' on' : '') + '" data-slsong="' + esc(s.id) + '" role="checkbox" aria-checked="' + (inn || on) + '"' + (inn ? ' aria-disabled="true"' : '') + '>' +
+          '<span class="slsg"><b>' + esc(s.title) + '</b>' + (sub ? '<span class="slsub">' + esc(sub) + '</span>' : '') + '</span>' + (n ? '<span class="slplayed num" title="' + esc(tn('sl.times', n)) + '">×' + n + '</span>' : '') +
+          '<span class="slkt">' + esc(key) + '</span><i class="slbox">' + IC.check + '</i></button>';
+      }).join('');
+    };
+    const addBtn = () => '<button type="button" class="slbig add' + (L.sel.size ? ' on' : '') + '" data-sladd' + (L.sel.size ? '' : ' aria-disabled="true"') + '>' + esc(L.sel.size ? t('sl.addN', { n: L.sel.size }) : t('sl.pickSongs')) + '</button>';
+    const body = () => {
+      const e = ev(); if (!e) return snav('');
+      return '<div class="sllibh"><div class="slhead2"><b>' + esc(t('sl.libTitle')) + '</b><button type="button" class="slx2" data-close aria-label="' + esc(t('ui.close')) + '">' + IC.close + '</button></div>' +
+        '<label class="search slsearch"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input type="search" data-slq placeholder="' + esc(t('sl.search')) + '" aria-label="' + esc(t('sl.search')) + '" value="' + esc(L.q) + '"></label>' +
+        '<div class="slstrip hscroll slcats" data-slcats>' + catsHTML() + '</div><div class="slselr" data-slbar>' + barHTML(e) + '</div></div>' +
+        '<div class="slscroll sllist" data-sllist role="group" aria-label="' + esc(t('sl.lib')) + '">' + listHTML(e) + '</div><div class="slbot lib" data-sladdbar>' + addBtn() + '</div>';
+    };
+    sheet(body, (el, sh) => {
+      el.classList.add('sleditor', 'sllibsheet');
+      if (isDesk()) el.classList.add('wide');
+      const f = (s) => el.querySelector(s);
+      const paint = () => { const e = ev(); if (!e || !f('[data-sllist]')) return; f('[data-slcats]').innerHTML = catsHTML(); f('[data-slbar]').innerHTML = barHTML(e); f('[data-sllist]').innerHTML = listHTML(e); f('[data-sladdbar]').innerHTML = addBtn(); };
+      const ids = () => free(shown(), ev() || { songs: [] }).map((s) => s.id);
+      const add = () => {
+        const e = ev(); if (!e || !L.sel.size) return;
+        const n = SL.addSongs(e, [...L.sel], (id) => !!store.songById(id));
+        L.sel.clear(); L.selAnchor = '';
+        if (save()) log('setlist', 'из библиотеки добавлено песен: ' + n);
+        sh.close(); paintRows();
+        const sc = q('[data-slscroll]'); if (sc) setTimeout(() => { sc.scrollTop = sc.scrollHeight; }, 30);
+        toast(t('sl.added', { n }));
+      };
+      el.addEventListener('input', (e) => { if (e.target.matches('[data-slq]')) { L.q = e.target.value; paint(); } });
+      el.addEventListener('click', (ev2) => {
+        const e = ev(); if (!e) return;
+        const g = (s) => ev2.target.closest(s);
+        let b;
+        if ((b = g('[data-slsong]'))) { const id = b.dataset.slsong; if ((e.songs || []).includes(id)) return; SL.pickClick(L, ids(), id, ev2.shiftKey); paint(); return; }
+        if (g('[data-slall1]')) { SL.toggleAll(L.sel, ids()); paint(); return; }
+        if (g('[data-sladd]')) { add(); return; }
+        if (g('[data-slgrp]')) { L.grp = L.grp === 'genre' ? 'letter' : 'genre'; paint(); return; }
+        if ((b = g('[data-slcat]'))) { L.cat = b.dataset.slcat; paint(); return; }
+        if ((b = g('[data-slkey]'))) { L.key = L.key === b.dataset.slkey ? '' : b.dataset.slkey; paint(); }
+      });
+      // компьютер: Ctrl+A — выбрать все показанные, Enter — добавить выбранные
+      const onKey = (k) => {
+        const tops = document.querySelectorAll('#sheetLayer .sheet');
+        if (tops[tops.length - 1] !== el || k.isComposing) return;
+        if ((k.ctrlKey || k.metaKey) && (k.key === 'a' || k.key === 'ф' || k.key === 'A') && !typing(k.target)) { k.preventDefault(); ids().forEach((id) => L.sel.add(id)); paint(); }
+        else if (k.key === 'Enter' && !typing(k.target) && !k.target.closest('button') && L.sel.size) { k.preventDefault(); add(); }
+      };
+      document.addEventListener('keydown', onKey);
+      off = () => document.removeEventListener('keydown', onKey);
+    }, { onClose: () => off() });
+  };
+
+  /* --- меню «⋯» --- */
+  const menu = (anchor) => {
+    const e = ev(); if (!e) return;
+    const items = [{ icon: IC.send, label: t('share.title'), run: () => import('./share.js').then((m) => m.shareSheet(app, { ev: ev() })).catch((er) => logErr('setlist', er)) }];
+    if (isDesk() && plan(e).n > 1) items.push({ icon: IC.same, label: t('dsk.same'), run: () => import('./stage.js').then((m) => { const e2 = ev(), L2 = (e2.songs || []).map((id) => store.songById(id)).filter(Boolean), files = audioFiles(app), sm = m.SAME_TR(e2, L2, files); m.sameKey(e2, L2, files, sm.on); save(); paintRows(); }).catch((er) => logErr('setlist', er)) });
+    items.push({ icon: IC.copy, label: t('sl.copyTitle'), run: () => { if (!save()) return; copySheet(app, evId, (nid) => { toast(t('sl.copied', { d: whenTxt(store.state.events.find((x) => x.id === nid).start) })); onChange(nid); }); } });
+    items.push({ icon: IC.tpl, label: t('sl.tpl'), run: () => {
+      if (!save()) return;
+      const src = liveEvents(store.state).find((x) => x.id === evId); if (!src) return;
+      const ne = SL.cloneSetlist(src, { template: true });
+      try { saveEvent(store, ne); } catch (er) { logErr('setlist', er); toast(t('sl.saveErr')); return; }
+      log('setlist', 'шаблон из сет-листа: ' + (ne.songs || []).length + ' пунктов');
+      onChange(ne.id); toast(t('sl.tplMade'));
+      if (shEd) shEd.close();
+      setlistEditor(app, ne.id, opts);
+    } });
+    if (!onStage()) items.push({ icon: IC.trash, label: t('sl.delete'), danger: true, run: () => {
+      const e2 = ev(); if (!e2) return;
+      confirm(t('sl.delTitle'), t('sl.delText', { t: e2.title || t('stage.untitled') }), t('sl.delete')).then((ok) => {
+        if (!ok) return;
+        if (evId) { deleteEvent(store, evId); log('setlist', 'сет-лист удалён: «' + (e2.title || '') + '», пунктов ' + (e2.songs || []).length); onChange(evId); }
+        draft = null; dirty = false; toast(t('sl.deleted'));
+        if (shEd) shEd.close();
+      });
+    } });
+    holdMenu(anchor, items, '');
+  };
+
+  sheet(bodyHTML, (el, sh) => {
+    root = el; shEd = sh;
     if (isDesk()) el.classList.add('wide');
     el.classList.add('sleditor');
-    const q = (s) => el.querySelector(s);
-    const paintLib = () => {
-      const e = ev(); if (!e || !q('[data-sllist]')) return;
-      q('[data-slchips]').innerHTML = chipsHTML(); q('[data-slbar]').innerHTML = barHTML(e); q('[data-sllist]').innerHTML = listHTML(e); q('[data-slfoot]').innerHTML = footHTML(e);
-    };
-    const paintFoot = () => { const e = ev(); if (e && q('[data-slfoot]')) q('[data-slfoot]').innerHTML = footHTML(e); };
-    const addSel = () => {
-      const e = ev(); if (!e || !S.sel.size) return;
-      const n = SL.addSongs(e, [...S.sel], (id) => !!store.songById(id));
-      S.sel.clear(); S.selAnchor = '';
-      save(); toast(t('sl.added', { n })); sh.update();
-    };
-    const ids = () => free(shown(), ev() || { songs: [] }).map((s) => s.id);
-    // правка полей: название, дата, время
-    const flush = () => {
-      const e = ev(); if (!e || !el.isConnected) return;
-      const ti = q('[data-slf="title"]'), da = q('[data-slf="date"]'), tm = q('[data-slf="time"]'), nt = q('[data-slnote]');
-      let dirty = false;
-      if (ti && ti.value.trim() !== (e.title || '')) { e.title = ti.value.trim(); dirty = true; }
-      if (da && tm) { const at = fromDT(da.value, tm.value); if (at != null && at !== e.start) { const len = Math.max(0, (e.end || e.start) - e.start) || 3600000; e.start = at; e.end = at + len; dirty = true; } }
-      if (nt && S.open) { const v = nt.value.trim(), cur = (((e.stage || {})[S.open]) || {}).note || ''; if (v !== cur) { setItem(e, S.open, { note: v || null }); dirty = true; } }
-      const xt = q('[data-slxt]'), xx = q('[data-slxx]'), xi = S.open && e.items ? e.items[S.open] : null; // заметка-пункт: название и текст
-      if (xi && xi.kind === 'note' && (xt || xx)) { const a1 = xt ? xt.value.trim().slice(0, 60) : xi.title, b1 = xx ? xx.value.slice(0, 4000) : xi.text; if (a1 !== xi.title || b1 !== xi.text) { xi.title = a1; xi.text = b1; dirty = true; } }
-      if (dirty) save();
-      return dirty;
-    };
-    el.addEventListener('change', (ev2) => { if (ev2.target.matches('[data-slf], [data-slnote], [data-slxt], [data-slxx]')) { if (flush() && ev2.target.matches('[data-slf="date"], [data-slf="time"]')) sh.update(); } });
+    // правка названия, заметки: в модель сразу, в календарь — по завершении (change) и при закрытии
     el.addEventListener('input', (ev2) => {
-      if (ev2.target.matches('[data-slq]')) { S.q = ev2.target.value; paintLib(); }
-      else if (ev2.target.matches('[data-slsq]')) { S.sq = ev2.target.value; const e = ev(), rs = q('.slrows'); if (e && rs) { const h = document.createElement('div'); h.innerHTML = setHTML(e); const nr = h.querySelector('.slrows'); if (nr) rs.innerHTML = nr.innerHTML; } } // поиск по составу: перерисовываются только строки, поле не теряет фокус
+      const e = ev(); if (!e) return;
+      if (ev2.target.matches('[data-slf="title"]')) { e.title = ev2.target.value.trim(); dirty = true; return; }
+      const row = ev2.target.closest('[data-slrow]'), id = row && row.dataset.slrow, xi = id && e.items ? e.items[id] : null;
+      if (xi && xi.kind === 'note') {
+        if (ev2.target.matches('[data-slxt]')) { xi.title = ev2.target.value.trim().slice(0, 60); const b = row.querySelector('.slmn b'); if (b) b.textContent = xi.title || t('sl.x.note'); dirty = true; }
+        else if (ev2.target.matches('[data-slxx]')) { xi.text = ev2.target.value.slice(0, 4000); dirty = true; }
+      }
     });
+    el.addEventListener('change', (ev2) => { if (ev2.target.matches('[data-slf], [data-slxt], [data-slxx]') && dirty) save(); });
     el.addEventListener('click', (ev2) => {
       const e = ev();
       if (!e) return;
       const g = (s) => ev2.target.closest(s);
       let b;
-      // название задано — поля даты и типа сворачиваются, чтобы состав был на виду
-      const fold = () => { flush(); if (S.meta && ev().title) S.meta = false; };
       if ((b = g('[data-slxadd]'))) {
-        flush();
         const kind = b.dataset.slxadd;
-        if (kind === 'note') { const id = SL.addExtra(e, { kind: 'note', title: '', text: '' }, S.open); S.open = id; save(); sh.update(); setTimeout(() => { const x = q('[data-slxt]'); x && x.focus(); }, 60); }
-        else passageSheet(app, (item) => { const e2 = ev(); if (!e2) return; S.open = SL.addExtra(e2, item, S.open); save(); sh.update(); toast(t('sl.passAdded', { ref: item.ref })); });
+        if (kind === 'note') {
+          const id = SL.addExtra(e, { kind: 'note', title: '', text: '' }, S.open); S.open = id; save(); paintRows();
+          const r = q('[data-slrow="' + id + '"]'); if (r) { r.scrollIntoView({ block: 'nearest' }); setTimeout(() => { const x = r.querySelector('[data-slxt]'); x && x.focus({ preventScroll: true }); }, 60); }
+        } else passageSheet(app, (item) => { const e2 = ev(); if (!e2) return; S.open = SL.addExtra(e2, item, S.open); save(); paintRows(); toast(t('sl.passAdded', { ref: item.ref })); });
         return;
       }
-      if ((b = g('[data-sltab]'))) { fold(); S.tab = b.dataset.sltab; sh.update(); return; }
-      if (g('[data-slmeta]')) { flush(); S.meta = !S.meta; sh.update(); return; }
-      if ((b = g('[data-slk]'))) { flush(); e.kind = b.dataset.slk; save(); sh.update(); return; }
-      if ((b = g('[data-slopen]'))) { fold(); S.open = S.open === b.dataset.slopen ? '' : b.dataset.slopen; sh.update(); return; }
-      if ((b = g('[data-slst]'))) {
-        const s = store.songById(S.open); if (!s) return;
-        const it = itemOf(e, s, audioFiles(app)), d = +b.dataset.d, big = ev2.shiftKey;
-        if (b.dataset.slst === 'capo') { const v = Math.max(0, Math.min(7, (+s.capo || 0) + d)); if (v) s.capo = v; else delete s.capo; s.updatedAt = store.now(); store.save(); } // капо — свойство песни (как в «Тексте и аккордах»)
-        else if (b.dataset.slst === 'bpm') setItem(e, s.id, { bpm: (it.bpm || 90) + d * (big ? 10 : 1) });
-        else if (b.dataset.slst === 'dur') setItem(e, s.id, { dur: Math.max(0, it.dur + d * (big ? 60 : 15)) });
-        else setItem(e, s.id, { tr: Math.max(-TR_MAX, Math.min(TR_MAX, it.trUser + d)) });
-        save(); sh.update(); return;
+      if ((b = g('[data-slk]'))) { e.kind = b.dataset.slk; save(); paintTop(); return; }
+      if (g('[data-sldt]')) { pickDate(); return; }
+      if (g('[data-slgoal]')) { SL.setGoal(e, SL.nextGoal(SL.goalOf(e))); if (save()) log('setlist', 'цель по времени: ' + (SL.goalOf(e) || 'нет')); paintTop(); paintSum(); return; }
+      if (g('[data-slwarn]')) { S.warn = !S.warn; paintRows(); return; }
+      if (g('[data-slsongs]')) { libSheet(); return; }
+      if (g('[data-slmenu]')) { menu(g('[data-slmenu]')); return; }
+      if (g('[data-slgo]')) { sh.close(); import('./stage.js').then((m) => m.openStage(app, e.id, 0)).catch((er) => { logErr('setlist', er); toast(t('stage.empty')); }); return; }
+      if ((b = g('[data-slrm]'))) { removeRow(b.dataset.slrm); return; }
+      if ((b = g('[data-slopen]'))) {
+        const id = b.dataset.slopen, s = entry(e, id); if (!s) return;
+        if (s.extra) { S.open = S.open === id ? '' : id; paintRows(); const r = q('[data-slrow="' + id + '"]'); if (r && S.open) r.scrollIntoView({ block: 'nearest' }); }
+        else { S.open = ''; songSheet(id); }
       }
-      if ((b = g('[data-slkp]'))) {
-        const s = store.songById(S.open); if (!s) return;
-        setItem(e, s.id, pickPatch(s, b.dataset.slkp)); save(); sh.update(); return;
-      }
-      if ((b = g('[data-slmv]'))) {
-        flush();
-        const i = (e.songs || []).indexOf(S.open), j = i + +b.dataset.slmv;
-        if (i >= 0 && j >= 0 && j < e.songs.length) { [e.songs[i], e.songs[j]] = [e.songs[j], e.songs[i]]; save(); sh.update(); }
-        return;
-      }
-      if (g('[data-slrm]')) { flush(); SL.removeSong(e, S.open); S.open = ''; save(); sh.update(); return; }
-      if (g('[data-slall]')) { flush(); const id = S.open; import('./stage.js').then((m) => m.itemSheet(app, e.id, id, () => { sh.update(); onChange(e.id); })); return; }
-      if (g('[data-slgo]')) { flush(); sh.close(); import('./stage.js').then((m) => m.openStage(app, e.id, 0)); return; }
-      if (g('[data-slsend]')) { import('./share.js').then((m) => m.shareSheet(app, { ev: ev() })); return; }
-      if (g('[data-slsame]')) { import('./stage.js').then((m) => { const L = SL_songs(e), files = audioFiles(app), sm = m.SAME_TR(e, L, files); m.sameKey(e, L, files, sm.on); save(); sh.update(); }); return; }
-      if (g('[data-slcopy]')) { flush(); copySheet(app, e.id, (nid) => { toast(t('sl.copied', { d: whenTxt(store.state.events.find((x) => x.id === nid).start) })); onChange(nid); }); return; }
-      // библиотека
-      if ((b = g('[data-slsong]'))) {
-        const id = b.dataset.slsong;
-        if ((e.songs || []).includes(id)) return;
-        SL.pickClick(S, ids(), id, ev2.shiftKey);
-        paintLib(); return;
-      }
-      if (g('[data-slall1]')) { SL.toggleAll(S.sel, ids()); paintLib(); return; }
-      if (g('[data-slnone]')) { S.sel.clear(); S.selAnchor = ''; paintLib(); return; }
-      if (g('[data-sladd]')) { addSel(); return; }
-      if ((b = g('[data-slgrp]'))) { S.grp = b.dataset.slgrp; paintLib(); return; }
-      if ((b = g('[data-slg]'))) { S.genre = S.genre === b.dataset.slg ? '' : b.dataset.slg; paintLib(); return; }
-      if ((b = g('[data-slkey]'))) { S.key = S.key === b.dataset.slkey ? '' : b.dataset.slkey; paintLib(); return; }
-      if (g('[data-slw]')) { S.week = !S.week; paintLib(); return; }
     });
-    const SL_songs = (e) => (e.songs || []).map((id) => store.songById(id)).filter(Boolean);
-    // перетаскивание строк: удержать и вести; кнопки ↑↓ в раскрытой строке — для точности
+    // порядок: с клавиатуры — стрелки на ручке (TalkBack и клавиатура), пальцем — удержать и вести
+    el.addEventListener('keydown', (k) => {
+      const gr = k.target.closest && k.target.closest('[data-slgrip]');
+      if (!gr || (k.key !== 'ArrowUp' && k.key !== 'ArrowDown')) return;
+      const e = ev(); if (!e) return;
+      k.preventDefault();
+      const id = gr.dataset.slgrip;
+      if (SL.moveItem(e, id, k.key === 'ArrowUp' ? -1 : 1)) { save(); paintRows(); const n = q('[data-slgrip="' + id + '"]'); if (n) n.focus({ preventScroll: true }); }
+    });
     dragSort(el, '[data-slrow]', 'data-slrow', {
-      skip: (e0) => !!(e0.target.closest && e0.target.closest('.slx')),
-      onDrop: (order) => { const e = ev(); if (!e) return; SL.reorder(e, order); save(); sh.update(); },
+      only: (e0) => !(e0.target.closest && e0.target.closest('.slxp, input, textarea')),
+      onDrop: (order) => { const e = ev(); if (!e) return; SL.reorder(e, order); if (save()) log('setlist', 'порядок изменён перетаскиванием'); paintRows(); },
       // удержание без движения — мини-меню строки (слово автора 12.12.2026: ручка мала, всё — удержанием)
       onStill: (row) => {
         const id = row.dataset.slrow, e = ev(); if (!e) return;
         const items = [];
-        if (store.songById(id)) items.push({ icon: IC.plus, label: t('share.title'), run: () => import('./share.js').then((m) => m.shareSheet(app, { songIds: [id] })) });
-        items.push({ icon: IC.plus, label: t('sl.addNote'), run: () => { const id2 = SL.addExtra(ev(), { kind: 'note', title: '', text: '' }, id); S.open = id2; save(); sh.update(); setTimeout(() => { const x = q('[data-slxt]'); x && x.focus(); }, 60); } });
-        if (!!(store.state.settings && store.state.settings.church)) items.push({ icon: IC.plus, label: t('sl.addPassage'), run: () => passageSheet(app, (item) => { const e2 = ev(); if (!e2) return; S.open = SL.addExtra(e2, item, id); save(); sh.update(); toast(t('sl.passAdded', { ref: item.ref })); }) });
-        items.push({ icon: IC.minus || IC.plus, label: t('sl.remove'), danger: true, run: () => { const e2 = ev(); if (!e2) return; SL.removeSong(e2, id); if (S.open === id) S.open = ''; save(); sh.update(); } });
+        if (store.songById(id)) items.push({ icon: IC.send, label: t('share.title'), run: () => import('./share.js').then((m) => m.shareSheet(app, { songIds: [id] })).catch((er) => logErr('setlist', er)) });
+        items.push({ icon: IC.plus, label: t('sl.addNote'), run: () => { const id2 = SL.addExtra(ev(), { kind: 'note', title: '', text: '' }, id); S.open = id2; save(); paintRows(); setTimeout(() => { const x = q('[data-slxt]'); x && x.focus(); }, 60); } });
+        if (church()) items.push({ icon: IC.plus, label: t('sl.addPassage'), run: () => passageSheet(app, (item) => { const e2 = ev(); if (!e2) return; S.open = SL.addExtra(e2, item, id); save(); paintRows(); toast(t('sl.passAdded', { ref: item.ref })); }) });
+        items.push({ icon: IC.trash, label: t('sl.remove'), danger: true, run: () => removeRow(id) });
         holdMenu(row, items, (entry(e, id) || {}).title || '');
       },
     });
-    // компьютер: Ctrl+A — выбрать все показанные, Enter — добавить выбранные, Escape — снять выбор
-    const onKey = (k) => {
-      const all = document.querySelectorAll('#sheetLayer .sheet');
-      if (all[all.length - 1] !== el || k.isComposing) return;
-      const inLib = isDesk() || S.tab === 'lib';
-      if ((k.ctrlKey || k.metaKey) && (k.key === 'a' || k.key === 'ф' || k.key === 'A') && !typing(k.target) && inLib) { k.preventDefault(); const L = ids(); L.forEach((id) => S.sel.add(id)); paintLib(); }
-      else if (k.key === 'Enter' && !typing(k.target) && !k.target.closest('button') && S.sel.size) { k.preventDefault(); addSel(); }
-    };
-    document.addEventListener('keydown', onKey);
-    el._slOff = () => document.removeEventListener('keydown', onKey);
-  }, { onClose: () => { if (root) { try { const was = root; flushOnClose(was); was._slOff && was._slOff(); } catch { /* */ } } onClose(); } });
-
-  // при закрытии (в том числе Escape) — дописать название, дату и заметку из полей
-  function flushOnClose(el) {
-    const e = ev(); if (!e) return;
-    const g = (s) => el.querySelector(s);
-    const ti = g('[data-slf="title"]'), da = g('[data-slf="date"]'), tm = g('[data-slf="time"]'), nt = g('[data-slnote]'), open = (el.querySelector('.slrow.open') || {}).dataset;
-    let dirty = false;
-    if (ti && ti.value.trim() !== (e.title || '')) { e.title = ti.value.trim(); dirty = true; }
-    if (da && tm) { const at = fromDT(da.value, tm.value); if (at != null && at !== e.start) { const len = Math.max(0, (e.end || e.start) - e.start) || 3600000; e.start = at; e.end = at + len; dirty = true; } }
-    const xt = g('[data-slxt]'), xx = g('[data-slxx]'), xi = open && open.slrow && e.items ? e.items[open.slrow] : null;
-    if (xi && xi.kind === 'note' && (xt || xx)) { const a1 = xt ? xt.value.trim().slice(0, 60) : xi.title, b1 = xx ? xx.value.slice(0, 4000) : xi.text; if (a1 !== xi.title || b1 !== xi.text) { xi.title = a1; xi.text = b1; dirty = true; } }
-    if (nt && open && open.slrow) { const v = nt.value.trim(); if (v !== ((((e.stage || {})[open.slrow]) || {}).note || '')) { setItem(e, open.slrow, { note: v || null }); dirty = true; } }
-    if (dirty) save();
-  }
+    // смахнуть строку влево — убрать (внизу «Отменить»); живое смещение с красной подписью «Убрать»
+    let swRow = null;
+    swipe(el, {
+      min: 90, ms: 1800,
+      ok: (e0) => { swRow = e0.target.closest && e0.target.closest('[data-slrow]'); return !!swRow && !e0.target.closest('.slxp, input, textarea') && !document.documentElement.classList.contains('sorting'); },
+      live: (dx) => { const trk = swRow && swRow.querySelector('.sltrk'); if (!trk || document.documentElement.classList.contains('sorting')) return; swRow.classList.add('swiping'); trk.style.transform = 'translateX(' + Math.max(-140, Math.min(0, dx)) + 'px)'; },
+      rest: () => { const r = swRow; if (!r) return; r.classList.remove('swiping'); const trk = r.querySelector('.sltrk'); if (trk) trk.style.transform = ''; },
+      left: () => { const r = swRow; if (r && !document.documentElement.classList.contains('sorting')) removeRow(r.dataset.slrow); },
+    });
+  }, { onClose: () => {
+    // при закрытии (в том числе Escape и «Назад») — дописать название и заметки, если не успели сохраниться
+    try { if (dirty && ev()) save(); } catch (er) { logErr('setlist', er); }
+    onClose();
+  } });
 }
 
-/* ---------- отрывок из Писания (слово автора 06.12.2026) ---------- */
+/* ---------- отрывок из Писания (слово автора 06.12.2026; шторка по макету 13.12.2026) ---------- */
 
 // Выбор книги, главы и стихов из встроенной Библии (без сети); в сет-лист кладётся снимок текста: item = { kind:'bible', ref, text }
 export function passageSheet(app, done) {
-  const S = { code: 'JOH', ch: 3, v1: '', v2: '', verses: null, err: false };
+  const S = { code: 'JOH', ch: 3, v1: 16, v2: 18, verses: null, err: false, tries: 0 };
   const book = () => BOOKS.find((b) => b.code === S.code) || BOOKS[0];
-  const pass = () => (S.verses ? passage(S.code, S.ch, +S.v1 || 0, +S.v2 || 0, S.verses) : null);
-  const body = () => {
-    const b = book(), p = pass();
-    return snav(t('sl.addPassage'), { left: '<button class="link l" data-close>' + esc(t('ui.cancel')) + '</button>', right: '<span></span>' }) +
-      '<div class="group"><label class="cell"><span class="grow">' + esc(t('sl.passBook')) + '</span><select class="cin" data-pbook aria-label="' + esc(t('sl.passBook')) + '">' +
-        BOOKS.map((x) => '<option value="' + x.code + '"' + (x.code === S.code ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label>' +
-      '<label class="cell"><span class="grow">' + esc(t('sl.passCh')) + '</span><select class="cin" data-pch aria-label="' + esc(t('sl.passCh')) + '">' +
-        Array.from({ length: b.chapters }, (_, i) => '<option value="' + (i + 1) + '"' + (i + 1 === S.ch ? ' selected' : '') + '>' + (i + 1) + '</option>').join('') + '</select></label>' +
-      '<div class="cell"><span class="grow">' + esc(t('sl.passVerses')) + '</span><input class="cin" type="number" min="1" inputmode="numeric" data-pv1 placeholder="' + esc(t('sl.passAll')) + '" aria-label="' + esc(t('sl.passFrom')) + '" value="' + esc(S.v1) + '" style="width:5em"> <span>–</span> ' +
-        '<input class="cin" type="number" min="1" inputmode="numeric" data-pv2 placeholder="' + esc(t('sl.passTo')) + '" aria-label="' + esc(t('sl.passTo')) + '" value="' + esc(S.v2) + '" style="width:5em"></div></div>' +
-      '<p class="ftr slpreview">' + esc(S.err ? t('sl.passErr') : p ? p.ref + ' · ' + t('sl.passN', { n: p.to - p.from + 1 }) + '\n' + p.text.slice(0, 200) + (p.text.length > 200 ? '…' : '') : t('sl.passLoad')) + '</p>' +
-      '<div class="group" style="margin-top:16px"><button class="cell act center b" data-pok' + (p ? '' : ' disabled') + '>' + esc(t('sl.passAdd')) + '</button></div>';
+  const nV = () => (S.verses ? S.verses.length : 0);
+  const pass = () => (S.verses ? passage(S.code, S.ch, S.v1, S.v2, S.verses) : null);
+  const num = (k, lab, v, dis) => '<div class="slstep sm"><span class="slcap">' + esc(lab) + '</span><div><button type="button" data-pn="' + k + '" data-d="-1" aria-label="' + esc(lab + ' − ' + t('sl.dec')) + '"' + (dis ? ' disabled' : '') + '>−</button><b class="num" data-pv="' + k + '">' + v + '</b><button type="button" data-pn="' + k + '" data-d="1" aria-label="' + esc(lab + ' + ' + t('sl.inc')) + '"' + (dis ? ' disabled' : '') + '>+</button></div></div>';
+  const previewHTML = () => {
+    const p = pass();
+    if (S.err) return '<div class="slprev err"><p>' + esc(t('sl.passErr')) + '</p><button type="button" class="slb" data-pretry>' + esc(t('sl.passRetry')) + '</button></div>';
+    if (!p) return '<div class="slprev"><p class="l2">' + esc(t('sl.passLoad')) + '</p></div>';
+    return '<div class="slprev"><span class="slpref">' + esc(p.ref + ' · ' + t('sl.passN', { n: p.to - p.from + 1 })) + '</span><span class="slpreview">' + esc(p.text.slice(0, 220) + (p.text.length > 220 ? '…' : '')) + '</span></div>';
   };
+  const body = () => '<div class="slsh"><div class="slshh"><b>' + esc(t('sl.addPassage')) + '</b></div>' +
+    '<div class="slcap">' + esc(t('sl.passBook')) + '</div><div class="slstrip hscroll" data-pbooks role="group" aria-label="' + esc(t('sl.passBook')) + '">' +
+    BOOKS.map((b) => '<button type="button" class="slcat' + (b.code === S.code ? ' on' : '') + '" data-pbook="' + b.code + '" aria-pressed="' + (b.code === S.code) + '">' + esc(b.name) + '</button>').join('') + '</div>' +
+    '<div class="slpair tri" data-pnums></div><div data-ppreview></div>' +
+    '<div class="slacts2"><button type="button" class="slb sec" data-close>' + esc(t('ui.cancel')) + '</button><button type="button" class="slb fill" data-pok disabled>' + esc(t('sl.passAdd')) + '</button></div></div>';
   sheet(body, (el, sh) => {
-    const load = async () => { S.verses = null; S.err = false; sh.update(); try { const bk = await loadBook(S.code); S.verses = bk[S.ch - 1] || []; } catch { S.err = true; } sh.update(); };
-    el.addEventListener('change', (e) => {
-      if (e.target.matches('[data-pbook]')) { S.code = e.target.value; S.ch = 1; S.v1 = S.v2 = ''; load(); }
-      else if (e.target.matches('[data-pch]')) { S.ch = +e.target.value; S.v1 = S.v2 = ''; load(); }
-      else if (e.target.matches('[data-pv1]')) { S.v1 = e.target.value; sh.update(); }
-      else if (e.target.matches('[data-pv2]')) { S.v2 = e.target.value; sh.update(); }
-    });
+    el.classList.add('slsheet');
+    const f = (s) => el.querySelector(s);
+    const paint = () => {
+      f('[data-pnums]').innerHTML = num('ch', t('sl.passCh'), S.ch, false) + num('v1', t('sl.vFrom'), S.v1 || t('sl.passAll'), !S.verses) + num('v2', t('sl.vTo'), S.v2 > S.v1 && S.v1 ? S.v2 : '—', !S.verses || !S.v1);
+      f('[data-ppreview]').innerHTML = previewHTML();
+      f('[data-pok]').disabled = !pass();
+      el.querySelectorAll('[data-pbook]').forEach((b) => { const on = b.dataset.pbook === S.code; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    };
+    const load = async () => {
+      const t0 = Date.now(), what = S.code + ' гл. ' + S.ch;
+      S.verses = null; S.err = false; paint();
+      try { const bk = await loadBook(S.code); S.verses = bk[S.ch - 1] || []; if (!S.verses.length) throw new Error('глава пуста'); S.v1 = Math.min(S.v1, S.verses.length); S.v2 = Math.min(S.v2, S.verses.length); if (S.v2 <= S.v1) S.v2 = 0; log('setlist', 'отрывок загружен: ' + what + ', стихов ' + S.verses.length + ', ' + (Date.now() - t0) + ' мс'); }
+      catch (er) { S.err = true; S.verses = null; S.tries++; log('setlist', 'отрывок не загрузился: ' + what + ', попытка ' + S.tries + ', ' + (er && er.message || er) + ', ' + (Date.now() - t0) + ' мс', 'w'); }
+      paint();
+    };
     el.addEventListener('click', (e) => {
-      if (!e.target.closest('[data-pok]')) return;
-      const p = pass(); if (!p) return;
-      sh.close(); done({ kind: 'bible', ref: p.ref, text: p.text });
+      const g = (s) => e.target.closest(s);
+      let b;
+      if ((b = g('[data-pbook]'))) { if (b.dataset.pbook !== S.code) { S.code = b.dataset.pbook; S.ch = 1; S.v1 = 0; S.v2 = 0; load(); } return; }
+      if (g('[data-pretry]')) { load(); return; }
+      if (g('[data-pok]')) { const p = pass(); if (!p) return; log('setlist', 'отрывок добавлен в сет-лист: ' + p.ref); sh.close(); done({ kind: 'bible', ref: p.ref, text: p.text }); }
     });
+    holdRepeat(el, '[data-pn]', (b) => {
+      const d = +b.dataset.d, k = b.dataset.pn, n = nV();
+      if (k === 'ch') { const ch = Math.max(1, Math.min(book().chapters, S.ch + d)); if (ch !== S.ch) { S.ch = ch; S.v1 = 0; S.v2 = 0; clearTimeout(S.tm); S.tm = setTimeout(load, 220); S.verses = null; S.err = false; paint(); } return; }
+      if (!n) return;
+      if (k === 'v1') { S.v1 = Math.max(0, Math.min(n, S.v1 + d)); if (S.v2 <= S.v1) S.v2 = 0; }
+      else if (S.v1) { const nv = d > 0 ? Math.min(n, Math.max(S.v2, S.v1) + 1) : S.v2 - 1; S.v2 = nv <= S.v1 ? 0 : nv; }
+      paint();
+    });
+    const cur = f('[data-pbook="' + S.code + '"]'); paint(); if (cur && cur.scrollIntoView) cur.scrollIntoView({ inline: 'center', block: 'nearest' });
     load();
   });
 }
@@ -337,18 +486,19 @@ export function passageSheet(app, done) {
 export function copySheet(app, srcId, done = () => {}) {
   const src = liveEvents(app.store.state).find((e) => e.id === srcId);
   if (!src) return;
-  const at = SL.nextSameWeekday(src.start, Date.now());
+  const S = { at: SL.nextSameWeekday(src.start, Date.now()) };
   sheet(() => snav(t('sl.copyTitle'), { left: '<button class="link l" data-close>' + esc(t('ui.cancel')) + '</button>', right: '<span></span>' }) +
     '<p class="ftr" style="margin-top:0">' + esc(t('sl.copyHint', { title: src.title || t('stage.untitled') })) + '</p>' +
-    '<div class="group"><div class="cell cdtrow"><span class="grow">' + esc(t('sl.date')) + '</span><input type="date" class="cin" data-slcd value="' + dayKey(at) + '" aria-label="' + esc(t('sl.date')) + '"><input type="time" class="cin" data-slct value="' + hm(at) + '" aria-label="' + esc(t('sl.time')) + '"></div></div>' +
-    '<div class="group" style="margin-top:16px"><button class="cell act center b" data-slmake>' + esc(t('sl.copyMake')) + '</button></div>',
+    '<div class="slplates one"><button type="button" class="slplate dt" data-slcd aria-label="' + esc(t('dp.title') + ': ' + plateTxt(S.at)) + '">' + IC.cal + '<span>' + esc(plateTxt(S.at)) + '</span></button></div>' +
+    '<button type="button" class="slbig add on" style="width:100%;margin-top:16px" data-slmake>' + esc(t('sl.copyMake')) + '</button>',
   (el, sh) => el.addEventListener('click', (e) => {
+    if (e.target.closest('[data-slcd]')) { dateTimeSheet({ at: S.at, onChange: (ts) => { S.at = ts; const b = el.querySelector('[data-slcd] span'); if (b) b.textContent = plateTxt(ts); } }); return; }
     if (!e.target.closest('[data-slmake]')) return;
-    const start = fromDT(el.querySelector('[data-slcd]').value, el.querySelector('[data-slct]').value);
-    if (start == null) return;
-    const ev = SL.copySetlist(app.store, srcId, { start });
-    sh.close();
-    if (ev) done(ev.id);
+    try {
+      const ev = SL.copySetlist(app.store, srcId, { start: S.at });
+      sh.close();
+      if (ev) { log('setlist', 'копия на новую дату: ' + plateTxt(S.at) + ', пунктов ' + (ev.songs || []).length); done(ev.id); }
+    } catch (er) { logErr('setlist', er); toast(t('sl.saveErr')); }
   }));
 }
 
@@ -382,7 +532,7 @@ export function setlistsSheet(app, opts = {}) {
   const workSongs = () => workEvent(store.state.settings).songs.filter((id) => store.songById(id));
   const body = () => snav(add ? t('sl.pickTitle') : t('sl.title')) +
     '<div class="slhtop"><label class="search slsearch"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input type="search" data-slhq placeholder="' + esc(t('sl.histSearch')) + '" aria-label="' + esc(t('sl.histSearch')) + '" value="' + esc(S.q) + '"></label>' +
-    '<button class="btn fill slnew" data-slnew>' + IC.plus + '<span>' + esc(t('sl.newBtn')) + '</span></button></div>' +
+    '<button class="btn fill slnew" data-slnew aria-label="' + esc(t('sl.new')) + '">' + IC.plus + '<span>' + esc(t('sl.newBtn')) + '</span></button></div>' +
     (work && workSongs().length ? '<div class="group"><button class="cell act center" data-slwork>' + esc(t('sl.fromWork', { n: workSongs().length })) + '</button></div>' : '') +
     '<div data-slhlist>' + listHTML() + '</div>';
   sheet(body, (el, sh) => {
