@@ -176,3 +176,25 @@
 .kbs>.lastnote{position:absolute;left:0;right:0;top:6%;flex:none;height:auto;z-index:3;pointer-events:none;font-size:clamp(34px,14cqmin,96px);font-weight:300;color:var(--tint-text);opacity:.55;text-shadow:0 0 14px color-mix(in srgb,var(--bg) 70%,transparent)}
 .pane.strip .kbs>.lastnote,.pane.quarter .kbs>.lastnote{display:none}
 .kbs.bleed .kb{border-radius:0}
+
+/* Шторка «Звук пианино» с графическими регуляторами (слово автора 13.12.2026): всё помещается без прокрутки, размеры — от высоты экрана */
+.synsheet{padding-bottom:0}
+.synsheet .mkdock{margin:0 -16px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+.synsheet .mkbar{height:clamp(64px,calc(10 * var(--vh,1vh)),92px)}
+.synsheet .slots{margin:2px 0 6px}
+.synsheet .slt,.synsheet .sltx{min-height:44px}
+.synsheet .prow{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;margin:0 0 8px;scrollbar-width:none}
+.synsheet .prow::-webkit-scrollbar{display:none}
+.synsheet .prow .pill{flex:none}
+.pgx{display:flex;flex-direction:column;gap:8px;margin:2px 0 8px;--gh:clamp(56px,calc(10.2 * var(--vh,1vh)),94px)}
+.pgx .gcard{background:var(--cell);border-radius:var(--r-4);padding:6px 8px 8px;margin:0;min-width:0}
+.pgx-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:8px}
+.pgx-top:has(.pgx-main:only-child){grid-template-columns:1fr}
+.pgx-xy .gxy-s{height:clamp(72px,calc(10.4 * var(--vh,1vh)),128px)}
+.pgx-main{display:flex;flex-direction:column;justify-content:space-around;padding:4px 10px}
+.pgx-xy .gxy-s .c{left:8px;right:auto;top:6px;text-align:left}
+.pgx-xy .gxy-s .d{left:auto;right:8px;bottom:6px;text-align:right}
+.pgx-ex{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px;padding:4px 10px 4px}
+.pgx-act{display:flex;gap:8px}
+.pgxb{flex:1;min-width:0;height:44px;border-radius:var(--r-pill);background:var(--fill);color:var(--ink);font-size:14px;font-weight:700;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgxb.sv{background:none;box-shadow:inset 0 0 0 1.5px var(--tint);color:var(--tint-text,var(--tint));font-weight:800}

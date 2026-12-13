@@ -113,5 +113,15 @@
   "cap.sound": "Sound",
   "cap.dual": "Rows",
   "cap.rot": "Rotate",
-  "cap.lines": "Lines"
+  "cap.lines": "Lines",
+  "g.char": "Character",
+  "g.env": "Attack and decay",
+  "g.eq": "Tone",
+  "g.drag": "drag the points",
+  "g.eqhint": "dB from centre",
+  "g.p1": "hit",
+  "g.p2": "fall",
+  "g.p3": "tail",
+  "save": "Save sound",
+  "quality": "Quality: {v}"
 }

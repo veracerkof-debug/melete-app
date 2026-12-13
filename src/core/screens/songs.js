@@ -92,7 +92,7 @@ export function libraryHTML(app, view) {
   // категории — таблетками под поиском (слово автора 02.12.2026: церковь, работа, университет, выступление, саморазвитие — на виду, а не в выпадающем списке)
   const catItems = L.cats.map((c) => ({ id: c.id, name: c.name, color: c.color, n: countInCat(songs, c.id) })).filter((x) => x.n > 0 || view.cat === x.id), nNone = countInCat(songs, '');
   if (catItems.length && !view.dup) {
-    const pill = (id, label, color, n) => '<button type="button" class="lchip pick catp' + (view.cat === id ? ' on' : '') + '" style="--c:' + (color || 'var(--tint)') + ';--t:' + (color ? textColor(color) : 'var(--on-tint)') + '" data-act="catf" data-c="' + esc(id) + '" aria-pressed="' + (view.cat === id) + '">' + esc(label) + (n != null ? ' · ' + n : '') + '</button>';
+    const pill = (id, label, color, n) => '<button type="button" class="lchip pick catp' + (color ? ' ccol' : '') + (view.cat === id ? ' on' : '') + '" style="--c:' + (color || 'var(--tint)') + ';--t:' + (color ? textColor(color) : 'var(--on-tint)') + '" data-act="catf" data-c="' + esc(id) + '" aria-pressed="' + (view.cat === id) + '">' + esc(label) + (n != null ? ' · ' + n : '') + '</button>';
     h += '<div class="catrow" role="group" aria-label="' + esc(t('libm.cats')) + '">' + pill('', t('songs.all'), '', songs.length) + catItems.map((x) => pill(x.id, x.name, x.color, x.n)).join('') + (nNone && L.cats.length ? pill('_none', t('songs.noCat'), '', nNone) : '') + '</div>';
   }
   // «Выбрать» отдельной кнопкой убрано (слово автора 01.12.2026): удержать песню — выбор; сет-листы — малая кнопка в строке поиска

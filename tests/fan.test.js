@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { anglesFor, petalAt, opens, rangeFor, openPxOf, SENS_PX, OPEN_PX, DEAD_PX } from '../src/ui/fan.js';
+import { anglesFor, petalAt, opens, rangeFor, openPxOf, layoutFan, petalNear, SENS_PX, OPEN_PX, DEAD_PX } from '../src/ui/fan.js';
 
 // Веер инструментов (12.12.2026): геометрия и защита от случайных срабатываний
 describe('веер инструментов', () => {
@@ -31,5 +31,29 @@ describe('веер инструментов', () => {
     expect(openPxOf('mid', true)).toBe(OPEN_PX * 2); expect(openPxOf('xxx', true)).toBe(OPEN_PX * 2);
     expect(SENS_PX.high).toBeLessThan(SENS_PX.mid); expect(SENS_PX.mid).toBeLessThan(SENS_PX.low);
     expect(opens(0, -(OPEN_PX + 4), OPEN_PX * 2)).toBe(false); expect(opens(0, -(OPEN_PX * 2 + 2), OPEN_PX * 2)).toBe(true);
+  });
+  // 13.12.2026: кружки налезали друг на друга, подписи обрезались — раскладка зависит от экрана, коробки лепестков не пересекаются и не выходят за край
+  it('раскладка: на любом экране и под любым пальцем лепестки не пересекаются и не выходят за экран', () => {
+    const bad = [];
+    for (const [W, H] of [[320, 640], [360, 740], [390, 844], [412, 915], [768, 1024], [1024, 768]])
+      for (const fx of [0.3, 0.5, 0.7]) for (const n of [3, 6, 9]) for (const cy of [H - 40, Math.round(H * 0.6)]) {
+        const L = layoutFan(n, W * fx, cy, W, H);
+        if (L.v > 0) bad.push([W, H, fx, n, cy, Math.round(L.v)].join('/'));
+        expect(L.pts).toHaveLength(n);
+      }
+    expect(bad).toEqual([]);
+  });
+  it('раскладка: масштаб — от экрана (узкий мельче, планшет крупнее), углы по порядку', () => {
+    expect(layoutFan(8, 160, 600, 320, 640).u).toBeLessThan(layoutFan(8, 195, 700, 390, 844).u);
+    expect(layoutFan(8, 384, 900, 768, 1024).u).toBeGreaterThan(1.2);
+    const L = layoutFan(8, 195, 780, 390, 844);
+    expect(L.pts.every((p) => p.y < 20)).toBe(true); // палец у нижнего края — всё выше него (ниже — только на ширину значка)
+    const mid = layoutFan(9, 195, 460, 390, 844);
+    expect(mid.full).toBe(true); expect(mid.pts.some((p) => p.y > 0)).toBe(true); expect(mid.pts.length).toBe(9); // посередине экрана — полное кольцо
+  });
+  it('выбор по раскладке: каждый лепесток достижим со своего места, мёртвая зона и промах — ничего', () => {
+    const L = layoutFan(9, 195, 760, 390, 844);
+    L.pts.forEach((p, i) => expect(petalNear(p.x, p.y - 6 * L.u, L.pts, L.u), String(i)).toBe(i));
+    expect(petalNear(0, -10, L.pts, L.u)).toBeNull(); expect(petalNear(0, 60, L.pts, L.u)).toBeNull(); expect(petalNear(0, -L.pts.length * 90, L.pts, L.u)).toBeNull();
   });
 });

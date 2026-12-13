@@ -250,7 +250,12 @@ html.desk .dlist .slist>.stile3{contain-intrinsic-size:auto 54px}
 /* долгое нажатие на логотип — не выделение текста и не системное меню (иначе Android прерывает касание) */
 .logo,.logo *,.topbar{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .logo{touch-action:none}
-.topbar .logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+/* Логотип между профилем и кнопками справа (слово автора 13.12.2026: перо налезало на последнюю букву): профиль и кнопки делят остаток поровну —
+   название по центру, а если справа кнопок больше — чуть левее, но не под ними; на узком экране мельче (размер от ширины окна) */
+.topbar:has(> .logo) .tbl,.topbar:has(> .logo) .tbr{flex:1 1 0;min-width:min-content}
+.topbar:has(> .logo) .tbr{justify-content:flex-end}
+.topbar:has(> .logo){gap:clamp(4px,2.2vw,10px)}
+.topbar > .logo{flex:none;font-size:clamp(20px,6.4vw,27px);padding:0 clamp(2px,1.6vw,10px);white-space:nowrap}
 .namehero{text-align:center;margin:6px 0 18px}
 .namehero .logo{font-size:64px;min-height:0;padding:0;pointer-events:none}
 .namehero .tr{color:var(--l2);font-size:15px;margin-top:6px;letter-spacing:.06em}
@@ -1262,3 +1267,17 @@ html.home-fit, html.home-fit body { overflow: hidden; }
 .hread.bwid .hrr{flex:none;font-family:Georgia,"Noto Serif",serif;font-size:17px;font-weight:600;line-height:1.3}
 .hread.bwid .hrs{margin-left:0}
 .hread.bwid .hrr.bwv{font-size:15px;font-weight:500;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+/* «Песни»: мелочи вида (слово автора 13.12.2026, по снимкам с телефона) */
+/* Таблетки категорий — один образец: одно скругление, без рамок и цветных подложек; выбранная — заливкой, остальные одинаковые; цвет категории — точкой */
+.catrow .catp.lchip, .catrow .catp.lchip:not(.on) { min-height: 34px; padding: 0 clamp(10px, 3.4vw, 14px); font-size: 14px; font-weight: 600; border-radius: var(--r-pill); background: var(--fill); color: var(--ink); box-shadow: none; border: 0; gap: 6px; }
+.catrow .catp.lchip.on { background: var(--tint); color: var(--on-tint); }
+.catrow .catp.ccol::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+.catrow .catp.on.ccol::before { box-shadow: 0 0 0 1.5px var(--on-tint); }
+/* Название песни: многоточие в конце, а не обрезка посреди буквы (flex-контейнер не умеет text-overflow); от значка справа — отступ по ширине экрана */
+.stile3 .ttl { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stile3 .ttl > i { display: inline-block; vertical-align: middle; margin-right: 6px; }
+.stile3 .ttl > .cdot { margin-top: -2px; }
+.stile3 { gap: clamp(10px, 3.6vw, 16px); }
+.stile3 .grow { padding-right: 2px; }
+.stile3 .val { flex: none; }

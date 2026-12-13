@@ -60,3 +60,32 @@ test('главная: удержание открывает кольцо; под
   await expect(page.locator('.fn')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+// 13.12.2026 (мелочи вида): кружки не налезают друг на друга и на края, подписи не обрезаются — на узком, обычном и широком экране
+for (const [w, h] of [[320, 640], [390, 844], [412, 915]]) {
+  test('кольцо при удержании: лепестки и подписи читаются, не пересекаются — ' + w + '×' + h, async ({ page, melete, errors }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await melete.open({ settings: { configured: true } });
+    await page.waitForTimeout(500);
+    // свободное место главной (не кнопка, не карточка с касанием), ниже кольца: ищем сверху вниз у середины экрана
+    const pt = await page.evaluate(() => { for (let y = Math.round(innerHeight * 0.4); y < innerHeight * 0.8; y += 6) { const e = document.elementFromPoint(innerWidth / 2, y); if (e && !e.closest('button, [data-open-tool], canvas, input, textarea, a, .hread, .brow, .tabbar, .hfirst, .hfgo')) return { x: Math.round(innerWidth / 2), y }; } return { x: Math.round(innerWidth / 2), y: Math.round(innerHeight * 0.62) }; });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pt.x, y: pt.y }] });
+    await page.waitForTimeout(900);
+    await expect(page.locator('.fn')).toHaveCount(1);
+    if (process.env.FAN_SHOT) await page.screenshot({ path: process.env.FAN_SHOT + '-' + w + '.png' });
+    const r = await page.evaluate(() => {
+      const P = [...document.querySelectorAll('.fn-p')].map((p) => { const b = p.getBoundingClientRect(), n = p.querySelector('.fn-n'), i = p.querySelector('.fn-i').getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, il: i.left, ir: i.right, it: i.top, clip: n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1, txt: n.textContent }; });
+      const ov = [];
+      P.forEach((a, i) => P.forEach((c, j) => { if (j > i && Math.min(a.r, c.r) - Math.max(a.l, c.l) > 1 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 1) ov.push(a.txt + ' × ' + c.txt); }));
+      return { n: P.length, ov, out: P.filter((a) => a.il < 0 || a.ir > innerWidth || a.it < 0).map((a) => a.txt), clip: P.filter((a) => a.clip).map((a) => a.txt) };
+    });
+    expect(r.n).toBeGreaterThanOrEqual(4);
+    expect(r.ov, 'пересечения лепестков').toEqual([]);
+    expect(r.out, 'за краем экрана').toEqual([]);
+    expect(r.clip, 'обрезанные подписи').toEqual([]);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(300);
+    expect(errors).toEqual([]);
+  });
+}
