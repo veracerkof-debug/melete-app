@@ -1,6 +1,7 @@
 // Вкладка «Календарь»: месяц (с днём под сеткой), неделя по часам, список ближайших. События — репетиции, уроки,
 // концерты, записи, дедлайны и цели по песням; типы и цвета свободные. Экспорт в .ics для других календарей.
 import { swipe } from '../../ui/gestures.js';
+import { pickField } from '../../ui/datepick.js';
 import '../../ui/calendar.css';
 import { epigraphHTML } from './verses.js';
 import { refText } from '../bible.js';
@@ -344,7 +345,7 @@ export function eventForm(app, ex, opts = {}, after = () => {}) {
   const kchip = (k) => '<button type="button" class="lchip pick ck' + (f.kind === k.id ? ' on' : '') + '" data-ck="' + k.id + '" aria-pressed="' + (f.kind === k.id) + '" style="--c:' + k.color + ';--t:' + autoText(k.color) + '">' + esc(k.name) + '</button>';
   const body = () => {
     const songs = activeSongs(app.store.songs(), f.songs), k = kindOf(c, f.kind), r = f.repeat || 'none';
-    const dt = (n, ts) => '<input type="date" class="cin" name="' + n + 'd" value="' + dVal(ts) + '" aria-label="' + t('cal.' + n + 'Date') + '">' + (f.allDay ? '' : '<input type="time" class="cin" name="' + n + 't" value="' + hm(ts) + '" aria-label="' + t('cal.' + n + 'Time') + '">');
+    const dt = (n, ts) => pickField('date', { name: n + 'd', value: dVal(ts), aria: t('cal.' + n + 'Date'), nat: 'cin' }) + (f.allDay ? '' : pickField('time', { name: n + 't', value: hm(ts), aria: t('cal.' + n + 'Time'), nat: 'cin', step: 5 }));
     return '<form id="evf">' + snav(t(ex ? 'cal.event' : 'cal.new'), { left: '<button type="button" class="link l" data-close>' + t('ui.cancel') + '</button>', right: '<button class="link b r">' + t('ui.done') + '</button>' }) +
       '<div class="group"><label class="cell"><input class="inp left" name="title" maxlength="80" placeholder="' + esc(k ? k.name : t('cal.titlePh')) + '" aria-label="' + t('cal.titlePh') + '" value="' + esc(f.title) + '"></label></div>' +
       '<div class="hdr">' + t('cal.kind') + '</div><div class="group"><div class="cellcol"><div class="pickrow">' + c.kinds.map(kchip).join('') +
@@ -357,7 +358,7 @@ export function eventForm(app, ex, opts = {}, after = () => {}) {
         const on = (f.days || [weekday(f.start)]).includes(i);
         return '<button type="button" class="lchip pick ck' + (on ? ' on' : '') + '" data-cwd="' + i + '" aria-pressed="' + on + '" style="--c:var(--tint);--t:var(--on-tint)">' + w + '</button>';
       }).join('') + '</div>' : '') + '</div>' +
-      (r !== 'none' ? '<div class="cell cdtrow"><span class="grow">' + t('cal.repEnd') + '</span><input type="date" class="cin" name="until" value="' + (f.until != null ? dVal(f.until) : '') + '" aria-label="' + t('cal.repEnd') + '">' +
+      (r !== 'none' ? '<div class="cell cdtrow"><span class="grow">' + t('cal.repEnd') + '</span>' + pickField('date', { name: 'until', value: f.until != null ? dVal(f.until) : '', aria: t('cal.repEnd'), nat: 'cin' }) +
         (f.until != null ? '<button type="button" class="link" data-cuntil>' + t('cal.never') + '</button>' : '<span class="l2 cnever">' + t('cal.never') + '</span>') + '</div>' : '') + '</div>' +
       (songs.length ? '<div class="hdr">' + t('cal.songs') + '</div><div class="group"><div class="cellcol"><div class="pickrow">' + songs.map((s) => {
         const on = f.songs.includes(s.id);

@@ -4,6 +4,7 @@
 // блока — подробности (название, от–до, повтор по дням, «только этот день», удалить). Смахивание по дню — соседний
 // день. Повторяющееся занятие, сдвинутое в одном дне, — вопрос «только этот день или все». Ниже — сумма недели и
 // перерывы по датам. Логика — src/core/schedule.js.
+import { pickField } from '../../ui/datepick.js';
 import { t, getLang } from '../../i18n/index.js';
 import { routinesOf } from '../routine.js';
 import { routineOptions } from './routine.js';
@@ -82,7 +83,7 @@ function slotSheet(app, slot, done) {
   let onlyDay = !isNew && slot.once;
   const api = sheet(() => snav(t(isNew ? 'plan.new' : 'plan.edit'), { left: '<button class="link l" data-close>' + t('ui.cancel') + '</button>', right: '<button class="link b r" data-psave>' + t('ui.save') + '</button>' }) +
     '<div class="group"><label class="cell"><input class="inp grow" data-pt placeholder="' + esc(t('plan.titlePh')) + '" value="' + esc(slot.title || '') + '" maxlength="60" style="border:0;background:none;font-size:17px"></label>' +
-    '<div class="cell ptimes"><input type="time" class="inp num" data-pfrom value="' + esc(slot.from) + '" step="900" aria-label="' + esc(t('plan.from')) + '"><span class="l2">—</span><input type="time" class="inp num" data-pto value="' + esc(slot.to) + '" step="900" aria-label="' + esc(t('plan.to')) + '"></div>' +
+    '<div class="cell ptimes">' + pickField('time', { value: slot.from, aria: t('plan.from'), attrs: 'data-pfrom', nat: 'inp num', step: 15 }) + '<span class="l2">—</span>' + pickField('time', { value: slot.to, aria: t('plan.to'), attrs: 'data-pto', nat: 'inp num', step: 15 }) + '</div>' +
     '<div class="cellcol"><span class="l2" style="font-size:13px">' + t('plan.repeat') + '</span><div class="gfdays" style="margin-top:8px">' + WD.map((n, i) => '<button type="button" class="gfday' + (days.has(i) && !onlyDay ? ' on' : '') + '" data-pdw="' + i + '" aria-pressed="' + (days.has(i) && !onlyDay) + '">' + esc(String(n).slice(0, 2)) + '</button>').join('') + '</div>' +
     '<label class="pchk"><input type="checkbox" data-ponly' + (onlyDay ? ' checked' : '') + '> ' + esc(t('plan.onlyThis', { d: dShort(d) })) + '</label></div>' +
     '<label class="cell"><span class="grow">' + t('rt.tool') + '</span><select class="sortsel" data-ptool aria-label="' + esc(t('rt.tool')) + '">' + toolOptions(slot.tool) + '</select></label>' +
@@ -143,7 +144,7 @@ function offSheet(app, done) {
   const k = dateKey(sel);
   const api = sheet(() => snav(t('plan.addBreak'), { left: '<button class="link l" data-close>' + t('ui.cancel') + '</button>', right: '<button class="link b r" data-osave>' + t('ui.save') + '</button>' }) +
     '<div class="group"><label class="cell"><input class="inp grow" data-ot placeholder="' + esc(t('plan.breakPh')) + '" maxlength="60" style="border:0;background:none;font-size:17px"></label>' +
-    '<label class="cell"><span class="grow">' + t('plan.from') + '</span><input type="date" class="inp" data-of value="' + k + '"></label><label class="cell"><span class="grow">' + t('plan.to') + '</span><input type="date" class="inp" data-oto value="' + k + '"></label></div>' +
+    '<label class="cell"><span class="grow">' + t('plan.from') + '</span>' + pickField('date', { value: k, aria: t('plan.from'), attrs: 'data-of' }) + '</label><label class="cell"><span class="grow">' + t('plan.to') + '</span>' + pickField('date', { value: k, aria: t('plan.to'), attrs: 'data-oto' }) + '</label></div>' +
     '', (el) => el.addEventListener('click', (e) => {
     if (!e.target.closest('[data-osave]')) return;
     const q = planOf(app.store.state.settings);

@@ -9,6 +9,7 @@ import { createShowDeck } from '../../audio/showdeck.js';
 import { createShowBed } from '../../audio/showbed.js';
 import { measureBlob, normGainDb } from '../../audio/loudness.js';
 import { swipe } from '../../ui/gestures.js';
+import { pickField } from '../../ui/datepick.js';
 import { sortable, dragSort, buzz, onHold } from '../../ui/hold.js';
 import { arrange, bindLayout, scaleOf, tierOf } from '../../ui/layout.js';
 import { effTier, envNow } from '../../ui/bigview.js';
@@ -1032,7 +1033,7 @@ function eventSheet(ev) {
   const touch = () => { ev.updatedAt = Date.now(); save(); };
   const body = () => ctx.ui.snav(t('event'), { right: '<button class="link b r" data-close>' + esc(t('editDone')) + '</button>' }) +
     '<div class="group"><div class="cellcol"><span>' + esc(t('event.title')) + '</span><input class="shfield" data-f="title" maxlength="80" value="' + esc(ev.title) + '" aria-label="' + esc(t('event.title')) + '"></div>' +
-    '<div class="cellcol"><span>' + esc(t('event.start')) + '</span><input class="shfield" type="datetime-local" data-f="start" value="' + dtLocal(ev.start) + '" aria-label="' + esc(t('event.start')) + '"></div></div>' +
+    '<div class="cellcol"><span>' + esc(t('event.start')) + '</span>' + pickField('datetime', { value: dtLocal(ev.start), aria: t('event.start'), attrs: 'data-f="start"', nat: 'shfield', cls: 'shplate', step: 5 }) + '</div></div>' +
     '<div class="group">' + row(t('event.timer'), ctx.ui.seg('etimer', ['none', 'start', 'length'].map((v) => [v, t('event.timer.' + v)]), ev.timer, t('event.timer'))) +
     (ev.timer === 'length' ? '<div class="cellcol"><span>' + esc(t('event.length')) + '</span><input class="shfield" data-f="length" inputmode="numeric" value="' + (ev.length ? Math.round(ev.length / 60) : '') + '" aria-label="' + esc(t('event.length')) + '"></div>' : '') + '</div>' +
     (ev.timer === 'length' ? '' : '') +
