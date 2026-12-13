@@ -40,6 +40,10 @@ test('двойное касание слова с номером → «Слов�
 
 test('меню стиха: «Слова стиха» — номера без жеста (для скринридера и при выключенном жесте)', async ({ page, melete, errors }) => {
   await openWith(page, melete, ['kjv'], { tr: 'kjv' });
+  const num = await page.locator('.bv[data-v="1"] sup.bs').first().boundingBox();
+  await page.mouse.click(num.x + num.width / 2, num.y + num.height / 2); // касание самого номера — сразу карточка
+  await expect(page.locator('.sheet .snav .t').last()).toHaveText('G976');
+  await closeSheet(page);
   await page.locator('.bv[data-v="1"]').dispatchEvent('pointerdown', { clientX: 0, clientY: 0 });
   await page.waitForTimeout(700);
   await page.click('.sheet [data-vm="words"]');
