@@ -83,15 +83,7 @@ test('план занятия: выбор при начале, полоса пу
   expect(errors).toEqual([]);
 });
 
-test('повторение репертуара: выученная песня, давно не игранная, — «Повторить» на главной и пометка в списке', async ({ page, melete, errors }) => {
-  const old = Date.now() - 20 * 86400000;
-  await melete.open({ songs: [{ id: 'a', title: 'Выученная', masteryPct: 100, createdAt: old }, { id: 'b', title: 'Учу', masteryPct: 40, createdAt: old }] });
-  await expect(page.locator('[data-hb="review"]')).toContainText('Выученная');
-  await expect(page.locator('[data-hb="review"]')).not.toContainText('Учу');
-  await melete.tab('library');
-  await expect(page.locator('.rvchip')).toHaveCount(1);
-  expect(errors).toEqual([]);
-});
+// «Повторить» убрано с главной и из списка песен (слово автора 13.12.2026)
 
 test('сравнение дублей: две записи песни — А/Б, переключение без остановки', async ({ page, melete, errors }) => {
   await melete.open({ songs: [{ id: 's1', title: 'Песня', createdAt: 1 }] });
