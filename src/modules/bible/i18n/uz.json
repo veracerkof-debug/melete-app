@@ -56,7 +56,7 @@
   "st.noDict": "Lugʻatlar yoʻq — modul «Tarjima» boʻlimida qoʻshiladi",
   "st.noComm": "Bu oyatga sharh yoʻq",
   "st.noCommMod": "Sharhlar yoʻq — modul «Tarjima» boʻlimida qoʻshiladi",
-  "st.noFoot": "Izoh topilmadi: tarjima uchun izohlar moduli yoʻq",
+  "st.noFoot": "Bu modulda ushbu izohning matni yoʻq",
   "st.noBook": "Bu kitob tarjimada yoʻq",
   "modSub": "{abbr} · {mb} MB",
   "modAddedN": "Ulangan modullar: {n} / {all}",
@@ -84,5 +84,8 @@
   "barTop": "Tugmalar tepada",
   "st.cognates": "Oʻzakdosh",
   "st.noMorph": "{m} shakli: morfologiyali leksikon kerak — modul «Tarjima»da qoʻshiladi",
-  "st.morphMore": "Shakl haqida batafsil"
+  "st.morphMore": "Shakl haqida batafsil",
+  "st.footAria": "Izoh",
+  "exit": "Bosh sahifa",
+  "st.noFootMod": "Izoh matni yoʻq: «Tarjima» boʻlimida shu tarjimaning izohlar modulini qoʻshing («nom.commentaries.SQLite3» fayli)"
 }

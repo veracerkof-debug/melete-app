@@ -32,8 +32,8 @@ async function providerOf(id) {
     const book = (c) => { if (!cache.has(c)) cache.set(c, Array.from({ length: m.books[c] || 0 }, (_, i) => m.raw(c, i + 1).map((r) => m.plain(r.t)))); return Promise.resolve(cache.get(c)); };
     opened.set(id, { id, short: shortOf(rec), has: (c) => !!m.books[c], chapters: (c) => m.books[c] || 0, book, name: (c) => m.names[c] || bookOf(c).name,
       abbr: (c) => m.shorts[c] || bookOf(c).abbr, close: () => { cache.clear(); m.close(); },
-      raw: (c, ch) => m.raw(c, ch), plain: m.plain, stories: (c, ch) => m.stories(c, ch), strong: m.strong, prefix: m.prefix,
-      abbr0: rec.meta && rec.meta.file ? abbrOf(rec.meta.file) : null }); // сокращение модуля — по нему сноски находят свой перевод
+      raw: (c, ch) => m.raw(c, ch), notes: (c, ch, v) => m.notes(c, ch, v), plain: m.plain, stories: (c, ch) => m.stories(c, ch), strong: m.strong, prefix: m.prefix,
+      abbr0: rec.meta && rec.meta.file ? abbrOf(rec.meta.file) : null, title0: m.title }); // сокращение модуля — по нему сноски находят свой перевод
   }
   return opened.get(id);
 }
@@ -46,6 +46,7 @@ const I = {
   plus: '<svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg>',
   check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   search: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>',
+  home: '<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h4.5v-5h3v5H18V9.5"/></svg>',
   full: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   together: '<svg viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="8" r="3"/><path d="M3 19c0-3 2.4-5 5.5-5s5.5 2 5.5 5M13 14.2c.9-.4 1.6-.5 2.5-.5 3 0 5.5 2 5.5 5.3"/></svg>',
   unfull: '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',
@@ -69,7 +70,9 @@ const step = (d) => { for (let i = ALL.indexOf(chKey(cur.code, cur.ch)) + d; i >
 
 function barHTML() {
   const { t, ui } = ctx, small = size === 'strip' || size === 'quarter';
-  return '<div class="bbar">' + '<button class="bpick" data-x="bpick" aria-label="' + ui.esc(t('pick')) + '">' + ui.esc((small ? P.abbr(cur.code) : P.name(cur.code)) + ' ' + cur.ch) + '</button>' +
+  // в экране чтения вместо вкладок (shell.js: html.tabfree) — кнопка выхода на главную; в окне-инструменте у окна свой выход
+  const exit = host && host.classList.contains('btab') ? ui.icb('data-x="bexit"', I.home, t('exit'), 'sm') : '';
+  return '<div class="bbar">' + exit + '<button class="bpick" data-x="bpick" aria-label="' + ui.esc(t('pick')) + '">' + ui.esc((small ? P.abbr(cur.code) : P.name(cur.code)) + ' ' + cur.ch) + '</button>' +
     (small ? '' : '<button class="btr" data-x="btr" aria-label="' + ui.esc(t('tr')) + '">' + ui.esc(P.short) + '</button>' + (ctx.together ? ui.icb('data-x="btogether"', I.together, t('together'), 'sm') : '') + '<span class="bgrow"></span>' + ui.icb('data-x="bsearch"', I.search, t('search'), 'sm') +
       ui.icb('data-x="bpure"', I.full, t('pure'), 'sm')) +
     '<button class="ic sm bmark' + (isRead() ? ' on' : '') + '" data-x="bmark" aria-pressed="' + isRead() + '" aria-label="' + ui.esc(t(isRead() ? 'unmark' : 'markRead')) + '">' + I.check + '</button></div>';
@@ -125,7 +128,7 @@ function gestures(tx) {
     dict: (w) => S.dictWord(ctx, w, nav),
     comm: (v) => S.commentary(ctx, P, cur.code, cur.ch, v, nav),
     xref: (v) => S.xrefs(ctx, P, cur.code, cur.ch, v, marks.xref.get(v) || [], nav),
-    foot: (v, m) => S.footnote(ctx, P, cur.code, cur.ch, v, m, nav),
+    foot: (v, m, ft) => S.footnote(ctx, P, cur.code, cur.ch, v, m, nav, ft, ((rows && rows.find((x) => x.v === v)) || {}).t || ''),
     menu: (v) => S.verseMenu(ctx, P, cur, v, verseText(v), marks, nav, { copy: () => copyVerses([v]), share: () => shareVerses([v]), select: () => selStart(v) }),
     tap: (e) => { if (!sel) return false; const b = e.target.closest('.bv'); if (b) selToggle(+b.dataset.v); return true; },
     link: (href) => S.follow(ctx, href, nav),

@@ -118,6 +118,9 @@ export function createShell(app, root) {
   // пока выбрана вкладка
   let tabMod = null;
   const unmountBible = () => { if (tabMod) { tabMod.unmount(); tabMod = null; } main.classList.remove('wbible'); };
+  // Экран чтения Библии (слово автора 13.12.2026): остальная навигация по плиткам исчезает, остаётся только полоса самой Библии.
+  // html.tabfree прячет нижние вкладки (--tabh = 0: текст получает их место); выход — «назад» Android / кнопка «На главную» в полосе Библии
+  const tabFree = (on) => document.documentElement.classList.toggle('tabfree', on);
   function renderTabModule(id) {
     if (tabMod && tabMod.id === id && main.contains(tabMod.host)) return;
     unmountBible();
@@ -126,6 +129,7 @@ export function createShell(app, root) {
     main.innerHTML = '<div class="toolhost btab"></div>';
     const host = main.firstElementChild;
     tabMod = { id, host, ...mountModule(app, moduleById(id), host, 'full') };
+    if (id === 'bible') host.addEventListener('click', (e) => { if (e.target.closest('[data-x="bexit"]')) { log('bible', 'выход из экрана чтения: кнопка «На главную»'); if (app.shellBack) app.shellBack(); } });
   }
 
   // «Минимал» без текста: рабочие экраны рисуются без слов (i18n: bareScope)
@@ -150,9 +154,10 @@ export function createShell(app, root) {
     // режим правки: «Готово» и подсказка над вкладками
     let ab = root.querySelector('.arrbar');
     if (arrange.on() && !ab) { root.insertAdjacentHTML('beforeend', arrange.barHTML()); } else if (!arrange.on() && ab) ab.remove();
+    const tm = tabModuleOf(app.store.state.settings, view.tab);
+    tabFree(tm === 'bible' && !document.documentElement.classList.contains('desk')); // до замера: у скрытой полосы высота 0
     // на компьютере полоса — слева во всю высоту: снизу её нет (ui/desk.js)
     document.documentElement.style.setProperty('--tabh', (document.documentElement.classList.contains('desk') ? 0 : tabs.parentElement.offsetHeight) + 'px');
-    const tm = tabModuleOf(app.store.state.settings, view.tab);
     main.classList.remove('wtools'); // «Инструменты» (tools.js) ставят его сами
     if (tm) { renderTabModule(tm); return; }
     unmountBible();
