@@ -99,6 +99,6 @@ test('шапка с настройками — только на главном;
 
 test('Библия: без профиля и настроек в шапке', async ({ page, melete, errors }) => {
   await melete.open({ settings: { church: true } });
-  await melete.click('.brow[data-act="bible"]'); await page.waitForTimeout(800); // Библия — строкой на главной (12.12.2026)
+  await melete.click('#main [data-act="bible"]'); await page.waitForTimeout(800); // Библия — строкой на главной (12.12.2026)
   expect(await melete.count('.avatar')).toBe(0);
 });

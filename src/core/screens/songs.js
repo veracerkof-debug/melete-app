@@ -1,6 +1,5 @@
 // «Песни»: список с категориями, поиском, фильтрами и сортировкой; карточка песни; форма песни; метки.
 // Перенесено из legacy/practice.html (libraryHTML, songHTML, tempoChart, songForm, libManager, itemEditor, pickHTML).
-import { dueSongs } from '../review.js';
 import { takesOf } from './compare.js';
 import { t, tn, getLang } from '../../i18n/index.js';
 import { esc, icb, seg, sheet, snav, toast, icons } from '../../ui/index.js';
@@ -98,7 +97,6 @@ export function libraryHTML(app, view) {
   }
   // «Выбрать» отдельной кнопкой убрано (слово автора 01.12.2026): удержать песню — выбор; сет-листы — малая кнопка в строке поиска
   if (!list.length) return h + '<div class="empty">' + t('songs.notFound') + '</div>';
-  const due = new Set(st.toolsOnly ? [] : dueSongs(songs, app.store.sessions()).map((x) => x.s.id)); // к повторению (review.js)
   // выбор нескольких песен (слово автора 22.11.2026): удержать песню → «Выбрать»; касание отмечает; внизу — действия
   const sel = view.sel instanceof Set ? view.sel : null;
   if (sel) [...sel].forEach((id) => { if (!app.store.songById(id)) sel.delete(id); });
@@ -113,7 +111,7 @@ export function libraryHTML(app, view) {
     const g = genreOf(L, s.genre), c = catOf(L, s.cat), tags = (s.tags || []).map((id) => tagOf(L, id)).filter(Boolean);
     return '<button class="stile3' + (sel && sel.has(s.id) ? ' sel' : '') + (prevId === s.id ? ' cur' : '') + '" data-song="' + s.id + '"' + (sel ? ' role="checkbox" aria-checked="' + sel.has(s.id) + '"' : '') + ' style="--g:' + (g ? g.color : 'var(--l3)') + '">' + (dk ? rowKeyHTML(s) : '') + '<div class="grow"><div class="ttl">' + (sel ? '<i class="selmk" aria-hidden="true">' + (sel.has(s.id) ? '✓' : '') + '</i>' : '') +
       (c ? '<i class="cdot" style="background:' + c.color + '" title="' + esc(c.name) + '"></i>' : '') + esc(s.title) + '</div><div class="st">' +
-      esc([s.artist, [s.key, ...(s.keys || [])].filter(Boolean).join(' / '), s.currentBpm ? s.currentBpm + ' bpm' : ''].filter(Boolean).join(' · ') || t('songs.noArtist')) + (due.has(s.id) ? '<span class="rvchip">' + t('rv.mark') + '</span>' : '') + '</div>' +
+      esc([s.artist, [s.key, ...(s.keys || [])].filter(Boolean).join(' / '), s.currentBpm ? s.currentBpm + ' bpm' : ''].filter(Boolean).join(' · ') || t('songs.noArtist')) + '</div>' +
       (tags.length ? '<div class="tagrow">' + tags.map((x) => chipHTML(x, 'sm')).join('') + '</div>' : '') +
       '</div>' + (dk ? rowColsHTML(s) : '') + '<div class="val"><div>' + mBadge(getPct(s), st) + '</div>' + (st.toolsOnly ? '' : '<div class="num" style="font-size:12px;margin-top:3px">' + fmtDur(ss.total) + '</div>') + '</div></button>';
   }).join('') + '</div>' + (dk ? '</div>' + (sel ? '' : previewHTML(app.store.songById(prevId))) + '</div>' : '') + selAct;

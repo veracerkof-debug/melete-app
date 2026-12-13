@@ -39,7 +39,7 @@ export const tabModuleOf = (st, id) => TAB_MODULES[id] || (tabMods(st).includes(
 export const tabIcon = (id) => TAB_ICONS[id] || (moduleById(id) || {}).icon || '';
 // Вкладка-модуль («Студия», «Библия»), убранная с нижней панели, — карточкой во вкладке «Инструменты» (решение автора
 // 28.10.2026: любую вещь — вниз или в инструменты); открывается на весь экран, удержание — обратно вниз
-export const tabModsInTools = (st) => Object.keys(TAB_MODULES).filter((id) => isOn(st, id) && moduleById(id) && tabIds(st).includes(id) && !visibleTabs(st, tabIds(st)).includes(id));
+export const tabModsInTools = (st) => Object.keys(TAB_MODULES).filter((id) => id !== 'bible' /* Библия — виджетом на главной, в «Инструментах» её нет (слово автора 13.12.2026) */ && isOn(st, id) && moduleById(id) && tabIds(st).includes(id) && !visibleTabs(st, tabIds(st)).includes(id));
 // Страницы ядра, которые тоже переносятся в «Инструменты» (решение автора 28.10.2026: всё, кроме главной): «Песни»,
 // «Календарь». В «Инструментах» — карточкой, касание открывает страницу; удержание — правка, обратно вниз
 export const PAGES = ['library', 'calendar'];

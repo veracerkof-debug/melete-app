@@ -40,3 +40,23 @@ test('веер: выключается в настройках — возвра�
   await expect(page.locator('.qgrid')).toHaveCount(1);
   void errors;
 });
+
+// Удержание на главной (слово автора 13.12.2026): палец лёг и стоит — вокруг него кольцо инструментов; подсказки «потянуть» нет; главная не тянется
+test('главная: удержание открывает кольцо; подсказки «потянуть» нет; страница не прокручивается', async ({ page, melete, errors }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open({ settings: { configured: true } });
+  await expect(page.locator('.rdhint')).toHaveCount(0);
+  await page.waitForTimeout(500);
+  const fit = await page.evaluate(() => document.documentElement.classList.contains('home-nopull'));
+  expect(fit).toBe(true);
+  // длинное нажатие на пустом месте главной (между блоками) — кольцо
+  const pt = await page.evaluate(() => { const m = document.querySelector('#main').getBoundingClientRect(); return { x: Math.round(m.x + m.width / 2), y: Math.round(m.y + m.height * 0.55) }; });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pt.x, y: pt.y }] });
+  await page.waitForTimeout(900);
+  await expect(page.locator('.fn')).toHaveCount(1);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(400);
+  await expect(page.locator('.fn')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

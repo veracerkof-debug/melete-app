@@ -1254,3 +1254,11 @@ html:not(.desk) #main.wtools .tgrid .tcard2.thid .tcn2{font-weight:600}
 .tgrid.trn .tci2 svg{fill:none;stroke:currentColor}
 html.desk .tgrid.trn{max-width:880px;margin:14px auto 0;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:170px!important;min-height:0!important;align-content:start}
 html.desk .tgrid.trn .tcard2{min-height:0}
+/* главная не тянется вниз: без «резинки»; помещается на экран — не прокручивается совсем (shell.js: lockHome) */
+html.home-nopull, html.home-nopull body { overscroll-behavior-y: none; }
+html.home-fit, html.home-fit body { overflow: hidden; }
+/* виджет Библии на главной: стих дня — текст в несколько строк, мелко */
+.hread.bwid{flex-direction:column;align-items:flex-start;gap:3px;padding:11px 14px;margin:8px 0 0}
+.hread.bwid .hrr{flex:none;font-family:Georgia,"Noto Serif",serif;font-size:17px;font-weight:600;line-height:1.3}
+.hread.bwid .hrs{margin-left:0}
+.hread.bwid .hrr.bwv{font-size:15px;font-weight:500;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

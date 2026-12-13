@@ -73,7 +73,7 @@ export function bindFan(host, o) {
     const px = (o.openPx ? o.openPx() : OPEN_PX);
     g = { px, id: e.pointerId, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, lo, hi, t0: performance.now(), open: false };
   });
-  host.addEventListener('pointermove', (e) => {
+  const onMove = (e) => {
     if (!g || e.pointerId !== g.id) return;
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (!g.open) {
@@ -96,7 +96,8 @@ export function bindFan(host, o) {
       if (it && it.more && !level) dwell = setTimeout(() => { level = 1; active = -1; draw(); log('fan', 'второй уровень'); }, MORE_DWELL);
     }
     if (level && Math.hypot(px, py) < DEAD_PX && py > -DEAD_PX * 0.5) { clearTimeout(dwell); dwell = setTimeout(() => { if (level) { level = 0; active = -1; draw(); } }, 380); }
-  });
+  };
+  host.addEventListener('pointermove', onMove);
   const up = (e) => {
     if (!g || e.pointerId !== g.id) return;
     if (!g.open) { g = null; return; }
@@ -107,6 +108,37 @@ export function bindFan(host, o) {
   };
   host.addEventListener('pointerup', up);
   host.addEventListener('pointercancel', (e) => { if (g && e.pointerId === g.id) close('отмена'); });
+  // Удержание на главной (слово автора 13.12.2026): палец лёг и стоит — вокруг него раскрывается то же кольцо; провёл к значку и отпустил — открыл.
+  // Выше RADIUS + 40 px от верха кольцу не хватает места — не открывается. o.holdHost — окно главной, o.holdOk(e) — можно ли тут, o.holdMs — сколько держать
+  const hh = o.holdHost || null;
+  if (hh) {
+    let ht = 0, hd = null;
+    const stop = () => { clearTimeout(ht); ht = 0; hd = null; };
+    hh.addEventListener('pointerdown', (e) => {
+      stop();
+      if (g || (e.button != null && e.button > 0) || !o.ok() || !(o.holdOk ? o.holdOk(e) : true)) return;
+      hd = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      ht = setTimeout(() => {
+        const h = hd; hd = null; ht = 0;
+        if (!h || g) return;
+        if (h.y < RADIUS + 40) { log('fan', 'удержание на главной: у верхнего края кольцу не хватает места', 'i'); return; }
+        const { lo, hi } = rangeFor(h.x, innerWidth);
+        g = { px: 0, id: h.id, x0: h.x, y0: h.y, cx: h.x, cy: h.y, lo, hi, t0: performance.now(), open: true };
+        swallow = true;
+        ov = document.createElement('div'); ov.className = 'fn'; ov.style.left = h.x + 'px'; ov.style.top = h.y + 'px'; document.body.appendChild(ov);
+        if (navigator.vibrate) { try { navigator.vibrate(14); } catch { /* */ } }
+        draw();
+        log('fan', 'веер открыт удержанием на главной · любимых ' + o.first().length);
+        dCount('fan.open');
+      }, o.holdMs || 520);
+    });
+    hh.addEventListener('pointermove', (e) => { if (hd && e.pointerId === hd.id && Math.hypot(e.clientX - hd.x, e.clientY - hd.y) > 12) stop(); else onMove(e); });
+    hh.addEventListener('pointerup', (e) => { stop(); up(e); });
+    hh.addEventListener('pointercancel', (e) => { stop(); if (g && e.pointerId === g.id) close('отмена'); });
+    hh.addEventListener('click', (e) => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
+    hh.addEventListener('contextmenu', (e) => { if (hd || (g && g.open)) e.preventDefault(); });
+    hh.addEventListener('touchmove', (e) => { if (g && g.open && e.cancelable) e.preventDefault(); }, { passive: false });
+  }
   // после веера касание не должно стать нажатием на вкладку
   host.addEventListener('click', (e) => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
   host.addEventListener('contextmenu', (e) => { if (g && g.open) e.preventDefault(); });

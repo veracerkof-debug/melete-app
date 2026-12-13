@@ -29,7 +29,7 @@ test('Библия — строкой на главной в церковном 
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open({ settings: { church: true } });
   expect(await page.locator('.tabbar .tab[data-tab="bible"]').count()).toBe(0);
-  const row = page.locator('.brow[data-act="bible"]'); await expect(row).toBeVisible();
+  const row = page.locator('#main [data-act="bible"]'); await expect(row).toBeVisible();
   await row.click(); await page.waitForTimeout(800);
   await expect(page.locator('#main .toolhost, #main .btab').first()).toBeVisible();
   void errors;

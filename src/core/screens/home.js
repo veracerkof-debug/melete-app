@@ -15,7 +15,6 @@ import { weekday, dayKey } from '../time.js';
 import { modules, moduleById } from '../../modules/index.js';
 import { studyCard, studyStepRows } from './study.js';
 import { updSlot } from './update.js';
-import { dueSongs } from '../review.js';
 import { homeBeginnerHTML } from './homebeg.js';
 
 // Помодоро — кнопкой рядом с профилем (слово автора 06.11.2026); идёт — кольцо с минутами
@@ -49,9 +48,9 @@ import { logoHTML } from '../../ui/logo.js';
 import { stoneView, wear, stoneKm, stoneSeed, roundness } from '../../ui/stone.js';
 import { nextEventsHTML, todayEvents } from './calendar.js';
 import { goalOf, setGoal, clearGoal, goalDone, suggestGoal } from '../todaygoal.js';
-import { refText } from '../bible.js';
+import { refText, bookOf } from '../bible.js';
 import { nextOf } from '../reading.js';
-import { quoteAt, dayIndex, setsOf } from '../quotes.js';
+import { quoteAt, dayIndex, setsOf, SCRIPTURE } from '../quotes.js';
 import { pleaLine } from '../remindtexts.js';
 import { remindOf } from '../reminders.js';
 import { moodOf } from '../mascot.js';
@@ -104,24 +103,26 @@ export function streakPill(app, extra = '') {
 
 /* ---------- блоки главной: порядок, размер, что показывать (settings.home) ---------- */
 // Долгое нажатие на блок — меню у блока (меньше, больше, выше, ниже, убрать); всё вместе — «Профиль → Главный экран»
-export const HOME_BLOCKS = ['first', 'voice', 'week', 'today', 'study', 'start', 'quick', 'bible', 'league', 'reading', 'review', 'events', 'songs'];
+export const HOME_BLOCKS = ['first', 'voice', 'week', 'bible', 'today', 'study', 'start', 'quick', 'league', 'reading', 'events', 'songs']; // «Библия» — под панелью дня, «Повторить» убрано (слово автора 13.12.2026)
 export const HOME_SIZES = ['s', 'm', 'l']; // прежние три ступени читаются как масштаб; ручка в правке пишет число
 const ZMIN = 0.7, ZMAX = 1.4, ZSTEP = { s: 0.86, m: 1, l: 1.16 };
 export const clampZoom = (v) => Math.min(ZMAX, Math.max(ZMIN, Math.round(v * 100) / 100));
 export const zoomOf = (v) => (typeof v === 'number' && Number.isFinite(v) ? clampZoom(v) : ZSTEP[v] || 1);
 export function homeLayout(st) {
   const h = st.home || {}, order = (h.order || []).filter((k) => HOME_BLOCKS.includes(k));
+  // один раз (раскладка версии < 3): виджет Библии — сразу под панелью дня, у кого он был ниже
+  if (!(h.v >= 3) && order.includes('bible') && order.includes('week')) { order.splice(order.indexOf('bible'), 1); order.splice(order.indexOf('week') + 1, 0, 'bible'); }
   // новые блоки — на своё место по умолчанию
   HOME_BLOCKS.forEach((k, i) => { if (!order.includes(k)) order.splice(Math.min(i, order.length), 0, k); });
   // по умолчанию маскот на главной молчит: он — в уведомлениях (решение автора); включить — «Главный экран»
   // панель «Сегодня» (галочки дня) по умолчанию убрана у всех (слово автора 05.12.2026: давит, «будто ничего не сделал»); вернуть — в правке главной.
   // Раскладка версии < 2 (до этого решения) читается так же: «Сегодня» убрана, остальное как было
-  const off = new Set((h.off || (beginnerOf(st) ? ['voice', 'league', 'review', 'events', 'reading'] : ['voice'])).filter((k) => HOME_BLOCKS.includes(k)));
+  const off = new Set((h.off || (beginnerOf(st) ? ['voice', 'league', 'events', 'reading'] : ['voice'])).filter((k) => HOME_BLOCKS.includes(k)));
   if (!(h.v >= 2)) off.add('today');
   return { order, off, size: h.size || {} };
 }
 export function setHomeLayout(st, L) {
-  st.home = { v: 2, order: L.order.slice(), off: [...L.off], size: Object.fromEntries(Object.entries(L.size).filter(([k, v]) => HOME_BLOCKS.includes(k) && (typeof v === 'number' ? Math.abs(zoomOf(v) - 1) >= 0.03 : v !== 'm'))) };
+  st.home = { v: 3, order: L.order.slice(), off: [...L.off], size: Object.fromEntries(Object.entries(L.size).filter(([k, v]) => HOME_BLOCKS.includes(k) && (typeof v === 'number' ? Math.abs(zoomOf(v) - 1) >= 0.03 : v !== 'm'))) };
 }
 // Правка главной прямо на ней (как рабочий стол телефона): удержание любого блока — режим правки; у каждого блока —
 // меньше, больше, убрать; блоки переставляются пальцем, щипок двумя пальцами — размер; внизу — убранные блоки
@@ -201,6 +202,22 @@ function readingCard(app, mono = false) {
     '<span class="hrr">' + esc(r.keys.length ? refText(r.keys) : t('read.free')) + '</span><span class="hrs">' + status + '</span>' +
     '<span class="hrbar"><i style="width:' + Math.round(frac * 100) + '%"></i></span></button>';
 }
+
+// Виджет Библии на главной (церковный режим; слово автора 13.12.2026): одна карточка по ситуации.
+// Есть план и чтение дня не закончено — план (главы, сколько прочитано); иначе последнее прочитанное место; иначе стих дня.
+// Касание открывает Библию в нужном месте.
+function bibleWidget(app) {
+  const st = app.store.state.settings;
+  if (!st.church || !isOn(st, 'bible') || !app.bible) return '';
+  const r = app.bible.today(), nm = r && r.norm;
+  const planDone = r ? (nm ? (r.kind === 'min' ? r.min >= r.n : !!(r.status && r.status.todayDone)) : r.done === r.keys.length) : false;
+  if (r && !planDone) return readingCard(app, false);
+  const pos = app.bible.pos(), b = pos && bookOf(pos.code);
+  if (!r && b) return '<button class="hread bwid" data-act="bible" data-key="' + esc(pos.code + '.' + (pos.ch || 1)) + '"><span class="hrt">' + esc(t('bw.last')) + '</span><span class="hrr">' + esc(b.name + ' ' + (pos.ch || 1)) + '</span><span class="hrs">' + esc(t('bw.resume')) + '</span></button>';
+  const q = quoteAt(dayIndex(), getLang(), ['bible'], []), at = (SCRIPTURE.find((x) => x.ru === q.text || x.en === q.text || x.uz === q.text) || {}).at || '', m = at.split(' ');
+  if (!q.text) return '<button class="brow" data-act="bible">' + (TAB_ICONS.bible || '') + '<span>' + esc(t('nav.bible')) + '</span></button>';
+  return '<button class="hread bwid" data-act="bible"' + (m[0] ? ' data-key="' + esc(m[0] + '.' + (+m[1] || 1)) + '"' : '') + '><span class="hrt">' + esc(r ? t('bw.done') : t('bw.verse')) + '</span><span class="hrr bwv">' + esc(q.text) + '</span><span class="hrs">' + esc(q.ref || '') + '</span></button>';
+}
 // Мелета (маскот) и слово дня из выбранных наборов (история музыканта, слова мастеров, стих, цитатник) — одно на день.
 // Лицо — по состоянию занятий (src/core/mascot.js); касание — реакция (src/ui/mascot.js), слово не меняется
 function moodNow(app) {
@@ -253,7 +270,6 @@ function homeMonoHTML(app) {
     const page = isPage(id), m = page ? null : moduleById(id), name = page ? pageName(id) : moduleName(m);
     return '<button data-open-tool="' + id + '" aria-label="' + esc(name) + '" title="' + esc(name) + '"><span class="mcirc">' + (page ? TAB_ICONS[id] : m.icon) + '</span></button>';
   }).join('') + '</div>';
-  P.review = plain ? '' : reviewHTML(app, true);
   P.events = nextEventsHTML(app);
   const songs = app.store.songs();
   const sm = songStatsMap(app.store.sessions()), rec = songs.map((s) => ({ s, st: sm.of(s.id) })).sort((a, b) => (b.st.last || b.s.createdAt) - (a.st.last || a.s.createdAt)).slice(0, 6);
@@ -271,16 +287,6 @@ function offText(o) {
   return t('home.offTill', { title: o.title || t('plan.break'), d: new Date(y, m - 1, d).toLocaleDateString(loc, { day: 'numeric', month: 'short' }) });
 }
 
-// «Повторить»: выученные песни, которые давно не играли (review.js) — до трёх, без упрёков и счётчиков
-function reviewHTML(app, mono) {
-  const due = dueSongs(app.store.activeSongs(), app.store.sessions()).slice(0, 3);
-  if (!due.length) return '';
-  const sub = (x) => t('rv.ago', { d: tn('rv.days', x.days) });
-  if (mono) return mhead(t('rv.title')) + '<div class="mlist">' + due.map((x) => '<div class="mrow"><button data-song="' + x.s.id + '"><span class="mt">' + esc(x.s.title) + '</span><span class="mm">' + esc(sub(x)) + '</span></button>' +
-    '<button class="mplay" data-play="' + x.s.id + '" aria-label="' + esc(t('home.playSong', { title: x.s.title })) + '">' + ARROW + '</button></div>').join('') + '</div>';
-  return '<div class="hhdr"><span>' + t('rv.title') + '</span></div><div class="slist">' + due.map((x) => '<div class="stile3 hsong" style="--g:var(--tint)"><button class="grow" data-song="' + x.s.id + '" style="text-align:left;min-width:0"><div class="ttl">' + esc(x.s.title) +
-    '</div><div class="st">' + esc(sub(x)) + '</div></button><button class="playmini2" aria-label="' + esc(t('home.playSong', { title: x.s.title })) + '" data-play="' + x.s.id + '">' + PLAY + '</button></div>').join('') + '</div>';
-}
 
 // До цели — коротко, чтобы влезло в кольцо: «5 ч», «40 мин», «4:30»
 function shortDur(sec) {
@@ -349,9 +355,8 @@ export function homeHTML(app) {
   const q = quickList(st);
   // Быстрый доступ — только значки, без заголовка и «Изменить» (слово автора 25.11.2026); правка — удержанием значка (toolHoldMenu)
   // ряд из четырёх-пяти инструментов, один тон, подпись под значком; последняя кнопка — «Ещё» (вкладка «Инструменты»)
-  P.quick = radialOn(st) ? (st.radialUsed ? '' : '<button class="rdhint" data-act="quickedit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg><span>' + esc(t('fan.hint')) + '</span></button>') : '<div class="qgrid qgrid2" style="--n:' + Math.max(1, q.length) + '">' + q.map((id) => { const m = moduleById(id), nm = toolLabel(st, m); return '<button class="qbtn" data-open-tool="' + id + '" aria-label="' + esc(nm) + '" title="' + esc(nm) + '" style="--c:' + m.color + ';--on:' + (m.on || '#fff') + '"><span class="qic">' + m.icon + '</span><span class="qlb">' + esc(nm) + '</span></button>'; }).join('') + '</div>';
-  P.bible = st.church && isOn(st, 'bible') ? '<button class="brow" data-act="bible">' + (TAB_ICONS.bible || '') + '<span>' + esc(t('nav.bible')) + '</span></button>' : ''; // Библия — строкой на главной (слово автора 12.12.2026)
-  P.review = plain ? '' : reviewHTML(app, false);
+  P.quick = radialOn(st) ? '' : '<div class="qgrid qgrid2" style="--n:' + Math.max(1, q.length) + '">' + q.map((id) => { const m = moduleById(id), nm = toolLabel(st, m); return '<button class="qbtn" data-open-tool="' + id + '" aria-label="' + esc(nm) + '" title="' + esc(nm) + '" style="--c:' + m.color + ';--on:' + (m.on || '#fff') + '"><span class="qic">' + m.icon + '</span><span class="qlb">' + esc(nm) + '</span></button>'; }).join('') + '</div>';
+  P.bible = bibleWidget(app); // «Библия» под панелью дня: чтение по плану, последнее место или стих дня (слово автора 13.12.2026)
   P.events = ''; // события дня — в панели «Сегодня» внутри карточки недели (слово автора 25.11.2026: отдельной строки календаря нет)
   const songs = app.store.songs();
   const sm = songStatsMap(app.store.sessions()), rec = songs.map((s) => ({ s, st: sm.of(s.id) })).sort((a, b) => (b.st.last || b.s.createdAt) - (a.st.last || a.s.createdAt)).slice(0, 4);

@@ -4138,5 +4138,9 @@
   "scn.factory": "Reset to default",
   "scn.factoryAsk": "Settings of pads, glider, theremin, piano and other instruments return to default. Saved scenes stay as they are.",
   "scn.factoryDone": "Instrument settings reset",
-  "nav.notebook": "Notebook"
+  "nav.notebook": "Notebook",
+  "bw.last": "Last read",
+  "bw.resume": "Continue where you stopped",
+  "bw.verse": "Verse of the day",
+  "bw.done": "Today’s reading is done · verse of the day"
 }

@@ -6,7 +6,7 @@ test('правка главной: камень — в плитке недели
   await melete.open();
   await page.waitForSelector('.hblk[data-hb="week"]');
   await expect(page.locator('.hblk[data-hb="week"] .hgstone')).toHaveCount(1);
-  await melete.hold('.hblk[data-hb="week"]', 800); // удержание — режим правки
+  await melete.click('.hedit'); await page.waitForTimeout(400); // карандаш — режим правки (удержание теперь открывает кольцо)
   await expect(page.locator('.hbedit')).toHaveCount(1);
   await expect(page.locator('.hblk[data-hb="league"]')).toHaveCount(0); // отдельного блока нет
   await expect(page.locator('.hblk[data-hb="week"] .hgstone')).toHaveCount(1); // камень на месте
@@ -24,7 +24,7 @@ test('правка главной: камень — в плитке недели
 test('правка главной: нажать блок — панель внизу; размер — числом в данных; «Как было» возвращает', async ({ page, melete, errors }) => {
   await melete.open({ settings: { firstHide: true } });
   await page.waitForSelector('.hblk[data-hb="week"]');
-  await melete.hold('.hblk[data-hb="week"]', 800);
+  await melete.click('.hedit'); await page.waitForTimeout(400);
   await expect(page.locator('.hbedit')).toHaveCount(1);
   await expect(page.locator('.hbctl, .hbgrip')).toHaveCount(0); // поверх блоков ничего нет
   await page.locator('.hblk[data-hb="week"]').click({ position: { x: 20, y: 8 } });

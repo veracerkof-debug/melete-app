@@ -99,6 +99,9 @@ export function createShell(app, root) {
     bindFan(tabs, {
       sel: '.tab[data-tab="tools"]',
       ok: () => radialOn(st()) && !begBarOn(st()),
+      holdHost: main, // удержание на главной — то же кольцо вокруг пальца
+      holdMs: 520,
+      holdOk: (e) => view.tab === 'home' && !view.song && !homeEditing() && !arrange.on() && !e.target.closest('button.stile3[data-song], [data-open-tool], canvas, input, textarea, a, .hread, .brow'),
       // пока звучит звук или идёт запись, веер открывается вдвое дальше (защита от случайных касаний на занятии и на сцене, третий принцип)
       busy: () => !!(app.sounding && app.sounding()),
       openPx: () => openPxOf(st().fanSens, !!(app.sounding && app.sounding())),
@@ -129,11 +132,20 @@ export function createShell(app, root) {
   const render = () => bareScope(renderNow);
   // окно компьютера сузили до телефонного или растянули обратно — вкладки и раскладка экрана меняются: перерисовать
   window.addEventListener('melete:desk', () => render());
+  // Главная не тянется вниз (слово автора 13.12.2026): сверху нет «резинки»; если всё помещается на экране — страница вообще не прокручивается
+  function lockHome() {
+    const h = document.documentElement, on = view.tab === 'home' && !view.song;
+    h.classList.toggle('home-nopull', on);
+    if (!on) { h.classList.remove('home-fit'); return; }
+    requestAnimationFrame(() => { h.classList.remove('home-fit'); const fit = view.tab === 'home' && h.scrollHeight <= innerHeight + 2; h.classList.toggle('home-fit', fit); });
+  }
+  window.addEventListener('resize', () => { if (view.tab === 'home') lockHome(); });
   function renderNow() {
     // первый запуск: до конца регистрации — только заставка (поздние перерисовки — файлы, синхронизация — не в счёт)
     if (root.classList.contains('starting')) return;
     leagueCheck(app);
     renderTabs();
+    lockHome();
     deskShell.sync();
     // режим правки: «Готово» и подсказка над вкладками
     let ab = root.querySelector('.arrbar');
@@ -384,7 +396,7 @@ export function createShell(app, root) {
   // блоки главной (мимо инструментов и вращаемых камней)
   dragSort(root, '[data-hb]', 'data-hb', {
     skip: (e) => !!e.target.closest('[data-open-tool], canvas'),
-    onStill: () => { setHomeEdit(true); render(); }, // удержание блока — правка главной прямо на ней
+    only: () => homeEditing(), // перестановка блоков — только в правке (карандаш); удержание на главной теперь открывает кольцо инструментов (слово автора 13.12.2026)
     onDrop: (ids) => { const st = app.store.state.settings, L = homeLayout(st); L.order = [...ids, ...L.order.filter((k) => !ids.includes(k))]; setHomeLayout(st, L); app.store.settingsChanged(); render(); },
   });
   // Песня в списке: удержание — меню (играть, изменить, отправить, удалить), как у значков приложений в телефоне
