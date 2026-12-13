@@ -33,10 +33,10 @@
 .sgbtn:active{transform:scale(.97)}
 /* горизонтально — кнопки справа столбцом, текст шире */
 @media (orientation:landscape) and (max-height:520px){
-  .stage{display:grid;grid-template-columns:1fr 132px;grid-template-rows:auto 1fr auto}
-  .sgtop{grid-column:1/-1}
+  .stage{display:grid;grid-template-columns:minmax(0,1fr) 132px;grid-template-rows:auto auto 1fr auto}
+  .sgtop,.sgtmr{grid-column:1/-1}
   .sgchips{grid-column:1;padding-top:2px}
-  .sgbar{grid-column:2;grid-row:2/4;flex-direction:column;padding:0 10px 10px 0}
+  .sgbar{grid-column:2;grid-row:3/5;flex-direction:column;padding:0 10px 10px 0}
   .sgbtn{min-height:0}
 }
 /* в настройке сет-листа */
@@ -88,9 +88,9 @@
 .sgunlock{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 30px;border-radius:var(--r-4);background:color-mix(in srgb,var(--ink) 10%,transparent);font-size:15px;font-weight:600}
 .sgunlock svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 @media (orientation:landscape) and (max-height:520px){
-  .stage.pads{grid-template-columns:1fr minmax(0,44%) 132px;grid-template-rows:auto 1fr auto auto auto}
+  .stage.pads{grid-template-columns:minmax(0,1fr) minmax(0,44%) 132px;grid-template-rows:auto auto 1fr auto auto auto}
   .stage.pads .sgpads{grid-column:2;grid-row:2/6;overflow:auto;padding-top:0}
-  .stage.pads .sgbar{grid-column:3;grid-row:2/6}
+  .stage.pads .sgbar{grid-column:3;grid-row:3/7}
   .stage.pads .sgpad{min-height:56px}
   .sgseek,.sgtempo,.sgmain{grid-column:1}
   .stage:not(.pads) .sgtempo,.stage:not(.pads) .sgseek{grid-column:1}
@@ -266,3 +266,4 @@
 .sgtmr{flex:none;display:flex;align-items:baseline;justify-content:center;gap:8px;margin:0 8px 2px;min-height:44px;padding:0 12px;border-radius:var(--r-3);background:none;-webkit-tap-highlight-color:transparent}
 .sgtmr .num{font-size:var(--fs-5,26px);font-weight:700;font-variant-numeric:tabular-nums;line-height:44px}
 .sgtmr em{font-style:normal;font-size:13px;color:var(--l2);white-space:nowrap}
+.sgtmr.e{min-height:0;margin:0;padding:0}

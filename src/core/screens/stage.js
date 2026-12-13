@@ -841,7 +841,7 @@ export function openStage(app, evId, i = 0) {
   };
   const tmText = () => { const x = tmData(); return tmMode() === 'up' ? [fmtDur(x.done), t('stage.tmUp')] : ['−' + fmtDur(x.left), t('stage.tmLeft')]; };
   const timeHTML = () => {
-    if (!item()) return '';
+    if (!item()) return '<div class="sgtmr e" aria-hidden="true"></div>'; // пустая строка держит место в сетке альбомной раскладки
     const tx = tmText();
     return '<button class="sgtmr" data-sgtmr aria-label="' + esc(t('stage.tmHint')) + '"><b class="num" data-tmv>' + tx[0] + '</b><em data-tmc>' + esc(tx[1]) + '</em></button>';
   };

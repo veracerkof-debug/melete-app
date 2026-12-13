@@ -165,3 +165,5 @@
 .gmain{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:6px 12px}
 .gfine .gcv,.gfine .gmx{margin-top:12px}
 .gfine .gcv .gi{margin-top:2px}
+/* узкий экран: пять тембров не помещаются в ряд с подписями — три в ряд, подписи целиком */
+@media (max-width:340px){.gsnd{grid-template-columns:repeat(3,minmax(0,1fr))}}

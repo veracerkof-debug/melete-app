@@ -22,6 +22,7 @@ const offenders = (page, root) => page.evaluate((root) => {
 }, root);
 
 const check = async (page, name, root, w, h) => {
+  if (process.env.ADAPT_LOG) console.log('STEP', name, w);
   if (SHOTS) await page.screenshot({ path: SHOTS + '/' + name + '-' + w + 'x' + h + '.png' });
   const r = await offenders(page, root);
   expect(r.out, name + ' ' + w + '×' + h + ': элементы за краем окна').toEqual([]);
@@ -60,8 +61,9 @@ for (const [w, h] of SIZES) {
     await page.reload(); await page.waitForTimeout(900);
     await page.evaluate(() => { const app = window.__melete; app.ai.__test({ avail: true, post: async () => ({ status: 200, data: JSON.stringify({ choices: [{ message: { content: 'Ответ.' } }] }) }) }); app.render(); });
     await page.waitForTimeout(400);
-    const face = page.locator('.topbar .hai[data-act="aichat"]');
-    if (await face.count()) { await face.click(); await page.waitForTimeout(700); await check(page, 'aichat', '.sheet', w, h); }
+    await page.evaluate(async () => { const m = await import('/src/core/screens/aichat.js'); m.openChat(window.__melete, {}); });
+    await page.waitForTimeout(700);
+    await check(page, 'aichat', '.sheet', w, h);
     // сцена с таймером
     await page.reload(); await page.waitForTimeout(800);
     await page.evaluate(() => {
