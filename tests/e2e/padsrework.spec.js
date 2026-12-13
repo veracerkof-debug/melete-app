@@ -26,10 +26,11 @@ test('пэды: четыре тембра, тонкая настройка на 
     for (const k of Object.keys(window.__calls)) { const f = d[k].bind(d); d[k] = (...a) => { window.__calls[k]++; return f(...a); }; }
   });
   await page.click(T + '[data-x="dset"]');
-  await expect(page.locator('.sheet .dsb')).toHaveCount(5);
+  await expect(page.locator('.sheet .gsnd').first().locator('.dsb')).toHaveCount(5); // тембры — картинками волн (второй голос — отдельный ряд, только dev)
   await expect(page.locator('.sheet details.dfine')).toHaveCount(1);
   await page.click('.sheet details.dfine summary');
-  await expect(page.locator('.sheet [data-dk="shimmer"]')).toBeVisible();
+  await expect(page.locator('.sheet .gx')).not.toHaveCount(0); // графические регуляторы (ui/gfx.js): характер, слои, простор…
+  await expect(page.locator('.sheet [data-dk="shimmer"]')).toHaveCount(1);
   await expect(page.locator('.sheet [data-dk="lv2"], .sheet [data-dk="lv3"], .sheet [data-dk="lv4"]')).toHaveCount(3);
   if (SHOTS) await page.screenshot({ path: SHOTS + '-pads-fine.png' });
   const slide = (k, v) => page.locator('.sheet [data-dk="' + k + '"]').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, v);

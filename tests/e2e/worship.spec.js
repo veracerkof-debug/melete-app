@@ -71,21 +71,22 @@ test('пэды: крутилки вместо ползунков, рисунок
   const T = '.session .pane[data-tool="drone"] ';
   await page.click(T + '[data-x="dset"]');
   await page.locator('.dfine summary').click();
-  await expect(page.locator('.sheet .knob.big')).toHaveCount(3); // три слоя — три большие крутилки
+  await expect(page.locator('.sheet .gx.gvf')).toHaveCount(6); // три слоя и три части простора — движки
   await expect(page.locator('.sheet .ftr')).toHaveCount(0);
-  // ведём крутилку слоя пальцем вверх: значение растёт, настройка сохраняется
-  const k = page.locator('.sheet .knob.big[data-dk="lv3"]');
-  const before = await k.getAttribute('data-kv');
+  // ведём движок слоя пальцем вверх: значение растёт, настройка сохраняется
+  const k = page.locator('.sheet .gx.gvf:has([data-dk="lv3"])');
+  const val = () => k.locator('.gp').getAttribute('data-kv');
+  const before = await val();
   await k.scrollIntoViewIfNeeded();
-  const box = await k.locator('svg').boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down(); await page.mouse.move(box.x + box.width / 2, box.y - 60, { steps: 8 }); await page.mouse.up();
-  const after = await k.getAttribute('data-kv');
+  const box = await k.locator('.gtr').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.8);
+  await page.mouse.down(); await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.15, { steps: 8 }); await page.mouse.up();
+  const after = await val();
   expect(+after).toBeGreaterThan(+before);
   expect(await page.evaluate(() => window.__melete.device.drone.layerVol[3])).toBeCloseTo(+after, 2);
   // двойное касание — к заводскому
-  await k.dblclick();
-  expect(+(await k.getAttribute('data-kv'))).toBeCloseTo(+before, 2); // вернулась к заводскому
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { clickCount: 2 });
+  expect(+(await val())).toBeCloseTo(+before, 2); // вернулась к заводскому
   // арпеджио: рисунок и ноты — картинками
   await page.click('.sheet [data-tab="arp"]');
   await expect(page.locator('.sheet .astys .dch.ico')).toHaveCount(8);
