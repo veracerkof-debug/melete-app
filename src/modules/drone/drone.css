@@ -149,7 +149,10 @@
 /* Экран «Звук» с графическими регуляторами (13.12.2026) */
 .gsnd{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;margin:8px 0}
 .gsnd .dsb{align-items:center;justify-content:center;gap:4px;text-align:center;min-height:62px;padding:6px 4px}
-.gsnd .dsb svg{width:36px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gsnd .dsb svg{width:44px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gsnd .dsb svg .fl{fill:currentColor;fill-opacity:.22;stroke:none}
+.gsnd .dsb svg .fa{opacity:.45;stroke-width:1.2}
+.gsnd .dsb svg .st{stroke-width:1.4}
 .gsnd .dsb b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .gfine .group{margin-top:8px}
 .gcard{background:var(--cell);border-radius:20px;padding:8px 10px 10px;margin:8px 0}

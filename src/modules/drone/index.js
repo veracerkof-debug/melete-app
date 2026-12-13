@@ -180,8 +180,16 @@ function droneSheet(tab) {
   // второй голос). Регуляторы — ui/gfx.js: для обработчиков они как прежние крутилки (data-dk, value, input/change), звук не тронут.
   const gp = (k, min, max, step, v = d[k], role) => ({ attr: 'data-dk', k, v, min, max, step, def: defOf(k) ?? v, role });
   const UNIT_S = ' ' + t('u.s', { n: '' }).trim();
-  const WAVES = { warm: 'M2 10C8-2 12-2 16 10S24 22 30 10', glass: 'M2 10L6 2 10 18 14 4 18 16 22 6 26 14 30 10', choir: 'M2 15C6 15 7 4 11 4S15 15 18 15 22 6 25 6 28 15 30 15', organ: 'M2 15H8V5H14V15H20V5H26V15H30', none: 'M9 10H23' };
-  const waveOf = (k) => '<svg viewBox="0 0 32 20" aria-hidden="true"><path d="' + (WAVES[k] || WAVES.warm) + '"/></svg>';
+  // Значки тембров рисуют сам звук (слово автора 13.12.2026): форма волны и состав гармоник, не абстрактные линии
+  const WAVES = {
+    warm: '<path class="fl" d="M2 13C7 1 11 1 15 13S23 25 27 13 33 3 38 13V24H2Z"/><path d="M2 13C7 1 11 1 15 13S23 25 27 13 33 3 38 13"/><path class="fa" d="M2 13C8 5 12 5 16 13S24 21 28 13 34 7 38 13"/>',
+    glass: '<path class="fl" d="M2 20L6 4 10 21 14 3 18 20 22 5 26 19 30 6 34 18 38 13V24H2Z"/><path d="M2 20L6 4 10 21 14 3 18 20 22 5 26 19 30 6 34 18 38 13"/><path class="st" d="M34 3v4M32 5h4"/>',
+    choir: '<path class="fl" d="M2 22C5 22 6 8 10 8S14 22 17 22 19 4 23 4 27 22 30 22 31 11 34 11 37 22 38 22V24H2Z"/><path d="M2 22C5 22 6 8 10 8S14 22 17 22 19 4 23 4 27 22 30 22 31 11 34 11 37 22 38 22"/>',
+    organ: '<path class="fl" d="M4 22V10H8V22ZM11 22V4H15V22ZM18 22V8H22V22ZM25 22V13H29V22ZM32 22V17H36V22Z"/><path d="M2 22.5H38"/>',
+    worship: '<path class="fl" d="M2 13C6 12 9 10 12 13S18 18 21 13 27 4 30 13 34 22 38 13V24H2Z"/><path d="M2 13C6 12 9 10 12 13S18 18 21 13 27 4 30 13 34 22 38 13"/><path class="fa" d="M2 13C6 12 9 11 12 13S18 16 21 13 27 7 30 13 34 19 38 13"/>',
+    none: '<path d="M12 13H28"/>'
+  };
+  const waveOf = (k) => '<svg viewBox="0 0 40 26" aria-hidden="true">' + (WAVES[k] || WAVES.warm) + '</svg>';
   const timbres = (cur, attr, none) => (none ? '<button class="dsb" data-ds2="" aria-pressed="' + (cur === '') + '"' + (cur === '' ? ' class="on"' : '') + '>' + waveOf('none') + '<b>' + t('s2.none') + '</b></button>' : '') +
     Object.keys(SOUNDS).filter((k) => !none || k !== d.sound).map((k) => '<button class="dsb' + (cur === k ? ' on' : '') + '" ' + attr + '="' + k + '" aria-pressed="' + (cur === k) + '">' + waveOf(k) + '<b>' + t('snd.' + k) + '</b></button>').join('');
   const bandTxt = () => (d.lcOn ? HZ(d.lc) : t('g.off')) + ' · ' + (d.hcOn ? HZ(d.hc) : t('g.off'));

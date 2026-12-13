@@ -197,10 +197,8 @@ function readingCard(app, mono = false) {
   const all = r.done === r.keys.length, next = nextOf(app.bible.st(), r);
   // по норме (readnorm.js): без «дня N из M»; минуты — по занятиям в Библии; свободное чтение — без списка глав
   const nm = r.norm, status = nm ? (r.kind === 'min' ? t('read.normMin', { done: r.min, n: r.n }) : r.status.todayDone ? t('read.done') : t('read.progress', { done: r.status.today, n: r.n })) : all ? t('read.done') : t('read.progress', { done: r.done, n: r.keys.length });
-  const frac = nm ? Math.min(1, (r.kind === 'min' ? r.min : r.status.today) / r.n) : r.keys.length ? r.done / r.keys.length : 0;
   return '<button class="' + (mono ? 'mread' : 'hread') + '" data-act="bible" data-key="' + (next || '') + '"><span class="hrt">' + t('read.today') + (nm ? '' : ' · ' + t('read.day', { d: r.day, n: r.days })) + '</span>' +
-    '<span class="hrr">' + esc(r.keys.length ? refText(r.keys) : t('read.free')) + '</span><span class="hrs">' + status + '</span>' +
-    '<span class="hrbar"><i style="width:' + Math.round(frac * 100) + '%"></i></span></button>';
+    '<span class="hrr">' + esc(r.keys.length ? refText(r.keys) : t('read.free')) + '</span><span class="hrs">' + status + '</span></button>'; // без полосы прогресса (слово автора 13.12.2026): ход — словами «N из M»
 }
 
 // Виджет Библии на главной (церковный режим; слово автора 13.12.2026): одна карточка по ситуации.
