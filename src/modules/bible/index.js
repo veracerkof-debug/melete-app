@@ -12,13 +12,13 @@ import en from './i18n/en.json';
 import el from './i18n/el.json';
 import { BOOKS, ALL, bookOf, loadBook, chKey, parseKey, refText } from '../../core/bible.js';
 import { pureEnter, pureLeave } from '../../core/pure.js';
-import { refOf, quoteText, normQ, hitHTML } from './quote.js';
+import { refOf, quoteText } from './quote.js';
 // изучение (study.js с разбором модулей) загружается лениво — только в «Минимале»
 let S = null;
 const study = async () => (S ||= await import('./study.js'));
 
 // Переводы: встроенный Синодальный и модули MyBible (*.SQLite3), сохранённые на устройстве (ctx.files, вид 'bible')
-const SYN = { id: 'synodal', short: 'RST', has: () => true, chapters: (c) => bookOf(c).chapters, book: loadBook, name: (c) => bookOf(c).name, abbr: (c) => bookOf(c).abbr };
+const SYN = { id: 'synodal', short: 'RST', lang: 'ru', numbering: 'ru', has: () => true, chapters: (c) => bookOf(c).chapters, book: loadBook, name: (c) => bookOf(c).name, abbr: (c) => bookOf(c).abbr };
 const opened = new Map(); // id → модуль MyBible (держится открытым, пока выбран)
 async function providerOf(id) {
   if (id === 'synodal' || !ctx.files.get(id)) return SYN;
@@ -33,6 +33,7 @@ async function providerOf(id) {
     opened.set(id, { id, short: shortOf(rec), has: (c) => !!m.books[c], chapters: (c) => m.books[c] || 0, book, name: (c) => m.names[c] || bookOf(c).name,
       abbr: (c) => m.shorts[c] || bookOf(c).abbr, close: () => { cache.clear(); m.close(); },
       raw: (c, ch) => m.raw(c, ch), notes: (c, ch, v) => m.notes(c, ch, v), plain: m.plain, stories: (c, ch) => m.stories(c, ch), strong: m.strong, prefix: m.prefix,
+      lang: m.lang, numbering: m.numbering, orig: m.orig, books: m.books, strongHits: (c, n) => m.strongHits(c, n),
       abbr0: rec.meta && rec.meta.file ? abbrOf(rec.meta.file) : null, title0: m.title }); // сокращение модуля — по нему сноски находят свой перевод
   }
   return opened.get(id);
@@ -120,16 +121,26 @@ function flash(v) {
   setTimeout(() => el.classList.remove('flash'), 1600);
 }
 const verseText = (v) => { const r = rows && rows.find((x) => x.v === v); return r ? (P.plain ? P.plain(r.t) : r.t) : (verses && verses[v - 1]) || ''; };
+// Жест на слове (слово автора 13.12.2026): двойное касание (умолчание) | удержание | выключен
+const wordMode = () => ctx.store.get('wordGesture', 'double');
+const wordActs = () => ({ search: (w) => searchSheet(w), follow: (h) => S.follow(ctx, h, nav) });
+let wordUsed = false;
+const W = () => { wordUsed = true; return import('./word.js'); };
 function gestures(tx) {
   tx.addEventListener('contextmenu', (e) => e.preventDefault());
   S.bindGestures(tx, {
-    lexicon: (s) => S.lexicon(ctx, s, nav),
+    mode: wordMode,
+    word: (w) => W().then((m) => m.wordSheet(ctx, P, nav, w, wordActs()), (e) => { ctx.log('слово: шторка не загрузилась (' + ((e && e.message) || e) + ')', 'e'); ctx.ui.toast(ctx.t('loadFail')); }),
+    lexicon: (s) => S.lexicon(ctx, s, nav, { ...wordActs(), how: 'касание номера' }),
     morph: (m) => S.morph(ctx, m, nav),
-    dict: (w) => S.dictWord(ctx, w, nav),
     comm: (v) => S.commentary(ctx, P, cur.code, cur.ch, v, nav),
     xref: (v) => S.xrefs(ctx, P, cur.code, cur.ch, v, marks.xref.get(v) || [], nav),
     foot: (v, m, ft) => S.footnote(ctx, P, cur.code, cur.ch, v, m, nav, ft, ((rows && rows.find((x) => x.v === v)) || {}).t || ''),
-    menu: (v) => S.verseMenu(ctx, P, cur, v, verseText(v), marks, nav, { copy: () => copyVerses([v]), share: () => shareVerses([v]), select: () => selStart(v) }),
+    menu: (v) => {
+      const raw = ((rows && rows.find((x) => x.v === v)) || {}).t || '';
+      S.verseMenu(ctx, P, cur, v, verseText(v), marks, nav, { copy: () => copyVerses([v]), share: () => shareVerses([v]), select: () => selStart(v),
+        words: /<S>/i.test(raw) ? () => W().then((m) => m.verseWords(ctx, P, nav, cur.code, raw, wordActs())) : null });
+    },
     tap: (e) => { if (!sel) return false; const b = e.target.closest('.bv'); if (b) selToggle(+b.dataset.v); return true; },
     link: (href) => S.follow(ctx, href, nav),
     step: (d) => { if (sel) return; const n = step(d); if (n) open(n.code, n.ch); },
@@ -157,6 +168,7 @@ function open(code, ch, y = 0, go = null) {
   if (!P.has(code)) { const f = BOOKS.find((b) => P.has(b.code)); if (!f) return; code = f.code; ch = 1; y = 0; } // нет книги в переводе — первая, что есть
   if (ch > P.chapters(code)) { ch = P.chapters(code); y = 0; }
   cur = { code, ch };
+  if (S) S.setCurrent(P);
   verses = null; rows = null; marks = NO_MARKS; failed = false; sel = null;
   ctx.bible.setPos({ code, ch, y });
   render();
@@ -201,21 +213,22 @@ function pickSheet() {
 
 // Переводы: Синодальный и модули MyBible; добавить — файл .SQLite3, удалить — крестик.
 // В «Минимале» — ещё словари, комментарии, ссылки, подзаголовки и что показывать в тексте
-const AUX = [['dictionary', 'secDict'], ['commentaries', 'secComm'], ['crossreferences', 'secXref'], ['subheadings', 'secSubs']];
+const AUX = [['dictionary', 'secDict'], ['wordforms', 'secForms'], ['commentaries', 'secComm'], ['crossreferences', 'secXref'], ['subheadings', 'secSubs'], ['plan', 'secPlan'], ['reference', 'secRef']];
 function trSheet() {
   const { t, ui } = ctx;
   const cur0 = () => ctx.store.get('tr', 'synodal');
   const mb = (r) => (r.size / 1048576).toFixed(1);
   const row = (id, title, sub, del) => '<div class="cell"><button class="grow btrrow" data-tr="' + id + '"><span>' + (cur0() === id ? '✓ ' : '') + ui.esc(title) + '</span><span class="st l2" style="display:block;font-size:12.5px">' + ui.esc(sub) + '</span></button>' +
     (del ? ui.icb('data-trdel="' + id + '"', I.del, t('trDel'), 'sm') : '') + '</div>';
-  const auxRow = (r) => '<div class="cell"><span class="grow"><span>' + ui.esc(r.name) + '</span><span class="st l2" style="display:block;font-size:12.5px">' + ui.esc(t('modSub', { abbr: r.meta.abbr || '', mb: mb(r) })) + '</span></span>' +
+  const auxRow = (r) => '<div class="cell"><span class="grow"><span>' + ui.esc(r.name) + '</span><span class="st l2" style="display:block;font-size:12.5px">' + ui.esc(t('modSub', { abbr: r.meta.abbr || '', mb: mb(r) }) + (r.meta.lang ? ' · ' + r.meta.lang : '') + (r.meta.type === 'plan' && r.meta.count ? ' · ' + t('modSubPlan', { n: r.meta.count }) : '')) + '</span></span>' +
     ui.icb('data-moddel="' + r.id + '"', I.del, t('modDel'), 'sm') + '</div>';
   const studyHTML = () => {
     if (!S) return '';
     const pf = S.prefs(ctx), all = ctx.files.list('bible');
     return AUX.map(([type, key]) => { const l = all.filter((r) => r.meta && r.meta.type === type); return l.length ? '<div class="hdr">' + t(key) + '</div><div class="group">' + l.map(auxRow).join('') + '</div>' : ''; }).join('') +
       '<div class="hdr">' + t('st.show') + '</div><div class="group">' + [['strong', 'st.strong'], ['comm', 'st.comm'], ['xref', 'st.xref'], ['subs', 'st.subs']].map(([k, l]) =>
-        '<div class="cell"><span class="grow">' + t(l) + '</span>' + ui.sw('stp-' + k, pf[k], t(l)) + '</div>').join('') + '</div>';
+        '<div class="cell"><span class="grow">' + t(l) + '</span>' + ui.sw('stp-' + k, pf[k], t(l)) + '</div>').join('') + '</div>' +
+      '<div class="hdr">' + t('wg.title') + '</div><div class="group"><div class="cellcol">' + ui.seg('bwg', [['double', t('wg.double')], ['long', t('wg.long')], ['off', t('wg.off')]], wordMode(), t('wg.title')) + '</div></div>';
   };
   const api = ui.sheet(() => ui.snav(t('tr')) + '<div class="group">' + row('synodal', t('trSyn'), t('trSynSub'), false) +
     ctx.files.list('bible').filter(isBible).map((r) => row(r.id, trShort(r) || r.name, t('trSub', { n: r.meta ? r.meta.count : '?', mb: mb(r) }) + (r.meta && r.meta.lang ? ' · ' + r.meta.lang : ''), true)).join('') + '</div>' +
@@ -223,7 +236,8 @@ function trSheet() {
     '<div class="hdr">' + t('view') + '</div><div class="group"><div class="cell"><span class="grow">' + t('barTop') + '</span>' + ui.sw('bartop', ctx.store.get('barTop', false), t('barTop')) + '</div></div>' +
     '<button class="btn" data-tradd style="width:100%;margin-top:14px">' + t('trAdd') + '</button><p class="ftr">' + t('trHintStudy') + '</p>', (el) => {
     el.addEventListener('click', async (e) => {
-      const r = e.target.closest('[data-tr]'), d = e.target.closest('[data-trdel]'), md = e.target.closest('[data-moddel]'), add = e.target.closest('[data-tradd]');
+      const r = e.target.closest('[data-tr]'), d = e.target.closest('[data-trdel]'), md = e.target.closest('[data-moddel]'), add = e.target.closest('[data-tradd]'), wg = e.target.closest('[data-seg="bwg"] [data-v]');
+      if (wg) { ctx.store.set('wordGesture', wg.dataset.v); ctx.log('жест на слове: ' + wg.dataset.v); api.update(); return; }
       if (r) { await switchTr(r.dataset.tr); api.close(); }
       else if (d) {
         if (!(await ui.confirm(t('trDelQ'), t('trDelText'), t('trDel')))) return;
@@ -234,6 +248,8 @@ function trSheet() {
       } else if (md) {
         if (!(await ui.confirm(t('modDelQ'), t('modDelText'), t('modDel')))) return;
         S && S.closeAux();
+        W().then((m) => m.closeForms()).catch(() => {});
+        if ((ctx.files.get(md.dataset.moddel) || { meta: {} }).meta.type === 'plan') ctx.bible.removeTablePlan(md.dataset.moddel); // план из модуля уходит из планов чтения
         ctx.files.remove(md.dataset.moddel);
         api.update();
         reopen();
@@ -261,16 +277,25 @@ async function switchTr(id) {
 // и словари, комментарии, ссылки, подзаголовки) → сохранение на устройстве → первый добавленный перевод выбирается сразу
 async function addOne(f) {
   const { openModule } = await import('../../core/mybible-study.js'), { bookCount } = await import('../../core/mybible.js');
+  const t0 = performance.now();
   let m;
-  try { m = await openModule(new Uint8Array(await f.arrayBuffer()), f.name); } catch (e) { throw Object.assign(e, { reason: 'notbible' }); }
+  try { m = await openModule(new Uint8Array(await f.arrayBuffer()), f.name); }
+  catch (e) { ctx.log('модуль «' + f.name + '» не открылся (' + (f.size / 1048576).toFixed(1) + ' МБ): ' + ((e && (e.reason || e.message)) || e), 'w'); throw Object.assign(e, { reason: e && e.reason === 'unknown' ? 'unsupported' : 'notbible' }); }
   const bible = m.type === 'bible', count = bible ? bookCount({ books: m.books }) : 0;
+  // план чтения: дни считаются сразу (файл плана хранится для списка модулей; сам план — в планах чтения)
+  let table = null;
+  if (m.type === 'plan') { try { table = m.table(); } catch (e) { m.close(); ctx.log('план «' + f.name + '» не прочитан: ' + ((e && e.message) || e), 'w'); throw Object.assign(e, { reason: 'notbible' }); } }
+  const planName = m.type === 'plan' ? m.titleIn(ctx.lang()) : '', info = m.info;
+  const strong = !!m.strong, orig = !!m.orig, mtype = m.type, title = m.title, abbr = m.abbr;
   m.close();
   if (bible && !count) throw Object.assign(new Error('no canonical books'), { reason: 'nobooks' });
-  const meta = { type: m.type, abbr: m.abbr, file: f.name, lang: m.info.language || '', count };
-  const rec = { id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: 'bible', name: m.title, size: f.size, type: 'application/x-sqlite3', created: Date.now(), blob: f, meta, songs: [] };
+  if (table && !table.some((d) => d.length)) throw Object.assign(new Error('empty plan'), { reason: 'emptyplan' });
+  const meta = { type: mtype, abbr, file: f.name, lang: info.language || '', count: bible ? count : table ? table.length : 0, strong, orig };
+  const rec = { id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: 'bible', name: planName || title, size: f.size, type: 'application/x-sqlite3', created: Date.now(), blob: f, meta, songs: [] };
   if (!(await ctx.files.add(rec))) throw Object.assign(new Error('not saved'), { reason: 'notsaved' });
   if (ctx.files.reread) await ctx.files.reread(rec);
-  ctx.log('модуль MyBible (' + m.type + '): ' + m.title + (bible ? ', книг ' + count : '') + ', ' + (f.size / 1048576).toFixed(1) + ' МБ');
+  if (table) ctx.bible.addTablePlan({ name: planName, days: table, fid: rec.id });
+  ctx.log('модуль MyBible (' + mtype + '): ' + rec.name + (bible ? ', книг ' + count + (strong ? ', с номерами Стронга' : '') : '') + (table ? ', дней плана ' + table.length : '') + ', ' + (f.size / 1048576).toFixed(1) + ' МБ, ' + Math.round(performance.now() - t0) + ' мс');
   return rec;
 }
 // .zip → файлы .SQLite3 внутри; имя без русских букв (бывает «.SQLite3») — по имени архива («Стронг.dictionary.zip»)
@@ -287,7 +312,7 @@ async function unzipModules(files) {
 }
 const safeDecode = (n) => { try { return decodeURIComponent(n); } catch { return n; } };
 export const zipEntryName = (name, base) => { const n = String(name).split('/').pop(); return /^\.sqlite3?$/i.test(n) || !n.replace(/\.sqlite3?$/i, '').trim() ? base + '.SQLite3' : n; };
-const ERR = { notbible: 'trNotBible', nobooks: 'trNoBooks', notsaved: 'trNotSaved' };
+const ERR = { notbible: 'trNotBible', nobooks: 'trNoBooks', notsaved: 'trNotSaved', unsupported: 'trUnsupported', emptyplan: 'trEmptyPlan' };
 function addModule(done) {
   const input = document.createElement('input');
   input.type = 'file';
@@ -308,10 +333,10 @@ function addModule(done) {
       if (!ctx) return; // Библию закрыли, пока читались файлы
     }
     const tr = added.find((r) => r.meta.type === 'bible');
-    if (added.some((r) => r.meta.type !== 'bible')) S && S.closeAux();
+    if (added.some((r) => r.meta.type !== 'bible')) { S && S.closeAux(); W().then((m) => m.closeForms()).catch(() => {}); }
     if (tr) await switchTr(tr.id); else if (added.length) reopen();
     // итог: один файл — как раньше; несколько — сколько подключено и что не подошло
-    if (list.length === 1) ctx.ui.toast(failed.length ? ctx.t(ERR[failed[0].reason] || 'trFail') : tr ? ctx.t('modAdded', { name: tr.name }) : ctx.t('modAdded', { name: added[0].name }));
+    if (list.length === 1) ctx.ui.toast(failed.length ? ctx.t(ERR[failed[0].reason] || 'trFail') : tr ? ctx.t('modAdded', { name: tr.name }) : added[0].meta.type === 'plan' ? ctx.t('modPlan', { name: added[0].name }) : ctx.t('modAdded', { name: added[0].name }));
     else ctx.ui.toast(ctx.t('modAddedN', { n: added.length, all: list.length }) + (failed.length ? ' · ' + ctx.t('modSkipped', { list: failed.map((x) => x.name).join(', ') }) : ''));
     done();
   });
@@ -367,31 +392,48 @@ async function shareVerses(vs) {
 }
 
 /* ---------- поиск по всей Библии (выбранный перевод) ---------- */
+// В одном поле: слово или фраза (с формами слова, если подключён модуль словоформ языка перевода: «замужней» находит «замужний»)
+// и номер Стронга («G976», «H7225», «976»): по номеру открывается список вхождений по всем размеченным модулям
 const MAXHITS = 300;
-function searchSheet() {
+function searchSheet(prefill = '') {
   const { t, ui } = ctx, esc = ui.esc;
   let scope = ctx.store.get('bscope', 'all'), token = 0, deb = 0;
-  const q0 = ctx.store.get('bq', '');
+  const q0 = prefill || ctx.store.get('bq', '');
   const scopes = [['all', t('sAll')], ['ot', t('ot')], ['nt', t('nt')], ['book', P.abbr(cur.code)]];
   ui.sheet(() => ui.snav(t('search')) + '<input class="bsq" type="search" enterkeyhint="search" autocomplete="off" aria-label="' + esc(t('search')) + '" placeholder="' + esc(t('sPh')) + '" value="' + esc(q0) + '">' +
     ui.seg('bscope', scopes, scope, t('search')) + '<div class="bsst l2" aria-live="polite"></div><div class="bsres"></div>', (el, api) => {
     const inp = el.querySelector('.bsq'), res = el.querySelector('.bsres'), st = el.querySelector('.bsst');
-    const run = async () => {
+    const run = async (explicit = false) => {
       const q = inp.value.trim(), my = ++token;
       ctx.store.set('bq', q);
       res.innerHTML = ''; st.textContent = '';
+      if (!q) return;
+      // номер Стронга: кнопка под полем; Enter — сразу список
+      const sq = (await import('../../core/strong.js')).parseQuery(q);
+      if (my !== token) return;
+      if (sq) {
+        const key = (sq.pre || '') + sq.n;
+        res.innerHTML = '<div class="group"><button class="cell act" data-strongq>' + esc(t('s.strong', { k: key })) + '</button></div>';
+        if (explicit) { api.close(); (await W()).strongSheet(ctx, P, nav, sq, { ...wordActs(), how: 'поиск' }); }
+        return;
+      }
       if (q.length < 2) return;
-      const nq = normQ(q), list = BOOKS.filter((b) => P.has(b.code) && (scope === 'all' || (scope === 'nt' ? b.nt : scope === 'ot' ? !b.nt : b.code === cur.code)));
+      const t0 = performance.now(), list = BOOKS.filter((b) => P.has(b.code) && (scope === 'all' || (scope === 'nt' ? b.nt : scope === 'ot' ? !b.nt : b.code === cur.code)));
+      st.textContent = t('sBusy');
+      let forms = null;
+      try { forms = await (await W()).wordformsFor(ctx, P.lang); } catch (e) { ctx.log('поиск: словоформы не открылись (' + ((e && e.message) || e) + ')', 'w'); }
+      const { queryRegex, hitSnippet } = await import('../../core/wordforms.js');
+      const re = queryRegex(q, forms);
+      if (!re || my !== token) { if (!re) st.textContent = t('sNone'); return; }
       let hits = 0, html = '';
       const said = () => t('sFound', { n: hits }) + (hits >= MAXHITS ? ' · ' + t('sMore') : '');
-      st.textContent = t('sBusy');
       for (const b of list) {
         let book;
         try { book = await P.book(b.code); } catch (e) { ctx.logErr(e); continue; }
         if (my !== token || !el.isConnected) return;
         book.forEach((ch, ci) => ch.forEach((v, vi) => {
           if (hits >= MAXHITS) return;
-          const h = hitHTML(v, nq, esc);
+          const h = hitSnippet(v, re, esc);
           if (h == null) return;
           hits++;
           html += '<button class="cell bshit" data-r="' + b.code + ':' + (ci + 1) + ':' + (vi + 1) + '"><span class="grow"><b>' + esc(P.abbr(b.code) + ' ' + (ci + 1) + ':' + (vi + 1)) + '</b> ' + h + '</span></button>';
@@ -399,14 +441,16 @@ function searchSheet() {
         res.innerHTML = html ? '<div class="group">' + html + '</div>' : '';
         st.textContent = said();
         if (hits >= MAXHITS) break;
+        await new Promise((r) => setTimeout(r, 0)); // экран дышит между книгами
       }
-      if (my === token) { st.textContent = hits ? said() : t('sNone'); ctx.log('поиск по Библии: найдено ' + hits); }
+      if (my === token) { st.textContent = hits ? said() : t('sNone'); ctx.log('поиск по Библии: найдено ' + hits + ', форм слова: ' + (forms ? 'да' : 'нет') + ', книг ' + list.length + ', ' + Math.round(performance.now() - t0) + ' мс'); }
     };
     inp.addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(run, 450); });
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(deb); run(); inp.blur(); } });
-    el.addEventListener('click', (e) => {
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(deb); run(true); inp.blur(); } });
+    el.addEventListener('click', async (e) => {
       const sg = e.target.closest('[data-seg="bscope"] [data-v]');
       if (sg) { scope = sg.dataset.v; ctx.store.set('bscope', scope); el.querySelectorAll('[data-seg="bscope"] [data-v]').forEach((x) => x.setAttribute('aria-pressed', x === sg)); run(); return; }
+      if (e.target.closest('[data-strongq]')) { run(true); return; }
       const h = e.target.closest('[data-r]');
       if (h) { const [code, ch, v] = h.dataset.r.split(':'); api.close(); nav(code, +ch, +v); }
     });
@@ -453,7 +497,7 @@ export default {
     clearTimeout(scrollT);
     if (pure) setPure(false);
     sel = null;
-    opened.forEach((x) => x.close()); opened.clear(); P = SYN; S && S.closeAux(); // модули MyBible в памяти — только пока Библия открыта
+    opened.forEach((x) => x.close()); opened.clear(); P = SYN; S && S.closeAux(); if (wordUsed) W().then((m) => m.closeForms()).catch(() => {}); // модули MyBible в памяти — только пока Библия открыта
     if (host && onClick) host.removeEventListener('click', onClick);
     host = null; ctx = null; verses = null; rows = null; marks = NO_MARKS;
     const w = waiting.pop();

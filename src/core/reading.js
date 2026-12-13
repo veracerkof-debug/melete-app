@@ -38,6 +38,15 @@ export function planOf(b, id = b && b.plan) {
   if (PLANS[id]) return PLANS[id];
   const c = ((b && b.custom) || []).find((x) => x.id === id);
   if (!c) return null;
+  // план из модуля MyBible (*.plan): дни готовой таблицей — строки «MAT.1 MAT.2»; чужих и битых ключей нет (приходят и с других устройств)
+  if (Array.isArray(c.table)) {
+    const key = id + '|t' + c.table.length;
+    if (!CACHE.has(key)) {
+      const ok = new Set(ALL), days = c.table.slice(0, 1100).map((d) => String(d || '').split(/[\s,]+/).filter((k) => ok.has(k)));
+      CACHE.set(key, days.length ? { days: days.length, day: (i) => days[i] || [], name: c.name, custom: true, table: true } : null);
+    }
+    return CACHE.get(key);
+  }
   const key = id + '|' + (c.books || []).join(',') + '|' + c.days;
   if (!CACHE.has(key)) {
     const list = chaptersOf(c.books || []), days = Math.max(1, Math.min(Math.round(+c.days) || 1, list.length || 1));
@@ -108,6 +117,18 @@ export function createBible(store) {
       store.settingsChanged();
       return p.id;
     },
+    // план из модуля MyBible: дни — [[ключи глав]]; тот же fid (файл модуля) — заменяет прежний. Текущим становится, только если плана ещё нет
+    addTablePlan({ name, days, fid = '' }) {
+      const b = st(), list = (b.custom ??= []), table = (days || []).slice(0, 1100).map((d) => (d || []).join(' '));
+      if (!table.some(Boolean)) return null;
+      const i = fid ? list.findIndex((x) => x.fid === fid) : -1, id = i >= 0 ? list[i].id : 'm' + Date.now().toString(36);
+      const p = { id, name: String(name || '').trim().slice(0, 60) || '—', table, fid };
+      if (i >= 0) list[i] = p; else list.push(p);
+      if (!b.plan) { b.plan = id; b.start = dayKeyOf(Date.now()); }
+      store.settingsChanged();
+      return id;
+    },
+    removeTablePlan(fid) { const b = st(), p = (b.custom || []).find((x) => fid && x.fid === fid); if (p) this.removeCustom(p.id); },
     removeCustom(id) { const b = st(); b.custom = (b.custom || []).filter((x) => x.id !== id); if (b.plan === id) { b.plan = null; b.start = null; } store.settingsChanged(); },
   };
 }
