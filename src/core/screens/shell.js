@@ -60,6 +60,20 @@ const SM = {
 
 let pageSwiping = false, tabSwipe = null;
 // Нижние вкладки смахиванием (слово автора 06.11.2026): не там, где играют пальцами, и не по тексту Библии (там — главы)
+// Поиск песен: пауза перед перерисовкой списка, мс (набор букв подряд — одна перерисовка)
+const Q_DELAY = 140;
+let qTimer = 0;
+// Длинный список песен выводится порциями (songs.js: view.moreRows): следующая — когда прокрутка подходит к концу
+let moreIO = null;
+function lazyMore(main, view) {
+  if (moreIO) { moreIO.disconnect(); moreIO = null; }
+  const sent = main.querySelector('.slmore');
+  if (!sent || !view.moreRows) return;
+  const add = () => { const r = view.moreRows(); sent.insertAdjacentHTML('beforebegin', r.html); if (r.done) sent.remove(); return r.done; };
+  if (typeof IntersectionObserver === 'undefined') { while (!add()); return; } // нет наблюдателя — весь список сразу, как раньше
+  moreIO = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting) && add()) { moreIO.disconnect(); moreIO = null; } }, { rootMargin: '900px 0px' });
+  moreIO.observe(sent);
+}
 const PLAY_TABS = ['piano', 'glider', 'drone', 'theremin', 'looper', 'studio', 'synth', 'notebook']; // «Блокнот» — тоже без смахивания между вкладками: там набирается текст
 export function createShell(app, root) {
   // «Минимал»: страниц две — главная и «Песни»; остальное — значками на главной (решение автора 28.10.2026)
@@ -164,6 +178,7 @@ export function createShell(app, root) {
       const h = view.song && songHTML(app, view.song);
       if (!h) view.song = null;
       main.innerHTML = h || libraryHTML(app, view);
+      if (!h) lazyMore(main, view);
       coreHelp(app, 'songs');
     } else if (dpro() && !view.classic) { main.innerHTML = deskTodayHTML(app); }
     else { main.innerHTML = (dpro() ? '<button class="dclassic top" data-act="deskclassic">' + t('desk.centre') + '</button>' : '') + homeHTML(app); mountStones(app, main); mountHomeBeginner(app, main); if (!app.store.state.settings.toolsOnly) coreHelp(app, 'start'); }
@@ -489,10 +504,14 @@ export function createShell(app, root) {
     }
     view[k] = e.target.value;
     if (k === 'q') {
-      const pos = e.target.selectionStart;
-      render();
-      const s = main.querySelector('[data-input="q"]');
-      if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch { /* ignore */ } }
+      // поиск: список перерисовывается не на каждую букву, а через паузу (слабые устройства: 2000 песен — по 0,4 с на знак); значение уже в view.q
+      clearTimeout(qTimer);
+      qTimer = setTimeout(() => {
+        const cur = main.querySelector('[data-input="q"]'), pos = cur ? cur.selectionStart : 0, had = cur && document.activeElement === cur;
+        render();
+        const s = main.querySelector('[data-input="q"]');
+        if (s && had) { s.focus(); try { s.setSelectionRange(pos, pos); } catch { /* ignore */ } }
+      }, Q_DELAY);
     } else render();
   });
 

@@ -14,6 +14,7 @@ import { pureEnter, pureLeave, NEEDS_FULL_BTN } from '../pure.js';
 import { spread, NOSPREAD } from '../../ui/gestures.js';
 import { bareScope } from '../../i18n/index.js';
 import { toolsBeginnerHTML } from './begtools.js';
+import { isCore } from '../tiers.js';
 import { isAbsorbed, groupMembers, toolLabel, repOf, defaultOffTools, toolRank } from '../groups.js';
 import { onHold } from '../../ui/hold.js';
 import { quickList, QUICK_MAX, toolHoldMenu } from './home.js';
@@ -65,7 +66,7 @@ function renderToolsNow(app, root) {
   const phone = root.id === 'main' && !document.documentElement.classList.contains('desk') && st.uiStyle !== 'mono';
   root.classList.toggle('wtools', phone);
   if (phone) { fitToolsGrid(root); watchFit(root); }
-  if (st.uiStyle !== 'mono') idleStatus(app, root, list.filter((m) => !m.page && !m.loaded && !heavyStub(m) && !NO_STATUS.includes(m.id)));
+  if (st.uiStyle !== 'mono') idleStatus(app, root, list.filter((m) => !m.page && !m.loaded && !heavyStub(m) && !NO_STATUS.includes(m.id) && !(app.devmode && app.devmode.weak && !isCore(m.id)))); // слабое устройство: строки состояния дополнительных не стоят загрузки их модулей
   if (!arr && !RIB.has(root)) {
     RIB.add(root);
     // удержание плитки — меню (закрепить на главной и др.); сама лента закреплённых живёт только на главной

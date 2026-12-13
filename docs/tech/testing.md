@@ -54,3 +54,11 @@
 e2e: `groups.spec.js` (объединённые инструменты), `levels.spec.js` (уровни и «без прокрутки»), `palettes.spec.js` (семьи и контраст в 7 палитрах), `corner.spec.js` (углы, кнопка полного экрана),
 `cover.spec.js` (обложка), `pianoexpr.spec.js` (выразительность клавиши), `stagekeys.spec.js` (выбор тональности песни в сет-листе и на сцене); юнит: `groups`, `corner`, `cover`, `earlevels`, `rhythmlevels`, `design-scale` (ратчет), `palettes` (семьи).
 Правило «без прокрутки»: `scrollHeight − clientHeight ≤ 1` у рабочего блока на 390×844 (`levels.spec.js`).
+
+## Слабые устройства (13.12.2026)
+
+`tests/tiers.test.js`, `devprofile.test.js`, `devmode.test.js` — тиры и профиль устройства; `compat-floor.test.js` — храповик совместимости со старыми
+WebView (молодые методы JS, потолки CSS-возможностей); `colormix.test.js` — запас для `color-mix()`; `bundle.test.js` — собирает приложение (~5 с) и держит
+потолок стартового JS, тяжёлое не в старте, движок замедления без вспомогательных модулей. e2e: `tests/e2e/weak.spec.js` — ядро под процессором ×4
+(библиотека на 2000 песен, песня, теория и учебник, плеер с петлёй и замедлением, режим устройства) в щедрых порогах и без дополнительных модулей.
+Замеры — `tools/weak.mjs` (см. `reliability.md`).

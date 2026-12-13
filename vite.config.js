@@ -3,6 +3,7 @@ import { alphaTab } from '@coderline/alphatab-vite';
 import { readdirSync, readFileSync, statSync, existsSync, rmSync } from 'node:fs';
 import { join, relative, extname } from 'node:path';
 import { mediapipe } from './build/mediapipe.js';
+import { colorMixFallback } from './build/colormix.js';
 
 // pdf.js: стандартные шрифты, таблицы кодировок (cmaps) и декодеры изображений — файлы пакета, кладутся в сборку
 // по пути pdfjs/…; в режиме разработки отдаются прямо из node_modules. Никаких CDN.
@@ -138,11 +139,19 @@ export default defineConfig(({ mode: rawMode }) => { const mode = rawMode === 's
     // изоляция для SharedArrayBuffer (потоки WebAssembly в разделении на дорожки) — как в APK и Windows
     headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' },
   },
+  // запасные значения для color-mix() на старых WebView (build/colormix.js)
+  css: { postcss: { plugins: [colorMixFallback()] } },
   // тесты — только из tests/ (в docs/archive лежат отложенные модули со своими тестами)
   test: { include: ['tests/**/*.test.js'] },
   build: {
     outDir: 'dist',
+    // Граница — Chromium/WebView 88 (Android 7+ с обновляемым WebView; docs/tech/platforms.md, «Слабые устройства и старые WebView»).
+    // JS остаётся es2022 намеренно: при цели ниже es2022 сборка переписывает классы и `?.` через вспомогательные функции, а код
+    // движка замедления (vendor/signalsmith-stretch) целиком уходит строкой в AudioWorklet и без них падает — звук молча не играет
+    // (проверено 13.12.2026; tests/bundle.test.js это ловит). Молодые методы — запасные в core/polyfills.js, молодой синтаксис —
+    // под запретом в tests/compat-floor.test.js, цвета color-mix() — запас при сборке (build/colormix.js)
     target: 'es2022',
+    cssTarget: ['chrome88', 'safari15'],
     // звуковые модули (AudioWorklet) — всегда отдельными файлами: маленький сборка встроила бы как data:, а политика
     // безопасности (index.html, script-src) data: не пускает — часы звука, измеритель нагрузки и захват записи молча не грузились
     assetsInlineLimit: (file) => (/(\.worklet|loadprobe)\.js$/.test(file) ? false : undefined),

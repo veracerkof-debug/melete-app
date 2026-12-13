@@ -64,6 +64,7 @@ import { normHTML, normClick, normChange } from './bibleread.js';
 import { aiHTML, aiClick, aiChange } from './aipage.js';
 import { studentOn } from '../student.js';
 import { qrHTML } from './qrscan.js';
+import { cmix } from '../../ui/cmix.js';
 
 // Значки страниц — оттенки палитры (settings.palette)
 const iconBg = (st, hue) => '--tc:' + hueColor(st, hue);
@@ -148,7 +149,7 @@ function statsHTML(app) {
   const hm = heatmap(all, now), loc = getLang() === 'en' ? 'en-GB' : getLang() === 'uz' ? 'uz-Latn' : 'ru-RU';
   h += card(t('stats.12w'), tn('stats.activeDays', hm.active), '<div class="heat" role="img" aria-label="' + t('stats.heatAria') + '">' + hm.cells.map((c) =>
     '<i title="' + esc(new Date(c.t).toLocaleDateString(loc) + ': ' + (c.v ? fmtDur(c.v) : t('stats.none'))) + '" style="' + (c.future ? 'opacity:.35;' : '') +
-    (c.v ? 'background:color-mix(in srgb,var(--tint) ' + Math.round(c.level * 100) + '%,var(--fill))' : '') + '"></i>').join('') + '</div>');
+    (c.v ? 'background:' + cmix('var(--tint)', Math.round(c.level * 100), 'var(--fill)') : '') + '"></i>').join('') + '</div>');
   const wk = weeklyTotals(all, now);
   h += card(t('stats.byWeek'), t('stats.avg', { d: fmtDur(wk.avg) }), barsSVG(wk.weeks.map((x) => x.v), wk.weeks.map((x) => ddmm(x.a)), goal, 7, t('stats.byWeekAria')));
   const pc = (v) => (m.total ? (v / m.total) * 100 : 0);

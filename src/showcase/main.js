@@ -2,6 +2,7 @@
 // табами, нотами, записями, видео, календарём и историей занятий почти за два года, — чтобы посмотреть, как приложение
 // выглядит в работе. В APK и в обычную веб-версию не попадает (vite.config.js, .github/workflows/web.yml), данные —
 // отдельно от настоящих (ns.js), всё помечено как демонстрация. Решение автора — DECISIONS.md, 2026-10.
+import '../core/polyfills.js'; // запасные методы для старых WebView — первыми
 import { scenario } from './ns.js';
 import '../styles/tokens.css';
 import '../styles/base.css';
