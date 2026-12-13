@@ -268,6 +268,7 @@ function soundHTML(app) {
     // звук: буфер (задержка против треска) и режим ресурсов (полный / экономный для слабых телефонов) — src/audio/perf.js
     '<div class="hdr">' + t('snd.title') + '</div><div class="group"><div class="cellcol">' + cardSeg('sndmode', [['fast', t('snd.fast'), 18, 35], ['bal', t('snd.bal'), 50, 65], ['smooth', t('snd.smooth'), 85, 95]], app.audio.mixer.state.mode, t('snd.mode'), [t('snd.g.lat'), t('snd.g.safe')]) + '</div>' +
     '<div class="cellcol">' + cardSeg('sndperf', [['full', t('snd.full'), 95, 90], ['eco', t('snd.eco'), 55, 40]], app.audio.mixer.state.perf, t('snd.perf'), [t('snd.g.qual'), t('snd.g.cpu')]) + '</div>' +
+    '<div class="cellcol">' + lseg('devmode', [['auto', t('dev.auto')], ['normal', t('dev.normal')], ['eco', t('dev.eco')]], app.devmode ? app.devmode.mode : 'auto', t('dev.title')) + '<div class="segcap">' + (app.devmode && app.devmode.mode === 'auto' && app.devmode.weak ? t('dev.autoWeak') : t('dev.hint')) + '</div></div>' +
     '<div class="cellcol">' + lseg('sndengine', [['wl', t('snd.wl')], ['nodes', t('snd.nodes')]], app.audio.mixer.engine, t('snd.engine')) + '<div class="segcap">' + t('snd.engineHint') + '</div></div>' +
     '<div class="cellcol">' + lseg('sndverb', [['light', t('snd.verbLight')], ['conv', t('snd.verbConv')]], app.audio.mixer.verb, t('snd.verb')) + '<div class="segcap">' + t('snd.verbHint') + '</div></div>' +
     '<div class="cellcol">' + lseg('sndalgo', [['melete', 'Melete'], ['galactic', 'Galactic'], ['verbity', 'Verbity']], app.audio.mixer.verbAlgo, t('snd.algo')) + '<div class="segcap">' + t('snd.algoHint') + '</div></div></div>' +
@@ -920,6 +921,7 @@ export function createPanel(app, onChange) {
       if ((b = g('[data-seg="autopower"] [data-v]'))) { app.store.state.settings.autoPower = b.dataset.v; changed(); if (app.auto) app.auto.kick(); return; }
       if ((b = g('[data-seg="sndmode"] [data-v]'))) { app.audio.mixer.setMode(b.dataset.v); toast(t('snd.later')); render(); return; }
       if ((b = g('[data-seg="sndperf"] [data-v]'))) { app.audio.mixer.setPerf(b.dataset.v); toast(t('snd.later')); render(); return; }
+      if ((b = g('[data-seg="devmode"] [data-v]'))) { app.devmode.setMode(b.dataset.v); try { app.audio.mixer.setPerf(app.device.mix.perf); } catch { /* звук ещё не создан */ } toast(t('snd.later')); render(); return; }
       if ((b = g('[data-seg="sndengine"] [data-v]'))) { app.audio.mixer.setEngine(b.dataset.v); render(); return; }
       if ((b = g('[data-seg="sndverb"] [data-v]'))) { app.audio.mixer.setVerb(b.dataset.v); render(); return; }
       if ((b = g('[data-seg="sndalgo"] [data-v]'))) { app.audio.mixer.setVerbAlgo(b.dataset.v); render(); return; }

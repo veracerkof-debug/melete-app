@@ -388,6 +388,7 @@ export function mountModule(app, mod, host, size = 'full', frame = host) {
     // (у остальных — медиатека, ноты, тюнер… — защиты нет: она выключала бы и запись экрана)
     const guarded = !!mod.multitouch;
     if (guarded) guardOpen();
+    try { if (app.devmode && app.devmode.warnOpen(mod.id)) ui.toast(coreT('dev.warn')); } catch { /* предупреждение необязательно */ } // слабое устройство: один раз на инструмент
     firstHelp(app, mod, host); // при первом открытии — инструкция (с подсветкой, если у модуля есть шаги)
     // понимает MIDI — слушает клавиатуру и воспроизводит свои записи, пока открыт
     const midiOff = mod.midiIn && app.midi ? app.midi.attach(mod.id, mod) : () => {};

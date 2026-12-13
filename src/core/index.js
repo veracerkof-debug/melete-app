@@ -44,6 +44,7 @@ import { startEdgeFade } from '../ui/edgefade.js';
 import { initBridge } from './bridge.js';
 import { initNotifyTap } from './notifytap.js';
 import { startLog, log } from './log.js';
+import { createDevMode } from './devmode.js';
 import { startDiag, provide as dProvide, count as dCount, gauge as dGauge, time as dTime, event as dEvent } from './diag.js';
 import { createBible, readingFor } from './reading.js';
 import { refText } from './bible.js';
@@ -134,6 +135,8 @@ export function boot(root) {
   device.notes ??= { ...device.tab };
   device.audio ??= { last: device.lastAudio || {}, style: device.ui?.audio === 'vinyl' ? 'vinyl' : 'wave' };
 
+  // Режим устройства (devmode.js) — до звука: на слабом устройстве микшер создаётся уже в экономном режиме
+  const devmode = createDevMode(device, { log, save: () => saveDevice(device) });
   // Звук создаётся сразу, но AudioContext — только на первом жесте пользователя
   const audio = createAudio({
     device,
@@ -243,7 +246,7 @@ export function boot(root) {
     if (st.over === 2) dEvent('overload', { load: Math.round(m.load * 100) });
   };
   const app = {
-    store, device, audio, modules, pomodoro, stopwatch, sounding: soundingAudio, soundingAudio, files, confirmUpload,
+    store, device, devmode, audio, modules, pomodoro, stopwatch, sounding: soundingAudio, soundingAudio, files, confirmUpload,
     shared: createShared(),
     rec: null, // запись в инструментах (recorder.js) — ниже, когда app уже есть
     saveDevice: () => saveDevice(device),

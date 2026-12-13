@@ -14,7 +14,7 @@ import { pureEnter, pureLeave, NEEDS_FULL_BTN } from '../pure.js';
 import { spread, NOSPREAD } from '../../ui/gestures.js';
 import { bareScope } from '../../i18n/index.js';
 import { toolsBeginnerHTML } from './begtools.js';
-import { isAbsorbed, groupMembers, toolLabel, repOf, RARE_TOOLS, toolRank } from '../groups.js';
+import { isAbsorbed, groupMembers, toolLabel, repOf, defaultOffTools, toolRank } from '../groups.js';
 import { onHold } from '../../ui/hold.js';
 import { quickList, QUICK_MAX, toolHoldMenu } from './home.js';
 import { TRAIN_IDS } from './trainhub.js';
@@ -33,7 +33,7 @@ export function toolsTab(st) {
   const order = (tt.order || []).filter((id) => all.includes(id));
   if (!order.length) { const pg = all.filter((id) => isPage(id)), rest = all.filter((id) => !isPage(id)); all.splice(0, all.length, ...pg, ...rest.map((id, i) => [id, i]).sort((a, b) => toolRank(a[0]) - toolRank(b[0]) || a[1] - b[1]).map((x) => x[0])); } // человек ничего не переставлял — по смыслу
   all.forEach((id) => { if (!order.includes(id)) order.push(id); });
-  const off = new Set((Array.isArray(tt.off) ? tt.off : RARE_TOOLS).filter((id) => all.includes(id))); // правки человека не было — редко нужные убраны
+  const off = new Set((Array.isArray(tt.off) ? tt.off : defaultOffTools()).filter((id) => all.includes(id))); // правки человека не было — редко нужные убраны
   return { order, off, shown: order.filter((id) => !off.has(id)) };
 }
 // Страница ядра («Песни», «Календарь») карточкой в «Инструментах»
