@@ -196,5 +196,5 @@
 .pgx-xy .gxy-s .d{left:auto;right:8px;bottom:6px;text-align:right}
 .pgx-ex{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px;padding:4px 10px 4px}
 .pgx-act{display:flex;gap:8px}
-.pgxb{flex:1;min-width:0;height:44px;border-radius:22px;background:var(--fill);color:var(--ink);font-size:14px;font-weight:700;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgxb{flex:1;min-width:0;height:44px;border-radius:var(--r-pill);background:var(--fill);color:var(--ink);font-size:14px;font-weight:700;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pgxb.sv{background:none;box-shadow:inset 0 0 0 1.5px var(--tint);color:var(--tint-text,var(--tint));font-weight:800}
