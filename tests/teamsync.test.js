@@ -134,3 +134,32 @@ describe('приём пакета команды', () => {
     void unpack;
   });
 });
+
+describe('приём по каналу /put: права не ослаблены', () => {
+  const P = '/melete/v1/';
+  const setup = async (role, accept = true) => {
+    const { handleRequest, setPairFlow } = await import('../src/core/sync.js');
+    setPairFlow(1);
+    globalThis.localStorage = mkLS();
+    const files = { ready: Promise.resolve(), list: () => [], get: () => null, add: async () => { files.added = (files.added || 0) + 1; }, save: async () => {} };
+    const got = [];
+    const ctx = { app: { store: { state: { settings: {} } }, files }, mem: {}, code: '482913', name: 'PC', teamIn: async (m, u8) => { got.push(m.id); return accept; }, teamSeen: () => false };
+    const r = await handleRequest(ctx, { method: 'POST', path: P + 'pair', query: {}, key: '', json: { code: '482913', name: 'Т' } });
+    ctx.mem.peers[r.json.key].role = role;
+    const put = (meta) => handleRequest(ctx, { method: 'POST', path: P + 'put', query: {}, key: r.json.key, json: { meta: { id: 'team-songs-1', name: 'x.melete', kind: 'share', size: 3, ...meta }, off: 0, b64: 'AQID' } }, new Map());
+    return { put, got, files };
+  };
+  it('«Приёмник песен» принимает пакет команды только с `sent`; пакет применяется, в файлы не кладётся', async () => {
+    const { put, got, files } = await setup('receive');
+    expect((await put({ sent: true, team: true })).status).toBe(200);
+    expect(got).toEqual(['team-songs-1']); expect(files.added).toBeUndefined();
+    expect((await put({ team: true })).status).toBe(403); // без `sent` — отказ роли, как раньше
+  });
+  it('«Пульт» и «Зритель» пакет команды не принимают', async () => {
+    for (const role of ['control', 'view', 'follow']) { const { put, got } = await setup(role); expect((await put({ sent: true, team: true })).status).toBe(403); expect(got).toEqual([]); }
+  });
+  it('пакет не принят (мусор) — отправитель получает отказ 422 и оставит участника в очереди', async () => {
+    const { put } = await setup('receive', false);
+    expect((await put({ sent: true, team: true })).status).toBe(422);
+  });
+});

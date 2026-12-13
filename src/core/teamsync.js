@@ -148,8 +148,16 @@ export function createTeamSync(app, { H = http, now = () => Date.now(), ls = glo
     }
   }
 
+  // «Сейчас уйдёт» для окна настроек: у участника с самым большим объёмом (настройки у всех одни, журналы разные);
+  // участников нет — всё, что выбрано (пустой журнал)
+  function estimate() {
+    const rec = get().members.filter((m) => m.role === 'member');
+    if (!rec.length) return batchFor(get(), '', data());
+    return rec.map((m) => batch(m.ref)).reduce((a, b) => (b.bytes > a.bytes || (b.bytes === a.bytes && waitingOf(b) > waitingOf(a)) ? b : a));
+  }
+
   return {
-    get, put, batch, sendTo, sendAll, tick, deviceOf: (m) => deviceOf(get(), m), heal, subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
+    get, put, batch, estimate, sendTo, sendAll, tick, deviceOf: (m) => deviceOf(get(), m), heal, subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
     get busy() { return busy; },
     start() { if (!timer && teamAvail()) { timer = setInterval(() => tick().catch((e) => log('team', 'проверка команды: ' + ((e && e.message) || e), 'w')), TICK); setTimeout(() => tick().catch(() => {}), 25000); } },
     stop() { clearInterval(timer); timer = 0; },
