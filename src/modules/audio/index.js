@@ -392,16 +392,17 @@ function keySheet() {
       '<p class="ftr">' + t('key.hint') + '</p>';
   };
   const center = (el) => { const r = el.querySelector('#kruler'), on = r && r.querySelector('[aria-pressed="true"]'); if (on) r.scrollLeft += on.getBoundingClientRect().left - r.getBoundingClientRect().left - (r.clientWidth - on.offsetWidth) / 2; };
+  const ac = new AbortController(); // закрыли шторку — разбор тональности отменяется (воркер останавливается), слабое устройство не считает зря
   ui.sheet(body, (el, sh) => {
     requestAnimationFrame(() => center(el)); setTimeout(() => center(el), 320); // и после того, как шторка выехала
     const upd = () => { sh.update(); requestAnimationFrame(() => center(el)); };
     // тональность и строй записи — один раз на запись
-    if (!ana()) import('../../core/songanalyze.js').then((m) => m.analyzeAudio(tr.blob)).then((r) => {
+    if (!ana()) import('../../core/songanalyze.js').then((m) => m.analyzeAudio(tr.blob, { signal: ac.signal })).then((r) => {
       const all = st().pana || (st().pana = {});
       all[tr.id] = { pc: r.key ? r.key.pc : 0, minor: !!(r.key && r.key.minor), cents: r.tuning ? r.tuning.cents : null };
       ctx.store.save();
       if (el.isConnected) upd();
-    }).catch(() => { const d = el.querySelector('#kdet'); if (d) d.textContent = t('key.detectFail'); });
+    }).catch((e) => { if (e && e.name === 'AbortError') return; const d = el.querySelector('#kdet'); if (d) d.textContent = t('key.detectFail'); });
     el.addEventListener('input', (e) => {
       if (!e.target.matches('[data-kc]')) return;
       const [p] = pitchOf(tr), v = +e.target.value;
@@ -419,7 +420,7 @@ function keySheet() {
       else setPitch(0, 0);
       upd();
     });
-  });
+  }, { onClose: () => ac.abort() });
 }
 
 // Шторка «Дорожки и ноты» записи (обработки — src/core/jobs.js). Дорожки: режим 2 / 4 / 6; есть набор — микшер,

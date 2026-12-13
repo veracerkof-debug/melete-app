@@ -32,6 +32,7 @@ import { createSetlists } from './metrosets.js';
 import { newEvent, saveEvent, upcoming as upcomingEvents } from './calendar.js';
 import { dayStart } from './time.js';
 import { outBtnHTML, bindOutput, outRefresh } from './screens/outputsheet.js';
+import { cmix } from '../ui/cmix.js';
 
 export const SIZES = ['full', 'half', 'quarter', 'strip'];
 
@@ -370,7 +371,7 @@ export function mountModule(app, mod, host, size = 'full', frame = host) {
   // залитые кнопки внутри окна (--mod-deep) и цвет текста на них (--mod-on): тёмный оттенок на светлой палитре не нужен, на тёмной — глубже, чтобы читалось в любой палитре
   const onWhite = /^#?f{3}(f{3})?$/i.test(mod.on || '#fff');
   frame.style.setProperty('--mod-on', mod.on || '#fff');
-  frame.style.setProperty('--mod-deep', onWhite ? 'color-mix(in srgb,' + mod.color + ' 78%,black)' : mod.color);
+  frame.style.setProperty('--mod-deep', onWhite ? cmix(mod.color, 78, 'black') : mod.color);
   if (heavyStub(mod)) { // тяжёлый модуль в веб-версии: заглушка с описанием и ссылкой на приложение
     host.innerHTML = heavyHTML(ctx, mod);
     return { ctx, resize() {}, unmount() { host.innerHTML = ''; frame.classList.remove('pane', size); } };
@@ -388,6 +389,7 @@ export function mountModule(app, mod, host, size = 'full', frame = host) {
     // (у остальных — медиатека, ноты, тюнер… — защиты нет: она выключала бы и запись экрана)
     const guarded = !!mod.multitouch;
     if (guarded) guardOpen();
+    try { if (app.devmode && app.devmode.warnOpen(mod.id)) ui.toast(coreT('dev.warn')); } catch { /* предупреждение необязательно */ } // слабое устройство: один раз на инструмент
     firstHelp(app, mod, host); // при первом открытии — инструкция (с подсветкой, если у модуля есть шаги)
     // понимает MIDI — слушает клавиатуру и воспроизводит свои записи, пока открыт
     const midiOff = mod.midiIn && app.midi ? app.midi.attach(mod.id, mod) : () => {};

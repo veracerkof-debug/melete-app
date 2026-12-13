@@ -15,7 +15,10 @@ export function autoPerf(nav = typeof navigator !== 'undefined' ? navigator : {}
   return (mem && mem < 4) || (cores && cores <= 4) ? 'eco' : 'full';
 }
 // Режим по настройке: только явный «облегчённый», всё остальное — полный (автоподбор не применяется: решение автора)
-export const resolvePerf = (want) => (want === 'eco' ? 'eco' : 'full');
+// «Режим устройства» (core/devmode.js): на слабом устройстве экономный включается сам, не меняя сохранённой настройки
+const AUTO = { eco: false };
+export const setAutoEco = (on) => { AUTO.eco = !!on; };
+export const resolvePerf = (want) => (want === 'eco' || AUTO.eco ? 'eco' : 'full');
 export const setPerf = (level) => { PERF.level = level === 'eco' ? 'eco' : 'full'; };
 export const ENGINES = ['wl', 'nodes'];
 export const setEngine = (e) => { PERF.engine = e === 'nodes' ? 'nodes' : 'wl'; };

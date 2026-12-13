@@ -16,6 +16,7 @@ import { tonicName, keyLabel } from '../../music/transpose.js';
 import { chromaSVG, chordSteps } from '../../ui/chroma.js';
 
 import meta, { ICON } from './meta.js';
+import { cmix } from '../../ui/cmix.js';
 const SECS = ['circle', 'scales', 'chords', 'keys', 'intervals'];
 // Определитель — выключен по умолчанию везде, включается в «Модулях и функциях» (слово автора 06.11.2026: вкладка
 // портит вид; settings.theory.find)
@@ -101,7 +102,7 @@ function circleSVG(k) {
     const a = ((i * 30 - 90) * Math.PI) / 180, a0 = a - Math.PI / 12 + 0.008, a1 = a + Math.PI / 12 - 0.008, near = i === (sp + 1) % 12 || i === (sp + 11) % 12;
     [[false, 156, 108, mp, i === 6 ? 'F♯/G♭' : MAJ_NAMES[mp], 17], [true, 106, 66, (mp + 9) % 12, MIN_NAMES[(mp + 9) % 12] + 'm', 13]].forEach(([mn, r1, r2, pc, lab, fs]) => {
       const isSel = i === sp && mn === th.minor, rel = i === sp && mn !== th.minor;
-      const fill = isSel ? 'var(--tint)' : near || rel ? 'color-mix(in srgb,var(--tint) 24%,var(--cell))' : mn ? 'var(--fill)' : 'var(--cell)';
+      const fill = isSel ? 'var(--tint)' : near || rel ? cmix('var(--tint)', 24, 'var(--cell)') : mn ? 'var(--fill)' : 'var(--cell)';
       const [tx, ty] = P((r1 + r2) / 2, a), aria = t(mn ? 'key.min' : 'key.maj', { root: mn ? lab.slice(0, -1) : lab });
       s += '<g class="sec" data-x="key" data-pc="' + pc + '" data-minor="' + (mn ? 1 : 0) + '" role="button" tabindex="0" aria-pressed="' + isSel + '" aria-label="' + aria +
         '"><path d="' + arc(r1, r2, a0, a1) + '" fill="' + fill + '"/><text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) +

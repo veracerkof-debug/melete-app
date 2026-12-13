@@ -56,6 +56,7 @@ export function songFilterSheet(app, view, rerender) {
   }));
 }
 
+const LAZY_FIRST = 120, LAZY_STEP = 120;
 export function libraryHTML(app, view) {
   const L = ensureLib(app.store.state, t), all = app.store.songs(), arch = app.store.archivedSongs(), st = app.store.state.settings;
   if (view.arch && !arch.length) view.arch = false; // архив опустел — обычный список
@@ -107,14 +108,21 @@ export function libraryHTML(app, view) {
   const selAct = sel ? '<div class="selacts"><button class="cell act slsel" data-act="selset"' + (sel.size ? '' : ' disabled') + '>' + t('songs.toSet') + '</button><button class="cell act" data-act="selsend"' + (sel.size ? '' : ' disabled') + '>' + t('share.title') + '</button><button class="cell act" data-act="selcat"' + (sel.size ? '' : ' disabled') + '>' + t('songs.selCat') + '</button><button class="cell act" data-act="' + (view.arch ? 'selunarch' : 'selarch') + '"' + (sel.size ? '' : ' disabled') + '>' + t(view.arch ? 'songs.unarch' : 'songs.toArch') + '</button><button class="cell act danger" data-act="seldel"' + (sel.size ? '' : ' disabled') + '>' + t('song.delete') + '</button></div>' : '';
   // компьютер: таблица слева, предпросмотр выбранной песни справа (songsdesk.js, desk-songs.css)
   const dk = isDesk(), prevId = dk && !sel ? (list.some(({ s }) => s.id === view.prev) ? view.prev : list[0].s.id) : '';
-  return h + archBar + dupBar + selBar + (dk ? '<div class="dlib"><div class="dlist">' : '') + '<div class="slist">' + list.map(({ s, st: ss }) => {
+  // Длинный список (слабые устройства, слово автора 13.12.2026): сначала первые LAZY_FIRST строк, остальные — порциями,
+  // когда прокрутка подходит к концу (shell.js: moreSongs). Выбор нескольких и компьютер — весь список сразу (там нужны все строки)
+  const lazy = !dk && !sel && list.length > LAZY_FIRST + 60, sigq = [view.q, view.cat, view.genre, view.tag, view.dup, view.arch, view.sort].join('|');
+  if (view.limSig !== sigq) { view.limSig = sigq; view.lim = 0; }
+  let at = lazy ? Math.min(list.length, Math.max(view.lim || 0, LAZY_FIRST)) : list.length;
+  const rowHTML = ({ s, st: ss }) => {
     const g = genreOf(L, s.genre), c = catOf(L, s.cat), tags = (s.tags || []).map((id) => tagOf(L, id)).filter(Boolean);
     return '<button class="stile3' + (sel && sel.has(s.id) ? ' sel' : '') + (prevId === s.id ? ' cur' : '') + '" data-song="' + s.id + '"' + (sel ? ' role="checkbox" aria-checked="' + sel.has(s.id) + '"' : '') + ' style="--g:' + (g ? g.color : 'var(--l3)') + '">' + (dk ? rowKeyHTML(s) : '') + '<div class="grow"><div class="ttl">' + (sel ? '<i class="selmk" aria-hidden="true">' + (sel.has(s.id) ? '✓' : '') + '</i>' : '') +
       (c ? '<i class="cdot" style="background:' + c.color + '" title="' + esc(c.name) + '"></i>' : '') + esc(s.title) + '</div><div class="st">' +
       esc([s.artist, [s.key, ...(s.keys || [])].filter(Boolean).join(' / '), s.currentBpm ? s.currentBpm + ' bpm' : ''].filter(Boolean).join(' · ') || t('songs.noArtist')) + '</div>' +
       (tags.length ? '<div class="tagrow">' + tags.map((x) => chipHTML(x, 'sm')).join('') + '</div>' : '') +
       '</div>' + (dk ? rowColsHTML(s) : '') + '<div class="val"><div>' + mBadge(getPct(s), st) + '</div>' + (st.toolsOnly ? '' : '<div class="num" style="font-size:12px;margin-top:3px">' + fmtDur(ss.total) + '</div>') + '</div></button>';
-  }).join('') + '</div>' + (dk ? '</div>' + (sel ? '' : previewHTML(app.store.songById(prevId))) + '</div>' : '') + selAct;
+  };
+  view.moreRows = lazy ? () => { const part = list.slice(at, at + LAZY_STEP); at += part.length; view.lim = at; return { html: part.map(rowHTML).join(''), done: at >= list.length }; } : null;
+  return h + archBar + dupBar + selBar + (dk ? '<div class="dlib"><div class="dlist">' : '') + '<div class="slist">' + (lazy ? list.slice(0, at) : list).map(rowHTML).join('') + (lazy && at < list.length ? '<div class="slmore" aria-hidden="true"></div>' : '') + '</div>' + (dk ? '</div>' + (sel ? '' : previewHTML(app.store.songById(prevId))) + '</div>' : '') + selAct;
 }
 
 /* ---------- карточка песни ---------- */

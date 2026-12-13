@@ -69,16 +69,21 @@ export async function decodeMono(blob, { mid = null, range = null } = {}) {
   return x;
 }
 
-const inWorker = (x) => new Promise((res, rej) => {
+// Воркер разбора; signal — отмена (воркер останавливается, обещание отклоняется AbortError): шторка закрыта — считать дальше незачем
+const inWorker = (x, signal) => new Promise((res, rej) => {
+  if (signal && signal.aborted) { rej(Object.assign(new Error('abort'), { name: 'AbortError' })); return; }
   const w = new Worker(new URL('./analyze.worker.js', import.meta.url), { type: 'module' });
-  w.onmessage = (e) => { res(e.data); w.terminate(); };
-  w.onerror = (e) => { rej(e); w.terminate(); };
+  const stop = () => { w.terminate(); rej(Object.assign(new Error('abort'), { name: 'AbortError' })); };
+  if (signal) signal.addEventListener('abort', stop, { once: true });
+  w.onmessage = (e) => { if (signal) signal.removeEventListener('abort', stop); res(e.data); w.terminate(); };
+  w.onerror = (e) => { if (signal) signal.removeEventListener('abort', stop); rej(e); w.terminate(); };
   w.postMessage(x, [x.buffer]);
 });
 
 // → { tempo: { bpm, conf } | null, key: { pc, minor, conf } | null }
 export async function analyzeAudio(blob, opts = {}) {
   const x = await decodeMono(blob, opts);
-  if (typeof Worker !== 'undefined') { try { return await inWorker(x.slice()); } catch { /* без потока — на месте */ } }
+  if (opts.signal && opts.signal.aborted) throw Object.assign(new Error('abort'), { name: 'AbortError' });
+  if (typeof Worker !== 'undefined') { try { return await inWorker(x.slice(), opts.signal); } catch (e) { if (e && e.name === 'AbortError') throw e; log('mir', 'разбор в потоке не вышел, считаем на месте: ' + (e && (e.message || e.type) || e), 'w'); } }
   return analyze(x, SR);
 }

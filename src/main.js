@@ -1,3 +1,4 @@
+import './core/polyfills.js'; // запасные методы для старых WebView — первыми
 import './styles/tokens.css';
 import './styles/base.css';
 // Стили сессии — до стилей модулей, как в прототипе: правила окон модулей уточняют общие правила сессии

@@ -3,6 +3,7 @@
 // (settings.accent) — оттенок той же палитры. Свои цвета меток, категорий и событий человек выбирает сам — палитра их не трогает.
 // Отдельно: «Лунный свет» — только оттенки серого (для любителей), и «Свой цвет» — все оттенки из одного основного
 // цвета (settings.ownMain), хоть всё красное, хоть всё фиолетовое. Свой фон (settings.ownBg) — в settings.applyTheme.
+import { cmix } from '../ui/cmix.js';
 
 export const HUES = ['orange', 'red', 'yellow', 'green', 'mint', 'teal', 'cyan', 'blue', 'indigo', 'purple', 'pink', 'brown', 'graphite'];
 
@@ -139,7 +140,7 @@ export function accentVars(settings, env = {}) {
   if (p === 'classic' && accent === 'orange') return forced ? { '--on-tint': forced } : null; // цвета темы как есть
   // свой цвет: акцент — сам основной цвет
   const c = p === 'own' ? palOf(settings).orange : hueColor(settings, ACCENT_HUE[accent] || 'orange'), P = palOf(settings);
-  const deep = (x, k) => 'color-mix(in srgb,' + x + ' ' + k + '%,var(--ink))';
+  const deep = (x, k) => cmix(x, k, 'var(--ink)');
   return {
     '--tint': P.soft ? deep(c, 80) : c, // пастель на светлом фоне: акцент чуть глубже, иначе вкладки и ссылки не читаются
     '--tint-text': readableOn(c, env.surfaces || SURFACES.light, env.dark ? '#FFFFFF' : '#161514', P.soft || accent === 'graphite' ? 0.62 : p === 'neon' ? 0.72 : 0.78),

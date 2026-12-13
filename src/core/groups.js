@@ -5,9 +5,15 @@ import { t } from '../i18n/index.js';
 import { modules, moduleById } from '../modules/index.js';
 import { isOn } from './settings.js';
 import { moduleName } from './modules.js';
+import { EXTRA_MODULES } from './tiers.js';
 
 // Редко нужные во время занятия (слово автора 30.11.2026): не на виду — в «Ещё» под «Редко нужные», на вкладке «Инструменты» — среди убранных (возвращаются кнопкой там же)
 export const RARE_TOOLS = ['glider', 'convert'];
+// Слабое устройство (core/devmode.js, слово автора 13.12.2026): пока человек не расставлял плитки сам, дополнительные
+// инструменты (core/tiers.js) убраны под «Скрытые» — туда же, где редкие; ядро — на виду
+let weakHide = false;
+export const setWeakHide = (on) => { weakHide = !!on; };
+export const defaultOffTools = () => (weakHide ? [...new Set([...RARE_TOOLS, ...EXTRA_MODULES])] : RARE_TOOLS);
 // В ленте и «Ещё» занятия не показываются совсем (слово автора 30.11.2026): глайдер и конвертер — отдельные инструменты, тренажёры и студия — не для занятия, тюнер — плавающая кнопка
 export const SESSION_HIDE = ['glider', 'convert', 'ear', 'studio']; // тюнер — обычный инструмент в «Ещё» (слово автора 30.11.2026), не плавающая кнопка
 export const groupIdOf = (m) => (m && (m.group || m.id)) || null;
