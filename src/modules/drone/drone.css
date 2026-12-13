@@ -145,3 +145,20 @@
 .dch.ico svg{width:100%;max-width:46px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .arates button{min-height:48px;display:grid;place-items:center}
 .arates button svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Экран «Звук» с графическими регуляторами (13.12.2026) */
+.gsnd{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;margin:8px 0}
+.gsnd .dsb{align-items:center;justify-content:center;gap:4px;text-align:center;min-height:62px;padding:6px 4px}
+.gsnd .dsb svg{width:36px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gsnd .dsb b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.gfine .group{margin-top:8px}
+.gcard{background:var(--cell);border-radius:20px;padding:8px 10px 10px;margin:8px 0}
+.grow2{display:flex;gap:8px}
+.grow2 .gcard{margin:0}
+.glayers{flex:none;width:136px;padding:8px 4px}
+.glayers .hdr2{font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--l2);height:20px;padding:0 6px}
+.gfaders{display:flex}
+.gfaders .gvf{flex:1}
+.gmain{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:6px 12px}
+.gfine .gcv,.gfine .gmx{margin-top:12px}
+.gfine .gcv .gi{margin-top:2px}
