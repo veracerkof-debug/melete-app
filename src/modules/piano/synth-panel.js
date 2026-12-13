@@ -5,6 +5,7 @@
 import { PRESETS, PATCH_RANGE, KNOB_DEF, MIX_KNOBS, knobsOf, knobVal, presetOf, pianoPatch, pianoLayer, applyPreset } from '../../audio/synth.js';
 import { harmAmp } from '../../audio/waves.js';
 import { presetRow, promptName, presetManager } from '../../ui/presets.js';
+import { xyHTML, hsHTML, envHTML, eqHTML, bindGfx } from '../../ui/gfx.js'; // графические регуляторы (слово автора 13.12.2026)
 
 const SH = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
@@ -240,6 +241,49 @@ function mkbBind(ctx, root, rerender, offs) {
   });
 }
 
+
+/* ---------- графические регуляторы (шторка «Звук пианино») ---------- */
+
+// Какие настройки звука куда ложатся. У каждого звука ручки свои (knobsOf), поэтому экран собирается по ним:
+// «Характер» — яркость × вторая настройка тембра; кривая «удар — спад — хвост» (спад двигает ещё и уровень); «Тон» — три полосы
+// эквалайзера слоя; громкость и «Зал»; остальные настройки звука — компактным рядом. Ручек не прибавилось и не убавилось.
+export function planOf(s) {
+  const ks = knobsOf(s), has = (k) => ks.includes(k), used = new Set();
+  const take = (list) => { const k = list.find((x) => has(x) && !used.has(x)); if (k) used.add(k); return k; };
+  const x = take(['bright', 'fmi', 'tone', 'res']), y = take(['cho', 'tineAmp', 'res', 'tone', 'ab', 'touch']);
+  const hit = take(['att', 'ath', 'touch']), dec = take(['dec']), sus = dec ? take(['sus']) : null, rel = take(['rel']), space = take(['hall', 'rev']);
+  return { x, y, hit, dec, sus, rel, space, extras: ks.filter((k) => !used.has(k)) };
+}
+const PW = { att: 3 }; // время атаки от 1 мс до 1,5 с: мелкие значения растянуты
+const stepOf = (k, lo, hi) => (k.startsWith('eq') ? 0.5 : hi - lo > 100 ? 1 : hi - lo > 5 ? 0.1 : 0.01);
+
+function gfxHTML(ctx, s) {
+  const { t, ui } = ctx, pl = planOf(s), pre = presetOf(s.preset) || {};
+  // двойное касание — как в пресете (громкость и эквалайзер — ноль); нет значения в пресете — прежнее
+  const defOf = (k) => (MIX_KNOBS.includes(k) ? KNOB_DEF[k] : k === 'fmi' ? (pre.fm ? pre.fm.index : 0) : pre[k] != null ? pre[k] : KNOB_DEF[k]);
+  const gp = (k, o = {}) => { const [min, max] = PATCH_RANGE[k], v = knobVal(s, k); return { attr: 'data-pk', k, v, min, max, step: stepOf(k, min, max), def: defOf(k) ?? v, pw: PW[k], ...o }; };
+  const lab = (k) => labelOf(ctx, s, k);
+  const hf = (k) => (k === 'att' ? { fmt: 'ms', unit: t('u.ms', { n: '' }).trim() + '|' + t('u.s', { n: '' }).trim() } : k === 'dec' || k === 'rel' ? { fmt: 'num', dec: 2, unit: ' ' + t('u.s', { n: '' }).trim() } :
+    k === 'fmi' || k === 'res' ? { fmt: 'num', dec: 1 } : { fmt: 'v100' });
+  const pc = (k) => Math.round(((knobVal(s, k) - PATCH_RANGE[k][0]) / (PATCH_RANGE[k][1] - PATCH_RANGE[k][0])) * 100);
+  const xy = pl.x ? '<div class="gcard pgx-xy">' + xyHTML({ p1: gp(pl.x, { role: 'x' }), p2: pl.y ? gp(pl.y, { role: 'y' }) : null, label: t('g.char'), lbl: ['', '', pl.y ? '↑ ' + lab(pl.y) : '', lab(pl.x) + ' →'], text: pc(pl.x) + (pl.y ? ' · ' + pc(pl.y) : '') }) + '</div>' : '';
+  const main = '<div class="gcard pgx-main">' + hsHTML(gp('vol'), t('k.vol'), hf('vol')) + (pl.space ? hsHTML(gp(pl.space), lab(pl.space), hf(pl.space)) : '') + '</div>';
+  const extras = pl.extras.length ? '<div class="gcard pgx-ex" style="--n:' + pl.extras.length + '">' + pl.extras.map((k) => hsHTML(gp(k), lab(k), { ...hf(k), cls: 'cmp' })).join('') + '</div>' : '';
+  const pts = { p1: pl.hit ? gp(pl.hit, { inv: pl.hit !== 'att' }) : null, p2: pl.dec ? gp(pl.dec) : null, y2: pl.sus ? gp(pl.sus) : null, p3: pl.rel ? gp(pl.rel) : null };
+  const env = '<div class="gcard">' + envHTML(pts, t('g.env'), [t('g.p1'), t('g.p2'), t('g.p3')], t('g.drag')) + '</div>';
+  const eq = '<div class="gcard">' + eqHTML({ lo: gp('eqlo'), mid: gp('eqmid'), hi: gp('eqhi') }, t('g.eq'), [t('k.eqlo'), t('k.eqmid'), t('k.eqhi')], t('g.eqhint')) + '</div>';
+  const q = ctx.audio.mixer.state.perf === 'eco' ? t('perf.eco') : t('perf.full');
+  return '<div class="pgx"><div class="pgx-top">' + xy + main + '</div>' + extras + env + eq +
+    '<div class="pgx-act"><button class="pgxb sv" data-psave>' + ui.esc(t('save')) + '</button><button class="pgxb" data-pq>' + ui.esc(t('quality', { v: q })) + '</button></div></div>';
+}
+
+// Подпись тянутой точки в шапке кривой и линии тона: «Атака 120 мс», «Спад 0,8 с · Уровень 40%», «Низ +3 dB»
+function gfxText(ctx, el, role) {
+  if (!role) return '';
+  const s = activeOf(ctx), one = (r) => { const p = el.querySelector('.gp[data-r="' + r + '"]'); return p ? labelOf(ctx, s, p.dataset.pk) + ' ' + fmt(ctx, p.dataset.pk, +p.dataset.kv) : ''; };
+  return role === 'p2' && el.querySelector('.gp[data-r="y2"]') ? one('p2') + ' · ' + one('y2') : one(role);
+}
+
 /* ---------- панель ---------- */
 
 const store = (ctx) => ctx.store.all();
@@ -247,7 +291,7 @@ const activeOf = (ctx) => { const P = store(ctx), L = pianoLayer(P); if (slot ==
 const nameOf = (ctx, s) => (s ? s.name || (PRESETS[s.preset] ? ctx.t('pre.' + s.preset) : '') : '');
 
 export function synBody(ctx, inline) {
-  const { t, ui } = ctx, P = store(ctx), main = pianoPatch(P), L = pianoLayer(P), s = activeOf(ctx), mode = ctx.audio.mixer.state.mode;
+  const { t, ui } = ctx, P = store(ctx), main = pianoPatch(P), L = pianoLayer(P), s = activeOf(ctx);
   const kn = (k) => knobSVG(ctx, k, knobVal(s, k), labelOf(ctx, s, k));
   const builtins = Object.keys(PRESETS).map((k) => [k, t('pre.' + k)]);
   const tab = (id, label, on) => '<button class="slt' + (on ? ' on' : '') + '" data-slot="' + id + '" aria-pressed="' + on + '">' + label + '</button>';
@@ -257,21 +301,34 @@ export function synBody(ctx, inline) {
     (L ? tab('layer', '<small>' + t('slot.layer') + '</small>' + ui.esc(nameOf(ctx, L)), slot === 'layer') +
       '<button class="sltx" data-slotdel aria-label="' + ui.esc(t('slot.del')) + '" title="' + ui.esc(t('slot.del')) + '">×</button>'
       : '<button class="slt add" data-slotadd title="' + ui.esc(t('slot.hint')) + '">＋ ' + t('slot.layer') + '</button>') + '</div>';
-  // ручки и живой сигнал; во встроенной панели — без «корпуса» (слово автора 06.11.2026: только ручки и окно сигнала)
-  const knobs = '<div class="retro' + (inline ? ' inl' : '') + '">' + (inline ? '' : '<i class="scr tl"></i><i class="scr tr"></i><i class="scr bl"></i><i class="scr br"></i>' +
-    '<div class="rhead"><b>MELETE · SYN-1</b><span class="led"></span></div>') + '<div class="lcd"><canvas class="scopec" aria-hidden="true"></canvas><span class="sclab"></span><span class="lcdn">' +
+  // встроенная панель: ручки и живой сигнал без «корпуса» (слово автора 06.11.2026: только ручки и окно сигнала); шторка — графика ниже
+  const knobs = !inline ? '' : '<div class="retro inl"><div class="lcd"><canvas class="scopec" aria-hidden="true"></canvas><span class="sclab"></span><span class="lcdn">' +
     ui.esc(nameOf(ctx, s)) + '</span></div>' +
     '<div class="rsec wide"><span class="rt">' + t(slot === 'layer' ? 'sec.layer' : 'sec.sound') + '</span><div class="krow">' + knobsOf(s).map(kn).join('') + '</div></div>' +
     '<div class="rsec wide"><span class="rt">MIX</span><div class="krow">' + MIX_KNOBS.map(kn).join('') + '</div></div></div>';
-  const pick = slots + presetRow(ctx.presets('piano'), s.preset, builtins);
+  const pick = slots + presetRow(ctx.presets('piano'), s.preset, builtins, { save: inline });
+  const pack = s.kind === 'grand' && ctx.packs && !ctx.packs.has('piano') ? '<div class="group">' + ctx.packs.row('piano') + '</div>' : ''; // полный рояль — пакет (src/core/packs.js): не скачан — строка «Скачать» прямо здесь; пока его нет, звучит облегчённый
+  if (!inline) return ui.snav(t('syn.title')) + pick + pack + gfxHTML(ctx, s) + '<div class="mkdock">' + mkbHTML(ctx) + '</div>'; // слово автора 13.12.2026: графика вместо ручек, без прокрутки
   // встроенная панель: сверху ручки, внизу — выбор звука и слоя, ближе к клавишам
-  return (inline ? '' : ui.snav(t('syn.title'))) + (inline ? knobs + '<div class="pspick">' + pick + '</div>' : pick + knobs) +
-    // полный рояль — пакет (src/core/packs.js): не скачан — строка «Скачать» прямо здесь; пока его нет, звучит облегчённый
-    (!inline && s.kind === 'grand' && ctx.packs && !ctx.packs.has('piano') ? '<div class="group">' + ctx.packs.row('piano') + '</div>' : '') +
-    (inline ? '' : '<div class="hdr">' + t('mode') + '</div><div class="group"><div class="cellcol">' +
-      ui.seg('amode', [['fast', t('mode.fast')], ['bal', t('mode.bal')], ['smooth', t('mode.smooth')]], mode, t('mode')) + '</div></div><p class="ftr">' + t('mode.hint') + '</p>' +
-      '<div class="hdr">' + t('perf') + '</div><div class="group"><div class="cellcol">' + ui.seg('aperf', [['full', t('perf.full')], ['eco', t('perf.eco')]], ctx.audio.mixer.state.perf, t('perf')) + '</div></div><p class="ftr">' + t('perf.hint') + ' ' + t('mix.ftr') +
-      '</p><div style="height:120px"></div><div class="mkdock">' + mkbHTML(ctx) + '</div>');
+  return knobs + '<div class="pspick">' + pick + '</div>';
+}
+
+// «Качество»: задержка и режим звука — отдельной шторкой (на экране звука им нет места, а менять их нужно редко)
+function qualitySheet(ctx, after) {
+  const { t, ui } = ctx, mx = ctx.audio.mixer;
+  const body = () => ui.snav(t('perf')) + '<div class="hdr">' + t('perf') + '</div><div class="group"><div class="cellcol">' +
+    ui.seg('aperf', [['full', t('perf.full')], ['eco', t('perf.eco')]], mx.state.perf, t('perf')) + '</div></div><p class="ftr">' + t('perf.hint') + ' ' + t('mix.ftr') + '</p>' +
+    '<div class="hdr">' + t('mode') + '</div><div class="group"><div class="cellcol">' +
+    ui.seg('amode', [['fast', t('mode.fast')], ['bal', t('mode.bal')], ['smooth', t('mode.smooth')]], mx.state.mode, t('mode')) + '</div></div><p class="ftr">' + t('mode.hint') + '</p>';
+  ui.sheet(body, (el, sh) => el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-seg] [data-v]');
+    if (!b) return;
+    if (b.closest('[data-seg="aperf"]')) mx.setPerf(b.dataset.v);
+    else if (b.closest('[data-seg="amode"]')) { mx.setMode(b.dataset.v); ui.toast(t('mode.later')); }
+    else return;
+    sh.update();
+    after();
+  }));
 }
 
 // Привязать панель к root. rerender() перерисовывает её; onClose — закрыть встроенную панель
@@ -280,6 +337,19 @@ export function synBind(ctx, root, inline, { rerender, onClose, onChange = () =>
   let stopScope = () => {};
   const startScope = () => { stopScope(); stopScope = scopeStart(ctx, root.querySelector('.scopec'), () => activeOf(ctx)); };
   setTimeout(startScope, 40);
+  if (!inline) setTimeout(() => { const row = root.querySelector('.prow'), on = row && row.querySelector('[aria-pressed="true"]'); if (on) row.scrollLeft = Math.max(0, on.offsetLeft - 16); }, 60); // выбранный звук виден в ряду
+  // графические регуляторы шторки (ui/gfx.js): для кода они как ручки — скрытые узлы data-pk со значением, событиями input (на ходу) и change (отпустили)
+  if (!inline) {
+    bindGfx(root, { onText: (el, role) => gfxText(ctx, el, role) });
+    const onGx = (e) => {
+      const p = e.target, k = p && p.dataset && p.dataset.pk;
+      if (!k || !p.classList.contains('gp')) return;
+      if (e.type === 'input') { const v = +p.dataset.kv; if (Number.isFinite(v)) { activeOf(ctx)[k] = v; live(); } } else ctx.store.save();
+    };
+    root.addEventListener('input', onGx);
+    root.addEventListener('change', onGx);
+    offs.push(() => { root.removeEventListener('input', onGx); root.removeEventListener('change', onGx); });
+  }
   // звучащие (и удержанные Hold) ноты слышат правку сразу
   const live = () => { if (ctx.audio.synth && ctx.audio.synth.refresh) ctx.audio.synth.refresh(); };
   // перерисовка без прыжков: ряд пресетов и сама панель остаются там, где их прокрутили
@@ -374,12 +444,7 @@ export function synBind(ctx, root, inline, { rerender, onClose, onChange = () =>
         ctx.ui.toast(ctx.t('preset.saved'));
       });
     } else if (g('[data-pman]')) presetManager(ctx.presets('piano'), re);
-    else if ((b = g('[data-seg="aperf"] [data-v]'))) { ctx.audio.mixer.setPerf(b.dataset.v); re(); }
-    else if ((b = g('[data-seg="amode"] [data-v]'))) {
-      ctx.audio.mixer.setMode(b.dataset.v);
-      re();
-      ctx.ui.toast(ctx.t('mode.later'));
-    }
+    else if (g('[data-pq]')) qualitySheet(ctx, re);
   };
   root.addEventListener('click', onClick);
   offs.push(() => root.removeEventListener('click', onClick));

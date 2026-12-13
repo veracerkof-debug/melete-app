@@ -1,9 +1,9 @@
 /* Графические регуляторы (ui/gfx.js): цвета — токены темы, рисунок не зависит от стиля; цели касания ≥ 44 px */
 .gx { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
 .gx:focus-visible { box-shadow: 0 0 0 2px var(--tint); border-radius: 14px; }
-.gx .gt { font-variant-numeric: tabular-nums; color: var(--tint-text, var(--tint)); font-weight: 800; font-size: 12px; }
-.gxy-h, .gl { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; font-size: 11px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: var(--l2); height: 20px; }
-.gl { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 700; color: var(--ink); height: 20px; }
+.gx .gt { text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--tint-text, var(--tint)); font-weight: 800; font-size: 12px; }
+.gxy-h, .ghl { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; font-size: 11px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: var(--l2); height: 20px; }
+.ghl { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 700; color: var(--ink); height: 20px; }
 /* xy */
 .gxy-s { position: relative; height: 168px; border-radius: 16px; background: var(--fill); overflow: hidden; cursor: crosshair; }
 .gxy-s .l { position: absolute; left: 0; right: 0; top: calc(var(--y) * 100%); height: 1px; background: var(--tint); opacity: .55; }
@@ -44,3 +44,15 @@
 .gmx .mxs .b { right: 0; justify-content: center; color: var(--ink); }
 .gmx .mxs i { position: absolute; top: 0; bottom: 0; width: 6px; background: #fff; box-shadow: 0 0 0 1px var(--tint); }
 .ghint { font-size: 12px; font-weight: 600; color: var(--l2); margin: 4px 2px 0; }
+/* кривая «удар — спад — хвост» (env) и линия тона (eq): рисунок вписан в поле по центру, высота ограничена (--gh) */
+.gcv.genv svg, .gcv.geq svg { width: 100%; height: auto; max-height: var(--gh, 96px); margin: 0 auto; }
+.gcv.geq .gi { cursor: ns-resize; }
+.gcv .hd.act { stroke-width: 5; }
+.gcv .zl { stroke: var(--l3); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.gcv .dl { font: 800 11px/1 var(--font); fill: var(--tint-text, var(--tint)); }
+.gxy.one .gxy-s .l:not(.v), .gxy.one .gxy-s .c, .gxy.one .gxy-s .d { display: none; }
+/* компактный ползунок (ряд из двух-трёх настроек) */
+.ghs.cmp .ghl { height: 16px; font-size: 12px; }
+.ghs.cmp .gtr { height: 28px; }
+.ghs.cmp .rail, .ghs.cmp .fill { top: 11px; }
+.ghs.cmp .gh { top: 3px; }
