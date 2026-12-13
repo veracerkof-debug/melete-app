@@ -22,7 +22,8 @@ test('норма чтения: включить, карточка дня, дог
   expect((await melete.settings()).bible.norm.strict).toBe(true);
   // своё напоминание
   await page.click('[data-bnact="newnote"]'); await page.waitForTimeout(400);
-  await page.fill('[data-nt="text"]', 'Прочитать главу'); await page.fill('[data-nt="at"]', '08:15');
+  await page.fill('[data-nt="text"]', 'Прочитать главу'); await page.click('[data-nt="at"]'); await page.waitForTimeout(400);
+  await page.click('.dpsheet [data-dph="480"]'); await page.click('.dpsheet [data-dpt="1"]'); await page.click('.dpsheet [data-close]'); await page.waitForTimeout(400);
   await page.locator('[data-nt="persist"]').evaluate((el) => el.click());
   await page.click('[data-ntact="save"]'); await page.waitForTimeout(500);
   s = await melete.settings();

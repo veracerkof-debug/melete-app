@@ -2,6 +2,7 @@
 // чат в Telegram, правовые тексты, соглашение при первом запуске.
 // Перенесено из legacy/practice.html (panelRoot, renderPanel, PPAGES, weekHTML, lookHTML, dataHTML, featHTML, statsHTML,
 // barsSVG, hbars, legalSheet, doExport, импорт копии).
+import { pickField } from '../../ui/datepick.js';
 import { Capacitor } from '@capacitor/core';
 import { isDesktop } from '../desktop.js';
 import { gdriveHTML, gdriveAct, gdriveShown } from './gdrivepage.js';
@@ -298,7 +299,7 @@ function bibleHTML(app) {
       (st.bible && st.bible.plan && String(st.bible.plan).startsWith('c') ? '<button class="cell act" data-bplanedit>' + t('bplan.edit') + '</button>' : '') +
       '<button class="cell act" data-bplannew>' + t('bplan.new') + '</button>' + '</div>' +
     '<div class="group"><div class="cell"><span class="grow">' + t('church.remind') + '</span>' + psw('brem', !!(st.bible && st.bible.remind && st.bible.remind.on), t('church.remind')) + '</div>' +
-      (st.bible && st.bible.remind && st.bible.remind.on ? '<div class="cell"><span class="grow">' + t('church.remindAt') + '</span><input type="time" class="inp num" data-bremt value="' + esc(st.bible.remind.time || '07:30') + '" step="900" aria-label="' + esc(t('church.remindAt')) + '"></div>' : '') + '</div>' +
+      (st.bible && st.bible.remind && st.bible.remind.on ? '<div class="cell"><span class="grow">' + t('church.remindAt') + '</span>' + pickField('time', { value: st.bible.remind.time || '07:30', aria: t('church.remindAt'), attrs: 'data-bremt', nat: 'inp num', step: 15 }) + '</div>' : '') + '</div>' +
     normHTML(app) +
     '<p class="ftr">' + t('church.hintOn') + (st.bible && st.bible.start ? ' ' + t('church.since', { d: st.bible.start.split('-').reverse().join('.') }) : '') + '</p>' +
     '<div class="hdr">' + t('bset.view') + '</div><div class="group"><div class="cell"><span class="grow">' + t('bset.barTop') + '</span><label class="sw"><input type="checkbox" data-bbartop' + (top ? ' checked' : '') + ' aria-label="' + esc(t('bset.barTop')) + '"><i></i></label></div></div>' +

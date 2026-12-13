@@ -46,3 +46,43 @@ describe('быстрые даты', () => {
     expect(q.map((o) => [o.m, o.d])).toEqual([[11, 16], [11, 20], [11, 23], [11, 27]]);
   });
 });
+
+import { parseVal, fmtVal, plateText, pickField } from '../src/ui/datepick.js';
+describe('поле-плашка: значения как у системных полей', () => {
+  const now = new Date(2026, 11, 13, 12).getTime();
+  it('разбор: дата, время, дата и время; чужое и несуществующее — null', () => {
+    expect(parseVal('date', '2026-12-13')).toBe(new Date(2026, 11, 13, 12).getTime());
+    expect(parseVal('date', '2026-02-31')).toBeNull();
+    expect(parseVal('date', '')).toBeNull();
+    expect(parseVal('time', '07:30', now)).toBe(new Date(2026, 11, 13, 7, 30).getTime());
+    expect(parseVal('time', '24:00', now)).toBeNull();
+    expect(parseVal('time', '7:30', now)).toBeNull();
+    expect(parseVal('datetime', '2026-12-13T19:30')).toBe(new Date(2026, 11, 13, 19, 30).getTime());
+    expect(parseVal('datetime', '2026-12-13T25:00')).toBeNull();
+  });
+  it('запись значения — тот же формат, что у полей (круг без потерь)', () => {
+    expect(fmtVal('date', new Date(2027, 0, 5, 3).getTime())).toBe('2027-01-05');
+    expect(fmtVal('time', new Date(2026, 11, 13, 7, 5).getTime())).toBe('07:05');
+    expect(fmtVal('datetime', new Date(2026, 11, 13, 19, 30).getTime())).toBe('2026-12-13T19:30');
+    for (const [k, v] of [['date', '2026-12-31'], ['time', '23:45'], ['datetime', '2026-03-01T00:00']]) expect(fmtVal(k, parseVal(k, v, now))).toBe(v);
+  });
+  it('подпись плашки: время как есть, пусто — тире, чужой год — с годом', () => {
+    expect(plateText('time', '07:30', now)).toBe('07:30');
+    expect(plateText('date', '', now)).toBe('—');
+    expect(plateText('date', 'мусор', now)).toBe('—');
+    expect(plateText('date', '2026-12-16', now)).not.toMatch(/2026/);
+    expect(plateText('date', '2027-01-02', now)).toMatch(/2027/);
+    expect(plateText('datetime', '2026-12-16T19:30', now)).toMatch(/· 19:30$/);
+  });
+  it('разметка: плашка с name и value и подписью; обычное поле — только по требованию (Windows/Linux)', () => {
+    const h = pickField('time', { name: 'startt', value: '18:00', aria: 'Время начала', step: 5 });
+    expect(h).toContain('data-dpf="time"');
+    expect(h).toContain('name="startt"');
+    expect(h).toContain('value="18:00"');
+    expect(h).toContain('aria-label="Время начала: 18:00"');
+    expect(h).toContain('data-dpstep="5"');
+    const n = pickField('datetime', { value: '2026-12-13T19:30', aria: 'x', native: true });
+    expect(n).toContain('type="datetime-local"');
+    expect(pickField('time', { value: '09:00', native: true, step: 15 })).toContain('step="900"');
+  });
+});

@@ -1,5 +1,6 @@
 // Характер Мелеты: режим (классика / навязчивая / без уведомлений), время занятий, «напомнить за», обращение по имени,
 // наборы слов. Один и тот же блок — при регистрации (src/core/screens/onboard.js) и в «Уведомлениях» (panel.js).
+import { pickField } from '../../ui/datepick.js';
 import { t, getLang } from '../../i18n/index.js';
 import { esc, seg, toast, sheet, snav } from '../../ui/index.js';
 import { setMascotGender } from '../../i18n/index.js';
@@ -58,7 +59,7 @@ export function remindFormHTML(st, { plan = '', test = true } = {}) {
       OFFSETS.map((m) => '<option value="' + m + '"' + (!x.at && x.min === m ? ' selected' : '') + '>' + offName(m) + '</option>').join('') +
       (!x.at && !OFFSETS.includes(x.min) ? '<option value="' + x.min + '" selected>' + offName(x.min) + '</option>' : '') +
       '<option value="abs"' + (x.at ? ' selected' : '') + '>' + t('rem.atTime') + '</option></select>' +
-      (x.at ? '<input type="time" class="inp" data-mlat="' + i + '" value="' + esc(x.at) + '" aria-label="' + esc(t('rem.atTime')) + '">' : '') +
+      (x.at ? pickField('time', { value: x.at, aria: t('rem.atTime'), attrs: 'data-mlat="' + i + '"', step: 5 }) : '') +
       '<select class="sortsel" data-mltone="' + i + '" aria-label="' + esc(t('rem.tone')) + '">' + TONES.map((k) => '<option value="' + k + '"' + (x.tone === k ? ' selected' : '') + '>' + t('rem.tone.' + k) + '</option>').join('') + '</select>' +
       '<button class="ic sm plain" data-mldel="' + i + '" aria-label="' + esc(t('rem.del')) + '">×</button></div>').join('') +
     (r.custom.length < CUSTOM_MAX ? '<button class="gfadd" data-mladd>' + t('rem.addNotif') + '</button>' : '');
@@ -76,7 +77,7 @@ export function remindFormHTML(st, { plan = '', test = true } = {}) {
 
 export function meleteHTML(st, { sets = false, test = false, who = true, remind = true, tama = true } = {}) {
   const r = remindOf(st), mode = r.mode;
-  const tm = '<input type="time" class="inp" data-ml="time" value="' + esc(r.time) + '" aria-label="' + esc(t('rem.time')) + '">';
+  const tm = pickField('time', { value: r.time, aria: t('rem.time'), attrs: 'data-ml="time"', step: 5 });
   // кто: Мелета или Мелетий — лицо и то, как говорит о себе
   const g = mascotOf(st), ring = st.uiStyle !== 'mono';
   const NONE = '<svg class="mlnone" viewBox="0 0 100 100" width="56" height="56" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="6 7"/></svg>';
@@ -93,7 +94,7 @@ export function meleteHTML(st, { sets = false, test = false, who = true, remind 
           OFFSETS.map((m) => '<option value="' + m + '"' + (!x.at && x.min === m ? ' selected' : '') + '>' + offName(m) + '</option>').join('') +
           (!x.at && !OFFSETS.includes(x.min) ? '<option value="' + x.min + '" selected>' + offName(x.min) + '</option>' : '') +
           '<option value="abs"' + (x.at ? ' selected' : '') + '>' + t('rem.atTime') + '</option></select>' +
-          (x.at ? '<input type="time" class="inp" data-mlat="' + i + '" value="' + esc(x.at) + '" aria-label="' + esc(t('rem.atTime')) + '">' : '') +
+          (x.at ? pickField('time', { value: x.at, aria: t('rem.atTime'), attrs: 'data-mlat="' + i + '"', step: 5 }) : '') +
           '<select class="sortsel" data-mltone="' + i + '" aria-label="' + esc(t('rem.tone')) + '">' + TONES.map((k) => '<option value="' + k + '"' + (x.tone === k ? ' selected' : '') + '>' + t('rem.tone.' + k) + '</option>').join('') + '</select>' +
           '<button class="ic sm" data-mldel="' + i + '" aria-label="' + esc(t('rem.del')) + '">' + DEL + '</button></div>').join('') +
           (r.custom.length < CUSTOM_MAX ? '<button class="cell act" data-mladd>' + t('rem.add') + '</button>' : '');

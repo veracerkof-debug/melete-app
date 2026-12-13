@@ -687,6 +687,7 @@ html.arrange .tabbar .tab[data-tab="home"],html.arrange .tabbar .tab[data-tab="t
 .pgrip::after{content:'';position:absolute;left:50%;bottom:4px;width:22px;height:3px;margin-left:-11px;border-radius:2px;background:currentColor;opacity:.55}
 .ptimes{display:flex;align-items:center;gap:10px}
 .ptimes .inp{font-size:20px;flex:1}
+.ptimes .dpplate{flex:1;font-size:var(--fs-7)}
 .pchk{display:flex;align-items:center;gap:8px;margin-top:12px;min-height:40px;font-size:15px}
 .pchk input{width:22px;height:22px}
 .gform .gflink{width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;align-items:center}

@@ -118,3 +118,41 @@ for (const [w, h] of SIZES) {
     await check(page, 'setlist-history', '.sheet', w, h);
   });
 }
+
+// Поля даты и времени — своя шторка вместо системных (слово автора 13.12.2026): форма события календаря, расписание, перерыв,
+// напоминания; шторка в режимах «только дата» и «только время»
+for (const [w, h] of SIZES) {
+  test('адаптивность ' + w + '×' + h + ': поля даты и времени — календарь, расписание, перерыв, напоминания', async ({ page, melete }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: w, height: h });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await melete.open({ settings: { church: true, remind: { mode: 'custom', time: '19:00', custom: [{ at: '08:30', tone: 'soft' }] }, days: [true, true, true, true, true, false, false] } });
+    // форма события: «Начало» и «Конец» — две плашки в ряду, повтор «до»
+    await page.evaluate(() => import('/src/core/screens/calendar.js').then((m) => m.eventForm(window.__melete, null, { day: Date.now() })));
+    await page.waitForTimeout(700);
+    await page.click('.sheet [data-seg="crep"] [data-v="weekly"]'); await page.waitForTimeout(300);
+    await check(page, 'datef-event', '.sheet', w, h);
+    await page.click('.sheet [name="startd"]'); await page.waitForTimeout(500);
+    await check(page, 'datef-date', '.dpsheet', w, h);
+    await page.click('.dpsheet [data-close]'); await page.waitForTimeout(450);
+    await page.click('.sheet [name="startt"]'); await page.waitForTimeout(500);
+    await check(page, 'datef-time', '.dpsheet', w, h);
+    await page.click('.dpsheet [data-close]'); await page.waitForTimeout(450);
+    await page.click('.sheet [data-close]'); await page.waitForTimeout(450);
+    // уведомления: «в точное время»
+    await melete.click('[data-act="panel"]'); await page.waitForTimeout(600);
+    await melete.click('#panelLayer [data-pp="notif"]'); await page.waitForTimeout(600);
+    await check(page, 'datef-notif', '#panelLayer', w, h);
+    // расписание: новое занятие и перерыв
+    await melete.click('#panelLayer [data-pp="root"]'); await page.waitForTimeout(300);
+    await melete.click('#panelLayer [data-pp="week"]'); await page.waitForTimeout(700);
+    const grid = page.locator('.pgrid');
+    await page.locator('.pscroll').evaluate((el) => { el.scrollTop = 7 * 52; }); await page.waitForTimeout(200);
+    const g2 = await grid.boundingBox();
+    await page.mouse.click(g2.x + Math.min(80, g2.width / 2), g2.y + 8.25 * 52); await page.waitForTimeout(600);
+    await check(page, 'datef-slot', '.sheet', w, h);
+    await page.click('.sheet [data-close]'); await page.waitForTimeout(450);
+    await page.click('[data-pl="addoff"]'); await page.waitForTimeout(500);
+    await check(page, 'datef-off', '.sheet', w, h);
+  });
+}

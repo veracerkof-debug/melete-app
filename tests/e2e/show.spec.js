@@ -21,6 +21,12 @@ test('пульт: выступление, номер с меткой, пад с�
   await page.fill('.sheet [data-f="title"]', 'День студента');
   await page.click('.sheet [data-seg="etimer"] [data-v="length"]');
   await page.fill('.sheet [data-f="length"]', '90');
+  // начало — своя шторка даты и времени вместо системного поля
+  await expect(page.locator('.sheet input[type="datetime-local"]')).toHaveCount(0);
+  await page.click('.sheet [data-f="start"]'); await page.waitForTimeout(350);
+  await page.click('.dpsheet [data-dph="1140"]'); await page.click('.dpsheet [data-dpq="1"]'); await page.click('.dpsheet [data-close]'); await page.waitForTimeout(450);
+  const st0 = (await melete.toolsNow()).show.events[0].start;
+  expect(new Date(st0).getHours()).toBe(19); expect(new Date(st0).getDay()).toBe(3); // ближайшая среда, 19:00
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   await expect(page.locator(T + '.evt')).toContainText('День студента');
   // номер без трека: время, заметка, метка

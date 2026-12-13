@@ -1,5 +1,6 @@
 // Настройки чтения Библии «по норме» и «Свои напоминания» (церковный режим, слово автора 24.11.2026). Логика — core/readnorm.js.
 // Мягко по умолчанию; строгий режим включается явно, «дни по норме» видны только здесь и на карточке дня, наружу не уходят.
+import { pickField } from '../../ui/datepick.js';
 import { t } from '../../i18n/index.js';
 import { esc, sheet, snav, toast } from '../../ui/index.js';
 import { BOOKS, bookOf, chKey, parseKey } from '../bible.js';
@@ -64,7 +65,7 @@ function noteSheet(app, id, done) {
   const S = { text: old ? old.text : '', at: old ? old.at : '07:30', days: new Set(old ? old.days : [0, 1, 2, 3, 4, 5, 6]), persist: old ? old.persist : false };
   const body = () => snav(t(old ? 'bn.note.edit' : 'bn.note.add')) +
     '<div class="group"><label class="cellcol"><span>' + t('bn.note.text') + '</span><input class="inp" data-nt="text" maxlength="120" value="' + esc(S.text) + '" style="width:100%;margin-top:8px" aria-label="' + esc(t('bn.note.text')) + '"></label>' +
-    '<label class="cell"><span class="grow">' + t('bn.note.time') + '</span><input type="time" class="inp num" data-nt="at" value="' + esc(S.at) + '" step="900" aria-label="' + esc(t('bn.note.time')) + '"></label></div>' +
+    '<label class="cell"><span class="grow">' + t('bn.note.time') + '</span>' + pickField('time', { value: S.at, aria: t('bn.note.time'), attrs: 'data-nt="at"', nat: 'inp num', step: 15 }) + '</label></div>' +
     '<div class="hdr">' + t('bn.note.days') + '</div><div class="pickrow">' + weekdays().map((d, i) => '<button type="button" class="lchip pick' + (S.days.has(i) ? ' on' : '') + '" data-ntday="' + i + '" aria-pressed="' + S.days.has(i) + '">' + esc(d) + '</button>').join('') + '</div>' +
     '<div class="group" style="margin-top:12px"><div class="cell"><span class="grow">' + t('bn.persist') + '<span class="psub">' + t('bn.persistSub') + '</span></span><label class="sw"><input type="checkbox" data-nt="persist"' + (S.persist ? ' checked' : '') + ' aria-label="' + esc(t('bn.persist')) + '"><i></i></label></div></div>' +
     '<div class="group" style="margin-top:12px"><button class="cell act" data-ntact="save">' + t('bn.note.save') + '</button>' + (old ? '<button class="cell act danger" data-ntact="del">' + t('bn.note.del') + '</button>' : '') + '</div>';
