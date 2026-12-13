@@ -124,5 +124,6 @@
   "sl.none": "{k} raqami bu modulda topilmadi",
   "sl.cut": "Birinchi {n} ta oyat ko‘rsatildi (jami {all}); qolganlari hisobda",
   "sl.how": "Qanday ifodalanadi",
-  "s.strong": "{k} raqami — butun Bibliya bo‘yicha"
+  "s.strong": "{k} raqami — butun Bibliya bo‘yicha",
+  "w.verseWords": "Oyat so‘zlari"
 }

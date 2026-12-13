@@ -184,7 +184,7 @@ export function verseMenu(ctx, P, cur, v, text, x, nav, act) {
   const api = ui.sheet(() => ui.snav(P.abbr(cur.code) + ' ' + cur.ch + ':' + v) + '<p class="bmtext">' + ui.esc(text) + '</p><div class="group">' +
     '<button class="cell act" data-vm="copy">' + t('st.copy') + '</button>' +
     '<button class="cell act" data-vm="share">' + t('share') + '</button>' +
-    '<button class="cell act" data-vm="select">' + t('selMany') + '</button></div><div class="group">' +
+    '<button class="cell act" data-vm="select">' + t('selMany') + '</button>' + (act && act.words ? '<button class="cell act" data-vm="words">' + t('w.verseWords') + '</button>' : '') + '</div><div class="group">' +
     '<button class="cell act" data-vm="comm">' + t('st.comm') + '</button>' +
     (xl.length ? '<button class="cell act" data-vm="xref">' + t('st.xref') + ' · ' + xl.length + '</button>' : '') + '</div>', (el) => {
     el.addEventListener('click', (e) => {

@@ -3,7 +3,7 @@
 // (кроме того, что внутри горизонтально прокручиваемой полосы), страница не получает горизонтальной прокрутки.
 // Снимки — в ADAPT_SHOTS (если задана) для проверки глазами.
 import { test, expect } from './melete.js';
-import { openNrt, closeSheet } from './biblemod.js';
+import { openNrt, closeSheet, openWith, dbl } from './biblemod.js';
 
 const SIZES = [[320, 568], [360, 740], [390, 844], [412, 915], [600, 960], [844, 390]];
 const SHOTS = process.env.ADAPT_SHOTS || '';
@@ -136,6 +136,25 @@ for (const [w, h] of SIZES) {
       await page.locator('.bv[data-v="2"] sup.bfn').click(); await page.waitForTimeout(500);
       await check(page, 'bible-foot-' + scheme, '.sheet', w, h);
       await closeSheet(page);
+    });
+  }
+}
+
+// Слово, карточка Стронга и список вхождений (13.12.2026): шторки не вылезают за край на 320…412, планшете и в альбомной
+for (const [w, h] of SIZES) {
+  for (const scheme of ['light', 'dark']) {
+    test('адаптивность ' + w + '×' + h + ' ' + scheme + ': слово, карточка Стронга, список', async ({ page, melete }) => {
+      test.setTimeout(120_000);
+      await page.emulateMedia({ colorScheme: scheme });
+      await openWith(page, melete, ['kjv', 'orig', 'rusyn', 'forms', 'dict1', 'dict2'], { tr: 'kjv', w, h });
+      await dbl(page, 'book');
+      await check(page, 'bword-' + scheme, '.sheet', w, h);
+      await page.click('.sheet .bwchip');
+      await page.waitForFunction(() => !/Просмотрено/.test((document.querySelector('.sheet .bsst') || { textContent: '' }).textContent) && !!document.querySelector('.sheet .bsst'), null, { timeout: 20_000 });
+      await check(page, 'bcard-' + scheme, '.sheet', w, h);
+      await page.click('.sheet [data-where]'); await page.waitForSelector('.sheet .bshit');
+      await check(page, 'blist-' + scheme, '.sheet', w, h);
+      for (const b of await page.locator('.sheet .bshit, .sheet .bwchip, .sheet [data-more]').all()) { const r = await b.boundingBox(); if (r) expect(r.height, 'цель касания ≥ 44').toBeGreaterThanOrEqual(43.5); }
     });
   }
 }

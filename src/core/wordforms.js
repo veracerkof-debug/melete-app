@@ -66,9 +66,12 @@ export function queryRegex(q, mod = null) {
 
 // Стих + регулярное выражение → фрагмент HTML вокруг совпадения с <mark> (или null). esc — экранирование
 export function hitSnippet(v, re, esc) {
-  const text = String(v ?? ''), f = fold(text), m = re.exec(f.text);
+  const text = String(v ?? '');
+  // быстрый путь (почти все стихи): без ударений и ё индексы свёрнутой строки совпадают с исходной; полная свёртка — только когда нужна
+  const lo = text.toLowerCase(), plain = lo.length === text.length && !/[\u0300-\u036fёЁ]/.test(text);
+  const f = plain ? { text: lo, map: null } : fold(text), m = re.exec(f.text);
   if (!m) return null;
-  const i = f.map[m.index], j = f.map[m.index + m[0].length] ?? text.length;
+  const i = f.map ? f.map[m.index] : m.index, j = (f.map ? f.map[m.index + m[0].length] : m.index + m[0].length) ?? text.length;
   const a = Math.max(0, i - 60), z = Math.min(text.length, j + 120);
   return (a ? '…' : '') + esc(text.slice(a, i)) + '<mark>' + esc(text.slice(i, j)) + '</mark>' + esc(text.slice(j, z)) + (z < text.length ? '…' : '');
 }

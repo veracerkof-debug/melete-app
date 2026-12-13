@@ -136,7 +136,11 @@ function gestures(tx) {
     comm: (v) => S.commentary(ctx, P, cur.code, cur.ch, v, nav),
     xref: (v) => S.xrefs(ctx, P, cur.code, cur.ch, v, marks.xref.get(v) || [], nav),
     foot: (v, m, ft) => S.footnote(ctx, P, cur.code, cur.ch, v, m, nav, ft, ((rows && rows.find((x) => x.v === v)) || {}).t || ''),
-    menu: (v) => S.verseMenu(ctx, P, cur, v, verseText(v), marks, nav, { copy: () => copyVerses([v]), share: () => shareVerses([v]), select: () => selStart(v) }),
+    menu: (v) => {
+      const raw = ((rows && rows.find((x) => x.v === v)) || {}).t || '';
+      S.verseMenu(ctx, P, cur, v, verseText(v), marks, nav, { copy: () => copyVerses([v]), share: () => shareVerses([v]), select: () => selStart(v),
+        words: /<S>/i.test(raw) ? () => W().then((m) => m.verseWords(ctx, P, nav, cur.code, raw, wordActs())) : null });
+    },
     tap: (e) => { if (!sel) return false; const b = e.target.closest('.bv'); if (b) selToggle(+b.dataset.v); return true; },
     link: (href) => S.follow(ctx, href, nav),
     step: (d) => { if (sel) return; const n = step(d); if (n) open(n.code, n.ch); },

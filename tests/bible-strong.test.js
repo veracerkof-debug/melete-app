@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import initSqlJs from 'sql.js';
 import { resolve } from 'node:path';
 import { setSqlWasm } from '../src/core/songimport.js';
-import { openModule, typeOf } from '../src/core/mybible-study.js';
+import { openModule, typeOf, subheadingHTML } from '../src/core/mybible-study.js';
 import { parseQuery, parseTag, tagsOf, markHTML, createTally, topWords, bySplit, booksFor, preOf } from '../src/core/strong.js';
 import { fold, foldWord, formsOf, queryRegex, hitSnippet, variants, wordsOf } from '../src/core/wordforms.js';
 import { numberingTable, convertRef, planTable, bookNamesOf } from '../src/core/mybible-ref.js';
@@ -149,6 +149,22 @@ describe('нумерация, планы, справочники', () => {
     expect(typeOf(['dictionary', 'info'])).toBe('dictionary');
     expect(typeOf(['reading_plan', 'info'])).toBe('plan');
     expect(typeOf(['x'])).toBeNull();
+  });
+});
+
+describe('словари и заголовки', () => {
+  it('словарь статей и лексикон Стронга различаются по info и по темам', async () => {
+    const mk = (info, topics) => db('CREATE TABLE info (name TEXT, value TEXT);' + info + "CREATE TABLE dictionary (topic TEXT, definition TEXT); INSERT INTO dictionary VALUES " + topics.map((x) => "('" + x + "','текст')").join(',') + ';');
+    expect((await openModule(await mk('', ['замужний', 'любовь']), 'a.dictionary.SQLite3')).strong).toBe(false);
+    expect((await openModule(await mk('', ['G976', 'H7225', '12']), 'a.dictionary.SQLite3')).strong).toBe(true);
+    expect((await openModule(await mk("INSERT INTO info VALUES ('is_strong','false');", ['G976']), 'a.dictionary.SQLite3')).strong).toBe(false);
+    expect((await openModule(await mk("INSERT INTO info VALUES ('type','Strong lexicon');", ['x']), 'a.dictionary.SQLite3')).strong).toBe(true);
+  });
+  it('ссылки подзаголовков с диапазоном: подпись «Лк 3:23–38», переход на начало; мусор в <x> не роняет', () => {
+    const h = subheadingHTML('Родословие <x>490 3:23-38</x>; <x>480 1:1-2:3</x> <x>zzz</x> <x>999 1:1</x>');
+    expect(h).toContain('data-href="B:490 3:23">Лк 3:23–38</a>');
+    expect(h).toContain('Мк 1:1–2:3');
+    expect(h).not.toContain('B:999'); expect(h).not.toContain('<x>');
   });
 });
 

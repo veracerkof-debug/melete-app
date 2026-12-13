@@ -123,6 +123,17 @@ export async function wordSheet(ctx, P, nav, w, act) {
   return api;
 }
 
+/* ---------- слова стиха (без жеста: кнопка в меню стиха) ---------- */
+// Все слова стиха с номерами Стронга — списком кнопок: доступно без двойного касания (скринридер, жест выключен)
+export function verseWords(ctx, P, nav, code, raw, act) {
+  const { t, ui } = ctx, esc = ui.esc, seen = new Set(), list = [];
+  tagsOf(raw, preOf(code, P.prefix || '')).forEach((x) => { const k = x.pre + x.n + '|' + x.word; if (!seen.has(k)) { seen.add(k); list.push(x); } });
+  const api = ui.sheet(() => ui.snav(t('w.verseWords')) + '<div class="group">' + list.map((x, i) => '<button class="cell act" data-vw="' + i + '"><span class="grow">' + esc(x.word || '—') + '</span><b class="bwnum">' + esc(keyLabel(x.pre || '', x.n)) + '</b></button>').join('') + '</div>', (el) => {
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-vw]'); if (!b) return; const x = list[+b.dataset.vw]; strongCard(ctx, P, nav, parseQuery(keyLabel(x.pre || '', x.n)), act); });
+  });
+  return api;
+}
+
 /* ---------- список вхождений номера ---------- */
 const bookName = (P, code) => (P.abbr ? P.abbr(code) : (bookOf(code) || {}).abbr || code);
 export function hitLabel(P, r, q) { return bookName(P, r.code) + ' ' + r.ch + ':' + r.v; }

@@ -166,7 +166,12 @@ export async function openModule(u8, fileName = '') {
       bookNames(lang) { return tables.includes('book_names') ? bookNamesOf(all(db, 'SELECT language, book_number, book_name FROM book_names WHERE language = ?', [lang]), lang) : {}; } };
   }
   if (type === 'dictionary') {
-    const t = String(info.type || '').toLowerCase(), strong = t ? t === 'strong lexicon' : info.is_strong == null ? true : truthy(info.is_strong);
+    // Лексикон Стронга: по info.type, иначе по is_strong, а если и его нет — по темам (G976, H7225, 976 — большинство)
+    const t = String(info.type || '').toLowerCase();
+    let strong = t ? t === 'strong lexicon' : info.is_strong != null ? truthy(info.is_strong) : false;
+    if (!t && info.is_strong == null) {
+      try { const tp = all(db, 'SELECT topic FROM dictionary LIMIT 6').map((r) => String(r.topic)); strong = tp.length > 0 && tp.filter((x) => /^[GH]?\s*0*\d{1,5}[a-z]?$/i.test(x.trim())).length >= Math.ceil(tp.length / 2); } catch { strong = false; }
+    }
     const morphRows = tables.includes('morphology_indications') ? all(db, 'SELECT indication AS i, applicable_to AS a, meaning AS m FROM morphology_indications') : null;
     const morphTopics = tables.includes('morphology_topics') ? new Map(all(db, 'SELECT indication AS i, topic AS t FROM morphology_topics').map((r) => [String(r.i), String(r.t)])) : null;
     return { ...base, strong,
@@ -263,12 +268,13 @@ export async function openModule(u8, fileName = '') {
     plain: (t) => cleanVerse(t) };
 }
 
-// Подзаголовок с <x>480 3:5</x> → текст и ссылки «Мк 3:5»
+// Подзаголовок с <x>480 3:5</x>, <x>490 3:23-38</x>, <x>490 3:23-4:2</x> → текст и ссылки «Мк 3:5», «Лк 3:23–38»
 export function subheadingHTML(s) {
   return String(s || '').split(/(<x>[^<]*<\/x>)/).map((part) => {
-    const m = /^<x>(\d+)\s+(\d+)(?::(\d+))?[^<]*<\/x>$/.exec(part);
+    const m = /^<x>(\d+)\s+(\d+)(?::(\d+))?(?:\s*[-–]\s*(\d+)(?::(\d+))?)?[^<]*<\/x>$/.exec(part);
     if (!m) return esc(part.replace(/<[^>]+>/g, ''));
     const code = CODE_OF[+m[1]];
-    return code ? '<a class="blink" data-href="B:' + m[1] + ' ' + m[2] + (m[3] ? ':' + m[3] : '') + '">' + esc(bookOf(code).abbr + ' ' + m[2] + (m[3] ? ':' + m[3] : '')) + '</a>' : '';
+    const to = m[4] ? '–' + m[4] + (m[5] ? ':' + m[5] : '') : '';
+    return code ? '<a class="blink" data-href="B:' + m[1] + ' ' + m[2] + (m[3] ? ':' + m[3] : '') + '">' + esc(bookOf(code).abbr + ' ' + m[2] + (m[3] ? ':' + m[3] : '') + to) + '</a>' : '';
   }).join('');
 }

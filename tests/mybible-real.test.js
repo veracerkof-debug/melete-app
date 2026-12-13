@@ -7,6 +7,10 @@ import { setSqlWasm } from '../src/core/songimport.js';
 import { openModule, renderVerse } from '../src/core/mybible-study.js';
 import { findFootnote, embeddedFootnotes } from '../src/core/mybible-foot.js';
 import { CODE_OF } from '../src/core/mybible.js';
+import { scanStrong } from '../src/core/strongsearch.js';
+import { topWords } from '../src/core/strong.js';
+import { formsOf, queryRegex, hitSnippet } from '../src/core/wordforms.js';
+import { convertRef } from '../src/core/mybible-ref.js';
 
 const DIR = process.env.MYBIBLE_FIXTURES;
 const run = DIR && existsSync(DIR) ? describe : describe.skip;
@@ -61,3 +65,62 @@ run('настоящие модули', () => {
   }, 60_000);
 });
 void CODE_OF;
+
+// Номера Стронга, словоформы, планы, нумерация, ссылки и заголовки на настоящих файлах (13.12.2026); время — в консоль
+run('Стронг, словоформы, планы, справочники', () => {
+  const find = (re) => files().find((f) => re.test(f));
+  const esc = (x) => String(x);
+  it('G976, G2532, H7225: обход по книгам по KJV, Orig, RST_; быстрее двух секунд на весь модуль', async () => {
+    for (const re of [/KJV1769/, /Orig_/, /RST_\.SQLite3/]) {
+      const f = find(re); if (!f) continue;
+      const m = await open(f);
+      for (const q of [{ pre: 'G', n: 976 }, { pre: 'G', n: 2532 }, { pre: 'H', n: 7225 }]) {
+        const r = await scanStrong([{ id: bare(f), open: async () => m, orig: m.orig }], q, {});
+        console.log(bare(f), q.pre + q.n, 'стихов', r.tally.verses, 'вхождений', r.tally.tags, r.ms + ' мс', JSON.stringify(topWords(m.orig ? r.tally.lemmas : r.tally.words, 3)));
+        expect(r.failed).toEqual([]);
+        expect(r.tally.verses).toBeGreaterThan(0);
+        expect(r.ms).toBeLessThan(2000);
+      }
+      m.close();
+    }
+  }, 120_000);
+  it('ru.dictionary: «замужней» → «замужний»; формы; поиск по словоформе в NRT23', async () => {
+    const f = find(/ru\.dictionary/); if (!f) return;
+    const w = await open(f);
+    expect(w.type).toBe('wordforms');
+    const t0 = performance.now();
+    expect(w.standard('замужней')).toContain('замужний');
+    console.log('словоформы: standard', Math.round(performance.now() - t0) + ' мс', 'формы «любовь»:', formsOf(w, 'любви').length);
+    const tr = find(/NRT23\.SQLite3/);
+    if (tr) {
+      const b = await open(tr), re = queryRegex('замужней', w);
+      let n = 0; const t1 = performance.now();
+      for (const c of Object.keys(b.books)) for (let ch = 1; ch <= b.books[c]; ch++) b.raw(c, ch).forEach((r) => { if (hitSnippet(b.plain(r.t), re, esc)) n++; });
+      console.log('NRT23: «замужней» по всем формам — стихов', n, Math.round(performance.now() - t1) + ' мс');
+      expect(n).toBeGreaterThan(0);
+      b.close();
+    }
+    w.close();
+  }, 120_000);
+  it('планы .plan, ReferenceData, ссылки, заголовки', async () => {
+    for (const f of files().filter((x) => /\.plan\./i.test(x))) {
+      const m = await open(f), t = m.table();
+      console.log(bare(f), 'план «' + m.titleIn('ru') + '» дней', t.length, 'глав всего', t.flat().length, 'первый день', t[0].join(','));
+      expect(t.length).toBeGreaterThan(10);
+      m.close();
+    }
+    const ref = find(/ReferenceData/);
+    if (ref) {
+      const m = await open(ref);
+      expect(m.type).toBe('reference');
+      const n = m.numberingTable();
+      expect(convertRef(n, 'en', 'ru', 'PSA', 3, 1)).toEqual({ ch: 3, v: 2 });
+      console.log('ReferenceData: названия книг ru для Матфея', m.bookNames('ru').MAT.slice(0, 4).join(', '));
+      m.close();
+    }
+    const x = find(/OBX\.crossreferences/);
+    if (x) { const m = await open(x); const t0 = performance.now(); const c = m.chapter('JOH', 3); console.log('OBX Ин 3: стихов со ссылками', c.size, 'в 3:16 —', (c.get(16) || []).length, 'первая по голосам', JSON.stringify((c.get(16) || [])[0]), Math.round(performance.now() - t0) + ' мс'); expect(c.get(16).length).toBeGreaterThan(3); m.close(); }
+    const s = find(/Links-s/);
+    if (s) { const m = await open(s); const c = m.chapter('MAT', 3); console.log('Links-s Мф 3 заголовков', c.size); expect(c.size).toBeGreaterThan(0); m.close(); }
+  }, 120_000);
+});

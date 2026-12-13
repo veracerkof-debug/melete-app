@@ -124,5 +124,6 @@
   "sl.none": "Number {k} not found in this module",
   "sl.cut": "First {n} of {all} verses shown; the rest are counted",
   "sl.how": "How it is rendered",
-  "s.strong": "Number {k} — across the Bible"
+  "s.strong": "Number {k} — across the Bible",
+  "w.verseWords": "Words of the verse"
 }
