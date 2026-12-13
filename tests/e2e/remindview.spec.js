@@ -22,7 +22,8 @@ test('расписание: из прежних дней; новое касан�
   await page.waitForTimeout(200);
   const g2 = await grid.boundingBox();
   await page.mouse.click(g2.x + 80, g2.y + 8.25 * 52); await page.waitForTimeout(600);
-  await expect(page.locator('.sheet [data-pfrom]')).toHaveValue('08:00');
+  await expect(page.locator('.sheet [data-pfrom]')).toHaveAttribute('value', '08:00');
+  await expect(page.locator('.sheet input[type="time"]')).toHaveCount(0); // своя шторка вместо системного окна
   await page.click('.sheet [data-psave]'); await page.waitForTimeout(600);
   await expect(page.locator('.pgrid .pblk')).toHaveCount(2);
   const st = await melete.settings();
