@@ -114,6 +114,7 @@
 .cdtrow .cin{flex:0 1 auto;min-width:0}
 .cdtrow .cin[type=date]{width:9.2em}
 .cdtrow .cin[type=time]{width:6.4em}
+.cdtrow .dpplate{flex:0 1 auto;min-width:0;padding:0 var(--sp-3)}
 .cmore{margin-top:12px}
 /* круглая заметная кнопка «+» у выбранного дня; стих — только ссылкой (сам стих — по нажатию) */
 .cday-h{align-items:center}
