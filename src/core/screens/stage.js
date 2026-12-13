@@ -829,6 +829,35 @@ export function openStage(app, evId, i = 0) {
   const bigTier = (id) => (id === 'pads' || id === 'keys' ? 'm' : effTier(tierOf(scaleOf(layOf(), id)), envNow()));
   const isBig = (id) => { const k = bigTier(id); return k === 'l' || k === 'xl'; };
   const elapsed = () => (S.track ? S.track.currentTime || 0 : S.playing ? Math.max(0, (performance.now() - S.startedAt) / 1000) : 0);
+  // Таймер сцены (слово автора 13.12.2026): тонкая полоса под верхней панелью — сколько осталось до конца сет-листа, сколько идёт песня
+  // или время на часах; касание — по кругу. Полоса из сегментов по длительности пунктов (пройденные залиты, текущая заполняется).
+  const TM = ['left', 'song', 'clock'], p2 = (n) => String(n).padStart(2, '0');
+  const tmMode = () => { try { const m = sessionStorage.getItem('melete.stage.tm'); return TM.includes(m) ? m : 'left'; } catch { return 'left'; } };
+  const tmSet = (m) => { try { sessionStorage.setItem('melete.stage.tm', m); } catch { /* только на время сцены */ } };
+  const tmData = () => {
+    const ev = evOf(app, evId), L = list(), d = L.map((sg) => (sg.extra ? 60 : (ev && itemOf(ev, sg, audioFiles(app)).dur) || SLC.DEF_SEC));
+    const cur = Math.min(S.i, Math.max(0, d.length - 1)), e = Math.min(elapsed(), d[cur] || 0), total = d.reduce((a, x) => a + x, 0), done = d.slice(0, cur).reduce((a, x) => a + x, 0) + e;
+    return { d, cur, e, total, left: Math.max(0, total - done), f: d[cur] ? Math.min(1, e / d[cur]) : 0 };
+  };
+  const tmText = (x) => {
+    const m = tmMode();
+    if (m === 'song') return [fmtDur(x.e), t('stage.tmOf', { d: fmtDur(x.d[x.cur] || 0) })];
+    if (m === 'clock') { const n = new Date(); return [p2(n.getHours()) + ':' + p2(n.getMinutes()), t('stage.tmNow')]; }
+    return ['−' + fmtDur(x.left), t('stage.tmLeft')];
+  };
+  const timeHTML = () => {
+    if (!item()) return '';
+    const x = tmData(), tx = tmText(x);
+    return '<div class="sgtmr" data-sgtmr role="button" tabindex="0" aria-label="' + esc(t('stage.tmHint')) + '"><b class="num" data-tmv>' + tx[0] + '</b><span class="sgtl" aria-hidden="true">' +
+      x.d.map((sec, j) => '<i class="' + (j < x.cur ? 'p' : j === x.cur ? 'c' : '') + '" style="flex:' + sec + (j === x.cur ? ';--f:' + x.f.toFixed(3) : '') + '"></i>').join('') + '</span><em data-tmc>' + esc(tx[1]) + '</em></div>';
+  };
+  const timePaint = () => {
+    const el = S.el && S.el.querySelector('[data-sgtmr]'); if (!el) return;
+    const x = tmData(), tx = tmText(x), vv = el.querySelector('[data-tmv]'), cc = el.querySelector('[data-tmc]'), cu = el.querySelector('.sgtl .c');
+    if (vv.textContent !== tx[0]) vv.textContent = tx[0];
+    if (cc.textContent !== tx[1]) cc.textContent = tx[1];
+    if (cu) cu.style.setProperty('--f', x.f.toFixed(3));
+  };
   const songBpms = () => { const ev = evOf(app, evId), L = list(); if (!ev) return []; const o = [...L.slice(S.i), ...L.slice(0, S.i)]; return o.map((sg) => ({ title: sg.title, bpm: Math.round(itemOf(ev, sg, audioFiles(app)).bpm || 0) })).filter((x) => x.bpm > 0); };
   const nextMeta = () => { const ev = evOf(app, evId), sg = list()[S.i + 1]; if (!ev || !sg) return ''; const ii = itemOf(ev, sg, audioFiles(app)); return [ii.key ? keysLine(ii) + (ii.capo ? ' c' + ii.capo : '') : '', ii.bpm ? ii.bpm + ' bpm' : '', ii.note || ''].filter(Boolean).join(' · '); };
   const bc = { app, audio, S, t, esc, tier: bigTier, render: () => render(), safe, toast, setBpm: (v) => setBpm(v), goTo: (j) => { if (j >= 0 && j < list().length) goTo(j); }, item, list, curBpm, fmtDur, elapsed, songBpms, nextMeta,
@@ -884,7 +913,7 @@ export function openStage(app, evId, i = 0) {
       '<button class="sgic' + (isEditing(layOf()) ? ' on' : '') + '" data-sg="edit" aria-label="' + esc(t('lay.edit')) + '" title="' + esc(t('lay.edit')) + '">' + I.edit + '</button>' +
       '<button class="sgic" data-sg="sets" aria-label="' + esc(t('sl.title')) + '">' + I.sets + '</button>' +
       '<button class="sgic" data-sg="lock" aria-label="' + esc(t('stage.lock')) + '">' + I.lock + '</button>' +
-      '<button class="sgic txt" data-sgfs="-2" aria-label="' + esc(t('stage.smaller')) + '">A−</button><button class="sgic txt" data-sgfs="2" aria-label="' + esc(t('stage.bigger')) + '">A+</button></div>' +
+      '<button class="sgic txt" data-sgfs="-2" aria-label="' + esc(t('stage.smaller')) + '">A−</button><button class="sgic txt" data-sgfs="2" aria-label="' + esc(t('stage.bigger')) + '">A+</button></div>' + timeHTML() +
       arrange(stageBlocks, stageLay, { t, name: (id) => t('lay.s.' + id), grow: ['main'] }) +
       (S.locked ? '<div class="sglock"><button class="sgunlock" data-sgunlock aria-label="' + esc(t('stage.unlockHold')) + '"><i class="sgring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="rt" cx="32" cy="32" r="29"/><circle class="rv" cx="32" cy="32" r="29" pathLength="100"/></svg>' + I.lock + '</i><span>' + esc(t('stage.unlockHold')) + '</span></button></div>' : '');
     S.el.classList.toggle('pads', !!S.showPads);
@@ -1076,6 +1105,7 @@ export function openStage(app, evId, i = 0) {
   S.el.className = 'stage';
   S.el.setAttribute('role', 'dialog');
   S.el.setAttribute('aria-label', t('stage.title'));
+  S.el.addEventListener('click', (e) => { const tm = e.target.closest && e.target.closest('[data-sgtmr]'); if (tm) { tmSet(TM[(TM.indexOf(tmMode()) + 1) % TM.length]); timePaint(); } });
   S.el.addEventListener('click', onClick);
   // Звуки и клавиши — по касанию (pointerdown, без ожидания click): минимальная задержка, несколько пальцев — несколько звуков
   // пока правится раскладка или открыто окно настроек, пэды, клавиши и метроном молчат (слово автора 26.11.2026)
@@ -1184,7 +1214,7 @@ export function openStage(app, evId, i = 0) {
     bar.addEventListener('pointermove', mv); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
   });
   S.plT = setInterval(() => {
-    plPaint(); BG.timerPaint(bc);
+    plPaint(); BG.timerPaint(bc); timePaint();
   }, 250);
   // крутилки громкости
   S.el.addEventListener('pointerdown', (e) => {

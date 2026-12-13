@@ -4142,5 +4142,9 @@
   "bw.last": "Last read",
   "bw.resume": "Continue where you stopped",
   "bw.verse": "Verse of the day",
-  "bw.done": "Today’s reading is done · verse of the day"
+  "bw.done": "Today’s reading is done · verse of the day",
+  "stage.tmLeft": "to go",
+  "stage.tmOf": "of {d}",
+  "stage.tmNow": "now",
+  "stage.tmHint": "Timer: time left in the set, song time, clock. Tap to switch"
 }
