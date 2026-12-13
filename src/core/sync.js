@@ -286,7 +286,10 @@ export async function handleRequest(ctx, req, incoming = new Map()) {
   if (req.path === '/melete/v1/put') {
     const j = req.json || {}, meta = j.meta || {};
     if (!meta.id || !syncable({ ...meta, size: meta.size || 1 })) return { status: 400, json: {} };
-    if (F.get(meta.id)) { if (meta.ens && ctx.ens) ctx.ens.gotFile(req.key, meta); return { status: 200, json: { done: true, have: true } }; }
+    // пакет команды (13.12.2026): применяется как принятый .melete, в библиотеку файлов не кладётся; только вместе с `sent` (роль receive пускает именно так)
+    const team = meta.team === true && meta.sent === true && !!ctx.teamIn;
+    if (team && ctx.teamSeen && ctx.teamSeen(meta.id)) return { status: 200, json: { done: true, have: true } };
+    if (!team && F.get(meta.id)) { if (meta.ens && ctx.ens) ctx.ens.gotFile(req.key, meta); return { status: 200, json: { done: true, have: true } }; }
     const cur = incoming.get(meta.id) || { meta, parts: [], got: 0 };
     if ((+j.off || 0) !== cur.got) return { status: 200, json: { got: cur.got } }; // кусок не по порядку (прерванная передача) — с какого продолжить
     const u8 = b64.to(j.b64 || '');
@@ -294,6 +297,7 @@ export async function handleRequest(ctx, req, incoming = new Map()) {
     incoming.set(meta.id, cur);
     if (cur.got >= (meta.size || 0)) {
       incoming.delete(meta.id);
+      if (team) { const ok = await ctx.teamIn(meta, new Uint8Array(await new Blob(cur.parts).arrayBuffer()), peer); return ok ? { status: 200, json: { done: true } } : { status: 422, json: { error: 'team' } }; }
       await F.add({ ...meta, blob: new Blob(cur.parts, { type: meta.type || '' }) });
       if (meta.ens && ctx.ens) ctx.ens.gotFile(req.key, meta);
       if (meta.sent && ctx.got) ctx.got(meta, peer); // отправили именно сюда — сказать
@@ -341,7 +345,7 @@ export function createSyncServer(app, { isDesktop, transport = 'tauri' }) {
   }
   function unwatchIps() { clearInterval(ipTimer); ipTimer = 0; if (ipOff) { ipOff(); ipOff = null; } }
   // запрос → ответ; r: { rid, method, url, key, raw }
-  const mkCtx = () => ({ app, mem, got: (meta, peer) => import('../ui/index.js').then((U) => U.toast(i18nT('net.got', { name: meta.name || '', from: peer.name || '' }))), ts: (path, j, peer) => tsHandle(app, path, j, peer), pairBlocked: () => !!(mesh && (app.store.state.settings.student || {}).teacher), paired: (key, name) => { if (mesh && bindTeacher(app.store.state.settings, key, name)) { app.store.settingsChanged(); state.code = ''; emit(); } }, pairRole: () => pairRole, rolePaired: () => { pairRole = DEFAULT_ROLE; if (state.on) { state = { ...state, code: newCode() }; emit(); } }, gone: (k) => { delete seen[k]; }, answered: (name, how, role) => { if (how === 'none') return; import('../ui/index.js').then((U) => U.toast(i18nT(how === 'accepted' ? 'rp.answeredYes' : 'rp.answeredNo', { name, role: i18nT('role.' + role) }))).catch(() => {}); }, back: (key, b) => pairBack(b, key, state.name || i18nT(isDesktop() ? 'sy.pcName' : 'sy.phoneName'), mem), rc: async (path, j, peer) => (await import('./netctl.js')).rcHandle(app, path, j, peer, (k) => { if (mem.peers) { delete mem.peers[k]; save(); emit(); } }), ens: !mesh && app.ens && app.ens.active ? app.ens : null, code: state.on ? state.code : '', name: ownName(state.name), busy: () => !!(app.auto && app.auto.playing && app.auto.playing()), work: () => (!mesh && app.auto && app.auto.caps ? app.auto.caps() : null) });
+  const mkCtx = () => ({ app, mem, teamIn: (meta, u8, peer) => import('./teamin.js').then((m) => m.receiveTeam(app, meta, u8, peer)), teamSeen: (id) => { try { const v = JSON.parse(localStorage.getItem('melete.team.in')); return Array.isArray(v) && v.includes(id); } catch { return false; } }, got: (meta, peer) => import('../ui/index.js').then((U) => U.toast(i18nT('net.got', { name: meta.name || '', from: peer.name || '' }))), ts: (path, j, peer) => tsHandle(app, path, j, peer), pairBlocked: () => !!(mesh && (app.store.state.settings.student || {}).teacher), paired: (key, name) => { if (mesh && bindTeacher(app.store.state.settings, key, name)) { app.store.settingsChanged(); state.code = ''; emit(); } }, pairRole: () => pairRole, rolePaired: () => { pairRole = DEFAULT_ROLE; if (state.on) { state = { ...state, code: newCode() }; emit(); } }, gone: (k) => { delete seen[k]; }, answered: (name, how, role) => { if (how === 'none') return; import('../ui/index.js').then((U) => U.toast(i18nT(how === 'accepted' ? 'rp.answeredYes' : 'rp.answeredNo', { name, role: i18nT('role.' + role) }))).catch(() => {}); }, back: (key, b) => pairBack(b, key, state.name || i18nT(isDesktop() ? 'sy.pcName' : 'sy.phoneName'), mem), rc: async (path, j, peer) => (await import('./netctl.js')).rcHandle(app, path, j, peer, (k) => { if (mem.peers) { delete mem.peers[k]; save(); emit(); } }), ens: !mesh && app.ens && app.ens.active ? app.ens : null, code: state.on ? state.code : '', name: ownName(state.name), busy: () => !!(app.auto && app.auto.playing && app.auto.playing()), work: () => (!mesh && app.auto && app.auto.caps ? app.auto.caps() : null) });
   // Сопряжения, принятые самим Java (MeshServer.pairNative): страница забирает их, когда может, — сначала событие «paired»,
   // затем «takePairs» при включении, возврате в приложение и перед любым запросом с незнакомым ключом. Java хранит запись, пока страница не подтвердит.
   let adopting = null;

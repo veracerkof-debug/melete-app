@@ -20,6 +20,9 @@ import { inState, outState, isStale } from '../pairflow.js';
 import { roleChooserSheet, offerSheet, respondOffer } from './rolesheets.js';
 import { scanQR, parsePair, pairPayload, qrHTML } from './qrscan.js';
 import { CHEV } from './common.js';
+import { teamHTML, teamClick, shareSheet, ROLE_IC, summaryOf } from './team.js'; // команда (13.12.2026, только dev)
+import { addMember, memberOf as teamMember } from '../team.js';
+import { canSend } from '../roles.js';
 import { nearHTML, nearAvail, nearSearch, nearReset, nearAt, pickHTML, pairAddr, fpHint } from './devfind.js'; // автопоиск: блок «Рядом»
 
 /* ---------- чистая логика (без DOM, проверяется тестами) ---------- */
@@ -174,7 +177,7 @@ const hintOf = (d) => {
 };
 
 // «5 мин назад», «2 ч назад», «3 дн назад»; нет времени — ''
-const agoWords = (ts, now = Date.now()) => {
+export const agoWords = (ts, now = Date.now()) => {
   if (!ts) return '';
   const m = Math.max(0, Math.round((now - ts) / 60000));
   return m < 1 ? t('sy.just') : m < 60 ? t('sy.min', { n: m }) : m < 1440 ? t('dv.ago.h', { n: Math.round(m / 60) }) : t('dv.ago.d', { n: Math.round(m / 1440) });
@@ -271,13 +274,22 @@ function selfHTML(app) {
   return h;
 }
 
+// Команда (13.12.2026): вкладки «Команда» и «Мои» — только в dev и не в вебе, когда запущена доставка (app.team). Иначе страница прежняя
+const teamOn = (app) => DEV && !WEB && !!app.team;
+let tab = '';
+const tabOf = (app) => (!teamOn(app) ? 'mine' : tab || (app.team.get().members.length ? 'team' : 'mine'));
+const tabsHTML = (app, list, cur) => '<div class="tmtabs" role="group">' + [['team', app.team.get().members.length], ['mine', list.length]].map(([k, n]) =>
+  '<button data-dv="tab" data-tab="' + k + '" aria-pressed="' + (cur === k) + '"><span>' + esc(t('tm.tab.' + k)) + '</span><i>' + n + '</i></button>').join('') + '</div>';
+
 // Вся страница. ctx.sections — старые блоки панели (гости, LocalSend, работа компьютера, фон), функции (строятся лениво)
 export function devicesHTML(app, ctx = {}) {
   lastApp = app;
   const list = devicesOf(app), ways = waysOf(env(app));
   const cards = list.length ? '<div class="dvlist">' + list.map((d) => cardHTML(d)).join('') + '</div>'
     : '<div class="dvempty"><span class="dvic big">' + IC.phone + IC.pc + '</span><b>' + esc(t('dv.empty')) + '</b><span>' + esc(t(ways.length ? 'dv.emptySub' : 'dv.emptyNone')) + '</span></div>';
-  return '<div class="dvpage"><div class="large">' + esc(t('page.link')) + '</div>' + netBar() + pendingHTML(list) +
+  const cur = tabOf(app);
+  if (cur === 'team') return '<div class="dvpage"><div class="large">' + esc(t('page.link')) + '</div>' + netBar() + pendingHTML(list) + tabsHTML(app, list, cur) + teamHTML(app, list, { agoWords }) + '</div>';
+  return '<div class="dvpage"><div class="large">' + esc(t('page.link')) + '</div>' + netBar() + pendingHTML(list) + (teamOn(app) ? tabsHTML(app, list, cur) : '') +
     '<div class="hdr">' + esc(t('dv.mine')) + '</div>' + (!pcOf() && oldPc() ? '<p class="dvhint solo" role="status">' + esc(t('sy.err.repair')) + '</p>' : '') + cards +
     (ways.length ? '<button class="dvadd" data-dv="add">' + IC.plus + '<span>' + esc(t('dv.add')) + '</span></button>' : '') +
     (nearAvail(ways.some((w) => w.roles.includes('join'))) ? nearHTML('data-dv') : '') +
@@ -415,13 +427,14 @@ export function deviceSheet(app, ctx, id) {
    устройство само просит подключиться в ответ (одно устройство — одна карточка), а права выбираются уже после:
    принимающая сторона предлагает, подключившийся принимает (rolesheets.js). */
 
-export function wizard(app, ctx, { show = false, pick = null, addr = '' } = {}) {
+export function wizard(app, ctx, { show = false, pick = null, addr = '', team = false } = {}) {
   const types = waysOf(env(app));
   if (!types.length) return null;
   const canJoin = types.some((x) => x.roles.includes('join'));
   const S = app.syncSrv && app.syncSrv.avail ? app.syncSrv : app.mesh && app.mesh.avail ? app.mesh : null;
   const wasOn = !!(S && S.state.on);
-  const s = { step: 'connect', addr: addr || '', code: '', fp: '', busy: false, msg: '', res: null, known: [], pick: null, open: !!addr, ref: '', backFail: false };
+  const s = { step: 'connect', addr: addr || '', code: '', fp: '', busy: false, msg: '', res: null, known: [], pick: null, open: !!addr, ref: '', backFail: false, team: !!(team && teamOn(app)), trole: 'member', pend: false };
+  const ttl = () => t(s.team ? 'tm.w.title' : 'dv.w.title');
   let unsub = [], poll = 0, done0 = false;
   const myName = () => t(isDesktop() ? 'sy.pcName' : 'sy.phoneName');
   const upd = () => { try { api.update(); } catch { /* закрыта */ } };
@@ -448,7 +461,7 @@ export function wizard(app, ctx, { show = false, pick = null, addr = '' } = {}) 
       if (r === 'gone') { declined(); return; }
       const d = devOf();
       if (!d) { declined(); return; }
-      if (roleOf(d) !== PENDING) { stopPoll(); s.step = 'done'; ctx.render(); upd(); return; }
+      if (roleOf(d) !== PENDING) { stopPoll(); s.pend = false; if (s.step === 'wait') s.step = 'done'; ctx.render(); upd(); return; }
       if (app.roleWatch) app.roleWatch.check();
     }, 2500);
   }
@@ -465,7 +478,9 @@ export function wizard(app, ctx, { show = false, pick = null, addr = '' } = {}) 
       // взаимность: просим подключиться в ответ (адрес, отпечаток и одноразовый код этого устройства — по закреплённому каналу)
       if (S && S.state.on) { s.msg = t('dv.c.backTry'); upd(); const r = await sendBack(d, S.state, s.ref, myName()); s.backFail = r === 'fail'; }
       s.msg = '';
-      if (roleOf(d) === PENDING) { s.step = 'wait'; startPoll(); if (app.roleWatch) app.roleWatch.check(); } else s.step = 'done';
+      s.pend = roleOf(d) === PENDING;
+      if (s.pend) { if (!s.team) s.step = 'wait'; startPoll(); if (app.roleWatch) app.roleWatch.check(); } else if (!s.team) s.step = 'done';
+      if (s.team) s.step = 'trole'; // команда: роль в команде выбирается сразу, права на том устройстве — своим окном (как и раньше)
     } catch (e) { log('sync', 'подключение не вышло, на экране: «' + errText(e && e.reason) + '» (код ' + String((e && (e.reason || e.message)) || '?').slice(0, 60) + ')', 'w'); s.msg = errText(e && e.reason); }
     s.busy = false; upd();
   }
@@ -503,28 +518,65 @@ export function wizard(app, ctx, { show = false, pick = null, addr = '' } = {}) 
       '<button class="cell act" data-dvw="join"' + (s.busy ? ' disabled' : '') + '>' + esc(t('dv.w.connect')) + '</button></div>' +
       '<p class="dvnote danger" data-dvwarn' + (wt ? '' : ' hidden') + '>' + esc(wt) + '</p>' : '');
   }
+  // Команда: уже подключённые устройства, которых в команде ещё нет, — выбрать сразу (без нового кода)
+  const cands = () => devicesOf(app).filter((c) => c.out && c.kind !== 'old' && !teamMember(app.team.get(), c.id));
+  const candHTML = () => {
+    const l = cands();
+    return l.length ? '<div class="hdr">' + esc(t('dv.mine')) + '</div><div class="group">' + l.map((c) => '<button class="cell act dvrow" data-dvw="tpick" data-id="' + esc(c.id) + '"><span class="dvic">' + iconOf(c) + '</span><span class="grow">' + esc(c.name) + '</span>' + CHEV + '</button>').join('') + '</div>' : '';
+  };
+  const roleCard = (v, on) => '<button class="tmopt" data-dvw="trole" data-v="' + v + '" aria-pressed="' + on + '">' + ROLE_IC[v === 'member' ? 'own' : v === 'own' ? 'own' : v] + '<span class="dvtx"><b>' + esc(t('tm.w.' + v)) + '</b><span class="dvsub">' + esc(t('tm.w.' + v + '.sub')) + '</span></span></button>';
+  function teamBody() {
+    const r = s.res || {}, d = r.id ? find(app, r.id) : null;
+    if (s.step === 'trole') {
+      return snav(ttl(), { left: '<span></span>' }) + '<div class="tmw"><div class="tmq">' + esc(t('tm.w.q')) + '</div><p class="dvnote">' + esc(t('tm.w.sub', { name: r.name || '' })) + '</p>' +
+        ['own', 'member', 'control', 'view'].map((v) => roleCard(v, s.trole === v)).join('') +
+        (s.trole === 'member' ? '<p class="dvsub tmsum">' + esc(summaryOf(app, app.team.get().share)) + ' <button class="link b" data-dvw="tshare">' + esc(t('tm.share')) + '</button></p>' : '') +
+        '<button class="dvadd" data-dvw="tconfirm">' + esc(t('tm.w.confirm')) + '</button></div>';
+    }
+    const role = d ? roleOf(d.entry) : PENDING, need = s.trole === 'member' && !canSend(role);
+    return snav(ttl(), { left: '<span></span>' }) + '<div class="dvdone"><span class="dvic big ok">' + IC.ok + '</span><b>' + esc(t('tm.w.doneTitle', { name: r.name || '' })) + '</b>' +
+      '<span class="dvsub">' + esc(s.trole === 'member' ? t('tm.w.doneMember', { what: summaryOf(app, app.team.get().share) }) : t(s.trole === 'control' ? 'tm.w.doneControl' : 'tm.w.doneView')) + '</span></div>' +
+      (need ? '<p class="dvhint solo" role="status">' + esc(t('tm.needRole', { name: r.name || '' })) + '</p>' : '') + (s.pend ? '<p class="dvwait" role="status"><i class="dvdot" aria-hidden="true"></i>' + esc(t('dv.w.wait')) + '</p>' : '') +
+      '<div class="group">' + (s.trole === 'member' && !need ? '<button class="cell act" data-dvw="tsend">' + esc(t('tm.w.send')) + '</button>' : '') +
+      '<button class="cell act" data-dvw="tagain">' + esc(t('tm.w.again')) + '</button><button class="cell act" data-dvw="finish">' + esc(t('ui.done')) + '</button></div>';
+  }
   const body = () => {
     const back0 = '<button class="ic sm plain" data-dvw="back" aria-label="' + esc(t('dv.w.back')) + '">' + icons.back + '</button>';
-    if (s.step === 'connect' && s.pick) return snav(t('dv.w.title'), { left: back0 }) + netBar() + pickHTML(s.pick, { code: s.code, busy: s.busy, msg: s.msg });
+    if (s.step === 'connect' && s.pick) return snav(ttl(), { left: back0 }) + netBar() + pickHTML(s.pick, { code: s.code, busy: s.busy, msg: s.msg });
     if (s.step === 'connect') {
-      return snav(t('dv.w.title'), { left: '<span></span>' }) + netBar() + '<p class="dvnote">' + IC.ok + esc(t('dv.w.wifi')) + '</p>' +
-        codeHTML() + (canJoin && nearAvail(true) ? nearHTML('data-dvw') : '') + (canJoin ? otherHTML2() : '') +
+      return snav(ttl(), { left: '<span></span>' }) + netBar() + '<p class="dvnote">' + IC.ok + esc(t('dv.w.wifi')) + '</p>' +
+        (s.team ? candHTML() : '') + codeHTML() + (canJoin && nearAvail(true) ? nearHTML('data-dvw') : '') + (canJoin ? otherHTML2() : '') +
         (s.msg && !(S && !S.state.on) ? '<p class="dvnote' + (s.busy ? '' : ' danger') + '" role="status">' + esc(s.msg) + '</p>' : '');
     }
+    if (s.step === 'trole' || s.step === 'tdone') return teamBody();
     if (s.step === 'wait') {
       const r = s.res || {};
-      return snav(t('dv.w.title'), { left: '<span></span>' }) + '<div class="dvdone"><span class="dvic big">' + (r.phone ? IC.phone : IC.pc) + '</span><b>' + esc(t('dv.c.waitTitle', { name: r.name || '' })) + '</b>' +
+      return snav(ttl(), { left: '<span></span>' }) + '<div class="dvdone"><span class="dvic big">' + (r.phone ? IC.phone : IC.pc) + '</span><b>' + esc(t('dv.c.waitTitle', { name: r.name || '' })) + '</b>' +
         '<span class="dvsub">' + esc(t('dv.c.waitSub')) + '</span></div><p class="dvwait" role="status"><i class="dvdot" aria-hidden="true"></i>' + esc(t('dv.w.wait')) + '</p>' +
         (s.backFail ? '<p class="dvnote">' + esc(t('dv.c.backFail')) + '</p>' : '') +
         '<div class="group"><button class="cell act" data-dvw="finish">' + esc(t('ui.done')) + '</button></div>';
     }
     // done: подключено; первая синхронизация — сразу кнопкой (у «Моего устройства»), без отдельного поиска компьютера
     const r = s.res || {}, d = r.id ? find(app, r.id) : null, bz = r.id && busy.has(r.id);
-    return snav(t('dv.w.title'), { left: '<span></span>' }) + '<div class="dvdone"><span class="dvic big ok">' + IC.ok + '</span><b>' + esc(t('sy.paired', { name: r.name || '' })) + '</b>' +
+    return snav(ttl(), { left: '<span></span>' }) + '<div class="dvdone"><span class="dvic big ok">' + IC.ok + '</span><b>' + esc(t('sy.paired', { name: r.name || '' })) + '</b>' +
       (r.incoming ? '<span class="dvsub">' + esc(t('dv.c.incoming', { name: r.name || '' })) + '</span>' : d ? '<span class="dvsub">' + esc(t('role.' + d.role)) + '</span>' : '') + '</div>' +
       '<div class="group">' + (d && d.canSync ? '<button class="cell act" data-dvw="sync"' + (bz ? ' disabled' : '') + '>' + esc(t(bz ? 'sy.busy' : 'sy.now')) + '</button>' : '') +
       '<button class="cell act" data-dvw="finish">' + esc(t('ui.done')) + '</button></div>' + (bz && msgs.get(r.id) ? '<p class="dvnote" role="status">' + esc(msgs.get(r.id)) + '</p>' : '');
   };
+  function teamConfirm() {
+    const r = s.res, d = r && r.id ? find(app, r.id) : null;
+    if (!r) return;
+    if (s.trole === 'own') { // «Моё устройство» в команду не входит: оно в «Мои» и синхронизируется полностью
+      log('team', 'устройство выбрано как «Моё» при добавлении в команду (в команду не записано)');
+      if (s.team && s.pend) { s.step = 'wait'; startPoll(); } else s.step = 'done';
+      api.update(); return;
+    }
+    const T = app.team, next = addMember(T.get(), { ref: r.id, fp: (d && d.fp) || '', name: r.name || '', role: s.trole });
+    if (next === T.get()) { log('team', 'участник не добавлен: команда заполнена или роль неизвестна', 'w'); toast(t('dv.err.unreachable')); return; }
+    T.put(next);
+    log('team', 'участник добавлен в команду: роль ' + s.trole + ', способ ' + (r.incoming ? 'входящее' : s.ref ? 'новое подключение' : 'из подключённых') + (d ? ', роль устройства ' + roleOf(d.entry) : ''));
+    s.step = 'tdone'; ctx.render(); api.update();
+  }
   const api = sheet(body, (el) => {
     el.addEventListener('input', (e) => {
       const k = e.target.dataset && e.target.dataset.dvin;
@@ -546,6 +598,12 @@ export function wizard(app, ctx, { show = false, pick = null, addr = '' } = {}) 
       else if (a === 'unpick') { s.pick = null; s.addr = ''; s.fp = ''; s.code = ''; s.msg = ''; api.update(); }
       else if (a === 'sync' && s.res) syncCard(app, ctx, s.res.id, upd);
       else if (a === 'finish') api.close();
+      else if (a === 'tpick') { const c = find(app, b.dataset.id); if (c) { s.res = { id: c.id, name: c.name, phone: c.phone, addr: c.addr, pc: c.kind === 'pc' }; s.pend = c.role === PENDING; s.trole = 'member'; s.step = 'trole'; api.update(); } }
+      else if (a === 'trole') { s.trole = b.dataset.v; api.update(); }
+      else if (a === 'tshare') shareSheet(app, ctx);
+      else if (a === 'tconfirm') teamConfirm();
+      else if (a === 'tsend' && s.res) { app.team.sendTo(s.res.id, { way: 'кнопка' }).then((r) => { toast(r.ok ? t(r.nothing ? 'tm.nothing' : 'tm.sent') : t(r.reason === 'role' ? 'tm.err.role' : 'tm.err.gone')); ctx.render(); }); }
+      else if (a === 'tagain') { s.step = 'connect'; s.res = null; s.pick = null; s.addr = ''; s.fp = ''; s.code = ''; s.msg = ''; s.trole = 'member'; api.update(); }
     });
     // пока экран открыт — ждать нового подключившегося (кроме ответного подключения на наше собственное)
     if (S) unsub.push(S.subscribe(() => {
@@ -564,10 +622,12 @@ export function wizard(app, ctx, { show = false, pick = null, addr = '' } = {}) 
 
 // Клик по странице. ctx: { render, onChange }. → true, если клик обработан здесь
 export function devicesClick(app, target, ctx) {
+  if (teamOn(app) && teamClick(app, target, ctx, () => wizard(app, ctx, { team: true }))) return true;
   const b = target.closest && target.closest('[data-dv]');
   if (!b) return false;
   const a = b.dataset.dv, id = b.dataset.id;
-  if (a === 'add') wizard(app, ctx);
+  if (a === 'tab') { tab = b.dataset.tab === 'team' ? 'team' : 'mine'; ctx.render(); }
+  else if (a === 'add') wizard(app, ctx);
   else if (a === 'open') deviceSheet(app, ctx, id);
   else if (a === 'sync') syncCard(app, ctx, id);
   else if (a === 'rc') { const d = find(app, id); if (d) import('./remote.js').then((m) => m.remoteSheet(app, d.entry)); }

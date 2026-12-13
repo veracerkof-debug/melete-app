@@ -24,6 +24,7 @@ Zip-архив:
   ],
   "set": { "ref": "e…", "title": "…", "kind": "rehearsal", "start": 0, "end": 0, "allDay": false,
            "place": "…", "note": "…", "songs": ["lx3k…"] },
+  "plan": [ { "ref": "e…", "title": "…", "start": 0, "end": 0, "allDay": false, "place": "…", "kind": "rehearsal", "repeat": "weekly", "days": [0], "until": 0 } ],
   "files": [
     { "ref": "…", "path": "files/1-Song.musicxml", "name": "Song.musicxml", "type": "…", "kind": "tab",
       "fmt": "score", "size": 1234, "songs": ["lx3k…"] }
@@ -60,3 +61,5 @@ Zip-архив:
 
 `v` растёт только при несовместимых изменениях. Более новую версию приложение не открывает и просит обновиться;
 новые необязательные поля добавляются без смены `v` — старые версии их пропускают.
+
+**`plan` (13.12.2026, необязательное):** расписание команды — события без песен (те же поля, что у `set`, плюс `repeat`, `days`, `until`). Старые версии поле игнорируют; файл только с `plan` (без песен) принимается. Пишет `team`-доставка (`docs/tech/connect.md`, «Команда»).
