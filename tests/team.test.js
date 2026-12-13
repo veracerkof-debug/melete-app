@@ -222,3 +222,27 @@ describe('сводки и пакеты', () => {
   });
   it('объём текстом', () => { expect(mbText(1000)).toBe('< 0,1'); expect(mbText(1.5 * 1048576)).toBe('1,5'); expect(mbText(380 * 1048576)).toBe('380'); });
 });
+
+describe('пакеты', () => {
+  it('песни и расписание — одним пакетом, каждый сет-лист — своим, с его песнями', async () => {
+    const { packagesOf } = await import('../src/core/team.js');
+    const st = state(), t = team0({ cats: ['c1'], sets: 'upcoming', plan: true });
+    const b = batchFor(t, 'dev:a', { state: st, now: NOW, isDemo });
+    const p = packagesOf(b, st);
+    expect(p.map((x) => x.kind)).toEqual(['songs', 'set']);
+    expect(p[0].songs.map((s) => s.id)).toEqual(['s1', 's2']); expect(p[0].plan.map((e) => e.id)).toEqual(['e3', 'e5']);
+    expect(p[1].set.id).toBe('e1'); expect(p[1].songs.map((s) => s.id)).toEqual(['s1', 's3']);
+    expect(new Set(p.map((x) => x.id)).size).toBe(2);
+    // дошёл один пакет — повторяется только остальное
+    const t2 = markDelivered(t, 'dev:a', { stamps: p[0].stamps }, NOW);
+    expect(packagesOf(batchFor(t2, 'dev:a', { state: st, now: NOW, isDemo }), st).map((x) => x.kind)).toEqual(['set']);
+  });
+  it('изменился только файл — песня едет вместе с ним, но в журнал песен не пишется', async () => {
+    const { packagesOf } = await import('../src/core/team.js');
+    const st = state(), files = [{ id: 'f1', kind: 'tab', blob: {}, size: 10, songs: ['s1'] }];
+    let t = team0({ cats: ['c1'], sets: 'none' });
+    t = markDelivered(t, 'dev:a', batchFor(t, 'dev:a', { state: st, files: [], now: NOW, isDemo }), NOW);
+    const p = packagesOf(batchFor(t, 'dev:a', { state: st, files, now: NOW, isDemo }), st);
+    expect(p).toHaveLength(1); expect(p[0].songs.map((s) => s.id)).toEqual(['s1']); expect(p[0].files.map((f) => f.id)).toEqual(['f1']); expect(p[0].stamps.songs).toEqual({});
+  });
+});

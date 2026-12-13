@@ -220,3 +220,37 @@ export function pkgId(kind, parts) {
 export const IN_KEY = 'melete.team.in', IN_MAX = 200;
 export const hasIn = (list, id) => Array.isArray(list) && list.includes(id);
 export const rememberIn = (list, id) => [...(Array.isArray(list) ? list.filter((x) => x !== id) : []), id].slice(-IN_MAX);
+
+/* ---------- разбивка на пакеты ---------- */
+
+const fileSongsOf = (r) => r.songs || (r.songId ? [r.songId] : []);
+// Из того, что уйдёт (batchFor), — пакеты `.melete`: один с песнями и расписанием, по одному на сет-лист (в нём — его песни).
+// У каждого пакета свои метки: дошёл один — он больше не повторяется, даже если следующий не дошёл.
+// → [{ kind: 'songs'|'set', id, songs, set, plan, files, stamps }]
+export function packagesOf(batch, state) {
+  const out = [], used = new Set(), bySong = new Map((state.songs || []).map((s) => [s.id, s]));
+  const take = (ids) => batch.files.filter((r) => !used.has(r.id) && fileSongsOf(r).some((id) => ids.has(id))).map((r) => { used.add(r.id); return r; });
+  const sz = (r) => r.size || (r.blob && r.blob.size) || 0;
+  const mkId = (kind, p) => pkgId(kind, [...p.songs.map((s) => s.id + ':' + stamp(s)), ...(p.set ? [p.set.id + ':' + stamp(p.set)] : []), ...p.plan.map((e) => e.id + ':' + stamp(e)), ...p.files.map((r) => r.id + ':' + sz(r))]);
+  const stampsOf = (p, songs) => ({
+    songs: Object.fromEntries(songs.map((s) => [s.id, stamp(s)])), sets: p.set ? { [p.set.id]: stamp(p.set) } : {},
+    plan: Object.fromEntries(p.plan.map((e) => [e.id, stamp(e)])), files: Object.fromEntries(p.files.map((r) => [r.id, sz(r)])),
+  });
+  const mainSongs = new Set(batch.songs.map((s) => s.id));
+  const files = take(mainSongs);
+  const setIds = new Set(batch.sets.flatMap((x) => x.songs.map((s) => s.id)));
+  // файлы, которые изменились при неизменных песнях: песня едет вместе с ними (по ней файл привяжется у получателя)
+  const orphan = batch.files.filter((r) => !used.has(r.id) && !fileSongsOf(r).some((id) => setIds.has(id)));
+  const extra = [...new Set(orphan.flatMap(fileSongsOf))].map((id) => bySong.get(id)).filter((s) => s && !mainSongs.has(s.id));
+  if (orphan.length) orphan.forEach((r) => { used.add(r.id); files.push(r); });
+  if (batch.songs.length || batch.plan.length || files.length) {
+    const p = { kind: 'songs', songs: [...batch.songs, ...extra], set: null, plan: batch.plan, files };
+    out.push({ ...p, id: mkId('songs', p), stamps: stampsOf(p, batch.songs) });
+  }
+  for (const x of batch.sets) {
+    const ids = new Set(x.songs.map((s) => s.id)), p = { kind: 'set', songs: x.songs, set: x.ev, plan: [], files: take(ids) };
+    const fresh = x.songs.filter((s) => batch.stamps.songs[s.id] != null);
+    out.push({ ...p, id: mkId('set', p), stamps: stampsOf(p, fresh) });
+  }
+  return out;
+}
