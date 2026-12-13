@@ -4098,9 +4098,7 @@
   "bw.verse": "Kun oyati",
   "bw.done": "Bugungi oʻqish tugadi · kun oyati",
   "stage.tmLeft": "oxirigacha",
-  "stage.tmOf": "{d} dan",
-  "stage.tmNow": "hozir",
-  "stage.tmHint": "Taymer: set-ro‘yxat oxirigacha, qo‘shiq vaqti, soat. Almashtirish uchun bosing",
+  "stage.tmHint": "Taymer: set-ro‘yxat oxirigacha qolgan yoki o‘tgan vaqt. Almashtirish uchun bosing",
   "ai.prop.head": "Oʻzgartirishni taklif qiladi",
   "ai.seen": "Koʻradi:",
   "ai.seen.songs": "Qoʻshiqlar",
@@ -4279,5 +4277,6 @@
   "tm.got": "Jamoadan olindi: {n}",
   "tm.s.mb": "~{mb} MB",
   "tm.sending": "Yuborilmoqda…",
-  "tm.s.mbLess": "< 0,1 MB"
+  "tm.s.mbLess": "< 0,1 MB",
+  "stage.tmUp": "o‘tdi"
 }

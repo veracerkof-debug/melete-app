@@ -37,7 +37,7 @@ test('автопрокрутка, педаль, ночь', async ({ page, melete
   expect(errors).toEqual([]);
 });
 
-test('таймер сцены: до конца сет-листа, время песни, часы — касание по кругу', async ({ page, melete, errors }) => {
+test('таймер сцены: обратный (до конца сет-листа) и счёт вперёд — касание переключает', async ({ page, melete, errors }) => {
   const mk = (id, title) => ({ id, title, key: 'G', notes: 'G C\nСтрока\n', created: Date.now() });
   await melete.open({ songs: [mk('s1', 'Первая'), mk('s2', 'Вторая')] });
   await page.evaluate(() => {
@@ -50,9 +50,9 @@ test('таймер сцены: до конца сет-листа, время п�
   if (!(await melete.count('.stage'))) { await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /сцен|Resume|Sahna/i.test(x.textContent)); b && b.click(); }); await page.waitForTimeout(1000); }
   const tm = '[data-sgtmr]';
   expect(await page.textContent(tm)).toContain('−7:00'); // 4:00 + 3:00 до конца
-  expect(await melete.count(tm + ' .sgtl i')).toBe(2);
-  await page.click(tm); expect(await page.textContent(tm)).toContain('из 4:00');
-  await page.click(tm); expect(await page.textContent(tm)).toMatch(/\d\d:\d\d/);
+  expect(await melete.count(tm + ' .sgtl')).toBe(0); // без полосы
+  await page.click(tm); expect(await page.textContent(tm)).toContain('0:00'); // счёт вперёд: ещё ничего не играло
+  expect(await page.textContent(tm)).toContain('прошло');
   await page.click(tm); expect(await page.textContent(tm)).toContain('−7:00');
   expect(errors).toEqual([]);
 });

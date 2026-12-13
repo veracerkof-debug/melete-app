@@ -4144,9 +4144,7 @@
   "bw.verse": "Verse of the day",
   "bw.done": "Today’s reading is done · verse of the day",
   "stage.tmLeft": "to go",
-  "stage.tmOf": "of {d}",
-  "stage.tmNow": "now",
-  "stage.tmHint": "Timer: time left in the set, song time, clock. Tap to switch",
+  "stage.tmHint": "Timer: time left in the set or time elapsed. Tap to switch",
   "ai.prop.head": "Suggests a change",
   "ai.seen": "Sees:",
   "ai.seen.songs": "Songs",
@@ -4325,5 +4323,6 @@
   "tm.got": "Received from the team: {n}",
   "tm.s.mb": "~{mb} MB",
   "tm.sending": "Sending…",
-  "tm.s.mbLess": "< 0.1 MB"
+  "tm.s.mbLess": "< 0.1 MB",
+  "stage.tmUp": "elapsed"
 }

@@ -262,11 +262,7 @@
 .sgpfx .sgap .sgseg .sgchip:first-child{border-radius:10px 0 0 10px}
 .sgpfx .sgap .sgseg .sgchip:last-child{border-radius:0 10px 10px 0}
 
-/* Таймер сцены: тонкая полоса под верхней панелью (13.12.2026) */
-.sgtmr{flex:none;display:flex;align-items:center;gap:10px;margin:0 8px 4px;padding:0 12px;min-height:36px;border-radius:var(--r-3);background:color-mix(in srgb,var(--cell) 70%,transparent);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.sgtmr .num{font-size:var(--fs-4);font-weight:700;min-width:3.4em;font-variant-numeric:tabular-nums}
-.sgtmr em{font-style:normal;font-size:12px;color:var(--l2);min-width:4.6em;text-align:right;white-space:nowrap}
-.sgtl{flex:1;min-width:0;display:flex;gap:3px;height:6px}
-.sgtl i{display:block;min-width:3px;border-radius:3px;background:var(--fill2);overflow:hidden;position:relative}
-.sgtl i.p{background:var(--tint)}
-.sgtl i.c::after{content:'';position:absolute;left:0;top:0;bottom:0;width:calc(var(--f,0)*100%);background:var(--tint);border-radius:3px}
+/* Таймер сцены: одна строка под верхней панелью, без полосы (13.12.2026) */
+.sgtmr{flex:none;display:flex;align-items:baseline;justify-content:center;gap:8px;margin:0 8px 2px;min-height:44px;padding:0 12px;border-radius:var(--r-3);background:none;-webkit-tap-highlight-color:transparent}
+.sgtmr .num{font-size:var(--fs-5,26px);font-weight:700;font-variant-numeric:tabular-nums;line-height:44px}
+.sgtmr em{font-style:normal;font-size:13px;color:var(--l2);white-space:nowrap}
