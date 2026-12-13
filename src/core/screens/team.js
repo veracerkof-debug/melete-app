@@ -159,7 +159,7 @@ export function shareSheet(app, ctx) {
       '<div class="hdr">' + esc(t('tm.s.files')) + '</div><div class="tmbox">' + swRow('files', sh.files, t('tm.s.filesRow'), t('tm.s.filesHint', { mb: audioMb() })) + '</div>' +
       '<div class="hdr">' + esc(t('tm.s.when')) + '</div><div class="tmwhens">' +
         ['now', 'launch', 'manual'].map((v) => optCard('data-tms="when" data-v="' + v + '"', sh.when === v, '', t('tm.s.when.' + v), t('tm.s.when.' + v + '.sub'))).join('') + '</div></div>' +
-      '<div class="tmbar"><div class="tmnow"><span>' + esc(t('tm.s.now')) + '</span><b data-tmnow>' + esc(nothing ? t('tm.s.none') : parts.concat([t('tm.s.mb', { mb: mbText(b.bytes) })]).join(' · ')) + '</b></div>' +
+      '<div class="tmbar"><div class="tmnow"><span>' + esc(t('tm.s.now')) + '</span><b data-tmnow>' + esc(nothing ? t('tm.s.none') : parts.concat([b.bytes < 104858 ? t('tm.s.mbLess') : t('tm.s.mb', { mb: mbText(b.bytes) })]).join(' · ')) + '</b></div>' +
       '<button class="dvbtn main tmsend" data-tms="send"' + (nothing || pending || T.busy ? ' disabled' : '') + '>' + IC.up + '<span>' + esc(pending || T.busy ? t('tm.sending') : t('tm.sendAll')) + '</span></button></div>';
   };
   const api = sheet(body, (el) => {

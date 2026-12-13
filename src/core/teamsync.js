@@ -12,13 +12,13 @@ import { isDemo } from './demo.js';
 import { pcOf, devsOf, sendFile, syncNow, http } from './sync.js';
 import { roleOf, canSend } from './roles.js';
 import { DEV } from './variants.js';
-import { WEB } from './platform.js';
+import { WEB, SHOWCASE } from './platform.js';
 import {
   loadTeam, saveTeam, batchFor, packagesOf, markDelivered, markFailed, retryDue, waitingOf, effectiveDir, memberOf, rebind, normTeam, TEAM_ROLES,
 } from './team.js';
 
 // Команда есть только в dev-сборке и там, где устройства по сети вообще работают (в pre и в вебе скрыта — «Новое обратимо»)
-export const teamAvail = () => DEV && !WEB;
+export const teamAvail = () => DEV && !WEB && !SHOWCASE;
 const TICK = 60e3;
 const hostOf = (a) => String(a || '').replace(/^https?:\/\//, '');
 

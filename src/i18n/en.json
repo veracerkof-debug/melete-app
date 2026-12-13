@@ -4243,5 +4243,6 @@
   "tm.sum.nothing": "nothing marked yet",
   "tm.got": "Received from the team: {n}",
   "tm.s.mb": "~{mb} MB",
-  "tm.sending": "Sending…"
+  "tm.sending": "Sending…",
+  "tm.s.mbLess": "< 0.1 MB"
 }

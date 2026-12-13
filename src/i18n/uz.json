@@ -4197,5 +4197,6 @@
   "tm.sum.nothing": "hali hech narsa belgilanmagan",
   "tm.got": "Jamoadan olindi: {n}",
   "tm.s.mb": "~{mb} MB",
-  "tm.sending": "Yuborilmoqda…"
+  "tm.sending": "Yuborilmoqda…",
+  "tm.s.mbLess": "< 0,1 MB"
 }

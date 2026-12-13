@@ -163,3 +163,12 @@ describe('приём по каналу /put: права не ослаблены'
     expect((await put({ sent: true, team: true })).status).toBe(422);
   });
 });
+
+describe('в pre и без команды экран прежний', () => {
+  it('нет app.team — вкладок «Команда/Мои» нет, страница как раньше', async () => {
+    globalThis.localStorage = mkLS();
+    const { devicesHTML } = await import('../src/core/screens/devices.js');
+    const h = devicesHTML({ store: { state: { settings: {} } } });
+    expect(h).not.toContain('tmtabs'); expect(h).toContain('dvpage');
+  });
+});
