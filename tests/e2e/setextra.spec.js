@@ -46,11 +46,16 @@ test('редактор: заметка и отрывок добавляются 
   expect(ev.items[nid]).toMatchObject({ kind: 'note', title: 'Объявления', text: 'Молитва за детей' });
   // отрывок: книга, глава, стихи
   await page.locator('[data-slxadd="bible"]').click(); await page.waitForTimeout(500);
-  await page.locator('[data-pbook]').selectOption('JOH'); await page.waitForTimeout(700);
-  await page.locator('[data-pch]').selectOption('3'); await page.waitForTimeout(900);
-  await page.locator('[data-pv1]').fill('16'); await page.locator('[data-pv1]').blur();
-  await page.locator('[data-pv2]').fill('17'); await page.locator('[data-pv2]').blur(); await page.waitForTimeout(400);
-  await expect(page.locator('.slpreview')).toContainText('Ин 3:16–17');
+  // книга — чип, глава и стихи — «−/+»; в шторке сразу пример «Ин 3:16–18»
+  await expect(page.locator('.slprev')).toContainText('Ин 3:16–18');
+  await page.locator('[data-pbook="PSA"]').click(); await page.waitForTimeout(800);
+  await expect(page.locator('.slprev')).toContainText('Пс 1');
+  await page.locator('[data-pbook="JOH"]').click(); await page.waitForTimeout(800);
+  await page.locator('[data-pn="ch"][data-d="1"]').click(); await page.locator('[data-pn="ch"][data-d="1"]').click(); await page.waitForTimeout(900);
+  await expect(page.locator('[data-pv="ch"]')).toHaveText('3');
+  for (let i = 0; i < 16; i++) await page.locator('[data-pn="v1"][data-d="1"]').click(); // с 16-го стиха
+  await page.locator('[data-pn="v2"][data-d="1"]').click(); await page.waitForTimeout(300); // по 17-й
+  await expect(page.locator('.slprev')).toContainText('Ин 3:16–17');
   await page.locator('[data-pok]').click(); await page.waitForTimeout(600);
   ev = await page.evaluate(() => JSON.parse(localStorage.getItem('practice.v1')).events[0]);
   const bid = ev.songs.find((x) => /^xb/.test(x));
@@ -69,8 +74,9 @@ test('библиотека сет-листа: заголовки по буква
   await page.reload(); await page.waitForTimeout(1200);
   await page.evaluate(() => import('/src/core/screens/setlists.js').then((m) => m.setlistEditor(window.__melete, 'ev1')));
   await page.waitForTimeout(600);
-  expect(await page.locator('.sllib .slletter').allTextContents()).toEqual(['А', 'Б']); // Агнец / Бог верный, Благодать
-  await page.locator('[data-slgrp="genre"]').click(); await page.waitForTimeout(250);
-  expect(await page.locator('.sllib .slletter').allTextContents()).toEqual(['Поклонение', 'Хвала']);
+  await page.locator('[data-slsongs]').click(); await page.waitForTimeout(500); // шторка «Песни»
+  expect(await page.locator('.sllibsheet .slletter').allTextContents()).toEqual(['А', 'Б']); // Агнец / Бог верный, Благодать
+  await page.locator('[data-slgrp]').click(); await page.waitForTimeout(250); // «А–Я» → «Жанры»
+  expect(await page.locator('.sllibsheet .slletter').allTextContents()).toEqual(['Поклонение', 'Хвала']);
   expect(errors).toEqual([]);
 });

@@ -20,13 +20,12 @@ const seed = (page, events) => page.evaluate((events) => {
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('practice.v1')).events.filter((e) => !e.deleted));
 const clickJs = (page, sel) => page.evaluate((s) => { const el = document.querySelector(s); if (!el) return false; el.click(); return true; }, sel);
 
-test('телефон: библиотека → выбрать все → «В сет-лист…» → новый; редактор: порядок, итог, перетаскивание', async ({ page, melete, errors }) => {
+test('телефон: библиотека → выбрать все → «В сет-лист…» → новый; редактор: порядок, итог, шторка песен, перетаскивание', async ({ page, melete, errors }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open({ songs });
   await melete.tab('library'); await page.waitForTimeout(500);
   await expect(page.locator('button.stile3')).toHaveCount(6);
-  // выбор — кнопкой, не только удержанием
   await shot(page, 'p1-library');
   const b0 = await page.locator('button.stile3').first().boundingBox(); // выбор — удержанием (кнопки «Выбрать» нет, слово автора 01.12.2026)
   await page.mouse.move(b0.x + 40, b0.y + 20); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up();
@@ -44,49 +43,52 @@ test('телефон: библиотека → выбрать все → «В с
   await page.click('[data-act="selset"]'); await page.waitForTimeout(500);
   await expect(page.locator('.sheet .slhtop')).toBeVisible();
   await page.click('[data-slnew]'); await page.waitForTimeout(700);
-  // редактор с четырьмя песнями; итог внизу
-  await expect(page.locator('.sleditor .slrow')).toHaveCount(4);
-  await expect(page.locator('[data-slfoot] .slsum')).toContainText('4 песни');
-  await expect(page.locator('[data-slfoot] .slsum')).toContainText('мин');
+  // редактор с четырьмя песнями; итог под названием, а не поверх списка
+  await expect(page.locator('.sleditor .slrow.song')).toHaveCount(4);
+  await expect(page.locator('[data-slsum]')).toContainText('4 песни');
+  await expect(page.locator('[data-slsum]')).toContainText('мин');
   expect((await stored(page)).length).toBe(1); // сохранён сразу: песни выбраны
   await shot(page, 'p3-editor');
-  // название и дата
+  // название
   await page.fill('[data-slf="title"]', 'Воскресенье 6 декабря'); await page.locator('[data-slf="title"]').blur(); await page.waitForTimeout(300);
   expect((await stored(page))[0].title).toBe('Воскресенье 6 декабря');
-  // порядок: открыть строку, ↓
-  const names = () => page.locator('.sleditor .slrow .slmain b').allInnerTexts();
+  // порядок: с клавиатуры (стрелка на ручке) — кнопок ▲▼ в строках больше нет
+  await expect(page.locator('.sleditor [data-slmv]')).toHaveCount(0);
+  const names = () => page.locator('.sleditor .slrow .slmn b').allInnerTexts();
   const first = (await names())[0];
-  await page.locator('.slrow .slmain').first().click(); await page.waitForTimeout(250);
-  await page.click('.slrow.open [data-slmv="1"]'); await page.waitForTimeout(300);
+  await page.locator('.slrow .slgrip').first().focus(); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(300);
   expect((await names())[1]).toBe(first);
   expect((await stored(page))[0].songs[1]).toBe(songs.find((s) => s.title === first).id);
-  // тональность и темп: ± у пункта
-  await page.click('.slrow.open [data-slst="tr"][data-d="1"]'); await page.waitForTimeout(250);
+  // тональность: шторка настроек песни, нота-кнопка; в календарь — сдвиг (tr)
+  await page.locator('.slrow .slkeyb').first().click(); await page.waitForTimeout(400);
+  await expect(page.locator('.slsheet .slk')).toHaveCount(12);
+  await page.locator('.slsheet .slk.on').evaluate((el) => el.nextElementSibling && el.nextElementSibling.click());
+  await page.waitForTimeout(300);
   const st = (await stored(page))[0].stage;
   expect(Object.values(st).some((o) => o.tr === 1)).toBe(true);
-  await shot(page, 'p4-row-open');
-  // вкладка «Библиотека»: поиск, чипы, выбрать все показанные, добавить
-  await page.click('[data-sltab="lib"]'); await page.waitForTimeout(300);
-  await expect(page.locator('.sllib .slsong')).toHaveCount(6);
-  await expect(page.locator('.slsong.in')).toHaveCount(4);
-  await page.click('[data-slg="Хвала"]'); await page.waitForTimeout(200);
-  await expect(page.locator('.sllib .slsong')).toHaveCount(3);
-  await page.click('[data-slg="Хвала"]'); await page.waitForTimeout(200);
+  await shot(page, 'p4-song-sheet');
+  await page.locator('.slsheet [data-close]').click(); await page.waitForTimeout(400);
+  // шторка «Песни»: поиск, категории, выбрать все показанные, добавить
+  await page.click('[data-slsongs]'); await page.waitForTimeout(400);
+  await expect(page.locator('.sllibsheet .slsong')).toHaveCount(6);
+  await expect(page.locator('.sllibsheet .slsong.in')).toHaveCount(4);
+  await page.click('[data-slcat="g:Хвала"]'); await page.waitForTimeout(200);
+  await expect(page.locator('.sllibsheet .slsong')).toHaveCount(3);
+  await page.click('[data-slcat="all"]'); await page.waitForTimeout(200);
   await page.fill('[data-slq]', 'свят'); await page.waitForTimeout(200);
-  await expect(page.locator('.sllib .slsong')).toHaveCount(1);
+  await expect(page.locator('.sllibsheet .slsong')).toHaveCount(1);
   await page.fill('[data-slq]', ''); await page.waitForTimeout(200);
   await page.click('[data-slall1]'); await page.waitForTimeout(250);
-  await expect(page.locator('.slbar .selt')).toContainText('2');
-  await shot(page, 'p5-library-tab');
-  await page.click('[data-sladd]'); await page.waitForTimeout(500);
+  await expect(page.locator('[data-sladd]')).toContainText('2');
+  await shot(page, 'p5-library-sheet');
+  await page.click('[data-sladd]'); await page.waitForTimeout(600);
   expect((await stored(page))[0].songs.length).toBe(6);
-  await page.click('[data-sltab="set"]'); await page.waitForTimeout(300);
-  await expect(page.locator('.sleditor .slrow')).toHaveCount(6);
-  await expect(page.locator('[data-slfoot] .slsum')).toContainText('6 песен');
+  await expect(page.locator('.sllibsheet')).toHaveCount(0);
+  await expect(page.locator('.sleditor .slrow.song')).toHaveCount(6);
+  await expect(page.locator('[data-slsum]')).toContainText('6 песен');
   // перетаскивание: удержать пятую строку и вести наверх
-  await page.locator('.slrow.open .slmain').click(); await page.waitForTimeout(250); // свернуть открытую строку
-  await page.evaluate(() => { document.querySelector('.sheet').scrollTop = 0; });
-  const rows = page.locator('.sleditor .slrow .slmain');
+  await page.evaluate(() => { document.querySelector('[data-slscroll]').scrollTop = 0; });
+  const rows = page.locator('.sleditor .slrow .slmn');
   const b5 = await rows.nth(4).boundingBox(), b1 = await rows.nth(0).boundingBox();
   const moved = (await names())[4];
   await page.mouse.move(b5.x + 100, b5.y + b5.height / 2); await page.mouse.down(); await page.waitForTimeout(650);
@@ -120,7 +122,7 @@ test('телефон: сцена → «Сет-листы»: переключит
   await page.click('.slh.cur .slhmain'); await page.waitForTimeout(250);
   await page.click('.slh.cur [data-slhedit]'); await page.waitForTimeout(600);
   await expect(page.locator('.sleditor .slrow')).toHaveCount(2);
-  await page.click('[data-sltab="lib"]'); await page.waitForTimeout(250);
+  await page.click('[data-slsongs]'); await page.waitForTimeout(400);
   await page.click('[data-slsong="s4"]'); await page.click('[data-sladd]'); await page.waitForTimeout(500);
   await page.keyboard.press('Escape'); await page.waitForTimeout(500); // закрыть редактор
   if (await page.locator('.slhtop').count()) { await page.keyboard.press('Escape'); await page.waitForTimeout(500); } // и окно «Сет-листы» под ним
@@ -210,11 +212,11 @@ test('календарь: кнопка «Сет-листы» и редактор
   await melete.open({ songs });
   await seed(page, [ev('c1', 'Концерт', 0, ['s1', 's2'])]);
   await page.reload(); await page.waitForTimeout(1200);
-  await page.evaluate(() => window.__melete.go('calendar')); await page.waitForTimeout(700); // календарь — напрямую (на главной новичка «Сегодня» нет; вход с главной проверяет calrow.spec.js)
-  await page.click('[data-csets]'); await page.waitForTimeout(600);
+  // календарь с 25.11.2026 — не вкладка (go('calendar') уводит на главную), поэтому кнопки «Сет-листы» и события — те же действия напрямую
+  await page.evaluate(async () => (await import('/src/core/screens/calendar.js')).calAct(window.__melete, { dataset: { csets: '' } }, { view: 'month', sel: Date.now() }, () => {})); await page.waitForTimeout(600);
   await expect(page.locator('.slh')).toHaveCount(1);
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-  await page.evaluate(() => { const b = document.querySelector('[data-cev]'); b && b.click(); }); await page.waitForTimeout(500);
+  await page.evaluate(async (os) => (await import('/src/core/screens/calendar.js')).eventSheet(window.__melete, 'c1', os, () => {}), NOW); await page.waitForTimeout(500);
   await page.evaluate(() => { const b = document.querySelector('[data-ce="setlist"]'); b && b.click(); }); await page.waitForTimeout(700);
   await expect(page.locator('.sleditor .slrow')).toHaveCount(2);
   expect(errors).toEqual([]);
@@ -245,14 +247,13 @@ test.describe('компьютер', () => {
     await expect(page.locator('.slhtop')).toBeVisible();
     await page.click('[data-slnew]'); await page.waitForTimeout(800);
     await expect(page.locator('.sleditor .slrow').first()).toBeVisible();
-    await expect(page.locator('.sleditor .sllib')).toBeVisible(); // обе колонки сразу
-    await expect(page.locator('.sleditor .slset')).toBeVisible();
-    await expect(page.locator('.sleditor .sltabs')).toBeHidden();
-    // в библиотеке — Ctrl+A выбирает все не добавленные, Enter добавляет
+    // «Песни» — шторка поверх списка; в ней Ctrl+A выбирает все не добавленные, Enter добавляет
+    await page.click('[data-slsongs]'); await page.waitForTimeout(400);
     await page.keyboard.press('Control+a'); await page.waitForTimeout(250);
     await page.keyboard.press('Enter'); await page.waitForTimeout(500);
     const ev0 = (await stored(page))[0];
     expect(ev0.songs.length).toBe(6);
+    await expect(page.locator('.sllibsheet')).toHaveCount(0);
     await shot(page, 'd2-editor');
     expect(errors).toEqual([]);
   });

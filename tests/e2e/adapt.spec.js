@@ -77,3 +77,44 @@ for (const [w, h] of SIZES) {
     if (await melete.count('.stage')) await check(page, 'stage', '.stage', w, h);
   });
 }
+
+// Сет-лист (экран составления 13.12.2026): редактор, шторки настроек песни, даты и времени, «Песни», отрывка и история
+for (const [w, h] of SIZES) {
+  test('адаптивность ' + w + '×' + h + ': сет-лист — редактор и шторки', async ({ page, melete }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: w, height: h });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    const chordy = 'G C\nДлинное название песни для проверки сокращения\n';
+    const mk = (id, title, key, notes = chordy) => ({ id, title, key, notes, artist: 'Исполнитель с очень длинным именем и группой', genre: 'Церковь', created: Date.now() });
+    const songs = [mk('s1', 'Адонай (Поклоняюсь я) - Саджда длинное название', 'G'), mk('s2', 'Ангелы у трона Твоего', 'G', 'только слова'), mk('s3', 'Достоин Ты один', 'F♯m'), mk('s4', 'Четвёртая', 'C')];
+    await melete.open({ songs, settings: { church: true } });
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('practice.v1'));
+      s.events = [{ id: 'ev2', title: 'Воскресное служение с очень длинным названием для проверки', kind: 'concert', start: Date.now(), end: Date.now() + 3600000, allDay: false, repeat: 'none', songs: ['s1', 's2', 'xnn1', 's3', 'xbp1'], stage: { s1: { dur: 240 } }, goalMin: 30, items: { xnn1: { kind: 'note', title: 'Объявления', text: 'Молитва за детей' }, xbp1: { kind: 'bible', ref: 'Ин 3:16–18', text: '16 Ибо так возлюбил Бог мир' } } }];
+      localStorage.setItem('practice.v1', JSON.stringify(s));
+      localStorage.removeItem('melete.stage');
+    });
+    await page.reload(); await page.waitForTimeout(900);
+    await page.evaluate(() => import('/src/core/screens/setlists.js').then((m) => m.setlistEditor(window.__melete, 'ev2')));
+    await page.waitForTimeout(700);
+    await check(page, 'setlist', '.sleditor', w, h);
+    await page.locator('.slrow.song .slkeyb').first().click(); await page.waitForTimeout(500);
+    await check(page, 'setlist-song', '.slsheet', w, h);
+    await page.locator('.slsheet [data-close]').click(); await page.waitForTimeout(400);
+    await page.click('[data-sldt]'); await page.waitForTimeout(500);
+    await check(page, 'setlist-date', '.dpsheet', w, h);
+    await page.locator('.dpsheet [data-close]').click(); await page.waitForTimeout(400);
+    await page.click('[data-slsongs]'); await page.waitForTimeout(500);
+    await check(page, 'setlist-lib', '.sllibsheet', w, h);
+    await page.locator('.sllibsheet [data-close]').click(); await page.waitForTimeout(400);
+    await page.click('[data-slxadd="bible"]'); await page.waitForTimeout(900);
+    await check(page, 'setlist-passage', '.slsheet', w, h);
+    await page.locator('.slsheet [data-close]').click(); await page.waitForTimeout(400);
+    await page.locator('.slrow.x .slmn').first().click(); await page.waitForTimeout(300);
+    await check(page, 'setlist-note', '.sleditor', w, h);
+    await page.locator('.sleditor [data-close]').first().click(); await page.waitForTimeout(500);
+    await page.evaluate(() => import('/src/core/screens/setlists.js').then((m) => m.setlistsSheet(window.__melete, {})));
+    await page.waitForTimeout(600);
+    await check(page, 'setlist-history', '.sheet', w, h);
+  });
+}
