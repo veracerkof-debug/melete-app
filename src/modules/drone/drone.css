@@ -153,7 +153,7 @@
 .gsnd .dsb svg .fl{fill:currentColor;fill-opacity:.22;stroke:none}
 .gsnd .dsb svg .fa{opacity:.45;stroke-width:1.2}
 .gsnd .dsb svg .st{stroke-width:1.4}
-.gsnd .dsb b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.gsnd .dsb b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .gfine .group{margin-top:8px}
 .gcard{background:var(--cell);border-radius:var(--r-4);padding:8px 10px 10px;margin:8px 0}
 .grow2{display:flex;gap:8px}

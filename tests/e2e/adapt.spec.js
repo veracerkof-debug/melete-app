@@ -1,0 +1,77 @@
+// Адаптивность новых экранов (слово автора 13.12.2026: «подстраиваться под любой дисплей, элементы не едут и не наезжают»):
+// на узком (320), обычном (360, 390, 412), планшете и в альбомной ориентации ни один видимый элемент не выходит за край окна
+// (кроме того, что внутри горизонтально прокручиваемой полосы), страница не получает горизонтальной прокрутки.
+// Снимки — в ADAPT_SHOTS (если задана) для проверки глазами.
+import { test, expect } from './melete.js';
+
+const SIZES = [[320, 568], [360, 740], [390, 844], [412, 915], [600, 960], [844, 390]];
+const SHOTS = process.env.ADAPT_SHOTS || '';
+
+// элементы, выходящие за край окна; те, что в горизонтально прокручиваемых предках, не считаются
+const offenders = (page, root) => page.evaluate((root) => {
+  const W = window.innerWidth, out = [];
+  const scrollX = (e) => { for (let p = e.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll') && p.scrollWidth > p.clientWidth + 1) return true; } return false; };
+  const base = document.querySelector(root) || document.body;
+  for (const e of base.querySelectorAll('*')) {
+    const cs = getComputedStyle(e), r = e.getBoundingClientRect();
+    if (cs.display === 'none' || cs.visibility === 'hidden' || r.width < 2 || r.height < 2 || e.hidden || e.closest('[hidden]') || e.closest('svg') && e.tagName !== 'svg' || e.closest('#mixd, [class*="mx"], [aria-hidden="true"]')) continue;
+    if (cs.position === 'fixed' && r.left >= W) continue;
+    if ((r.right > W + 1 || r.left < -1) && !scrollX(e) && !e.closest('.sheet.leaving, .toast')) out.push((e.parentElement ? e.parentElement.tagName.toLowerCase() + '.' + String(e.parentElement.className).split(' ')[0] + ' > ' : '') + e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal != null ? e.className.baseVal : e.className).split(' ').slice(0, 2).join('.') + ' ' + Math.round(r.left) + '…' + Math.round(r.right) + ' из ' + W);
+  }
+  return { out: out.slice(0, 6), hscroll: document.documentElement.scrollWidth > W + 1 };
+}, root);
+
+const check = async (page, name, root, w, h) => {
+  if (SHOTS) await page.screenshot({ path: SHOTS + '/' + name + '-' + w + 'x' + h + '.png' });
+  const r = await offenders(page, root);
+  expect(r.out, name + ' ' + w + '×' + h + ': элементы за краем окна').toEqual([]);
+  expect(r.hscroll, name + ' ' + w + '×' + h + ': горизонтальная прокрутка страницы').toBe(false);
+};
+
+for (const [w, h] of SIZES) {
+  test('адаптивность ' + w + '×' + h + ': главная, песни, пэды, пианино, нейросеть, сцена', async ({ page, melete }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    const mk = (id, title, key) => ({ id, title, key, notes: 'G C\nДлинное название песни для проверки сокращения\n', created: Date.now() });
+    const songs = [mk('s1', 'Адонай (Поклоняюсь я) - Саджда длинное название', 'G'), mk('s2', 'Ангелы у трона Твоего', 'D'), mk('s3', 'Достоин Ты один', 'C')];
+    await page.addInitScript(() => { try { if (!localStorage.getItem('melete.ai')) localStorage.setItem('melete.ai', JSON.stringify({ on: true, format: 'openai', url: 'https://api.openai.com/v1', model: 'gpt-4o', key: 'sk-x', access: { songs: 'read', stats: 'read', log: 'none' }, auto: false, instruction: '' })); } catch { /* */ } });
+    await melete.open({ songs });
+    await page.waitForTimeout(500);
+    await check(page, 'home', 'body', w, h);
+    // песни
+    await page.evaluate(() => { const b = [...document.querySelectorAll('.tab, .tabbar button')].find((x) => /Песни/.test(x.textContent)); b && b.click(); });
+    await page.waitForTimeout(500);
+    await check(page, 'songs', 'body', w, h);
+    // пэды: настройки
+    await melete.free('F', ['drone']);
+    await page.waitForFunction(() => !document.querySelector('.session .modload'), null, { timeout: 15000 });
+    await page.locator('.session .pane[data-tool="drone"] [data-x="dset"]').first().click();
+    await page.waitForTimeout(600);
+    await check(page, 'pads', '.sheet', w, h);
+    await page.locator('.dfine > summary').click(); await page.waitForTimeout(300);
+    await check(page, 'pads-fine', '.sheet', w, h);
+    // пианино: шторка звука
+    await page.reload(); await page.waitForTimeout(700);
+    await melete.free('F', ['piano']);
+    await page.waitForSelector('.pbar');
+    await melete.click('[data-x="psound"]'); await page.waitForSelector('.synsheet .pgx'); await page.waitForTimeout(400);
+    await check(page, 'piano', '.synsheet', w, h);
+    // нейросеть: чат, подключение
+    await page.reload(); await page.waitForTimeout(900);
+    await page.evaluate(() => { const app = window.__melete; app.ai.__test({ avail: true, post: async () => ({ status: 200, data: JSON.stringify({ choices: [{ message: { content: 'Ответ.' } }] }) }) }); app.render(); });
+    await page.waitForTimeout(400);
+    const face = page.locator('.topbar .hai[data-act="aichat"]');
+    if (await face.count()) { await face.click(); await page.waitForTimeout(700); await check(page, 'aichat', '.sheet', w, h); }
+    // сцена с таймером
+    await page.reload(); await page.waitForTimeout(800);
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('practice.v1'));
+      s.events = [{ id: 'ev1', title: 'Служение', kind: 'service', start: Date.now(), end: Date.now() + 3600000, songs: ['s1', 's2', 's3'], stage: { s1: { dur: 240 } } }];
+      localStorage.setItem('practice.v1', JSON.stringify(s));
+      localStorage.setItem('melete.stage', JSON.stringify({ ev: 'ev1', i: 0, at: Date.now() }));
+    });
+    await page.reload(); await page.waitForTimeout(1400);
+    if (!(await melete.count('.stage'))) { await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /сцен|Resume|Sahna/i.test(x.textContent)); b && b.click(); }); await page.waitForTimeout(900); }
+    if (await melete.count('.stage')) await check(page, 'stage', '.stage', w, h);
+  });
+}

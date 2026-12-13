@@ -1215,8 +1215,9 @@ html.lite .gem .gsp,html.lite .mascot .mbob,html.lite .mascot .mblink{animation:
 .usbl b{font-size:12px;font-variant-numeric:tabular-nums;color:var(--l2);min-width:64px;text-align:right;font-weight:600}
 /* Неделя на главной: кольца по видам занятий (30.11.2026) */
 .hweek .day.wk{gap:3px;position:relative}
-.hweek .day.wk .d{width:44px;height:44px;background:none!important;border:0!important;box-shadow:none;position:relative}
-.hweek .day.wk .d svg{width:44px;height:44px;display:block}
+.hweek .days{grid-template-columns:repeat(7,minmax(0,1fr))}
+.hweek .day.wk .d{width:min(44px,100%);height:auto;aspect-ratio:1;margin:0 auto;background:none!important;border:0!important;box-shadow:none;position:relative}
+.hweek .day.wk .d svg{width:100%;height:auto;display:block}
 .hweek .day.wk .wb{fill:none;stroke:var(--fill);stroke-width:5}
 .hweek .day.wk.rest .wb{stroke:var(--l3);stroke-width:1.5;stroke-dasharray:2.5 3.5;opacity:.7}
 .hweek .day.wk.off .wb{stroke:var(--l3);stroke-width:1.5;opacity:.5}
