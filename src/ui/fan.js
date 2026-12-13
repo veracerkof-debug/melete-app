@@ -31,6 +31,18 @@ export function anglesFor(n, lo = -SPREAD / 2, hi = SPREAD / 2) {
 const PETAL_TOP = 30; // коробка лепестка начинается на столько выше его точки (значок 48 u + подпись)
 export function layoutFan(n, cx, cy, W = 390, H = 844) {
   const u = Math.max(0.82, Math.min(1.3, Math.min(W, H * 0.55) / 390)), bw = 80 * u, bh = 76 * u, top = PETAL_TOP * u, gap = 3;
+  // Чистое кольцо (слово автора 13.12.2026: «странно» — значки были разбросаны двумя рядами): до восьми лепестков стоят РОВНО по одной
+  // окружности, с равными углами, над точкой касания и целиком в экране; радиус — наименьший, при котором коробки не задевают друг друга
+  if (n >= 1 && n <= 8) {
+    for (let R = 96 * u; R <= 150 * u; R += 3 * u) {
+      const A = Array.from({ length: n }, (_, i) => (360 * i) / n), P = A.map((a) => ({ x: Math.sin((a * Math.PI) / 180) * R, y: -Math.cos((a * Math.PI) / 180) * R }));
+      if (!P.every((p, i) => P.every((q, j) => j <= i || Math.abs(p.x - q.x) >= bw + gap || Math.abs(p.y - q.y) >= bh + gap))) continue;
+      const loX = R + bw / 2 + 4, hiX = W - R - bw / 2 - 4, loY = R + top + 10, hiY = H - R - (bh - top) - 6;
+      if (loX > hiX || loY > hiY) break; // по высоте или ширине кольцо целиком не помещается — прежняя раскладка дугами
+      const Cx = Math.max(loX, Math.min(hiX, cx)), Cy = Math.max(loY, Math.min(hiY, cy - R - 46 * u));
+      return { u, lo: -180, hi: 180, full: true, v: 0, bw, bh, top, pts: P.map((p, i) => ({ a: A[i], x: Cx - cx + p.x, y: Cy - cy + p.y, ring: 0, i })) };
+    }
+  }
   const pos = (r, a) => ({ x: Math.sin((a * Math.PI) / 180) * r, y: -Math.cos((a * Math.PI) / 180) * r });
   const inside = (p) => cx + p.x - bw / 2 >= 4 && cx + p.x + bw / 2 <= W - 4 && cy + p.y - top >= 10 && cy + p.y - top + bh <= H - 6;
   const bad = (pts) => {
