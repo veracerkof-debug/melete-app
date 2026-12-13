@@ -56,7 +56,7 @@
   "st.noDict": "No dictionaries — add a module under «Translation»",
   "st.noComm": "No commentary on this verse",
   "st.noCommMod": "No commentaries — add a module under «Translation»",
-  "st.noFoot": "Footnote not found: no footnote module for this translation",
+  "st.noFoot": "This module has no text for this footnote",
   "st.noBook": "This book is not in the translation",
   "modSub": "{abbr} · {mb} MB",
   "modAddedN": "Modules added: {n} of {all}",
@@ -84,5 +84,8 @@
   "barTop": "Buttons at the top",
   "st.cognates": "Cognates",
   "st.noMorph": "Form {m}: a lexicon with morphology is needed — add it in “Translation”",
-  "st.morphMore": "More about the form"
+  "st.morphMore": "More about the form",
+  "st.footAria": "Footnote",
+  "exit": "Home",
+  "st.noFootMod": "No text for this footnote: add the footnotes module of this translation under «Translation» (a file like «name.commentaries.SQLite3»)"
 }

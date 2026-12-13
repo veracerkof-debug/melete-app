@@ -3,6 +3,7 @@
 // (кроме того, что внутри горизонтально прокручиваемой полосы), страница не получает горизонтальной прокрутки.
 // Снимки — в ADAPT_SHOTS (если задана) для проверки глазами.
 import { test, expect } from './melete.js';
+import { openNrt, closeSheet } from './biblemod.js';
 
 const SIZES = [[320, 568], [360, 740], [390, 844], [412, 915], [600, 960], [844, 390]];
 const SHOTS = process.env.ADAPT_SHOTS || '';
@@ -117,4 +118,24 @@ for (const [w, h] of SIZES) {
     await page.waitForTimeout(600);
     await check(page, 'setlist-history', '.sheet', w, h);
   });
+}
+
+// Экран чтения Библии (13.12.2026): вкладок внизу нет, одна полоса Библии, сноска — шторкой; метки сносок не наезжают друг на друга
+for (const [w, h] of SIZES) {
+  for (const scheme of ['light', 'dark']) {
+    test('адаптивность ' + w + '×' + h + ' ' + scheme + ': чтение Библии и сноска', async ({ page, melete }) => {
+      test.setTimeout(90_000);
+      await page.emulateMedia({ colorScheme: scheme });
+      await openNrt(page, melete, w, h);
+      await check(page, 'bible-' + scheme, 'body', w, h);
+      expect(await page.locator('.tabbar').isHidden(), 'нижние вкладки скрыты').toBe(true);
+      // кнопки полосы Библии не наезжают друг на друга и в пределах окна
+      const boxes = await page.evaluate(() => [...document.querySelectorAll('.bbar > *')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1).map((r) => [r.left, r.right, r.top, r.bottom]));
+      for (let i = 1; i < boxes.length; i++) expect(boxes[i][0], 'кнопки полосы: ' + i).toBeGreaterThanOrEqual(boxes[i - 1][1] - 0.5);
+      expect(boxes[boxes.length - 1][1]).toBeLessThanOrEqual(w + 0.5);
+      await page.locator('.bv[data-v="2"] sup.bfn').click(); await page.waitForTimeout(500);
+      await check(page, 'bible-foot-' + scheme, '.sheet', w, h);
+      await closeSheet(page);
+    });
+  }
 }

@@ -45,6 +45,10 @@ html.lite .bbar :is(.bpick,.btr,.ic,.bseln){-webkit-backdrop-filter:none;backdro
 .bv sup.bs,.bv sup.bmo{font-size:.5em;font-weight:500;vertical-align:.75em;margin:0 .05em;padding:.3em .08em}
 .bv sup.bs{color:var(--tint-text);cursor:pointer}
 .bv sup.bfn,.bv sup.bcm,.bv sup.bxr{color:var(--tint-text);cursor:pointer;padding:.35em .3em;margin:0}
+/* метка сноски: касаемая зона ≥ 44 px (псевдоэлемент не сдвигает строку) */
+.bv sup.bfn{position:relative}
+.bv sup.bfn::before{content:"";position:absolute;left:-10px;right:-10px;top:-16px;bottom:-14px}
+.bv sup.bfn:focus-visible{outline:2px solid var(--tint);outline-offset:1px;border-radius:var(--r-1)}
 .bnote{color:var(--l2);font-size:.9em}
 .bhd{font-weight:600}
 .bj{color:var(--red)}

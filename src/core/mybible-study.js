@@ -5,6 +5,7 @@
 import { sqlite } from './songimport.js';
 import { CODE_OF, NUM_OF, cleanVerse } from './mybible.js';
 import { bookOf } from './bible.js';
+import { splitFootInner, pickNoteSchema, noteSQL, noteArgs, NOTE_TABLES } from './mybible-foot.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const unesc = (s) => String(s).replace(/&nbsp;/g, '\u00a0').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -19,7 +20,7 @@ export const strongPrefix = (code, fixed = '') => fixed || (bookOf(code) && book
 // с отступом; <br/>, <pb/> — переносы. Всё прочее — текст (экранируется).
 // Стих начинается с абзаца (<pb/> до первого текста): разрыв нужен перед номером стиха
 export const leadBreak = (raw) => /^(?:\s|<\/?(?:J|i|e|t)>|<(?:S|m|f|n)>[\s\S]*?<\/(?:S|m|f|n)>)*<pb\s*\/?>/i.test(String(raw || ''));
-export function renderVerse(raw, { prefix = 'H', strong = true } = {}) {
+export function renderVerse(raw, { prefix = 'H', strong = true, footLabel = '' } = {}) {
   let out = '';
   const re = /<(S|m|f|n|h)>([\s\S]*?)<\/\1>|<(\/?)(J|i|e|t)>|<(br|pb)\s*\/?>|<[^>]*>|([^<]+)/gi;
   let m;
@@ -30,7 +31,12 @@ export function renderVerse(raw, { prefix = 'H', strong = true } = {}) {
         const sm = /^([GH]?)(\d{1,5}[a-z]?)$/i.exec(body);
         if (strong && sm) out += '<sup class="bs" data-s="' + (sm[1] ? sm[1].toUpperCase() : prefix) + sm[2] + '">' + sm[2] + '</sup>';
       } else if (tag === 'm') { if (strong) out += '<sup class="bmo" data-m="' + esc(body) + '">' + esc(body) + '</sup>'; }
-      else if (tag === 'f') out += '<sup class="bfn" data-fn="' + esc(body) + '">' + esc(body) + '</sup>';
+      else if (tag === 'f') {
+        // <f>[1]</f> — метка (текст — в модуле сносок или ниже в стихе); <f>[1] текст</f> — сноска с текстом внутри стиха
+        const fb = splitFootInner(m[2]), mk = fb.marker || '*';
+        out += '<sup class="bfn" data-fn="' + esc(mk) + '"' + (fb.text ? ' data-ft="' + esc(fb.text) + '"' : '') +
+          (footLabel ? ' role="button" tabindex="0" aria-label="' + esc(footLabel + ' ' + mk) + '"' : '') + '>' + esc(mk) + '</sup>';
+      }
       else if (tag === 'n') out += ' <span class="bnote">' + esc(body) + '</span>';
       else if (tag === 'h') out += '<span class="bhd">' + esc(body) + '</span>';
     } else if (m[4]) {
@@ -203,6 +209,7 @@ export async function openModule(u8, fileName = '') {
   }
   // перевод: сырые стихи (с тегами), подзаголовки из таблицы stories, названия книг модуля
   const books = {}, names = {}, shorts = {};
+  let noteSchemas = null;
   all(db, 'SELECT book_number AS b, MAX(chapter) AS n FROM verses GROUP BY book_number').forEach((r) => { if (CODE_OF[r.b]) books[CODE_OF[r.b]] = r.n; });
   const btab = tables.includes('books') ? 'books' : tables.includes('books_all') ? 'books_all' : null;
   if (btab) all(db, 'SELECT * FROM ' + btab).forEach((r) => { const c = CODE_OF[r.book_number]; if (!c) return; if (r.long_name || r.short_name) names[c] = String(r.long_name || r.short_name).trim(); if (r.short_name) shorts[c] = String(r.short_name).trim(); });
@@ -212,6 +219,13 @@ export async function openModule(u8, fileName = '') {
       const map = new Map();
       if (tables.includes('stories')) all(db, 'SELECT verse AS v, title AS s FROM stories WHERE book_number = ? AND chapter = ? ORDER BY verse, order_if_several', [NUM_OF[code], ch]).forEach((r) => (map.get(r.v) || map.set(r.v, []).get(r.v)).push(String(r.s || '')));
       return map;
+    },
+    // заметки и сноски, лежащие в самом модуле (таблицы footnotes / notes / commentaries — по тем колонкам, что нашлись); ошибка — исключением
+    notes(code, ch, v) {
+      if (!noteSchemas) noteSchemas = NOTE_TABLES.filter((n) => tables.includes(n)).map((n) => ({ n, s: pickNoteSchema(all(db, 'PRAGMA table_info("' + n + '")').map((r) => r.name)) })).filter((x) => x.s);
+      const out = [];
+      noteSchemas.forEach(({ n, s }) => all(db, noteSQL(n, s), noteArgs(s, NUM_OF[code], ch, v)).forEach((r) => out.push({ marker: String(r.mk ?? '').trim(), text: String(r.tx ?? '') })));
+      return out;
     },
     plain: (t) => cleanVerse(t) };
 }

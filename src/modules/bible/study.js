@@ -3,6 +3,7 @@
 // Жесты как в MyBible: двойное касание слова или номера Стронга — статья лексикона (у слова без номера — словари);
 // касание метки — комментарий, перекрёстные ссылки, сноска; ссылки в статьях (B:, S:, C:@) — переходы.
 // Плюс: смахивание влево-вправо — соседняя глава, щипок — размер шрифта, долгое касание стиха — меню стиха.
+import { findFootnote, embeddedFootnotes } from '../../core/mybible-foot.js';
 import { renderVerse, leadBreak, sanitizeHTML, parseBRef, parseCRef, subheadingHTML, strongPrefix } from '../../core/mybible-study.js';
 
 const PREF = { strong: true, comm: true, xref: true, subs: true };
@@ -32,7 +33,7 @@ export const auxCount = (ctx) => ctx.files.list('bible').filter((x) => x.meta &&
 /* ---------- текст главы ---------- */
 // rows — [{ v, t }] (t — с тегами MyBible) или стихи строками (Синодальный); x — метки главы
 export function chapterHTML(ctx, P, cur, rows, x) {
-  const { ui } = ctx, pf = prefs(ctx), prefix = strongPrefix(cur.code, P.prefix);
+  const { ui } = ctx, pf = prefs(ctx), prefix = strongPrefix(cur.code, P.prefix), fl = ctx.t('st.footAria');
   const head = (v) => (pf.subs ? [...(x.stories.get(v) || []), ...(x.subs.get(v) || [])].map((s) => '<div class="bsub">' + subheadingHTML(s) + '</div>').join('') : '');
   const marks = (v, pre) => {
     let m = '';
@@ -41,7 +42,7 @@ export function chapterHTML(ctx, P, cur, rows, x) {
     return m;
   };
   return rows.map((r, i) => {
-    const v = r.v ?? i + 1, body = r.t != null ? renderVerse(r.t, { prefix, strong: pf.strong && P.strong }) : ui.esc(r);
+    const v = r.v ?? i + 1, body = r.t != null ? renderVerse(r.t, { prefix, strong: pf.strong && P.strong, footLabel: fl }) : ui.esc(r);
     return (r.t != null && leadBreak(r.t) ? '<span class="bpbrk"></span>' : '') + head(v) + '<span class="bv" data-v="' + v + '">' + marks(v, true) + '<sup>' + v + '</sup>' + body + marks(v, false) + ' </span>';
   }).join('');
 }
@@ -68,7 +69,12 @@ function articleSheet(ctx, title, sections, nav) {
 export async function lexicon(ctx, topic, nav) {
   const a = await auxModules(ctx), t = String(topic).toUpperCase();
   const found = a.dict.map((d) => ({ d, r: d.get(t) })).filter((x) => x.r);
-  if (!found.length) { ctx.ui.toast(ctx.t(a.dict.some((d) => d.strong) ? 'st.noTopic' : 'st.noLex', { t })); return; }
+  if (!found.length) {
+    // нет статьи (или нет словаря Стронга) — всё равно показываем сам номер и коротко почему статьи нет
+    ctx.log('Стронг ' + t + ': статьи нет (словарей Стронга: ' + a.dict.filter((d) => d.strong).length + ')', 'w');
+    articleSheet(ctx, t, [{ head: '', html: '<div class="blex">' + ctx.ui.esc(t) + '</div><div class="btr2">' + ctx.ui.esc(ctx.t(a.dict.some((d) => d.strong) ? 'st.noTopic' : 'st.noLex', { t })) + '</div>' }], nav);
+    return;
+  }
   ctx.log('Стронг ' + t);
   articleSheet(ctx, t, found.map(({ d, r }) => ({
     head: ctx.ui.esc(d.title),
@@ -110,12 +116,25 @@ export async function commentary(ctx, P, code, ch, v, nav) {
   articleSheet(ctx, P.abbr(code) + ' ' + ch + ':' + v, list, nav);
 }
 
-// Сноска: модуль сносок с тем же сокращением, что у перевода, и та же метка
-export async function footnote(ctx, P, code, ch, v, marker, nav) {
-  const a = await auxModules(ctx);
-  const list = a.comm.filter((m) => m.footnotes && (!P.abbr0 || m.abbr === P.abbr0)).flatMap((m) => m.verse(code, ch, v).filter((r) => !r.marker || r.marker === marker).map((r) => ({ head: ctx.ui.esc(marker), html: sanitizeHTML(r.text) })));
-  if (!list.length) { ctx.ui.toast(ctx.t('st.noFoot')); return; }
-  articleSheet(ctx, P.abbr(code) + ' ' + ch + ':' + v, list, nav);
+// Модуль сносок принадлежит переводу: то же сокращение (без учёта регистра и знаков: «NRT23» = «nrt-23») или то же описание в info
+const flat = (x) => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const footOf = (m, P) => !P.abbr0 || flat(m.abbr) === flat(P.abbr0) || (!!P.title0 && flat(m.title) === flat(P.title0));
+// Сноска (порядок — core/mybible-foot.js): текст внутри стиха → таблицы самого модуля → внешний модуль сносок к переводу →
+// «в этом модуле нет текста этой сноски». ft — текст, что был в самой метке <f>[1] текст</f>; raw — стих с тегами
+export async function footnote(ctx, P, code, ch, v, marker, nav, ft = '', raw = '') {
+  const how = 'касание метки ' + marker + ', ' + (P.abbr0 || P.short || '?') + ' ' + code + ' ' + ch + ':' + v;
+  let a = null;
+  try { a = await auxModules(ctx); } catch (e) { ctx.log('сноска: вспомогательные модули не открылись (' + how + '): ' + (e && e.message || e), 'w'); }
+  const warn = (src, e) => ctx.log('сноска: источник «' + src + '» не прочитан (' + how + '): ' + (e && e.message || e), 'w');
+  const t0 = performance.now();
+  const r = findFootnote(marker, {
+    embedded: () => (ft ? [{ marker, text: ft }] : embeddedFootnotes(raw)),
+    own: () => (P.notes ? P.notes(code, ch, v) : []),
+    external: () => (a ? a.comm.filter((m) => m.footnotes && footOf(m, P)).flatMap((m) => m.verse(code, ch, v)) : []),
+  }, warn);
+  ctx.log('сноска ' + (r.source || 'не найдена') + ' (' + how + '), ' + Math.round(performance.now() - t0) + ' мс' + (r.source ? '' : '; модулей сносок: ' + (a ? a.comm.filter((m) => m.footnotes).length : 0)), r.source ? 'i' : 'w');
+  if (!r.items.length) { ctx.ui.toast(ctx.t(a && a.comm.some((m) => m.footnotes && footOf(m, P)) ? 'st.noFoot' : 'st.noFootMod')); return; }
+  articleSheet(ctx, P.abbr(code) + ' ' + ch + ':' + v, r.items.map((x) => ({ head: ctx.ui.esc(x.marker || marker), html: sanitizeHTML(x.text) })), nav);
 }
 
 // Перекрёстные ссылки стиха: список мест, касание — переход
@@ -217,7 +236,7 @@ export function bindGestures(el, h) {
       const v = +(m.closest('.bv') || {}).dataset?.v || 0;
       if (m.classList.contains('bs')) h.lexicon(m.dataset.s);
       else if (m.classList.contains('bmo')) { if (h.morph) h.morph(m.dataset.m); }
-      else if (m.classList.contains('bfn')) h.foot(v, m.dataset.fn);
+      else if (m.classList.contains('bfn')) h.foot(v, m.dataset.fn, m.dataset.ft || '');
       else if (m.classList.contains('bcm')) h.comm(+m.dataset.cv);
       else if (m.classList.contains('bxr')) h.xref(+m.dataset.xv);
       else h.link(m.dataset.href);

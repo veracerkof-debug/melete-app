@@ -42,7 +42,7 @@ test('Библия: полоса внизу, поиск, полный экран
   await expect(page.locator('.tabbar')).toBeHidden();
   await page.click('[data-x="bunpure"]');
   await expect(page.locator('.bwrap.bpure')).toHaveCount(0);
-  await expect(page.locator('.tabbar')).toBeVisible();
+  await expect(page.locator('.tabbar')).toBeHidden(); // в экране чтения вкладок внизу нет (13.12.2026), только полоса Библии
   expect(errors).toEqual([]);
 });
 
