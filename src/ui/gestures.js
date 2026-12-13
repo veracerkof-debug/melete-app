@@ -6,29 +6,39 @@ let lastSwipe = 0;
 const NOSWIPE = 'input, textarea, select, [contenteditable], .hscroll, .kb, canvas, [role="slider"], [data-noswipe], .mwheel';
 
 // el — где слушать; left() — смахнули влево (дальше), right() — вправо (назад).
-// min — сколько пикселей пройти; edge — начинать только у левого края (жест «назад»), 0 — где угодно
-export function swipe(el, { left, right, min = 70, edge = 0, ok = () => true } = {}) {
+// min — сколько пикселей пройти; edge — начинать только у левого края (жест «назад»), 0 — где угодно.
+// live(dx, e) — необязательно: пока палец ведёт строку по горизонтали (живое смещение, подсказка «Убрать»); rest() — палец отпущен
+// или жест отменён (вернуть строку); ms — за сколько миллисекунд должен пройти жест (по умолчанию 700; для медленного «увода» строки — больше)
+export function swipe(el, { left, right, min = 70, edge = 0, ok = () => true, live = null, rest = null, ms = 700 } = {}) {
   let s = null;
   const down = (e) => {
     if (e.pointerType === 'mouse' || !e.isPrimary || !ok(e)) { s = null; return; }
     if (e.target.closest && e.target.closest(NOSWIPE)) { s = null; return; }
     if (edge && e.clientX > edge) { s = null; return; }
-    s = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+    s = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, go: false };
+  };
+  const move = (e) => {
+    if (!live || !s || e.pointerId !== s.id) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.go && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5) s.go = true;
+    if (s.go) live(dx, e);
   };
   const up = (e) => {
     if (!s || e.pointerId !== s.id) return;
-    const dx = e.clientX - s.x, dy = e.clientY - s.y, dt = performance.now() - s.t;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y, dt = performance.now() - s.t, go = s.go;
     s = null;
-    if (dt > 700 || Math.abs(dx) < min || Math.abs(dx) < Math.abs(dy) * 2) return;
+    if (go && rest) rest();
+    if (dt > ms || Math.abs(dx) < min || Math.abs(dx) < Math.abs(dy) * 2) return;
     if (document.getSelection && String(document.getSelection()).length) return; // выделяли текст
     if ((dx < 0 && left) || (dx > 0 && right)) lastSwipe = performance.now(); // смахивание между страницами его не повторит
     if (dx < 0 && left) left(); else if (dx > 0 && right) right();
   };
-  const cancel = () => { s = null; };
+  const cancel = () => { const go = s && s.go; s = null; if (go && rest) rest(); };
   el.addEventListener('pointerdown', down);
+  el.addEventListener('pointermove', move, { passive: true });
   el.addEventListener('pointerup', up);
   el.addEventListener('pointercancel', cancel);
-  return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', cancel); };
+  return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', cancel); };
 }
 
 // Щипок двумя пальцами: get() — текущее значение, set(v, live) — новое (live — во время жеста, false — в конце).

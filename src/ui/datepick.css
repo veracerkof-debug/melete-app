@@ -1,0 +1,19 @@
+/* Выбор даты и времени (ui/datepick.js): шторка со своим месяцем; размеры — от токенов, цвета — токены темы */
+.dpsheet .dpbox{display:flex;flex-direction:column;gap:var(--sp-3);padding-top:var(--sp-2)}
+.dpq{display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}
+.dpq::-webkit-scrollbar{display:none}
+.dpchip{flex:none;min-height:var(--hit-min);padding:0 var(--sp-4);border-radius:var(--r-pill);background:var(--fill);color:var(--ink);font-size:var(--fs-4);font-weight:600;white-space:nowrap}
+.dpchip.on{background:color-mix(in srgb,var(--tint) 30%,transparent)}
+.dpmh{display:flex;align-items:center;justify-content:space-between;min-height:var(--hit)}
+.dpmt{font-size:var(--fs-6);font-weight:700}
+.dpar{width:var(--hit);height:var(--hit);border-radius:var(--r-pill);background:var(--fill);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:var(--fs-7);font-weight:600}
+.dpar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dpgrid{touch-action:pan-y;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:2px;text-align:center}
+.dpwd{height:24px;line-height:24px;font-size:var(--fs-2);font-weight:600;color:var(--l2)}
+.dpday{height:42px;border-radius:var(--r-pill);background:none;color:var(--ink);font-size:var(--fs-5);font-weight:500;padding:0}
+.dpday.now{box-shadow:inset 0 0 0 1.5px var(--tint);font-weight:700}
+.dpday.on{background:var(--tint);color:var(--on-tint);font-weight:700}
+.dptime{display:flex;align-items:center;gap:var(--sp-2)}
+.dpmin{flex:1;text-align:center;font-size:var(--fs-9);font-weight:700}
+.dpdone{min-height:var(--hit);border-radius:var(--r-pill);font-size:var(--fs-6)}
+@media (max-height:660px){.dpsheet .dpbox{gap:var(--sp-2)}.dpday{height:34px}.dpar{width:var(--hit-min);height:var(--hit-min)}.dpmh{min-height:var(--hit-min)}.dpmin{font-size:var(--fs-8)}.dpdone{min-height:var(--hit-min)}}
