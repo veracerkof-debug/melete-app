@@ -156,6 +156,7 @@ for (const [w, h] of SIZES) {
     await page.click('[data-pl="addoff"]'); await page.waitForTimeout(500);
     await check(page, 'datef-off', '.sheet', w, h);
   });
+}
 
 // Экран чтения Библии (13.12.2026): вкладок внизу нет, одна полоса Библии, сноска — шторкой; метки сносок не наезжают друг на друга
 for (const [w, h] of SIZES) {
