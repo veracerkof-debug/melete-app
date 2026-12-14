@@ -204,6 +204,9 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 90, d: '2026-12-14', ru: ['Блокнот: живой сет-лист — состав и тональности всегда свежие, касание открывает сет-лист', 'Блокнот: запись звука, видео и фото прямо в заметке (кнопка «+» на панели); записи видны в медиатеке с пометкой «из заметки»', 'Блокнот: свой порядок страниц — «Переместить выше / ниже» в меню удержания'],
+    en: ['Notebook: a live set list — songs and keys always up to date, tap to open the set list', 'Notebook: record audio, video and photos right in a note (the “+” button on the bar); recordings show in the media library marked “from a note”', 'Notebook: your own page order — “Move up / down” in the hold menu'],
+    uz: ['Bloknot: jonli set-list — qoʻshiqlar va tonalliklar doim yangi, bosilsa set-list ochiladi', 'Bloknot: ovoz, video va fotoni toʻgʻridan-toʻgʻri eslatmaga yozish (paneldagi «+» tugmasi); yozuvlar mediatekada «eslatmadan» belgisi bilan koʻrinadi', 'Bloknot: sahifalarning oʻz tartibi — bosib turish menyusida «Yuqoriga / pastga surish»'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

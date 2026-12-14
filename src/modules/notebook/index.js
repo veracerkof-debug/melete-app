@@ -1,5 +1,6 @@
 // Блокнот музыканта: страницы в дереве (подстраницы, хлебные крошки, боковая колонка, быстрый переключатель, история переходов),
-// блоки (абзац, заголовки, списки, задачи, цитата, выноска, код, сворачиваемый, таблица, подстраницы, аккорды, карточка-ссылка),
+// блоки (абзац, заголовки, списки, задачи, цитата, выноска, код, сворачиваемый, таблица, подстраницы, аккорды, карточка-ссылка, живой сет-лист,
+// звук, видео и фото заметки — файлы в медиатеке), свой порядок страниц,
 // оформление текста, ссылки на песни/записи/страницы, обратные ссылки, шаблоны, экспорт и импорт Markdown, режим чтения.
 // Данные — ctx.data() (settings.notebook, в резервной копии и в обмене между устройствами); логика без DOM — src/music/notebook*.js.
 // Надёжность: текст пишется в данные на каждое нажатие, на диск уходит через 350 мс, а при уходе со страницы, сворачивании
@@ -15,18 +16,31 @@ import {
   fixDepth, subtreeEnd, hiddenIds, olNumbers, moveBlock, cloneBlock, ancestors, descendantIds, canMove, movePage, treeRows, treeIndex, removeTree, duplicateTree,
   backlinks, quickSearch, findInPage, setlistPage, lineOf, findChords, blockText,
 } from '../../music/notebook.js';
+import { setlistBlock, refreshSnap, mediaBlock, mediaId, mediaUses, moveSibling, treeOrder } from '../../music/notebookmedia.js';
 import { parseInline, toggleMark, setLink } from '../../music/notebookfmt.js';
 import { toMarkdown, toText, fromMarkdown, looksLikeMarkdown } from '../../music/notebookmd.js';
+import mediaRu from './i18n/media.ru.json';
+import mediaUz from './i18n/media.uz.json';
+import mediaEn from './i18n/media.en.json';
+
+// Строки вставки (сет-лист, звук, видео, фото) и своего порядка — с самим модулем, не в стартовой загрузке (meta.js грузится при запуске;
+// храповик размера старта — tests/bundle.test.js): дописываются в словари модуля, имеющиеся строки не трогаются
+for (const [l, d] of [['ru', mediaRu], ['uz', mediaUz], ['en', mediaEn]]) {
+  const to = meta.i18n[l] || (meta.i18n[l] = {});
+  for (const k of Object.keys(d)) if (!(k in to)) to[k] = d[k];
+}
 
 const SAVE_MS = 350;
 const STEPS = [0.9, 1, 1.3]; // размер текста: три ступени (средняя — обычный размер; в режиме чтения — на ступень крупнее)
-const GLYPH = { p: '¶', h: 'H', li: '•', ol: '1.', todo: '☑', quote: '❝', callout: 'i', hr: '—', code: '</>', toggle: '▸', table: '▦', sub: '▤', chords: '♯', link: '⧉' };
+const GLYPH = { p: '¶', h: 'H', li: '•', ol: '1.', todo: '☑', quote: '❝', callout: 'i', hr: '—', code: '</>', toggle: '▸', table: '▦', sub: '▤', chords: '♯', link: '⧉', setlist: '♫', media: '●' };
+const OWN_TYPES = ['setlist', 'media']; // блоки со своей ссылкой (сет-лист, запись): превращение в другой тип не стирает их, а добавляет новый блок следом
 const TYPE_ITEMS = [['p'], ['h', 1], ['h', 2], ['h', 3], ['li'], ['ol'], ['todo'], ['quote'], ['callout'], ['toggle'], ['code'], ['chords'], ['table'], ['hr'], ['sub'], ['card']];
 const HL = ['y', 'g', 'b', 'r'];
 
 let host = null, root = null, main = null, side = null, ctx = null, size = 'full', offs = [], timer = 0, dirty = false, sideRaf = 0, ro = null;
 let view = 'list', pid = null, q = '', ed = null, pend = null, tcell = null;
 let hist = [null], hi = 0, openSet = new Set(), recent = [], fs = 1, read = false, find = null, sideOpen = false, wide = false;
+let order = 'recent', urls = new Map(), voice = null, fileAt = null; // порядок списка ('recent' | 'own'); адреса фото; идущая запись звука; куда лягут файлы с камеры
 
 const esc = (s) => ctx.ui.esc(s);
 const T = (k, v) => ctx.t(k, v);
@@ -57,6 +71,8 @@ function changed(p = cur()) {
   clearTimeout(timer);
   timer = setTimeout(flush, SAVE_MS);
 }
+// Записать без отметки правки страницы (обновился снимок живого сет-листа — это не правка человека, страница не «всплывает» в списке)
+function soon() { dirty = true; clearTimeout(timer); timer = setTimeout(flush, SAVE_MS); }
 const onHide = () => { if (document.visibilityState !== 'visible') flush(); };
 const sideSoon = () => { if (!sideRaf) sideRaf = requestAnimationFrame(() => { sideRaf = 0; if (side) side.innerHTML = sideHTML(); }); };
 
@@ -142,12 +158,13 @@ const hasEvents = () => { try { return ctx.calendar.upcoming().length > 0; } cat
 function listBody() {
   const all = pages();
   if (!all.length) return templateIds(ctx.church, hasEvents()).map((id) => '<div class="nbc" role="button" tabindex="0" data-tpl="' + id + '"><div class="nbct"><b>' + esc(tplName(id)) + '</b></div></div>').join('');
-  const list = searchPages(sortPages(all), q);
+  const list = searchPages(order === 'own' ? treeOrder(all) : sortPages(all), q);
   return list.length ? list.map(cardHTML).join('') : '<div class="nbnone">' + esc(T('noMatch')) + '</div>';
 }
 function renderList() {
   root.dataset.view = 'list';
   main.innerHTML = '<div class="nbhead">' + ctx.ui.icb('data-x="side"', I.menu, T('side.open'), 'nbmenu') + '<label class="nbsearch"><input type="search" data-f="q" value="' + esc(q) + '" placeholder="' + esc(T('search')) + '" aria-label="' + esc(T('search')) + '" enterkeyhint="search" autocomplete="off"></label>' +
+    (pages().length > 1 ? ctx.ui.icb('data-x="order" aria-pressed="' + (order === 'own') + '"', I.sort, T(order === 'own' ? 'order.own' : 'order.recent'), 'nbord' + (order === 'own' ? ' on' : '')) : '') +
     ctx.ui.icb('data-x="new"', I.plus, T('new')) + '</div><div class="nbl" data-list>' + listBody() + '</div>';
 }
 function refreshList() { const l = root.querySelector('[data-list]'); if (l) l.innerHTML = listBody(); }
@@ -208,12 +225,48 @@ function cardLinkHTML(b) {
   else { const pg = pageById(s.id); gone = !pg; if (pg) title = label(pg); }
   return '<button type="button" class="nbc nbcard' + (gone ? ' gone' : '') + '" data-' + kind + '="' + esc(s.id) + '">' + I[kind] + '<div class="nbct"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div></button>';
 }
+// Живой сет-лист: состав берётся из сет-листа при каждом показе (песни, тональности пункта); снимок обновляется тихо — на случай удаления
+// сет-листа и для прежних версий приложения. Удалён — показывается последний снимок с пометкой «удалён».
+const slGet = (id) => { try { return ctx.setlists ? ctx.setlists.get(id) : null; } catch (e) { log('сет-лист не прочитан (' + (e && e.message || e) + ')', 'w'); return null; } };
+function setlistHTML(b) {
+  const sl = slGet(b.sl), gone = !sl;
+  if (sl && refreshSnap(b, sl)) soon();
+  const sn = b.snap, lang = ctx.lang();
+  let when = '';
+  if (sn.start) { try { when = new Date(sn.start).toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'long' }); } catch { /* */ } }
+  const sub = [when, ctx.tn('songsN', sn.songs.length)].filter(Boolean).join(' · ');
+  return '<div class="nbc nbset' + (gone ? ' gone' : '') + '" role="button" tabindex="0" data-sl="' + esc(b.sl) + '">' +
+    '<div class="nbseth">' + I.setlist + '<div class="nbct"><b>' + esc(sn.title || T('tpl.setlist')) + '</b><span>' + esc(sub) + '</span></div>' +
+    (gone ? '<span class="nbsetx">' + esc(T('sl.gone')) + '</span>' : '<span class="nbsetx live">' + esc(T('sl.live')) + '</span>') + '</div>' +
+    (sn.songs.length ? '<ol class="nbsets">' + sn.songs.map((x) => '<li><span>' + esc(x.title) + '</span>' + (x.key ? '<i>' + esc(x.key) + '</i>' : '') + '</li>').join('') + '</ol>' : '') + '</div>';
+}
+// Звук, видео, фото заметки: файл — в медиатеке (IndexedDB), блок ссылается на него. Фото показывается сразу; звук и видео открываются в медиатеке
+const fmtSec = (sec) => { const v = Math.max(0, Math.round(+sec || 0)); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); };
+function urlOf(r) {
+  if (urls.has(r.id)) return urls.get(r.id);
+  let u = '';
+  try { u = URL.createObjectURL(r.blob); } catch (e) { log('фото не показано (' + (e && e.message || e) + ')', 'w'); }
+  if (u) urls.set(r.id, u);
+  return u;
+}
+function mediaHTML(b) {
+  const id = mediaId(b), r = id ? recById(id) : null, name = (r && r.name ? r.name.replace(/\.[a-z0-9]{2,4}$/i, '') : plain(b.text)) || T('media.' + b.mk);
+  if (b.mk === 'photo' && r && r.blob) {
+    const u = urlOf(r);
+    if (u) return '<div class="nbc nbph" role="button" tabindex="0" data-mph="' + esc(id) + '"><img src="' + esc(u) + '" alt="' + esc(name) + '" loading="lazy" decoding="async"></div>';
+  }
+  const ic = b.mk === 'photo' ? I.photo : b.mk === 'video' ? I.video : I.mic;
+  const sub = r ? [T('media.' + b.mk), r.dur ? fmtSec(r.dur) : ''].filter(Boolean).join(' · ') : T(b.mk === 'photo' ? 'media.gonePhoto' : 'media.gone');
+  return '<div class="nbc nbmed' + (r ? '' : ' gone') + '" role="button" tabindex="0" data-mrec="' + esc(id) + '" data-mk="' + esc(b.mk) + '">' + ic + '<div class="nbct"><b>' + esc(name) + '</b><span>' + esc(sub) + '</span></div>' + (r && b.mk !== 'photo' ? '<span class="nbmp">' + I.play + '</span>' : '') + '</div>';
+}
 function viewHTML(b, p) {
   switch (b.t) {
     case 'hr': return '<div class="nbv nbhr" data-v="' + esc(b.id) + '"><hr></div>';
     case 'sub': return '<div class="nbv" data-v="' + esc(b.id) + '">' + subsHTML(p) + '</div>';
     case 'table': return tableHTML(b);
     case 'link': return '<div class="nbv" data-v="' + esc(b.id) + '">' + cardLinkHTML(b) + '</div>';
+    case 'setlist': return '<div class="nbv" data-v="' + esc(b.id) + '">' + setlistHTML(b) + '</div>';
+    case 'media': return '<div class="nbv" data-v="' + esc(b.id) + '">' + mediaHTML(b) + '</div>';
     case 'code': return '<pre class="nbv nbcode" data-v="' + esc(b.id) + '">' + esc(b.text) + '</pre><button type="button" class="nbcp" data-copy="' + esc(b.id) + '" aria-label="' + esc(T('copy')) + '">' + I.copy + '</button>';
     case 'chords': return '<pre class="nbv nbchl" data-v="' + esc(b.id) + '">' + chordsHTML(b.text) + '</pre>';
     default: return '<div class="nbv" data-v="' + esc(b.id) + '">' + inlineHTML(b.text) + '</div>';
@@ -243,7 +296,7 @@ function barHTML() {
   const fmt = [b('b', '<b>B</b>', T('fmt.b')), b('i', '<em>I</em>', T('fmt.i')), b('u', '<u>U</u>', T('fmt.u')), b('s', '<s>S</s>', T('fmt.s')),
     ...HL.map((c) => b('h' + c, '<i class="nbdot hl-' + c + '"></i>', T('fmt.h.' + c))), b('a', I.link, T('fmt.link')), b('fx', I.close, T('fmt.done'))].join('');
   return '<div class="nbbar" role="toolbar" data-bar-box data-mode="edit"><div class="nbbe">' +
-    b('type', '', T('type.p'), 'nbtype') + b('out', I.outdent, T('indent.out')) + b('in', I.indent, T('indent.in')) + b('ref', '<span class="nbbr">[[</span>', T('bar.ref')) + b('cmd', I.cmd, T('bar.cmd')) + b('date', I.date, T('bar.date')) +
+    b('type', '', T('type.p'), 'nbtype') + b('add', I.plus, T('ins.title')) + b('out', I.outdent, T('indent.out')) + b('in', I.indent, T('indent.in')) + b('ref', '<span class="nbbr">[[</span>', T('bar.ref')) + b('cmd', I.cmd, T('bar.cmd')) + b('date', I.date, T('bar.date')) +
     b('more', I.more, T('more.block')) + b('kb', I.kb, T('bar.kb')) + '</div><div class="nbbf">' + fmt + '</div></div>';
 }
 
@@ -509,6 +562,11 @@ function convert(b, t, lv = 1) {
   const p = cur();
   if (!p || !b) return;
   if (b.t === 'table' && b.rows.some((r) => r.some((c) => c.trim()))) { ctx.ui.toast(T('table.keep')); return; }
+  if (OWN_TYPES.includes(b.t)) { // сет-лист и запись не стираются: новый блок — следом
+    const nb = newBlock(t, '', { ...(b.d ? { d: b.d } : {}), ...(t === 'h' && lv > 1 ? { lv } : {}) });
+    p.blocks.splice(p.blocks.indexOf(b) + 1, 0, nb);
+    changed(); ed = null; renderBlocks(); activate(nb.id); return;
+  }
   if (['table', 'hr', 'sub'].includes(t) && b.text.trim()) {
     const nb = newBlock(t, '', b.d ? { d: b.d } : {});
     p.blocks.splice(subtreeEnd(p.blocks, p.blocks.indexOf(b)), 0, nb);
@@ -532,6 +590,9 @@ function runCmd(c) {
   else if (c === 'card') openPicker(['p', 's', 'r'], { replace: 0, at: 0, card: true });
   else if (c === 'date') insertText(todayText());
   else if (c === 'tpl') templateSheet('insert');
+  else if (c === 'setlist') setlistPick();
+  else if (c === 'voice') recordVoice();
+  else if (c === 'camera') cameraSheet();
 }
 const todayText = () => { const d = new Date(); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0'); };
 
@@ -678,6 +739,190 @@ function insertTemplate(id) {
   log('шаблон «' + id + '» вставлен в страницу, блоков ' + p.blocks.length);
 }
 
+/* ---------- вставка: живой сет-лист, звук, видео, фото ---------- */
+
+// Куда ляжет вставка: страница и блок в момент нажатия (запись и камера возвращаются позже — человек мог уйти на другую страницу)
+const anchorNow = () => ({ pid, bid: ed ? ed.id : null });
+// Вставить блоки после блока-якоря (пустой абзац заменяется); в конце страницы остаётся абзац — писать дальше
+function placeBlocks(nbs, at0 = anchorNow(), via = '') {
+  const p = at0.pid ? pageById(at0.pid) : cur();
+  if (!p || !nbs.length) return false;
+  if (p.blocks.length + nbs.length > LIMITS.blocks) { ctx.ui.toast(T('limit.blocks')); log('вставка не поместилась (' + via + ')', 'w'); return false; }
+  const b = at0.bid ? p.blocks.find((x) => x.id === at0.bid) : null;
+  let at = b ? subtreeEnd(p.blocks, p.blocks.indexOf(b)) : p.blocks.length;
+  if (b && isText(b) && b.t === 'p' && !b.text.trim()) { const i = p.blocks.indexOf(b); p.blocks.splice(i, 1); at = i; }
+  p.blocks.splice(at, 0, ...nbs);
+  if (!isText(p.blocks.at(-1))) p.blocks.push(newBlock('p'));
+  fixDepth(p.blocks);
+  changed(p); flush();
+  if (root && p.id === pid && view === 'page') { if (ed && !p.blocks.some((x) => x.id === ed.id)) ed = null; renderBlocks(); }
+  if (via) log(via + ' → в страницу');
+  return true;
+}
+// Шторка «Вставить» (кнопка «+» на панели): сет-лист, звук, видео и фото, карточка-ссылка
+function insertSheet() {
+  const rows = [
+    { id: 'setlist', label: T('ins.setlist'), icon: I.setlist },
+    { id: 'voice', label: T('ins.voice'), icon: I.mic },
+    { id: 'camera', label: T('ins.camera'), icon: I.photo },
+    { id: 'card', label: T('type.card'), icon: I.card },
+  ];
+  listSheet(T('ins.title'), rows, (k) => {
+    if (k === 'setlist') setlistPick();
+    else if (k === 'voice') recordVoice();
+    else if (k === 'camera') cameraSheet();
+    else if (k === 'card') openPicker(['p', 's', 'r'], { replace: 0, at: null, card: true });
+  });
+}
+// Выбор сет-листа: «Живой» (по умолчанию — ссылка, состав всегда свежий) или «Копия» (снимок: заголовок и песни списком, как раньше)
+function setlistPick() {
+  let list = [];
+  try { list = ctx.setlists ? ctx.setlists.list().filter((x) => x.n > 0) : []; } catch (e) { log('список сет-листов не прочитан (' + (e && e.message || e) + ')', 'w'); }
+  if (!list.length) { ctx.ui.toast(T('setlist.none')); return; }
+  const at0 = anchorNow(), lang = ctx.lang();
+  let mode = 'live';
+  const when = (x) => { try { return x.start ? new Date(x.start).toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'long' }) : ''; } catch { return ''; } };
+  ctx.ui.sheet(() => ctx.ui.snav(T('ins.setlist')) + '<div class="nbpick">' + ctx.ui.seg('slmode', [['live', esc(T('sl.live'))], ['copy', esc(T('sl.copy'))]], mode, T('sl.mode')) +
+    '<div class="nbl">' + list.map((x) => '<div class="nbc" role="button" tabindex="0" data-m="' + esc(x.id) + '">' + I.setlist + '<div class="nbct"><b>' + esc(x.title || T('tpl.setlist')) + '</b><span>' + esc([when(x), ctx.tn('songsN', x.n)].filter(Boolean).join(' · ')) + '</span></div></div>').join('') + '</div></div>', (el, sh) => {
+    el.addEventListener('click', (e) => {
+      const v = e.target.closest('[data-seg="slmode"] [data-v]');
+      if (v) { mode = v.dataset.v; el.querySelectorAll('[data-seg="slmode"] [data-v]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === mode))); return; }
+      const m = e.target.closest('[data-m]');
+      if (!m) return;
+      sh.close();
+      insertSetlist(m.dataset.m, mode, at0);
+    });
+  });
+}
+function insertSetlist(id, mode, at0 = anchorNow()) {
+  const sl = slGet(id);
+  if (!sl) { ctx.ui.toast(T('sl.gone')); return; }
+  if (mode === 'copy') {
+    const lang = ctx.lang(), when = sl.start ? new Date(sl.start).toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'long' }) : '';
+    const pg = setlistPage({ title: sl.title }, sl.items.map((x) => ({ id: x.songId, title: x.title, key: x.key, bpm: x.bpm })), T, when);
+    placeBlocks(pg.blocks, at0, 'сет-лист копией: песен ' + sl.items.length);
+  } else placeBlocks([setlistBlock(sl)], at0, 'живой сет-лист: песен ' + sl.items.length);
+}
+function openSetlistBlock(id) {
+  if (!slGet(id)) { ctx.ui.toast(T('sl.goneTap')); log('живой сет-лист: сет-лист удалён, показан снимок'); return; }
+  flush();
+  if (!ctx.openSetlist) return;
+  log('живой сет-лист открыт по касанию');
+  ctx.openSetlist(id, { onClose: () => { if (root && view === 'page') renderBlocks(); } }).catch((e) => { ctx.logErr(e); ctx.ui.toast(T('sl.openFail')); });
+}
+
+// Записать звук прямо в заметку — общей записью приложения (только микрофон): куски сразу на диск, оборванная запись восстанавливается
+// при следующем запуске; готовая — в медиатеку с пометкой «из заметки» (nb), блок ссылается на неё
+async function recordVoice() {
+  const R = ctx.recorder;
+  if (!R) { ctx.ui.toast(T('voice.unsupported')); log('запись звука: записи нет в этой сборке', 'w'); return; }
+  if (voice || R.active) { ctx.ui.toast(T('voice.taken')); log('запись звука: идёт другая запись', 'w'); return; }
+  const at0 = anchorNow(), t0 = performance.now();
+  flush();
+  voice = { at0, done: false, sh: null, timer: 0 };
+  const res = await R.start({ tool: T('name'), only: 'mic', extra: { nb: at0.pid || '', noAuto: true } });
+  log('запись звука: старт (способ: ' + (at0.bid ? 'панель' : 'меню') + ') → ' + res + ' за ' + Math.round(performance.now() - t0) + ' мс');
+  if (res !== 'ok') {
+    if (R.active) { try { await R.stop(); } catch (e) { ctx.logErr(e); } } // микрофон не дали — без звука приложения писать нечего
+    voice = null;
+    ctx.ui.toast(T({ busy: 'voice.busy', taken: 'voice.taken', mic: 'voice.mic', nosound: 'voice.nosound', unsupported: 'voice.unsupported' }[res] || 'voice.fail'));
+    return;
+  }
+  const v = voice;
+  const tick = (el) => {
+    const st = R.state, tm = el.querySelector('[data-vtm]'), lv = el.querySelector('[data-vlv]');
+    if (tm && st) tm.textContent = fmtSec((Date.now() - st.t0) / 1000);
+    if (lv) lv.style.width = Math.max(0, Math.min(100, ((R.meter() + 60) / 60) * 100)) + '%';
+  };
+  v.sh = ctx.ui.sheet(() => ctx.ui.snav(T('ins.voice')) + '<div class="nbpick nbvrec"><div class="nbvtm num" data-vtm>0:00</div><div class="nbvlv" aria-hidden="true"><i data-vlv></i></div>' +
+    '<button type="button" class="nbbtn nbvstop" data-vstop>' + I.stop + '<span>' + esc(T('voice.stop')) + '</span></button></div>', (el) => {
+    el.querySelector('[data-vstop]').addEventListener('click', () => finishVoice('кнопка'));
+    v.timer = setInterval(() => tick(el), 120);
+  }, { onClose: () => finishVoice('шторка закрыта') });
+}
+async function finishVoice(how) {
+  const v = voice;
+  if (!v || v.done) return;
+  v.done = true;
+  clearInterval(v.timer);
+  try { if (v.sh) v.sh.close(); } catch { /* уже */ }
+  let rec = null;
+  try { rec = await ctx.recorder.stop(); } catch (e) { ctx.logErr(e); }
+  voice = null;
+  if (!rec) { ctx.ui.toast(T('voice.short')); log('запись звука: не сохранена (короче секунды или сбой), ' + how, 'w'); return; }
+  log('запись звука: сохранена в медиатеку (' + Math.round(rec.dur || 0) + ' с, ' + Math.round((rec.size || 0) / 1024) + ' КБ, ' + (rec.type || '?') + '), ' + how);
+  if (placeBlocks([mediaBlock(rec, 'audio')], v.at0, 'запись звука')) ctx.ui.toast(T('voice.saved'));
+}
+
+// Видео и фото — камерой телефона (выбор файла с capture: на Android открывается камера) или из галереи; файл — в медиатеку
+function cameraSheet() {
+  const at0 = anchorNow();
+  listSheet(T('ins.camera'), [
+    { id: 'photo', label: T('cam.photo'), icon: I.photo },
+    { id: 'video', label: T('cam.video'), icon: I.video },
+    { id: 'file', label: T('cam.file'), icon: I.page },
+  ], (k) => pickFile(k, at0)); // выбор файла — в том же касании (иначе система не откроет камеру)
+}
+function pickFile(kind, at0) {
+  const inp = root && root.querySelector('[data-nbfile]');
+  if (!inp) return;
+  inp.accept = kind === 'photo' ? 'image/*' : kind === 'video' ? 'video/*' : 'image/*,video/*,audio/*';
+  if (kind === 'file') inp.removeAttribute('capture'); else inp.setAttribute('capture', 'environment');
+  inp.value = '';
+  fileAt = { ...at0, how: kind };
+  log('камера: выбор файла (' + kind + ')');
+  try { inp.click(); } catch (e) { log('выбор файла не открылся (' + (e && e.message || e) + ')', 'w'); ctx.ui.toast(T('media.fail')); }
+}
+async function onFile(e) {
+  const inp = e.target, f = inp.files && inp.files[0];
+  const at0 = fileAt || { ...anchorNow(), how: 'файл' };
+  fileAt = null;
+  if (!f) return;
+  try { await addMediaFile(f, at0); } finally { inp.value = ''; }
+}
+const IMG = /\.(jpe?g|png|webp|heic|heif|gif|avif)$/i, VID = /\.(mp4|m4v|mov|webm|3gp|mkv|ogv)$/i, AUD = /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac)$/i;
+async function addMediaFile(f, at0) {
+  const t0 = performance.now(), type = f.type || '';
+  const mk = /^image\//.test(type) || IMG.test(f.name) ? 'photo' : /^video\//.test(type) || VID.test(f.name) ? 'video' : /^audio\//.test(type) || AUD.test(f.name) ? 'audio' : '';
+  if (!mk) { ctx.ui.toast(T('media.bad')); log('камера: файл не подошёл (' + (type || 'тип неизвестен') + ', ' + Math.round(f.size / 1024) + ' КБ)', 'w'); return; }
+  const now = Date.now(), ext = (/\.([a-z0-9]{2,5})$/i.exec(f.name) || [])[1] || (type.split('/')[1] || '').replace('jpeg', 'jpg').replace('quicktime', 'mov');
+  let d = '';
+  try { d = new Date(now).toLocaleString(ctx.lang(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch { d = new Date(now).toISOString().slice(0, 16); }
+  const rec = { id: 'nb' + now.toString(36) + Math.random().toString(36).slice(2, 5), name: T('media.' + mk) + ' — ' + d + (ext ? '.' + ext.toLowerCase() : ''), size: f.size, type: type || (mk === 'photo' ? 'image/jpeg' : mk === 'video' ? 'video/mp4' : 'audio/mpeg'),
+    songs: [], created: now, blob: f, kind: mk === 'photo' ? 'photo' : 'audio', ...(mk === 'video' ? { video: true } : {}), nb: at0.pid || '', noAuto: true, rtool: T('name') };
+  let ok = false;
+  try { ok = (await ctx.files.add(rec)) !== false; } catch (e) { ctx.logErr(e); }
+  if (!ok) { ctx.ui.toast(T('media.fail')); log('камера: файл не сохранён (' + mk + ', ' + Math.round(f.size / 1024) + ' КБ' + (rec.unsaved ? ', нет места' : '') + ')', 'e'); return; }
+  try { await ctx.files.reread(rec); } catch { /* остаётся выбранный файл */ } // выбранный на Android файл (content://) — заменить копией из базы
+  log('камера: ' + mk + ' сохранено в медиатеку (способ: ' + at0.how + ', ' + type + ', ' + Math.round(f.size / 1024) + ' КБ, ' + Math.round(performance.now() - t0) + ' мс)');
+  placeBlocks([mediaBlock(rec, mk)], at0, mk === 'photo' ? 'фото' : mk === 'video' ? 'видео' : 'звук из файла');
+}
+// Фото на весь экран (касание фото в заметке)
+function photoView(id) {
+  const r = recById(id);
+  if (!r || !r.blob) { ctx.ui.toast(T('media.gonePhoto')); return; }
+  const u = urlOf(r);
+  ctx.ui.sheet(() => ctx.ui.snav(r.name.replace(/\.[a-z0-9]{2,5}$/i, '')) + '<div class="nbpick nbphv"><img src="' + esc(u) + '" alt="' + esc(r.name) + '"></div>', () => {});
+  log('фото открыто');
+}
+// Удалить блок записи: файл без вопроса не удаляется. Запись упомянута ещё где-то в блокноте или её нет — уходит только блок
+function delMedia(b) {
+  const id = mediaId(b), r = id ? recById(id) : null, others = id ? mediaUses(pages(), id, b.id) : 0;
+  if (!r || others) { dropBlock(b); log('блок записи удалён, запись ' + (r ? 'упомянута ещё ' + others + ' раз — оставлена' : 'уже не в медиатеке')); return; }
+  const photo = b.mk === 'photo';
+  listSheet(T(photo ? 'media.delPhoto' : 'media.delAsk'), [
+    { id: 'block', label: T('media.delBlock'), sub: T(photo ? 'media.keepPhoto' : 'media.keepRec') },
+    { id: 'both', label: T(photo ? 'media.delBothPhoto' : 'media.delBoth'), sub: T('media.trash'), danger: true },
+  ], async (k) => {
+    if (k === 'both') {
+      try { await ctx.files.trash([id]); log('блок и ' + (photo ? 'фото' : 'запись') + ' удалены (запись — в корзину медиатеки)'); }
+      catch (e) { ctx.logErr(e); ctx.ui.toast(T('media.fail')); return; }
+      const u = urls.get(id); if (u) { try { URL.revokeObjectURL(u); } catch { /* */ } urls.delete(id); }
+    } else log('блок записи удалён, запись оставлена в медиатеке');
+    dropBlock(b);
+  });
+}
+
 function dateSheet(ts, allDay, blockId) {
   const b = blockOf(blockId), lang = ctx.lang(), d = new Date(+ts);
   const when = d.toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) + (allDay ? ' · ' + T('cal.allDay') : ' · ' + d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }));
@@ -821,6 +1066,20 @@ function iconSheet(p) {
     });
   });
 }
+// Свой порядок: «Выше» / «Ниже» в меню удержания страницы — среди соседей по дереву; список переходит на «Свой порядок»
+function movePageOrder(p, dir) {
+  if (!moveSibling(data(), p.id, dir, Date.now())) { ctx.ui.toast(T(dir < 0 ? 'order.top' : 'order.bottom')); return; }
+  dirty = true; flush();
+  if (order !== 'own') { order = 'own'; keep('order', order); ctx.ui.toast(T('order.on')); }
+  log('порядок страниц: ' + (dir < 0 ? 'выше' : 'ниже') + (p.parent ? ' (подстраница)' : ''));
+  render();
+}
+function setOrder(o) {
+  order = o === 'own' ? 'own' : 'recent'; keep('order', order);
+  ctx.ui.toast(T(order === 'own' ? 'order.on' : 'order.off'));
+  log('порядок списка: ' + (order === 'own' ? 'свой' : 'по правке'));
+  render();
+}
 function pinPage(p) { if (p.pinned) delete p.pinned; else p.pinned = true; changed(p); flush(); render(); log(p.pinned ? 'страница закреплена' : 'закрепление снято'); }
 
 function pageItems(p) {
@@ -829,6 +1088,8 @@ function pageItems(p) {
     { label: T('sub.new'), icon: I.plus, run: () => createPage('blank', 'меню', p.id) },
     { label: T('rename'), icon: I.pen, run: () => askName(p.title, (name) => { p.title = name.slice(0, LIMITS.title); changed(p); flush(); render(); }) },
     { label: T('icon.title'), icon: I.note, run: () => iconSheet(p) },
+    { label: T('order.up'), icon: I.up, run: () => movePageOrder(p, -1) },
+    { label: T('order.down'), icon: I.down, run: () => movePageOrder(p, 1) },
     { label: T('move.title'), icon: I.folder, run: () => moveSheet(p) },
     { label: T('duplicate'), icon: I.copy, run: () => duplicatePage(p) },
     { label: T('delete'), icon: I.trash, danger: true, run: () => removePage(p) },
@@ -977,9 +1238,14 @@ function blockSheet() {
   });
 }
 function delBlock(b) {
+  if (b && b.t === 'media') { delMedia(b); return; }
+  dropBlock(b);
+}
+function dropBlock(b) {
   const p = cur();
   if (!p) return;
   const i = p.blocks.indexOf(b);
+  if (i < 0) return;
   if (p.blocks.length > 1) {
     const e = b.t === 'toggle' && !b.open ? subtreeEnd(p.blocks, i) : i + 1;
     p.blocks.splice(i, e - i); fixDepth(p.blocks);
@@ -1003,6 +1269,7 @@ function onClick(e) {
     else if (x === 'read') setRead(false);
     else if (x === 'icon') { const p = cur(); if (p && !read) iconSheet(p); }
     else if (x === 'newsub') { const p = cur(); if (p) createPage('blank', 'блок «подстраницы»', p.id); }
+    else if (x === 'order') setOrder(order === 'own' ? 'recent' : 'own');
     else if (x === 'fprev') stepFind(-1);
     else if (x === 'fnext') stepFind(1);
     else if (x === 'fclose') closeFind();
@@ -1017,6 +1284,9 @@ function onClick(e) {
   if ((el = g('[data-ck]'))) { const b = blockOf(el.dataset.ck); if (b) { b.done = !b.done; changed(); renderOne(b.id); refreshProg(); } return; }
   if ((el = g('[data-tg]'))) { const b = blockOf(el.dataset.tg); if (b) { b.open = !b.open; changed(); renderBlocks(); } return; }
   if ((el = g('[data-copy]'))) { const b = blockOf(el.dataset.copy); if (b) copyText(plain(b.text)); return; }
+  if ((el = g('[data-sl]'))) { openSetlistBlock(el.dataset.sl); return; }
+  if ((el = g('[data-mph]'))) { photoView(el.dataset.mph); return; }
+  if ((el = g('[data-mrec]'))) { if (el.dataset.mk === 'photo') photoView(el.dataset.mrec); else openRec(el.dataset.mrec); return; }
   if ((el = g('[data-song]'))) { openSong(el.dataset.song); return; }
   if ((el = g('[data-rec]'))) { openRec(el.dataset.rec); return; }
   if ((el = g('[data-page]'))) { nav(el.dataset.page); return; }
@@ -1052,6 +1322,7 @@ function barAct(k) {
   else if (k === 'date') insertText(todayText() + ' ');
   else if (k === 'cmd') { const ta = areaOf(b.id); if (ta && !ta.value) { ta.value = '/'; syncText(ta); } showCmd(ta && commandQuery(ta.value) != null ? commandQuery(ta.value) : ''); }
   else if (k === 'more') blockSheet();
+  else if (k === 'add') insertSheet();
 }
 
 // Панель действий не отнимает фокус у поля — клавиатура остаётся
@@ -1085,11 +1356,13 @@ function mount_(h, c, sz) {
   view = 'list'; pid = null; q = ''; ed = null; pend = null; tcell = null; dirty = false; find = null; read = false; sideOpen = false; hist = [null]; hi = 0;
   const arr = (k) => { const v = store(k, []); return Array.isArray(v) ? v : []; };
   openSet = new Set(arr('exp')); recent = arr('recent').filter((id) => typeof id === 'string' && pageById(id)); fs = Math.max(0, Math.min(2, +store('fs', 1) || 0));
+  order = store('order', 'recent') === 'own' ? 'own' : 'recent'; urls = new Map(); voice = null; fileAt = null;
   host.innerHTML = '';
   root = document.createElement('div');
   root.className = 'nb';
   root.dataset.sz = size;
-  root.innerHTML = '<aside class="nbside" data-side aria-label="' + esc(T('side.title')) + '"></aside><div class="nbscrim"></div><div class="nbmain" data-main></div>';
+  root.innerHTML = '<aside class="nbside" data-side aria-label="' + esc(T('side.title')) + '"></aside><div class="nbscrim"></div><div class="nbmain" data-main></div>' +
+    '<input type="file" data-nbfile hidden aria-hidden="true" tabindex="-1">'; // камера и галерея для заметки (cameraSheet)
   host.appendChild(root);
   side = root.querySelector('[data-side]'); main = root.querySelector('[data-main]');
   root.addEventListener('click', onClick);
@@ -1098,6 +1371,7 @@ function mount_(h, c, sz) {
   root.addEventListener('paste', onPaste);
   root.addEventListener('pointerdown', onPointerDown);
   root.addEventListener('focusin', onFocusIn);
+  root.querySelector('[data-nbfile]').addEventListener('change', onFile);
   document.addEventListener('selectionchange', onSel);
   document.addEventListener('keydown', onDocKey);
   // удержание страницы (в списке, дереве, подстраницах) — меню; удержание маркера блока и ведение — порядок
@@ -1149,7 +1423,9 @@ export default {
   mount: mount_,
   resize(sz) { size = sz; if (root) { root.dataset.sz = sz; onResize(); } },
   unmount() {
+    if (voice) finishVoice('блокнот закрыт'); // запись не теряется: сохраняется в медиатеку и встаёт в заметку
     flush();
+    urls.forEach((u) => { try { URL.revokeObjectURL(u); } catch { /* */ } }); urls = new Map();
     document.removeEventListener('visibilitychange', onHide);
     document.removeEventListener('selectionchange', onSel);
     document.removeEventListener('keydown', onDocKey);

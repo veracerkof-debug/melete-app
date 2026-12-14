@@ -203,3 +203,33 @@ mark.hl{border-radius:var(--r-1);color:inherit;padding:0 1px}
 /* чтение: крупно, без панелей */
 .nb[data-read="1"] .nbv{cursor:default}
 .nb[data-read="1"] .nbsc{padding-bottom:calc(var(--sp-6) * 3)}
+/* живой сет-лист (14.12.2026): карточка с составом; удалён — снимок приглушён */
+.nbset{width:100%;flex-direction:column;align-items:stretch;gap:var(--sp-2)}
+.nbseth{display:flex;align-items:center;gap:var(--sp-3);min-width:0}
+.nbseth>svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--tint);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nbsetx{flex:none;font-size:var(--fs-2);font-weight:600;padding:2px var(--sp-2);border-radius:var(--r-pill);background:var(--fill);color:var(--l2)}
+.nbsetx.live{color:var(--tint)}
+.nbsets{margin:0;padding:0 0 0 calc(22px + var(--sp-3));list-style:decimal;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-4)}
+.nbsets li{padding-left:2px}
+.nbsets li span{overflow-wrap:anywhere}
+.nbsets li i{font-style:normal;font-weight:600;color:var(--tint);margin-left:var(--sp-2);font-variant-numeric:tabular-nums}
+.nbset.gone{opacity:.62}
+.nbset.gone .nbseth>svg{stroke:var(--l2)}
+.nbset.gone .nbsets li i{color:var(--l2)}
+/* звук, видео, фото заметки */
+.nbmed{width:100%;min-height:52px}
+.nbmed>svg{stroke:var(--tint)}
+.nbmed.gone{opacity:.6}
+.nbmed.gone>svg{stroke:var(--l2)}
+.nbmp{flex:none;width:36px;height:36px;border-radius:50%;background:var(--tint);color:var(--on-tint);display:flex;align-items:center;justify-content:center}
+.nbmp svg{width:18px;height:18px}
+.nbph{padding:0;overflow:hidden;width:100%;min-height:0;background:var(--fill)}
+.nbph img{display:block;width:100%;max-height:60vh;object-fit:contain}
+.nbphv img{display:block;width:100%;height:auto;border-radius:var(--r-3)}
+.nbvrec{align-items:center;gap:var(--sp-3);padding-top:var(--sp-3)}
+.nbvtm{font-size:40px;font-weight:300;font-variant-numeric:tabular-nums}
+.nbvlv{width:100%;height:6px;border-radius:var(--r-pill);background:var(--fill);overflow:hidden}
+.nbvlv i{display:block;height:100%;width:0;background:var(--tint);transition:width .1s linear}
+.nbpick .nbvstop{width:100%;display:flex;align-items:center;justify-content:center;gap:var(--sp-2);background:var(--red);color:var(--on-tint)}
+.nbvstop svg{width:18px;height:18px}
+.nbord.on{color:var(--tint)}

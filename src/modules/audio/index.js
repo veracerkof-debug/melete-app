@@ -1163,8 +1163,8 @@ function libHTML() {
       const sn = songTitles(x), cur = AU.cur && AU.cur.id === x.id, mk = (x.marks || []).length;
       const vs = variantsOf(x), fm = vs.length ? [x, ...vs].map(fmtOf).join(' + ') : '';
       const mtm = isMtMain(x);
-      const info = mtm ? mtSub(x, mtInfo(x, stemsFor(x)).n, t, ctx.tn, [x.dur ? fmtT(x.dur) : '', anaTxt(x), sizeMb(x), mk ? t('marksN', { n: mk }) : '', sn.join(', ')])
-        : [x.dur ? fmtT(x.dur) : '', anaTxt(x), stemsTxt(x), sizeMb(x), fm, mk ? t('marksN', { n: mk }) : '', sn.join(', ')].filter(Boolean).join(' · ');
+      const info = (x.nb ? '<span class="mlnb">' + esc(t('fromNote')) + '</span> · ' : '') + (mtm ? mtSub(x, mtInfo(x, stemsFor(x)).n, t, ctx.tn, [x.dur ? fmtT(x.dur) : '', anaTxt(x), sizeMb(x), mk ? t('marksN', { n: mk }) : '', sn.join(', ')])
+        : [x.dur ? fmtT(x.dur) : '', anaTxt(x), stemsTxt(x), sizeMb(x), fm, mk ? t('marksN', { n: mk }) : '', sn.join(', ')].filter(Boolean).join(' · ')); // nb — записано в заметке блокнота
       if (sel) {
         const on = sel.has(x.id);
         return '<div class="mlrow' + (on ? ' cur' : '') + (mtm ? ' mt' : '') + '"><button class="mlmain" data-x="mlsel" data-id="' + x.id + '" role="checkbox" aria-checked="' + on + '"><span class="mlchk' + (on ? ' on' : '') + '">' +

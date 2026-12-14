@@ -33,6 +33,13 @@ export const I = {
   card: s('<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M8 10.5h8M8 14h5"/>'),
   table: s('<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M4 10h16M4 14.5h16M10 5v14"/>'),
   folder: s('<path d="M3.5 7a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 9.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>'),
+  setlist: s('<path d="M4 6h10M4 11h10M4 16h6"/><path d="M17 17.5V7l4-1"/><circle cx="15.5" cy="17.5" r="2"/>'),
+  mic: s('<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>'),
+  photo: s('<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2L9.2 5h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.3"/>'),
+  video: s('<rect x="3.5" y="6.5" width="12" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3z"/>'),
+  play: s('<path d="M8 5.5v13l10.5-6.5z" style="fill:currentColor;stroke:none"/>'),
+  stop: s('<rect x="7" y="7" width="10" height="10" rx="2" style="fill:currentColor;stroke:none"/>'),
+  sort: s('<path d="M8 4.5v15M4.5 8L8 4.5 11.5 8M16 19.5v-15M12.5 16l3.5 3.5 3.5-3.5"/>'),
   share: s('<path d="M12 15V4.5M8 8l4-4 4 4M5.5 12.5v6h13v-6"/>'),
 };
 

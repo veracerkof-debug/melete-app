@@ -117,6 +117,15 @@ export function createShared() {
   };
 }
 
+// Запись для модулей (ctx.recorder): одна на приложение; занята — «taken», чужую не останавливает
+const recApi = (app) => ({
+  get active() { return app.rec.active; },
+  get state() { return app.rec.state; },
+  start: (o = {}) => (app.rec.active ? Promise.resolve('taken') : app.rec.start({ ...o, ask: askTakeover })),
+  stop: () => app.rec.stop(),
+  subscribe: (fn) => app.rec.subscribe(fn),
+  meter: () => app.rec.meter.db,
+});
 // ctx — всё, что ядро даёт модулю
 export function makeCtx(app, mod) {
   // Строки модуля; если ключа нет — общие строки ядра (ui.*, preset.*)
@@ -207,6 +216,11 @@ export function makeCtx(app, mod) {
     get setlists() { return createSetlists(app.store); },
     // открыть сцену сет-листа (весь экран, текст, клик, пэд, минусовка)
     openStage: async (id) => { const m = await import('./screens/stage.js'); m.openStage(app, id, 0); },
+    // открыть сет-лист на правку (окно составления, screens/setlists.js); o: { onClose, onChange } — блокнот перерисовывает живой сет-лист
+    openSetlist: async (id, o = {}) => { const m = await import('./screens/setlists.js'); m.setlistEditor(app, id, o); },
+    // Запись в медиатеку тем же путём, что кнопка записи инструмента (core/recorder.js: куски сразу на диск, оборванная восстанавливается).
+    // start({ tool, only: 'mic', extra }) → 'ok' | 'busy' | 'mic' | 'nosound' | 'unsupported' | 'taken' (идёт другая запись); stop() → запись или null
+    get recorder() { return app.rec ? recApi(app) : null; },
     // Текст песни (с аккордами) — записать; → true, если песня есть
     songNotes: (id) => String((app.store.songs().find((x) => x.id === id) || {}).notes || ''),
     songText(id, text) { const s = app.store.songs().find((x) => x.id === id); if (!s) return false; s.notes = String(text || ''); s.updatedAt = app.store.now(); app.store.save(); return true; },
