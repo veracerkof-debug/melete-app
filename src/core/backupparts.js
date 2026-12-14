@@ -121,6 +121,7 @@ export function applyParts(state, p, parts, { fresh = false, now = Date.now(), m
     const a = S.bible || {}, b = P.bible, read = { ...(a.read || {}) };
     Object.entries(b.read || {}).forEach(([k, ts]) => { read[k] = Math.max(read[k] || 0, +ts || 1); });
     S.bible = { ...a, read, custom: unionById(a.custom, b.custom), ...(b.plan ? { plan: b.plan, start: b.start } : {}), pos: a.pos || b.pos || null };
+    if (a.marks || b.marks) S.bible.marks = [...(a.marks || []), ...(b.marks || []).filter((x) => x && !(a.marks || []).some((y) => y.id === x.id || (y.code === x.code && y.ch === x.ch && y.v === x.v)))]; // закладки стихов (biblemarks.js): по id и месту
   }
   if (on.has('calendar')) {
     if (mirror) { out.events = clone(p.events || []); if (P.cal) S.cal = clone(P.cal); }

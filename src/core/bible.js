@@ -62,3 +62,15 @@ export function passage(code, ch, v1, v2, verses) {
   for (let i = a; i <= z; i++) text.push(i + ' ' + String(verses[i - 1] || '').trim());
   return { ref: b.abbr + ' ' + ch + (whole && !v1 ? '' : ':' + a + (z > a ? '–' + z : '')), text: text.join('\n'), from: a, to: z, n };
 }
+
+// Номера книг MyBible: 10 — Бытие … 460 — Малахия, 470 — Матфей … 730 — Откровение (порядок протестантский, с промежутками
+// для второканонических). Здесь, а не в mybible.js, чтобы ссылки и нумерация (bibleref.js, mybible-ref.js) не тянули SQLite
+const NUMS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 190, 220, 230, 240, 250, 260, 290, 300, 310, 330, 340, 350,
+  360, 370, 380, 390, 400, 410, 420, 430, 440, 450, 460, 470, 480, 490, 500, 510, 520, 530, 540, 550, 560, 570, 580, 590, 600, 610, 620,
+  630, 640, 650, 660, 670, 680, 690, 700, 710, 720, 730];
+const ORDER = ['GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', 'JDG', 'RUT', '1SA', '2SA', '1KI', '2KI', '1CH', '2CH', 'EZR', 'NEH', 'EST', 'JOB', 'PSA', 'PRO',
+  'ECC', 'SOL', 'ISA', 'JER', 'LAM', 'EZE', 'DAN', 'HOS', 'JOE', 'AMO', 'OBA', 'JON', 'MIC', 'NAH', 'HAB', 'ZEP', 'HAG', 'ZEC', 'MAL',
+  'MAT', 'MAR', 'LUK', 'JOH', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHI', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB',
+  'JAM', '1PE', '2PE', '1JO', '2JO', '3JO', 'JUD', 'REV'];
+export const NUM_OF = Object.fromEntries(ORDER.map((c, i) => [c, NUMS[i]]));
+export const CODE_OF = Object.fromEntries(ORDER.map((c, i) => [NUMS[i], c]));
