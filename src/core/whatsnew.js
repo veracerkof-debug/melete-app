@@ -204,6 +204,9 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 79, d: '2026-12-14', ru: ['Блокнот: панель набора внизу появляется, только когда вы правите блок, — в чтении страницы её больше нет'],
+    en: ['Notebook: the typing bar at the bottom shows only while you edit a block — it no longer sits there while you read a page'],
+    uz: ['Bloknot: pastdagi yozish paneli faqat blokni tahrirlayotganda chiqadi — sahifani oʻqiyotganda endi koʻrinmaydi'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

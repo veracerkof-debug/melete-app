@@ -262,6 +262,9 @@ function render() {
   if (view === 'page' && cur()) renderPage(); else { view = 'list'; pid = null; renderList(); }
 }
 function syncTypeBtn() {
+  // панель ввода — только пока блок правится (разбор экранов 14.12.2026: она рисовалась всегда и давала «стопку панелей внизу»;
+  // как в «Заметках» iOS — над клавиатурой во время набора, в чтении внизу только вкладки и «Сейчас»)
+  if (root) root.dataset.editing = ed ? '1' : '0';
   const btn = root.querySelector('[data-bar="type"]');
   if (!btn) return;
   const b = ed && blockOf(ed.id), t = b ? b.t : 'p';
