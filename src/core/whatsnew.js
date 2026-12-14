@@ -204,6 +204,9 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 70, d: '2026-12-14', ru: ['Календарь снова открывается: из «Сет-листов», из строки события и из уведомления', 'Настройки веера и любимые инструменты — в «Настройки → Главная и веер»; порядок значков занятия — в «Занятии»', 'Пункт «Сделать вкладкой» убран: инструменты, которые из-за него пропали, вернулись в «Инструменты»', 'Медиатека: записи диктофона видны и в «Все»'],
+    en: ['The calendar opens again: from Set lists, from an event line and from a notification', 'Fan settings and favorite tools are in Settings → Home and fan; the practice icon order is in Practice', '“Make a tab” is gone: tools that disappeared because of it are back in Tools', 'Media library: recorder recordings show in “All” too'],
+    uz: ['Kalendar yana ochiladi: «Set-listlar»dan, tadbir satridan va bildirishnomadan', 'Yelpigʻich sozlamalari va sevimli asboblar — «Sozlamalar → Bosh sahifa va yelpigʻich»da; mashgʻulot belgilari tartibi — «Mashgʻulot»da', '«Boʻlim qilish» bandi olib tashlandi: shu sababli yoʻqolgan asboblar «Asboblar»ga qaytdi', 'Mediateka: diktofon yozuvlari «Hammasi»da ham koʻrinadi'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

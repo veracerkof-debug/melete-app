@@ -1122,12 +1122,12 @@ const netRemote = {
 };
 function libHTML() {
   const { t, tn } = ctx;
-  // папки-категории (core/mediafolders.js): в «Все» нет записей диктофона, пока их не переложили в свою папку; в папке «Диктофон» — только они
+  // папки-категории (core/mediafolders.js): в «Все» — все записи, диктофон тоже (14.12.2026: человек не находил свою запись); в папке «Диктофон» — только они
   const pool = ctx.files.list('audio').filter((x) => !x.stem && !x.show && !variantOf(x));
   const cats = ctx.folders.cats(pool);
   if (!cats.some((c) => c.id === ML.cat)) ML.cat = 'all';
-  cats[0].n = pool.filter((x) => !x.dict || ctx.folders.catOf(x) !== 'dict').length; // «Все» считает то, что в нём видно
-  let list = pool.filter((x) => (ML.cat === 'all' ? !x.dict || ctx.folders.catOf(x) !== 'dict' : ctx.folders.inCat(x, ML.cat)));
+  cats[0].n = pool.length; // «Все» считает то, что в нём видно
+  let list = pool.filter((x) => ML.cat === 'all' || ctx.folders.inCat(x, ML.cat));
   queuePeaks();
   if (ML.q) { const q = foldQ(ML.q); list = list.filter((x) => foldQ(x.name).includes(q)); }
   const sess = curSong(), ff = !sess ? (ML.f === 'this' ? 'all' : ML.f) : ML.fTouched ? ML.f : 'this'; // в занятии с песней по умолчанию — её записи

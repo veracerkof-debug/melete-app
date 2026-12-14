@@ -532,6 +532,7 @@ export function setlistsSheet(app, opts = {}) {
   const body = () => snav(add ? t('sl.pickTitle') : t('sl.title')) +
     '<div class="slhtop"><label class="search slsearch"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input type="search" data-slhq placeholder="' + esc(t('sl.histSearch')) + '" aria-label="' + esc(t('sl.histSearch')) + '" value="' + esc(S.q) + '"></label>' +
     '<button class="btn fill slnew" data-slnew aria-label="' + esc(t('sl.new')) + '">' + IC.plus + '<span>' + esc(t('sl.newBtn')) + '</span></button></div>' +
+    (opts.cal && !add ? '<div class="group"><button class="cell act" data-slcal><span class="grow">' + esc(t('cal.title')) + '</span><span class="l2" aria-hidden="true">›</span></button></div>' : '') + // вход в календарь рядом с сет-листами
     (work && workSongs().length ? '<div class="group"><button class="cell act center" data-slwork>' + esc(t('sl.fromWork', { n: workSongs().length })) + '</button></div>' : '') +
     '<div data-slhlist>' + listHTML() + '</div>';
   sheet(body, (el, sh) => {
@@ -541,6 +542,7 @@ export function setlistsSheet(app, opts = {}) {
       const g = (s) => e.target.closest(s);
       let b;
       if (g('[data-slnew]')) { setlistEditor(app, null, { songs: add || [], onChange: onChanged, onClose: () => { if (add) { sh.close(); } else sh.update(); } }); if (add) toast(t('sl.pickAdded', { t: t('sl.new'), n: add.length })); return; }
+      if (g('[data-slcal]')) { sh.close(); if (app.go) app.go('calendar'); return; }
       if (g('[data-slwork]')) {
         const ev = SL.eventFromWork(workEvent(store.state.settings));
         saveEvent(store, ev);

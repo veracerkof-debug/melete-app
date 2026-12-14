@@ -26,7 +26,7 @@ import { dayKey, weekday, weekStart } from '../time.js';
 import {
   weekData, weekPlan, streakInfo, heatmap, weeklyTotals, monthSplit, totalTime, byTool, bySong, bySongField, byFreeTag, strictTime,
 } from '../stats.js';
-import { MONO_AVAILABLE, CORE_FEATURES, CHURCH_MODULES, isOn, setFeature, ACCENTS, accentColor, applyTheme, RIM_ON, capsOn, applyScale, uiScale, autoScale, screenShort, layoutWidth, SCALE_MIN, scaleMax, SCALE_STEP, visibleTabs, hiddenTabs, editTabs, orderTabs, makeTab, unmakeTab, TABS_MAX, FIXED_TABS } from '../settings.js';
+import { MONO_AVAILABLE, CORE_FEATURES, CHURCH_MODULES, isOn, setFeature, ACCENTS, accentColor, applyTheme, RIM_ON, capsOn, applyScale, uiScale, autoScale, screenShort, layoutWidth, SCALE_MIN, scaleMax, SCALE_STEP } from '../settings.js';
 import { scaleOf } from '../library.js';
 import { demoLeft, addDemo, removeDemo } from '../demo.js';
 import { isBackup } from '../store.js';
@@ -40,7 +40,7 @@ import { PALETTE_IDS, PALETTES, SPECIAL_PALETTES, ownPalette, OWN_DEFAULT, isHex
 import { modules, moduleById, skippedModules } from '../../modules/index.js';
 import { packsHTML, bindPacks } from './packs.js';
 import { moduleName } from '../modules.js';
-import { AVATAR, CHEV, IC, tabIds, TAB_ICONS, TAB_MODULES, tabIcon, weekdays, mBadge } from './common.js';
+import { AVATAR, CHEV, IC, weekdays, mBadge } from './common.js';
 import { TOS_VER, TOS_HTML, PRIV_HTML, OFL_TEXT } from '../legal.js';
 import { bgAvailable, bgStatus, bgRows, bindBg } from '../background.js';
 import { guardAvailable } from '../guard.js';
@@ -51,7 +51,7 @@ import { dockGroups } from './session.js';
 import { INSTRUMENTS, PRIOR_MAX, LEVELS, gemSec, saveProfile, newProfile, switchLevel } from '../profile.js';
 import { APP_ICON_IDS, appIconSVG } from '../../ui/appicons.js';
 import { iconOf, setAppIcon } from '../appicon.js';
-import { mountStones } from './home.js';
+import { mountStones, quickEdit, radialOn } from './home.js';
 import { problemOf } from '../integrity.js';
 import { APP_VERSION } from '../report.js';
 import { PLAN_IDS, dayKeyOf } from '../reading.js';
@@ -219,6 +219,7 @@ function meHTML(app) {
 
 function weekHTML(app) {
   const st = app.store.state.settings, WD = weekdays();
+  // порядок значков занятия — здесь, а не на бывшей странице «Вкладки» (14.12.2026)
   // расписание занятий — единственное место для дней и времени, наверху (слово автора 11.11.2026; screens/plan.js)
   // Порядок по смыслу (слово автора 21.11.2026): расписание → занятие → учёт времени → перерывы → экран → функции; пояснений нет
   return '<div class="large">' + t('week.title') + '</div>' + planHTML(app) +
@@ -234,7 +235,7 @@ function weekHTML(app) {
     '<div class="hdr">' + t('brk.title') + '</div><div class="group"><div class="cellcol">' + seg('brk', [['0', t('brk.off')], ['45', '45'], ['50', '50'], ['60', '60'], ['90', '90']], String(st.breakMin === 0 ? 0 : +st.breakMin || 50), t('brk.title')) + '</div></div>' +
     '<div class="hdr">' + t('calm.title') + '</div><div class="group"><div class="cellcol">' + seg('calm', [['0', t('brk.off')], ['30', '30'], ['45', '45'], ['60', '60'], ['120', '120']], String(st.calmView === false ? 0 : +st.calmSec || 45), t('calm.title')) + '</div></div>' +
     // в режиме «Только инструменты» функции ядра (ударный режим, значок) и так выключены — переключатели не нужны
-    (st.toolsOnly ? '' : '<div class="hdr">' + t('feat.core') + '</div><div class="group">' + CORE_FEATURES.map((k) => featRow(st, k, k === 'mastery' ? STONE_IC : k === 'quote' ? QUOTE_IC : FLAME, k === 'mastery' ? '#646493' : k === 'quote' ? '#5E7E6A' : '#9C7242', t('feat.' + k), t('feat.about.' + k))).join('') + '</div>');
+    (st.toolsOnly ? '' : '<div class="hdr">' + t('feat.core') + '</div><div class="group">' + CORE_FEATURES.map((k) => featRow(st, k, k === 'mastery' ? STONE_IC : k === 'quote' ? QUOTE_IC : FLAME, k === 'mastery' ? '#646493' : k === 'quote' ? '#5E7E6A' : '#9C7242', t('feat.' + k), t('feat.about.' + k))).join('') + '</div>') + dockHTML(st);
 }
 
 // Звук (своя страница по карте 06.11.2026): буфер, ресурсы, движок, реверберация, нагрузка; дорожки и разбор записей
@@ -661,30 +662,16 @@ function featHTML(app) {
 // Вкладки внизу: порядок и состав
 
 const GRIP_IC = '<svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg>';
+// «Главная и веер» (14.12.2026; раньше здесь были «Вкладки», но панель внизу закреплена с 12.12.2026): веер инструментов,
+// его чувствительность и любимые (быстрый доступ). Раньше всё это открывалось только удержанием значка в ряду быстрого доступа,
+// а при включённом веере (по умолчанию) этот ряд не рисуется. Порядок значков занятия — на странице «Занятие»
 function tabsHTML(app) {
-  const st = app.store.state.settings, vis = visibleTabs(st, tabIds(st)), hid = hiddenTabs(st, tabIds(st));
-  const nameOf = (k) => (TAB_ICONS[k] && !TAB_MODULES[k] ? t('nav.' + k) : moduleById(k) ? moduleName(moduleById(k)) : t('nav.' + k));
-  const mod = (k) => (st.tabMods || []).includes(k); // инструмент, ставший вкладкой
-  const tool = (k) => mod(k) || !!TAB_MODULES[k]; // убрать — значит в «Инструменты», а не спрятать
-  const color = (k) => (TAB_ICONS[k] && !TAB_MODULES[k] ? 'var(--tint)' : (moduleById(k) || {}).color || 'var(--tint)');
-  const row = (k, on, i) => '<div class="cell"' + (on ? ' data-tab-row="' + k + '"' : '') + '><span class="ticon" style="--tc:' + color(k) + '">' + tabIcon(k) + '</span><span class="grow">' + esc(nameOf(k)) +
-    (on && tool(k) ? '<span class="st l2" style="display:block;font-size:13px">' + t('tabs.fromTools') + '</span>' : '') + '</span>' +
-    // порядок — жестом: удержать строку и вести (слово автора 06.11.2026: без стрелок)
-    (on ? '<span class="rgrip" aria-hidden="true">' + GRIP_IC + '</span>' +
-      (vis.length > 1 && !FIXED_TABS.includes(k) ? (mod(k) ? '<button class="ic sm plain" data-tabun="' + k + '" aria-label="' + esc(t('tabs.toTools') + ': ' + nameOf(k)) + '" style="color:var(--red)">' + IC.minus + '</button>'
-        : '<button class="ic sm plain" data-tabmv="off" data-tab-id="' + k + '" aria-label="' + esc(t('tabs.off', { name: nameOf(k) })) + '" style="color:var(--red)">' + IC.minus + '</button>') : '')
-      : '<button class="ic sm plain" data-tabmv="on" data-tab-id="' + k + '" aria-label="' + esc(t('tabs.on', { name: nameOf(k) })) + '" style="color:var(--ok)">' + IC.plus + '</button>') + '</div>';
-  // любой включённый инструмент — вниз одним касанием (решение автора 28.10.2026)
-  const cand = modules.filter((m) => !m.tab && !m.inner && isOn(st, m.id) && !mod(m.id) && !CHURCH_MODULES.includes(m.id));
-  const candRow = (m) => '<div class="cell"><span class="ticon" style="--tc:' + (m.color || 'var(--tint)') + ';--on:' + (m.on || '#fff') + '">' + m.icon + '</span><span class="grow">' + esc(moduleName(m)) + '</span>' +
-    '<button class="ic sm plain" data-tabmk="' + m.id + '" aria-label="' + esc(t('hold.makeTab') + ': ' + moduleName(m)) + '" style="color:var(--ok)"' + (vis.length >= TABS_MAX ? ' disabled' : '') + '>' + IC.plus + '</button></div>';
-  const prev = '<div class="tbprev" role="img" aria-label="' + esc(t('tabs.shown')) + '">' + vis.map((k) => '<span class="tbp"><i style="color:' + color(k) + '">' + tabIcon(k) + '</i><b>' + esc(nameOf(k)) + '</b></span>').join('') + '</div>';
-  return '<div class="large">' + t('tabs.title') + '</div>' + prev +
-    '<div class="hdr">' + t('tabs.shown') + '</div><div class="group">' + vis.map((k, i) => row(k, true, i)).join('') + '</div>' +
-    (hid.length ? '<div class="hdr">' + t('tabs.hidden') + '</div><div class="group">' + hid.map((k) => row(k, false)).join('') + '</div>' : '') +
-    '' +
-    (cand.length ? '<div class="hdr">' + t('tabs.addTool') + '</div><div class="group dense2">' + cand.map(candRow).join('') + '</div><p class="ftr">' + t('tabs.addToolHint', { max: TABS_MAX }) + '</p>' : '') +
-    dockHTML(st);
+  const st = app.store.state.settings, on = radialOn(st);
+  return '<div class="large">' + t('page.tabs') + '</div>' +
+    '<div class="group"><div class="cell"><span class="grow">' + esc(t('fan.on')) + '</span>' + psw('radial', on, t('fan.on')) + '</div>' +
+    (on ? '<div class="cellcol"><span>' + esc(t('fan.sens')) + '</span><div style="margin-top:8px">' + seg('fansens', [['low', t('fan.sens.low')], ['mid', t('fan.sens.mid')], ['high', t('fan.sens.high')]], st.fanSens || 'mid', t('fan.sens')) + '</div></div>' : '') + '</div>' +
+    (on ? '<p class="ftr">' + esc(t('fan.hint')) + '</p>' : '') +
+    '<div class="group"><button class="cell" data-quickedit><span class="grow">' + esc(t(on ? 'fan.favs' : 'home.quick')) + '<span class="psub">' + esc(t('fan.favsSub')) + '</span></span>' + CHEV + '</button></div>';
 }
 
 // Порядок значков нижней панели занятия по умолчанию (у песни может быть свой — удержание значка на панели)
@@ -851,7 +838,6 @@ export function createPanel(app, onChange) {
     layer.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.wallsl) { app.store.settingsChanged(); render(); onChange(); } });
     layer.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.owncolor) { ownSet(e.target); changed(); } });
     // «Вкладки»: удержать вкладку и вести вверх-вниз — новый порядок
-    sortable(layer, '[data-tab-row]', 'data-tab-row', (ids) => { if (orderTabs(app.store, tabIds(app.store.state.settings), ids)) { render(); onChange(); } });
     // порядок значков панели занятия — тоже жестом
     sortable(layer, '[data-dock-row]', 'data-dock-row', (ids) => { const st = app.store.state.settings; st.dockOrder = ids; app.store.settingsChanged(); render(); });
     layer.addEventListener('click', (e) => {
@@ -866,9 +852,8 @@ export function createPanel(app, onChange) {
       if (page === 'ai' && aiClick(app, e.target, () => { render(); onChange(); }, () => import('./aichat.js').then((m) => m.openChat(app, { onSettings: () => {} })))) return;
       if ((b = g('[data-dockup]'))) { const st = app.store.state.settings, l = dockGroups(st), i = l.indexOf(b.dataset.dockup); if (i > 0) { [l[i - 1], l[i]] = [l[i], l[i - 1]]; st.dockOrder = l; app.store.settingsChanged(); render(); } return; }
       if (g('[data-dockreset]')) { delete app.store.state.settings.dockOrder; app.store.settingsChanged(); render(); return; }
-      if ((b = g('[data-tabmv]'))) { if (editTabs(app.store, tabIds(app.store.state.settings), b.dataset.tabId, b.dataset.tabmv)) { render(); onChange(); } return; }
-      if ((b = g('[data-tabmk]'))) { if (makeTab(app.store, b.dataset.tabmk, tabIds(app.store.state.settings)) === 'max') toast(t('tabs.max', { max: TABS_MAX })); render(); onChange(); return; }
-      if ((b = g('[data-tabun]'))) { if (unmakeTab(app.store, b.dataset.tabun)) { render(); onChange(); } return; }
+      if (g('[data-quickedit]')) { quickEdit(app, () => { render(); onChange(); }); return; } // «Главная и веер» → любимые
+      if ((b = g('[data-seg="fansens"] [data-v]'))) { app.store.state.settings.fanSens = b.dataset.v; changed(); return; }
       if (g('[data-teacher]')) { import('./teacher.js').then((m) => m.teacherSheet(app)); return; }
       if ((b = g('[data-help]'))) { const m = moduleById(b.dataset.help); if (m) showHelp(app, m); return; }
       if (g('[data-helpreset]')) { resetHelp(app); toast(t('help.againDone')); render(); return; }
@@ -1036,6 +1021,7 @@ export function createPanel(app, onChange) {
         if (k === 'float' && on) canOverlay().then((ok) => { if (!ok) { toast(t('pl.askOverlay')); askOverlay(); } });
         return;
       }
+      if (d.psw === 'radial') { app.store.state.settings.radial = e.target.checked; changed(); return; } // веер инструментов (страница «Главная и веер»)
       if (d.psw === 'brem') { const b = (app.store.state.settings.bible ??= {}); b.remind = { time: '07:30', ...(b.remind || {}), on: e.target.checked }; app.store.settingsChanged(); render(); return; }
       if (d.bremt !== undefined) { const b = (app.store.state.settings.bible ??= {}); if (/^\d\d:\d\d$/.test(e.target.value)) { b.remind = { ...(b.remind || {}), on: true, time: e.target.value }; app.store.settingsChanged(); } return; }
       if (d.psw === 'deskBg') { app.store.state.settings.deskBg = e.target.checked; app.store.settingsChanged(); (app.deskBg ? app.deskBg.apply() : Promise.resolve()).finally(() => render()); return; }
