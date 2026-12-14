@@ -29,6 +29,12 @@ test('песни: полоса букв — скруббинг пальцем, �
   expect(head, 'раздел «Т» выведен').toBeTruthy();
   expect(head.y, 'раздел у верхнего края').toBeLessThan(80);
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+  // обратно вверх (баг 14.12.2026: липкие заголовки врали при замере — полоса «застревала» на нижней букве)
+  const yT = await page.evaluate(() => window.scrollY);
+  const e0 = await at('Е');
+  await page.mouse.move(e0.x, e0.y, { steps: 12 });
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.scrollY), 'список ушёл вверх к «Е»').toBeLessThan(yT * 0.5);
   await page.mouse.up();
   await expect(page.locator('.abub')).toBeHidden();
   // пустая буква («Й» нет в полосе, «Щ» — песен нет): палец на ней — ближайшая с песнями

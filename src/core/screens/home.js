@@ -63,8 +63,8 @@ import { classCard } from './classpage.js';
 
 // Тренажёр слуха временно убран (вернётся на этапе 2) — вместо него пэды
 export const QUICK_DEF = ['metro', 'notes', 'audio', 'voice']; // слово автора 30.11.2026: метроном, материалы, медиатека, диктофон; до пяти. «Ещё» нет: остальное — вкладка «Инструменты»
-export const QUICK_MAX = 7; // до семи любимых: столько лепестков в первом уровне веера (ui/fan.js)
-export const FAN_DEF = ['metro', 'tuner', 'drone', 'voice', 'piano', 'notes', 'audio']; // умолчание веера, если любимых меньше семи
+export const QUICK_MAX = 8; // до восьми любимых: столько лепестков в первом уровне веера (ui/fan.js)
+export const FAN_DEF = ['metro', 'tuner', 'drone', 'voice', 'piano', 'notes', 'audio', 'theory']; // умолчание веера, если любимых меньше восьми
 // Веер вместо быстрого доступа на главной (слово автора 12.12.2026); настройка settings.radial — выключить: вернётся ряд значков
 export const radialOn = (st) => st.radial !== false;
 const QUICK_BEGINNER = ['metro', 'tuner', 'book']; // новичку — три кнопки (слово автора 25.11.2026)

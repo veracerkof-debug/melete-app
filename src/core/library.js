@@ -92,7 +92,7 @@ export function deleteLibItem(store, kind, id) {
 
 export const MASTERY_LEVELS = 5; // разбираю, медленно, с ошибками, уверенно, выучена
 export const getPct = (s) => (s.masteryPct != null ? s.masteryPct : (s.mastery || 1) * 20);
-export const scaleOf = (settings) => +settings.scale || 5;
+export const scaleOf = (settings) => +settings.scale || 10;
 export function toScale(p, n) {
   return n === 100 ? Math.round(p) : Math.max(1, Math.round(p / (100 / n)));
 }
