@@ -290,7 +290,7 @@ const store = (ctx) => ctx.store.all();
 const activeOf = (ctx) => { const P = store(ctx), L = pianoLayer(P); if (slot === 'layer' && !L) slot = 'main'; return slot === 'layer' ? L : pianoPatch(P); };
 const nameOf = (ctx, s) => (s ? s.name || (PRESETS[s.preset] ? ctx.t('pre.' + s.preset) : '') : '');
 
-export function synBody(ctx, inline) {
+export function synBody(ctx, inline, top = '') {
   const { t, ui } = ctx, P = store(ctx), main = pianoPatch(P), L = pianoLayer(P), s = activeOf(ctx);
   const kn = (k) => knobSVG(ctx, k, knobVal(s, k), labelOf(ctx, s, k));
   const builtins = Object.keys(PRESETS).map((k) => [k, t('pre.' + k)]);
@@ -308,7 +308,7 @@ export function synBody(ctx, inline) {
     '<div class="rsec wide"><span class="rt">MIX</span><div class="krow">' + MIX_KNOBS.map(kn).join('') + '</div></div></div>';
   const pick = slots + presetRow(ctx.presets('piano'), s.preset, builtins, { save: inline });
   const pack = s.kind === 'grand' && ctx.packs && !ctx.packs.has('piano') ? '<div class="group">' + ctx.packs.row('piano') + '</div>' : ''; // полный рояль — пакет (src/core/packs.js): не скачан — строка «Скачать» прямо здесь; пока его нет, звучит облегчённый
-  if (!inline) return ui.snav(t('syn.title')) + pick + pack + gfxHTML(ctx, s) + '<div class="mkdock">' + mkbHTML(ctx) + '</div>'; // слово автора 13.12.2026: графика вместо ручек, без прокрутки
+  if (!inline) return ui.snav(t('syn.title')) + top + pick + pack + gfxHTML(ctx, s) + '<div class="mkdock">' + mkbHTML(ctx) + '</div>'; // слово автора 13.12.2026: графика вместо ручек, без прокрутки
   // встроенная панель: сверху ручки, внизу — выбор звука и слоя, ближе к клавишам
   return knobs + '<div class="pspick">' + pick + '</div>';
 }
@@ -452,11 +452,15 @@ export function synBind(ctx, root, inline, { rerender, onClose, onChange = () =>
 }
 
 // Звук пианино в шторке (для маленьких окон и повёрнутой клавиатуры)
-export function synthSheet(ctx, onChange) {
+// knobs — тумблер «Ручки на экране» вверху шторки ({ on, set }; разбор экранов 14.12.2026: раньше панель ручек
+// включалась тайным удержанием кнопки «Звук»)
+export function synthSheet(ctx, onChange, knobs = null) {
   let unbind = () => {};
-  const sh = ctx.ui.sheet(() => synBody(ctx, false), (el, api) => {
+  const top = () => (knobs ? '<div class="group"><div class="cell"><span class="grow">' + ctx.t('knobsOn') + '</span>' + ctx.ui.sw('pknobs', knobs.on(), ctx.t('knobsOn')) + '</div></div>' : '');
+  const sh = ctx.ui.sheet(() => synBody(ctx, false, top()), (el, api) => {
     el.classList.add('synsheet');
     unbind = synBind(ctx, el, false, { rerender: () => api.update(), onChange });
+    if (knobs) el.addEventListener('change', (e) => { if (e.target.dataset.sw === 'pknobs') { knobs.set(e.target.checked); api.close(); } });
   });
   const close = sh.close;
   sh.close = () => { unbind(); close(); };

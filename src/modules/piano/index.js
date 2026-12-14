@@ -68,7 +68,8 @@ function view() {
   const bar = '<div class="pbar"><div class="pgrp">' + pk('data-step="poct" data-d="-1"', '‹', t('octDown')) + '<span class="num pval">' + mName(m0) + '–' +
     mName(lastWhite(m0, nw)) + '</span>' + pk('data-step="poct" data-d="1"', '›', t('octUp')) + '</div><div class="pgrp">' +
     pk('data-step="pkeys" data-d="-1"', I.minus, t('keysLess')) + pk('data-step="pkeys" data-d="1"', I.plus, t('keysMore')) +
-    (panelOn() ? '' : pk('data-x="psound"', I.wave, t('sound'))) +
+    // «Звук» — всегда (раньше при панели ручек кнопка пропадала, и выключить панель было нечем); нажата, когда ручки на экране
+    pk('data-x="psound"', I.wave, t('sound'), full ? panelOn() : null) +
     (full ? '<button class="pk txt2' + (hold.mode ? ' on' : '') + '" data-x="phold" aria-pressed="' + !!hold.mode + '" aria-label="' + ui.esc(t('pedal.' + PEDAL[hold.mode])) + '" title="' + ui.esc(t('pedal.' + PEDAL[hold.mode])) + '">' + '<i class="bareic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 20h12M9 20l2-12h2l2 12" style="fill:none;stroke:currentColor;stroke-width:2"/>' + (hold.mode === 2 ? '<circle cx="12" cy="5" r="2" style="fill:currentColor"/>' : '') + '</svg></i><span class="bt">' + t('pedal.bt' + hold.mode) + '</span></button>' +
       pk('data-x="pdual"', I.dual, t('dual'), !!p.dual) + pk('data-x="prot"', I.rot, t('rotate'), !!p.rot) : '') + (size !== 'strip' ? pk('data-x="plines"', I.lines, t('lines'), linesOn()) : '') + '</div></div>';
   const hlBtn = hl ? '<button class="pk txt on hlp" data-x="hloff" aria-label="' + t('hlOff') + '">' + ui.esc(hl.label) + ' ×</button>' : '';
@@ -286,7 +287,7 @@ function bind() {
     const x = e.target.closest('[data-x]');
     if (!x) return;
     const a = x.dataset.x;
-    if (a === 'psound') synthSheet(ctx);
+    if (a === 'psound') synthSheet(ctx, undefined, size === 'full' ? { on: () => !!P().panel, set: (v) => { P().panel = v; ctx.store.save(); render(); } } : null);
     else if (a === 'phold') { holdToggle(); render(); }
     else if (a === 'pdual') { p.dual = !p.dual; ctx.store.save(); render(); }
     else if (a === 'plines') { p.vl = !linesOn(); ctx.store.save(); render(); }

@@ -76,7 +76,8 @@ function view() {
     : '<div class="lphint l2">' + ui.esc(t(small ? 'hintShort' : s === 'idle' ? 'hint' : 'hintMore')) + '</div>';
   const slots = '<div class="lpslots" role="group" aria-label="' + ui.esc(t('loops')) + '">' + Array.from({ length: SLOTS }, (_, i) => '<button class="lpslot' + (i === S.slot ? ' on' : '') + (S.slots[i] ? ' has' : '') + '" data-x="slot" data-i="' + i + '" aria-pressed="' + (i === S.slot) + '" aria-label="' + ui.esc(t('loopN', { n: i + 1 })) + '">' + (i + 1) + '</button>').join('') + '</div>';
   const bar = '<div class="lpbar">' +
-    ui.icb('data-x="view"', reelsView() ? I.parts : partsView() ? I.ring : I.reels, t(reelsView() ? 'viewParts' : partsView() ? 'viewRing' : 'viewReels'), '', t('cap.view')) +
+    // значок — текущий вид, не следующий (разбор экранов 14.12.2026); касание по-прежнему листает кольцо → катушки → партии
+    ui.icb('data-x="view"', I[curView()], t({ ring: 'viewRing', reels: 'viewReels', parts: 'viewParts' }[curView()]), '', t('cap.view')) +
     ui.icb('data-x="metro"', I.metro, t('metro'), ''+ (withMetro() ? ' on' : ''), t('cap.metro')) +
     ui.icb('data-x="mon"', I.ear, t('mon'), ''+ (S.mon ? ' on' : ''), t('cap.mon')) +
     ui.icb('data-x="undo"', I.undo, t('undo'), '', t('cap.undo')) +
