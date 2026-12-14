@@ -1,4 +1,9 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+
+// Сцена группы есть только в dev (teamAvail = DEV && !WEB && !SHOWCASE). CI гоняет тесты в dev и pre,
+// поэтому канал здесь задаётся явно: AVAIL — «это dev-телефон», отдельный тест — что вне dev лидер молчит.
+let AVAIL = true;
+vi.mock('../src/core/teamsync.js', async (orig) => ({ ...(await orig()), teamAvail: () => AVAIL }));
 import { createBand } from '../src/core/bandsync.js';
 import { liveOf } from '../src/core/band.js';
 import { WORK } from '../src/core/stage.js';
@@ -109,8 +114,9 @@ describe('участник', () => {
 });
 
 describe('лидер', () => {
+  afterEach(() => { vi.useRealTimers(); AVAIL = true; });
   beforeEach(() => {
-    NOW = 1_000_000; globalThis.localStorage = mkLS();
+    AVAIL = true; NOW = 1_000_000; globalThis.localStorage = mkLS();
     localStorage.setItem('melete.sync', JSON.stringify({ devs: { [A]: { addr: A, key: 'kA', name: 'Барабанщик', phone: true, myRole: 'receive', fp: 'fpA' } } }));
   });
   const mkLeader = (reply = {}) => {
@@ -163,6 +169,17 @@ describe('лидер', () => {
     L.band.stop();
     vi.useRealTimers();
     await flush();
+  });
+
+  it('вне dev (нет «Команды») лидер ничего не шлёт и сердцебиение не заводит', async () => {
+    vi.useFakeTimers();
+    AVAIL = false;
+    const L = mkLeader();
+    L.band.hostAt(L.stage);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(L.sent).toHaveLength(0);
+    expect(L.band.leader.on).toBe(false);
+    L.band.stop();
   });
 
   it('рабочая сцена (не сет-лист календаря) участникам не отправляется', async () => {
