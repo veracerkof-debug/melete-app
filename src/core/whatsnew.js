@@ -203,7 +203,9 @@ export const NEWS = [
     uz: ['Bosh sahifa: kun panelining ostida Bibliya vidjeti — reja boʻyicha oʻqish, oxirgi joy yoki kun oyati', 'Bosh sahifada bosib turish asboblar halqasini ochadi; tahrir — qalamcha bilan', 'Bosh sahifa pastga tortilmaydi; «tortish» maslahati va «Takrorlash» olib tashlandi'] },
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
-    uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+    uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },  { n: 81, d: '2026-12-14', ru: ['Тренажёры: плитка сразу открывает свой отдел — без строки «Слух | Ритм | Вокал»; у «Ритма» одна кнопка настроек', 'Все тренажёры выключены — подсказка и кнопка «Включить тренажёры»'],
+    en: ['Trainers: a tile opens its own section straight away — no “Ear | Rhythm | Vocal” row; Rhythm has a single settings button', 'All trainers off — a hint and a “Turn on trainers” button'],
+    uz: ['Trenajyorlar: plitka oʻz boʻlimini darhol ochadi — «Eshitish | Ritm | Vokal» qatorisiz; «Ritm»da bitta sozlamalar tugmasi', 'Barcha trenajyorlar oʻchirilgan — maslahat va «Trenajyorlarni yoqish» tugmasi'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

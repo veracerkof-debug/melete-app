@@ -389,7 +389,7 @@ export function createShell(app, root) {
     else if (d.ft !== undefined) { view.tag = view.tag === d.ft ? '' : d.ft; render(); }
     else if (d.fclear !== undefined) { view.genre = ''; view.tag = ''; render(); }
     else if (d.openTool && isPage(d.openTool)) go(d.openTool); // «Календарь», «Песни» значком — своя страница
-    else if (d.openTool) openToolView(app, d.openTool, render);
+    else if (d.openTool) openToolView(app, d.openTool, render, { solo: view.tab === 'train' && TRAIN_IDS.includes(d.openTool) }); // плитка «Тренажёров» уже выбрала отдел — без строки «Слух | Ритм | Вокал»
     else if (d.act === 'begstart') startBeg(app, true);
     else if (d.act === 'begnormal') import('../profile.js').then((m) => { if (m.switchLevel(app, 'amateur', modules.map((x) => x.id))) { toast(t('beg.nowNormal')); render(); } });
     else if (d.act === 'free') { if (begBarOn(app.store.state.settings)) startBeg(app, false); else app.startSession('free'); } // новичок: занятие по плану (время с главной)
