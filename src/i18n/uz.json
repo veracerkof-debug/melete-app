@@ -4450,5 +4450,6 @@
   "wk.title": "Hafta",
   "wk.aria": "Hafta: {t} / {g}",
   "home.todayEv": "Bugun {time} · {title}",
-  "home.more": "Yana"
+  "home.more": "Yana",
+  "ses.how": "Qanday shug'ullanamiz?"
 }

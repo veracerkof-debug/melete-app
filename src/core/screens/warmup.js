@@ -6,7 +6,7 @@ import { t } from '../../i18n/index.js';
 import { log } from '../log.js';
 import { warmPending } from '../warmplan.js';
 
-const IC = {
+export const WARM_IC = {
   chrom: '<svg viewBox="0 0 24 24"><path d="M4 17l3-4 3 4 3-4 3 4 3-4"/><path d="M4 7h16"/></svg>',
   scale: '<svg viewBox="0 0 24 24"><path d="M4 18l3-3 3 1 3-4 3 1 4-5"/></svg>',
   seq: '<svg viewBox="0 0 24 24"><path d="M4 17l3-3 3 3 3-6 3 3 4-6"/></svg>',
@@ -22,7 +22,7 @@ export function warmupOffer(app, cb) {
   let done = false;
   const pick = (k) => { if (done) return; done = true; log('warm', 'разминка перед занятием: ' + (k || 'пропущено')); cb(k); };
   const row = (k, ic) => '<button class="cell matrow" data-warm="' + k + '"><span class="ticon" style="color:var(--tint)">' + ic + '</span><span class="grow"><span class="ttl">' + esc(t('warm.' + k)) + '</span><span class="st">' + esc(t('warm.' + k + '.sub')) + '</span></span></button>';
-  sheet(() => snav(t('warm.title')) + '<div class="group matlist">' + row('chromatic', IC.chrom) + row('scale', IC.scale) + row('seq', IC.seq) + row('arp', IC.arp) + '</div>' +
+  sheet(() => snav(t('warm.title')) + '<div class="group matlist">' + row('chromatic', WARM_IC.chrom) + row('scale', WARM_IC.scale) + row('seq', WARM_IC.seq) + row('arp', WARM_IC.arp) + '</div>' +
     '<div class="group" style="margin-top:12px"><button class="cell act center" data-warm="">' + esc(t('warm.skip')) + '</button></div><p class="ftr">' + esc(t('warm.hint')) + '</p>',
   (el, sh) => {
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-warm]'); if (!b) return; pick(b.dataset.warm || null); sh.close(); });

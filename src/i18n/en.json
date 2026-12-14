@@ -4496,5 +4496,6 @@
   "wk.title": "Week",
   "wk.aria": "Week: {t} of {g}",
   "home.todayEv": "Today {time} · {title}",
-  "home.more": "More"
+  "home.more": "More",
+  "ses.how": "How shall we practice?"
 }

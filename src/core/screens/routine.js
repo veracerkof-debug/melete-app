@@ -9,6 +9,7 @@ import { moduleName } from '../modules.js';
 import { activeSongs } from '../library.js';
 import { routinesOf, routineById, saveRoutine, removeRoutine, totalMin, example, slotRoutine } from '../routine.js';
 import { familiesFor, VARIANTS, templateMin } from '../routinetemplates.js';
+import { WARM_IC, WARM_KINDS } from './warmup.js';
 
 const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
 const tools = () => modules.filter((m) => !m.tab && !m.inner && m.session !== false && m.id !== 'timer');
@@ -47,7 +48,7 @@ export function templatesSheet(app, render) {
   const st = app.store.state.settings, fams = familiesFor((st.profile || {}).instruments);
   const api = sheet(() => snav(t('rt.tplTitle'), { right: '<span></span>' }) +
     fams.map((f) => '<div class="hdr">' + esc(t('rt.fam.' + f)) + '</div><div class="group">' + VARIANTS.map((v) => '<button class="cell rtrow" data-rtex="' + f + '.' + v + '"><span class="grow"><b>' + esc(t('rt.var.' + v)) + '</b><span class="st l2">' + esc(t('rt.tplMin', { m: templateMin(f, v) })) + '</span></span></button>').join('') + '</div>').join(''),
-  (el) => el.addEventListener('click', (e) => {
+  (el, sh) => el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-rtex]'); if (!b) return;
     const r = saveRoutine(st, example(b.dataset.rtex, t));
     app.store.settingsChanged(); api.close(); render && render();
@@ -108,8 +109,28 @@ export function pickRoutine(app, cb) {
   const api = sheet(() => snav(t('rt.pick'), { right: '<span></span>' }) +
     '<div class="group"><button class="cell act rtfree" data-pk="">' + PLAY + '<span class="grow">' + t('rt.free') + '</span></button></div>' +
     '<div class="hdr">' + t('rt.title') + '</div><div class="group">' + order.map((r) => '<button class="cell rtrow" data-pk="' + esc(r.id) + '"><span class="grow"><b>' + esc(r.title || t('rt.untitled')) + '</b><span class="st l2">' + esc(sumText(r)) + (r.id === now ? ' · ' + t('rt.now') : '') + '</span></span>' + PLAY + '</button>').join('') + '</div>',
-  (el) => el.addEventListener('click', (e) => { const b = e.target.closest('[data-pk]'); if (!b) return; api.close(); cb(b.dataset.pk || null); }));
+  (el, sh) => el.addEventListener('click', (e) => { const b = e.target.closest('[data-pk]'); if (!b) return; api.close(); cb(b.dataset.pk || null); }));
   return api;
+}
+
+// Одна шторка перед свободным занятием (разбор экранов 14.12.2026; раньше — до двух подряд: разминка, потом план):
+// большая «Свободно», ряд из четырёх разминок, список планов. Одно касание — и играешь. warm — предлагать разминку,
+// plans — предлагать планы. cb({ warm, routine }); закрыть окно при разминке — свободное занятие, как и прежде
+// («Пропустить» разминки), без разминки — отмена
+export function startChoice(app, { warm, plans }, cb) {
+  const st = app.store.state.settings, list = plans && !st.toolsOnly ? routinesOf(st) : [];
+  const now = list.length ? slotRoutine(st) : null, order = now ? [routineById(st, now), ...list.filter((r) => r.id !== now)] : list;
+  let done = false;
+  const pick = (r) => { if (done) return; done = true; cb(r); };
+  sheet(() => snav(t('ses.how')) +
+    '<div class="group"><button class="cell act rtfree scfree" data-pk="" data-warm="">' + PLAY + '<span class="grow">' + t('rt.free') + '</span></button></div>' +
+    (warm ? '<div class="hdr">' + t('warm.title') + '</div><div class="scwarm" role="group" aria-label="' + esc(t('warm.title')) + '">' + WARM_KINDS.map((k) => '<button type="button" class="scw" data-warm="' + k + '"><span class="ticon">' + WARM_IC[{ chromatic: 'chrom', scale: 'scale', seq: 'seq', arp: 'arp' }[k]] + '</span><span>' + esc(t('warm.' + k)) + '</span></button>').join('') + '</div>' : '') +
+    (order.length ? '<div class="hdr">' + t('rt.title') + '</div><div class="group">' + order.map((r) => '<button class="cell rtrow" data-pk="' + esc(r.id) + '"><span class="grow"><b>' + esc(r.title || t('rt.untitled')) + '</b><span class="st l2">' + esc(sumText(r)) + (r.id === now ? ' · ' + t('rt.now') : '') + '</span></span>' + PLAY + '</button>').join('') + '</div>' : ''),
+  (el, sh) => el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-warm], [data-pk]'); if (!b) return; // «Свободно» несёт оба пустых значения
+    const r = { warm: b.dataset.warm || null, routine: b.dataset.pk || null };
+    pick(r); sh.close();
+  }), { onClose: () => { if (warm) pick({ warm: null, routine: null }); } });
 }
 
 // Выбор плана для занятия в расписании (slotSheet в plan.js): строки <select>

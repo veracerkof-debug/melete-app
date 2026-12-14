@@ -4524,5 +4524,6 @@
   "wk.title": "Неделя",
   "wk.aria": "Неделя: {t} из {g}",
   "home.todayEv": "Сегодня {time} · {title}",
-  "home.more": "Ещё"
+  "home.more": "Ещё",
+  "ses.how": "Как занимаемся?"
 }
