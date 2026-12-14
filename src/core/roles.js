@@ -35,6 +35,7 @@ export const ACCESS = Object.freeze({
   [P + 'ens']: ['own'],
   [P + 'rc/*']: ['own', 'follow', 'control'],
   [P + 'ts/*']: ['own'],
+  [P + 'live']: ['own', 'follow', 'receive', 'control'], // сцена группы (14.12.2026, bandsync.js): лидер команды ведёт сцену; зритель не управляет
   [P + 'view']: ['own', 'follow', 'view'],
   [P + 'me']: ['own', 'follow', 'receive', 'control', 'view', PENDING],
   [P + 'roleans']: ['own', 'follow', 'receive', 'control', 'view', PENDING], // ответ подключившегося на предложение роли (принять / отказаться)

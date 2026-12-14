@@ -26,7 +26,7 @@ export const NONE = 'none'; // «Без категории» среди cats
 const MAX_MEMBERS = 30, REF_MAX = 120, NAME_MAX = 40;
 
 export const emptyShare = () => ({ dir: 'lead', cats: [], sets: 'upcoming', plan: false, files: false, when: 'manual' });
-export const emptyTeam = () => ({ v: 1, name: '', members: [], share: emptyShare(), ledger: {}, queue: {} });
+export const emptyTeam = () => ({ v: 1, name: '', members: [], share: emptyShare(), ledger: {}, queue: {}, live: false });
 
 const str = (v, n) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n) : '');
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -59,8 +59,10 @@ export function normTeam(raw) {
     const q = obj(obj(r.queue)[m.ref]);
     if (q.since) queue[m.ref] = { since: +q.since || 0, at: +q.at || 0, tries: Math.max(0, Math.round(+q.tries || 0)), err: str(q.err, 40) };
   }
-  return { v: 1, name: str(r.name, NAME_MAX), members, share: normShare(r.share), ledger, queue };
+  // live — «Вести сцену» (14.12.2026, band.js): сцена этого устройства ведёт участников команды; по умолчанию выключено
+  return { v: 1, name: str(r.name, NAME_MAX), members, share: normShare(r.share), ledger, queue, live: r.live === true };
 }
+export function setLive(team, on) { return normTeam({ ...team, live: on === true }); }
 
 export function loadTeam(ls = globalThis.localStorage) {
   let raw = null;
@@ -166,6 +168,17 @@ export function batchFor(team, ref, { state, files = [], now = Date.now(), isDem
   return { songs, sets, plan, files: fl, stamps, counts, bytes, empty: !counts.songs && !counts.sets && !counts.plan && !counts.files };
 }
 export const waitingOf = (b) => (b ? b.counts.songs + b.counts.sets + b.counts.plan : 0);
+// Один сет-лист участнику, которому его не хватает на сцене группы (band.js: участник ответил «нет сет-листа»): уходит, даже если
+// у команды «Сет-листы: нет» и журнал считает его дошедшим (участник мог удалить) — это ответ на просьбу его устройства, а не рассылка.
+// Форма — как у batchFor, чтобы пакет собрал тот же packagesOf
+export function setBatch(state, ev) {
+  const songs = setSongs(state, ev);
+  return {
+    songs: [], sets: [{ ev, songs }], plan: [], files: [],
+    stamps: { songs: Object.fromEntries(songs.map((s) => [s.id, stamp(s)])), sets: { [ev.id]: stamp(ev) }, plan: {}, files: {} },
+    counts: { songs: songs.length, sets: 1, plan: 0, files: 0 }, bytes: songs.reduce((n, s) => n + 200 + String(s.notes || '').length, 400), empty: false,
+  };
+}
 // «~N МБ»: меньше 0,1 — «< 0,1»
 export function mbText(bytes) {
   const mb = bytes / 1048576;

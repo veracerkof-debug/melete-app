@@ -14,7 +14,7 @@ import { roleOf, canSend } from './roles.js';
 import { DEV } from './variants.js';
 import { WEB, SHOWCASE } from './platform.js';
 import {
-  loadTeam, saveTeam, batchFor, packagesOf, markDelivered, markFailed, retryDue, waitingOf, effectiveDir, memberOf, rebind, normTeam, TEAM_ROLES,
+  loadTeam, saveTeam, batchFor, packagesOf, markDelivered, markFailed, retryDue, waitingOf, effectiveDir, memberOf, rebind, normTeam, setBatch, TEAM_ROLES,
 } from './team.js';
 
 // Команда есть только в dev-сборке и там, где устройства по сети вообще работают (в pre и в вебе скрыта — «Новое обратимо»)
@@ -104,6 +104,32 @@ export function createTeamSync(app, { H = http, now = () => Date.now(), ls = glo
     }
   }
 
+  // Один сет-лист одному участнику по просьбе его устройства (сцена группы, band.js): участнику не хватает сет-листа или песен.
+  // Роль в команде не важна (смотрящему сет-лист нужен так же), роль устройства — та же проверка canSend. id пакета — с меткой
+  // времени: участник мог удалить уже принятый сет-лист, и прежний id он бы пропустил. → { ok, reason }; не бросает
+  let setSeq = 0;
+  async function sendSet(ref, evId, { way = 'сцена группы' } = {}) {
+    const t0 = now(), m = memberOf(get(), ref), d = m && deviceOf(get(), m);
+    if (!d) { log('team', 'сет-лист участнику: устройство не найдено (' + way + ')', 'w'); return { ok: false, reason: 'gone' }; }
+    const role = roleOf(d.e), where = hostOf(d.e.addr);
+    if (!canSend(role)) { log('team', 'сет-лист участнику не ушёл: у устройства роль «' + role + '» не принимает файлы (' + where + ', ' + way + ')', 'w'); return { ok: false, reason: 'role' }; }
+    const ev = (app.store.state.events || []).find((e) => e.id === evId && !e.deleted);
+    if (!ev) { log('team', 'сет-лист участнику: события нет (' + way + ')', 'w'); return { ok: false, reason: 'noset' }; }
+    try {
+      const [p] = packagesOf(setBatch(app.store.state, ev), app.store.state);
+      const u8 = await pack({ songs: p.songs, files: [], set: p.set, plan: [], title: ev.title || '' });
+      const id = p.id + '-' + now().toString(36) + '.' + (++setSeq).toString(36); // новый id: приёмник не пропустит как повтор (teamSeen)
+      await send(app, { id, name: shareName(ev.title || 'setlist'), kind: 'share', type: 'application/octet-stream', size: u8.length, blob: new Blob([u8]), team: true }, () => {}, H, { dev: d.kind === 'pc' ? undefined : d.e.addr });
+      put(markDelivered(get(), ref, p, now()));
+      log('team', 'сет-лист участнику: ok, ' + way + ', ' + where + ', песен ' + p.songs.length + ', ' + Math.round(u8.length / 1024) + ' КБ, ' + (now() - t0) + ' мс');
+      return { ok: true };
+    } catch (e) {
+      const reason = (e && e.reason) || 'unreachable';
+      log('team', 'сет-лист участнику не ушёл: код ' + reason + (e && e.status ? ' (HTTP ' + e.status + ')' : '') + ', ' + where + ', ' + way + ', ' + (now() - t0) + ' мс', 'w');
+      return { ok: false, reason };
+    }
+  }
+
   // Всем участникам-получателям: по очереди, сбой одного не останавливает остальных. onEach(ref, итог)
   async function sendAll({ way = 'кнопка', onEach = () => {} } = {}) {
     if (busy) return { busy: true, results: [] };
@@ -157,7 +183,7 @@ export function createTeamSync(app, { H = http, now = () => Date.now(), ls = glo
   }
 
   return {
-    get, put, batch, estimate, sendTo, sendAll, tick, deviceOf: (m) => deviceOf(get(), m), heal, subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
+    get, put, batch, estimate, sendTo, sendSet, sendAll, tick, deviceOf: (m) => deviceOf(get(), m), heal, subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
     get busy() { return busy; },
     start() { if (!timer && teamAvail()) { timer = setInterval(() => tick().catch((e) => log('team', 'проверка команды: ' + ((e && e.message) || e), 'w')), TICK); setTimeout(() => tick().catch(() => {}), 25000); } },
     stop() { clearInterval(timer); timer = 0; },

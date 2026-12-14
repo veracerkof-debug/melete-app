@@ -487,7 +487,7 @@ export function boot(root) {
   setTimeout(() => { try { app.prefetch.soon(); } catch { /* необязательно */ } }, 45e3);
   import('./screens/rolesheets.js').then((m) => { app.roleWatch = m.watchRoles(app, { render: () => { try { app.render && app.render(); } catch { /* */ } } }); }).catch(() => {}); // окна ролей после подключения (выбор прав, предложение)
   // команда устройств (13.12.2026, только dev и не веб): что делится, кому и когда — teamsync.js; без команды ничего не делает
-  import('./teamsync.js').then((m) => { if (m.teamAvail()) { app.team = m.createTeamSync(app); app.team.start(); } }).catch((e) => log('team', 'команда не запущена: ' + ((e && e.message) || e), 'w'));
+  import('./teamsync.js').then((m) => { if (m.teamAvail()) { app.team = m.createTeamSync(app); app.team.start(); return import('./bandsync.js').then((b) => { if (!app.band) app.band = b.createBand(app); }); } }).catch((e) => log('team', 'команда не запущена: ' + ((e && e.message) || e), 'w'));
   app.syncCli.start(); // и на компьютере: у него могут быть «Мои устройства» (фон идёт по всем, кому разрешена синхронизация)
   // синхронизация своих устройств через Google Диск (gdrive.js): автоматически, без блокировки; без входа и без сети ничего не делает
   app.gdrive = createDriveClient(app);

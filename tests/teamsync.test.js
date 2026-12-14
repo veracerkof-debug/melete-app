@@ -172,3 +172,23 @@ describe('в pre и без команды экран прежний', () => {
     expect(h).not.toContain('tmtabs'); expect(h).toContain('dvpage');
   });
 });
+
+describe('сцена группы: сет-лист участнику по просьбе', () => {
+  beforeEach(() => { globalThis.localStorage = mkLS(); });
+
+  it('уходит пакетом команды даже если уже доставлен (участник мог удалить); роль без приёма файлов — нет', async () => {
+    seedDevs({ [A]: 'receive', [B]: 'view' });
+    const ts = mk(mkApp());
+    await ts.sendTo('dev:' + A);
+    const n = ts.calls.length;
+    const r = await ts.sendSet('dev:' + A, 'e1');
+    expect(r.ok).toBe(true);
+    expect(ts.calls.length).toBe(n + 1);
+    expect(ts.calls.at(-1)).toMatchObject({ dev: A, rec: { team: true, kind: 'share' } });
+    const again = await ts.sendSet('dev:' + A, 'e1');
+    expect(again.ok).toBe(true);
+    expect(ts.calls.at(-1).rec.id).not.toBe(ts.calls.at(-2).rec.id); // новый id — приёмник не пропустит как повтор
+    expect((await ts.sendSet('dev:' + B, 'e1')).reason).toBe('role');
+    expect((await ts.sendSet('dev:' + A, 'нет такого')).reason).toBe('noset');
+  });
+});

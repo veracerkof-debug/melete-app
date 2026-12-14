@@ -37,10 +37,12 @@ import { swipe, pinch } from '../../ui/gestures.js';
 import { knobHTML as knobEl, bindKnobs } from '../../ui/knob.js';
 import { onHold, holdMenu, buzz } from '../../ui/hold.js';
 import { outBtnHTML, bindOutput, outRefresh } from './outputsheet.js';
+import { feedOk } from '../feed.js';
 const fmtDur = (sec) => Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0');
 
 const RESUME = 'melete.stage';
 const I = {
+  feed: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 9h10M7 12h6"/></svg>',
   edit: '<svg viewBox="0 0 24 24"><path d="M5 19l1-4 9.5-9.5a2 2 0 0 1 3 3L9 18z"/></svg>',
   moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></svg>',
@@ -678,6 +680,8 @@ export function openStage(app, evId, i = 0) {
     if (tx) tx.scrollTop = 0;
   };
   const goTo = (j) => { go(j - S.i); };
+  // сцена группы (bandsync.js): что видит и как листает её лидер и участник
+  const bandStage = { evId, ev: () => evOf(app, evId), entries: () => list(), i: () => S.i, itemOf: (ev, sg) => itemOf(ev, sg, audioFiles(app)), goTo: (j) => { if (S.el && j >= 0 && j < list().length) goTo(j); } };
   // живые переключатели на сцене: клик, пэд, минусовка — без остановки остального
   const toggle = (k) => {
     const x = item();
@@ -866,6 +870,7 @@ export function openStage(app, evId, i = 0) {
     if (!x && evId !== WORK) { close(true); return; }
     const evObj = ev0 && evOf(app, evId), s = x && x.s, it = x && x.it, free = !x;
     if (x && app.guest) app.guest.hostAt(s.id, it.tr); // раздача: пункт сцены — у гостей, что следуют (guest.js)
+    if (app.band) { app.band.hostAt(bandStage); app.band.memberAt(bandStage); app.band.paint(); } // сцена группы: лидер ведёт, участник просит (bandsync.js)
     const chip = (k, on, label, avail = true) => avail ? '<button class="sgchip' + (on ? ' on' : '') + '" data-sgt="' + k + '" aria-pressed="' + on + '">' + esc(label) + '</button>' : '';
     const trName = it && it.track ? (audioFiles(app).find((r) => r.id === it.track) || {}).name || '' : '';
     const bpm = Math.round(curBpm()), run = !!audio.metro.running, pad = droneOn(), pc = keyPc();
@@ -905,6 +910,7 @@ export function openStage(app, evId, i = 0) {
       '<i class="sgbeat" aria-hidden="true"></i>' + outBtnHTML(app, 'sgout') +
       '<button class="sgic' + (isEditing(layOf()) ? ' on' : '') + '" data-sg="edit" aria-label="' + esc(t('lay.edit')) + '" title="' + esc(t('lay.edit')) + '">' + I.edit + '</button>' +
       '<button class="sgic" data-sg="sets" aria-label="' + esc(t('sl.title')) + '">' + I.sets + '</button>' +
+      (feedOk() ? '<button class="sgic" data-sg="feed" aria-label="' + esc(t('feed.title')) + '" title="' + esc(t('feed.title')) + '">' + I.feed + '</button>' : '') +
       '<button class="sgic" data-sg="lock" aria-label="' + esc(t('stage.lock')) + '">' + I.lock + '</button>' +
       '<button class="sgic txt" data-sgfs="-2" aria-label="' + esc(t('stage.smaller')) + '">A−</button><button class="sgic txt" data-sgfs="2" aria-label="' + esc(t('stage.bigger')) + '">A+</button></div>' + timeHTML() +
       arrange(stageBlocks, stageLay, { t, name: (id) => t('lay.s.' + id), grow: ['main'] }) +
@@ -1014,6 +1020,7 @@ export function openStage(app, evId, i = 0) {
       else if (a === 'next') go(1);
       else if (a === 'list') listSheet();
       else if (a === 'edit') { if (S.layCtl) S.layCtl.toggle(); }
+      else if (a === 'feed') import('./feed.js').then((m) => m.openFeed(app, 'сцена')); // экран зала поверх сцены (сцена и клик идут дальше)
       else if (a === 'sets') {
         import('./setlists.js').then((m) => m.stageSetlists(app, { cur: evId, playing: () => S.playing, onSwitch: (id) => openStage(app, id, 0),
           onChanged: () => { S.i = Math.max(0, Math.min(list().length - 1, S.i)); render(); } }));
@@ -1091,6 +1098,7 @@ export function openStage(app, evId, i = 0) {
     try { localStorage.removeItem(RESUME); } catch { /* */ }
     document.documentElement.classList.remove('onstage');
     cur = null;
+    if (app.band) { app.band.hostEnd(); if (!silent) app.band.memberClosed(); app.band.paint(); } // сцена группы: лидер закончил / участник закрыл сам
     // «Сцена закрыта» не показывается: человек вышел сам (слово автора 26.11.2026: только важные уведомления)
   };
 
@@ -1271,9 +1279,11 @@ export function openStage(app, evId, i = 0) {
   S.i = Math.max(0, Math.min(list().length - 1, i));
   remember();
   render();
-  cur = { close, render };
+  cur = { close, render, evId, goTo: (j) => bandStage.goTo(j), get i() { return S.i; } };
   return cur;
 }
+// Открытая сейчас сцена (сцена группы, bandsync.js): { evId, i, goTo, render, close } или null
+export const stageNow = () => cur;
 
 // Сцена одной кнопкой (слово автора 06.11.2026: на главной и в рабочей сессии): один сет-лист на сегодня — сразу
 // на сцену; иначе короткий выбор — ближайшие впереди первыми; сет-листов нет — новое событие с песнями
@@ -1283,9 +1293,10 @@ export function stagePick(app) {
   if (today.length === 1) { openStage(app, today[0].id, 0); return; }
   const day = (ts) => (ts ? new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '');
   sheet(() => snav(t('stage.pick')) + '<div class="group"><button class="cell" data-stgw><span class="grow" style="text-align:left"><b>' + esc(t('stage.work')) + '</b><span class="bksub">' + esc(t('stage.workSub')) + '</span></span>' + icons.chev + '</button>' +
+    (feedOk() ? '<button class="cell" data-stgf><span class="grow" style="text-align:left"><b>' + esc(t('feed.title')) + '</b><span class="bksub">' + esc(t('feed.pickSub')) + '</span></span>' + icons.chev + '</button>' : '') +
     L.slice(0, 30).map((x) => '<button class="cell" data-stg="' + x.id + '"><span class="grow">' + esc(x.title || t('stage.untitled')) +
     '<span class="bksub">' + esc(day(x.start) + ' · ' + t('stage.nSongs', { n: x.n })) + '</span></span>' + icons.chev + '</button>').join('') + '</div>',
-  (el, sh) => el.addEventListener('click', (e) => { const b = e.target.closest('[data-stg]'); if (b) { sh.close(); openStage(app, b.dataset.stg, 0); } else if (e.target.closest('[data-stgw]')) { sh.close(); workStage(app); } }));
+  (el, sh) => el.addEventListener('click', (e) => { const b = e.target.closest('[data-stg]'); if (b) { sh.close(); openStage(app, b.dataset.stg, 0); } else if (e.target.closest('[data-stgw]')) { sh.close(); workStage(app); } else if (e.target.closest('[data-stgf]')) { sh.close(); import('./feed.js').then((m) => m.openFeed(app, 'выбор сцены')); } }));
 }
 
 // Рабочая сцена (без события): свой сет-лист в настройках; нет песен — сначала выбор состава

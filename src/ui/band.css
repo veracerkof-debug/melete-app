@@ -1,0 +1,12 @@
+/* Сцена группы (core/bandsync.js): полоса над сценой — «За лидером: имя · G · 72 bpm». Одна узкая плашка по центру сверху,
+   касание — перестать следовать / снова следовать. Под шторками (46+) и уведомлениями, над сценой (45, стоит в разметке после неё). */
+.bandbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 60px);z-index:45;
+  max-width:min(92vw,520px);min-height:40px;padding:8px 16px;border:0;border-radius:999px;
+  font:600 15px/1.25 inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:color-mix(in srgb,var(--cell) 92%,transparent);color:var(--ink);box-shadow:0 4px 18px rgba(0,0,0,.22);
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.bandbar::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:1px;background:var(--l3)}
+.bandbar[data-k="on"]::before,.bandbar[data-k="lead"]::before{background:var(--ok)}
+.bandbar[data-k="wait"]::before{background:var(--tint)}
+.bandbar[data-k="lost"]::before{background:var(--red)}
+.bandbar[data-k="lost"]{color:var(--red)}

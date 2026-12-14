@@ -28,13 +28,14 @@ const REQS = {
   ts: { method: 'POST', path: P + 'ts/tasks', json: {} },
   view: { method: 'GET', path: P + 'view', query: {} },
   me: { method: 'GET', path: P + 'me', query: {} },
+  live: { method: 'POST', path: P + 'live', json: { v: 1 } }, // сцена группы (bandsync.js)
 };
 // Кто что может (true — пропустить на уровне роли)
 const TABLE = {
-  own: { sync: 1, get: 1, meta: 1, setmeta: 1, delete: 1, put: 1, putSent: 1, ens: 1, rc: 1, ts: 1, view: 1, me: 1 },
-  follow: { sync: 1, get: 1, meta: 1, rc: 1, view: 1, me: 1 }, // зависимое: берёт и отдаёт занятия; правка и удаление у главного — нет
-  receive: { putSent: 1, me: 1 },
-  control: { rc: 1, me: 1 },
+  own: { sync: 1, get: 1, meta: 1, setmeta: 1, delete: 1, put: 1, putSent: 1, ens: 1, rc: 1, ts: 1, view: 1, me: 1, live: 1 },
+  follow: { sync: 1, get: 1, meta: 1, rc: 1, view: 1, me: 1, live: 1 }, // зависимое: берёт и отдаёт занятия; правка и удаление у главного — нет
+  receive: { putSent: 1, me: 1, live: 1 }, // приёмник песен команды принимает и сцену лидера
+  control: { rc: 1, me: 1, live: 1 },
   view: { view: 1, me: 1 },
 };
 
