@@ -26,6 +26,9 @@ let R = null;
 const D = { c: 0, m: null, a: 0, ph1: 0, ph2: 0, t: 0 };
 const tuned = new Set(); // настроенные струны (номера) в режиме новичка
 let okSince = 0, okSi = -1, colors = null;
+// Абзац про колки — однократная подсказка (разбор экранов 14.12.2026): показывается в первое открытие тюнера по строю и до закрытия окна,
+// дальше не занимает место на рабочем экране. null — ещё не решено в этом открытии (ctx.tipOnce ставит отметку «показано»)
+let pegTip = null;
 
 // Новичок или любитель со струнным инструментом в профиле: сразу «по строю» (слово автора 27.11.2026); выбор человека сильнее
 const STR = ['guitar', 'bass', 'ukulele', 'violin', 'cello', 'banjo', 'mandolin'];
@@ -130,7 +133,8 @@ function view() {
   if (size === 'full' && isBegLevel()) return begView(tn);
   const vis = style === 'strobe' ? strobeHTML() : '<div class="tgw">' + gaugeSVG() + '</div>';
   // в половине окна — короткое напоминание, чтобы шкале хватило места
-  const warn = tn ? '<div class="twarn" role="note">' + WARN + '<span>' + t(size === 'half' ? 'warnShort' : 'warn') + '</span></div>' : '';
+  if (tn && pegTip === null) pegTip = ctx.tipOnce ? ctx.tipOnce('pegs') : true;
+  const warn = tn && pegTip ? '<div class="twarn" role="note">' + WARN + '<span>' + t(size === 'half' ? 'warnShort' : 'warn') + '</span></div>' : '';
   // переключатель режима прямо на экране (разбор 27.11.2026): «По строю» (струны выбранного инструмента) или «Хроматический»
   const mode = isPro() ? '<div class="tmode tmpro"><span class="tmhz num">' + ui.esc(t('chromatic') + ' · ' + t('hz', { f: s.a4 })) + '</span></div>' : '<div class="tmode"><div class="tmodesw" role="group" aria-label="' + ui.esc(t('modeSw')) + '"><button type="button" data-x="tmode" data-v="beg" aria-pressed="' + !!tn + '">' + ui.esc(tn ? tuningName(tn) : t('byTuning')) + '</button><button type="button" data-x="tmode" data-v="chrom" aria-pressed="' + !tn + '">' + ui.esc(t('chromatic')) + '</button></div><span class="tmhz num">' + ui.esc(t('hz', { f: s.a4 })) + '</span></div>';
   return '<div class="tclean ' + size + ' st-' + style + (tn ? ' beg' : '') + (s.hzTop ? ' hzt' : '') + '">' + ui.icb('data-x="tset"', ui.icons.gear, t('settings'), 'sm tgear') + mode + warn +
@@ -487,6 +491,7 @@ export default {
     return c.t('status', { tuning: tn ? (tn.custom ? tn.name : c.t(tn.nameKey)) : c.t('chromatic'), a4: s.a4 });
   },
   mount(el, c, sz = 'full') {
+    pegTip = null;
     host = el; ctx = c; size = sz;
     render();
     bind();

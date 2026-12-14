@@ -1368,3 +1368,7 @@ html.home-fit, html.home-fit body { overflow: hidden; }
 .stile3 { gap: clamp(10px, 3.6vw, 16px); }
 .stile3 .grow { padding-right: 2px; }
 .stile3 .val { flex: none; }
+/* «Настройки → Звук» → «Сигнал без звука»: цвета вспышки (core/screens/sigsettings.js; раньше — в ⚙ метронома) */
+.sigcols{display:flex;flex-wrap:wrap;gap:10px}
+.sigc{width:40px;height:40px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+.sigc.on{box-shadow:0 0 0 3px var(--cell),0 0 0 5px var(--tint)}

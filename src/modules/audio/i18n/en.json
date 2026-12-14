@@ -257,6 +257,7 @@
   "pv.text": "Lyrics",
   "pv.chords": "Chords",
   "pv.click": "Click on the recording's beats",
+  "pv.params": "Playback options",
   "pv.bar": "Bar {n}",
   "pv.inBeats": [
     "in {n} beat",

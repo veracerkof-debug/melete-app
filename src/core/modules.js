@@ -146,6 +146,9 @@ export function makeCtx(app, mod) {
     },
     // Сигналы метронома без звука (вспышка, фонарик, вибрация): info() → { vibrate, torch } — что есть на устройстве
     pulse: app.pulse,
+    openPanel: (page) => { if (app.openPanel) app.openPanel(page); }, // открыть страницу настроек ядра (метроном: «Сигнал без звука» — в «Звуке»)
+    // однократная подсказка (тюнер: абзац про колки): true — показать сейчас (отметка ставится сразу); «Показать инструкции снова» сбрасывает (help.js: resetHelp)
+    tipOnce: (key) => { const st = app.store.state.settings, o = st.helpOnce || (st.helpOnce = {}), id = 'tip:' + mod.id + ':' + key; if (o[id]) return false; o[id] = true; app.store.settingsChanged(); return true; },
     // Вид «Минимал» (эксперимент): у инструментов с выбором вида он закреплён — самый простой и функциональный
     get mono() { return app.store.state.settings.uiStyle === 'mono'; },
     // профиль музыканта (инструменты) — умолчания модулей: строй, инструмент партии

@@ -148,9 +148,6 @@
 .msig .msi{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600}
 .msig svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .vs .msig{margin:2px auto}
-.sigcols{display:flex;flex-wrap:wrap;gap:10px}
-.sigc{width:40px;height:40px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
-.sigc.on{box-shadow:0 0 0 3px var(--cell),0 0 0 5px var(--tint)}
 .msig .msi i{font-style:normal}
 
 .wpoly{fill:var(--l2);opacity:.55}
@@ -232,3 +229,15 @@
 .mpb small{color:var(--l2);font-weight:500;margin-left:2px}
 .mpb.on{background:var(--tint-soft,var(--fill2));color:var(--tint);box-shadow:inset 0 0 0 1.5px var(--tint)}
 .mhint{font-size:12px;color:var(--l2);text-align:center}
+/* Плашки на колесе (разбор экранов 14.12.2026): включённые режимы («Тренер +2 / 4 т.»), счёт тактов при игре и значки сигналов без звука.
+   Вместо строки меток и строки значков под колесом: под колесом остаются два ряда — ±5/±1 и плитки */
+.mchips{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;gap:6px;max-width:96%;pointer-events:none;z-index:1}
+.mchips>*{pointer-events:auto}
+.mchip{display:inline-flex;align-items:center;gap:6px;min-height:36px;max-width:100%;padding:0 12px;border-radius:999px;background:var(--cell);color:var(--tint-text);font:600 13px var(--font);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.07)}
+.mchip[hidden]{display:none}
+.mchip:empty{display:none}
+.mchip.msigc{gap:8px;padding:0 10px}
+.mchip.msigc .msi{display:flex;align-items:center;gap:3px;font-size:12px}
+.mchip.msigc .msi i{font-style:normal}
+.mchip.msigc svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mtrk{margin-top:8px}

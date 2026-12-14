@@ -13,6 +13,7 @@ import { foldQ } from '../../core/library.js';
 import { coverOfBlob } from '../../music/cover.js';
 import { SH, FL } from '../../music/notes.js';
 import { onHold } from '../../ui/hold.js';
+import { knobHTML, bindKnobs } from '../../ui/knob.js';
 import { parseChord } from '../../audio/mirpost.js';
 import { EDIT_QUALS, labelOf, setAt, setRange, replaceAll, split as chSplit, mergeNext, shiftLabel, markEdited, resetEdited } from '../../music/chordedit.js';
 import { shapeFor, diagramSVG, degreeOf } from './chordview.js';
@@ -69,6 +70,7 @@ const I = {
   text: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h12M4 16h16M4 21h8"/></svg>',
   sing: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
   chords: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14M15 5v14M3 12h18"/></svg>',
+  tune: '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>', // параметры воспроизведения (paramsSheet)
   click: '<svg viewBox="0 0 24 24"><path d="M9 3h6l3 16H6z"/><path d="M12 14 17 6M5 19h14"/><circle cx="12" cy="14" r="1.6" fill="currentColor"/></svg>',
 };
 const MB = 1048576;
@@ -1197,19 +1199,15 @@ function controls() {
     play: '<button class="bigplay" data-x="aplay" id="aplay" aria-label="' + t('playPause') + '">' + (pl().paused ? I.play : I.pause) + '</button>',
     rate: '<span class="agrp">' + icb('data-step="arate" data-d="-1"', I.minus, t('slower'), 'sm') + '<button class="ratev num" id="ratev" data-x="arate1" aria-label="' + t('rate1') + '">' + rateTxt() + '</button>' +
       icb('data-step="arate" data-d="1"', I.plus, t('faster'), 'sm') + '</span>',
-    // ступени скорости: касание — поставить, удержание — изменить значение ступени
-    rpre: '<span class="rpres" role="group" aria-label="' + t('rpre.title') + '">' + rates().map((r) => '<button class="rpre num' + (Math.abs(r - AU.rate) < 0.001 ? ' act' : '') + '" data-rpre="' + r + '" aria-label="' +
-      t('rpre.aria', { p: Math.round(r * 100) }) + '">' + Math.round(r * 100) + '</button>').join('') + '</span>',
     // тональность без изменения скорости: ♭/♯ — полутон, нажатие на значение — шторка (полутоны, центы, сброс)
     key: '<span class="agrp akey">' + icb('data-step="akey" data-d="-1"', '♭', t('key.down'), 'sm txt') + '<button class="ratev num" id="keyv" data-x="akeysheet" aria-label="' + t('key.title') + '">' + keyTxt() + '</button>' +
       icb('data-step="akey" data-d="1"', '♯', t('key.up'), 'sm txt') + '</span>',
-    stems: ctx.jobs ? icb('data-x="astems"', I.stems, t('stems.btn'), 'sm' + (mixActive(AU.cur) ? ' act' : '')) : '',
-    // щелчки по долям записи (есть разбор) — кнопка-переключатель
-    click: AU.cur.ana && Array.isArray(AU.cur.ana.beats) && AU.cur.ana.beats.length ? '<button class="ic sm' + (st().pclick ? ' act' : '') + '" data-x="aclick" aria-pressed="' + !!st().pclick + '" aria-label="' + t('pv.click') + '">' + I.click + '</button>' : '',
     back: icb('data-x="aback"', I.fwd5, t('back5')), // значки названы наоборот: у fwd5 стрелка против часовой (назад), у back5 — по часовой (вперёд)
     fwd: icb('data-x="afwd"', I.back5, t('fwd5')),
     abb: '<button class="ic txt' + (ab === 'on' ? ' act' : '') + '" data-x="aab" aria-pressed="' + (ab === 'on') + '" aria-label="' + t('ab') + '">' + (ab === 'a' ? 'B?' : 'A–B') + '</button>',
-    stepb: '<button class="ic txt sm' + (AU.step ? ' act' : '') + '" data-x="astep" aria-pressed="' + AU.step + '" aria-label="' + t('stepUp') + '">+5%↻</button>',
+    // параметры воспроизведения одной строкой (разбор экранов 14.12.2026): скорость · тональность · эта кнопка — в ней щелчки по долям,
+    // ускорение A–B, ступени скорости (и дорожки, где у них нет своего вида). Подсвечена, если что-то из шторки включено
+    pmore: icb('data-x="aparams"', I.tune, t('pv.params'), 'sm' + (st().pclick && hasBeats() || AU.step || mixActive(AU.cur) ? ' act' : '')),
     list: icb('data-x="alist"', I.list, t('files.btn')),
     time: '<span id="acur" class="num">' + fmtT(pl().currentTime) + '</span>',
     chord: chordsOf(AU.cur).length ? '<b class="achord" id="achord"></b>' : '', // текущий и следующий аккорд (uiTick)
@@ -1217,6 +1215,48 @@ function controls() {
     sty: (cls) => (ctx.mono ? '' : icb('data-x="astyle"', I.disc, t('styleBtn'), cls)), // в «Минимале» вид закреплён
     back2: !curSong() && ML.view === 'player' ? '<button class="mlback" data-x="mllib">' + t('backLib') + '</button>' : '',
   };
+}
+
+const hasBeats = () => !!(AU.cur && AU.cur.ana && Array.isArray(AU.cur.ana.beats) && AU.cur.ana.beats.length);
+// дорожки — в шторке параметров, где у них нет своего вида («Дорожки»): видео и веб-версия
+const stemsInParams = () => !!ctx.jobs && !!AU.cur && (isVideo(AU.cur) || !PVIEWS.includes('stems'));
+
+// Шторка «Параметры воспроизведения» (разбор экранов 14.12.2026): то, что раньше занимало вторую строку или пряталось —
+// щелчки по долям записи, ускорение на 5 % с каждым повтором A–B, ступени скорости (четыре крутилки, правило 12.12; касание
+// значения скорости на экране — следующая ступень по кругу), дорожки для видео. Обработчики — те же действия (act)
+const RATE_DEF_KNOB = RATES_DEF;
+function paramsSheet() {
+  const { t, ui } = ctx;
+  const P = (v) => Math.round(v * 100) + ' %';
+  const body = () => {
+    const R = rates();
+    return ui.snav(t('pv.params')) + '<div class="group">' +
+      (hasBeats() ? '<div class="cell"><span class="grow">' + t('pv.click') + '</span>' + ui.sw('pclick', !!st().pclick, t('pv.click')) + '</div>' : '') +
+      '<div class="cell"><span class="grow">' + t('stepUp') + '</span>' + ui.sw('pstep', !!AU.step, t('stepUp')) + '</div>' +
+      (stemsInParams() ? '<button class="cell act" data-pstems><span class="grow">' + t('stems.btn') + '</span>' + (mixActive(AU.cur) ? '<span class="val l2">✓</span>' : '') + '</button>' : '') + '</div>' +
+      '<div class="hdr">' + t('rpre.title') + '</div><div class="knobs prates">' +
+      R.map((r, i) => knobHTML({ attr: 'data-prk', k: String(i), label: ui.esc(t('rpre.step', { n: i + 1 })), v: Math.round(r * 100), min: 50, max: 150, step: 5, text: P(r), def: Math.round(RATE_DEF_KNOB[i] * 100), id: 'prk' + i })).join('') + '</div>' +
+      '<div class="group"><button class="cell center" data-prdef>' + t('rpre.def') + '</button></div>';
+  };
+  ui.sheet(body, (el, sh) => {
+    bindKnobs(el);
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-pstems]')) { sh.close(); act('astems'); return; }
+      if (e.target.closest('[data-prdef]')) { delete st().rates; ctx.store.save(); sh.update(); render(); }
+    });
+    // ступень: на ходу — подпись; отпустили — сохранить (по возрастанию, как в rateSheet) и перерисовать
+    el.addEventListener('input', (e) => {
+      const k = e.target.dataset && e.target.dataset.prk;
+      if (k == null) return;
+      const b = el.querySelector('#prk' + k); if (b) b.textContent = Math.round(+e.target.value) + ' %';
+    });
+    el.addEventListener('change', (e) => {
+      const d = e.target.dataset || {};
+      if (d.prk != null) { const R = rates(); R[+d.prk] = Math.max(0.5, Math.min(1.5, +e.target.value / 100)); st().rates = R.slice().sort((a, b) => a - b); ctx.store.save(); sh.update(); render(); return; }
+      if (d.sw === 'pclick') { if (!!st().pclick !== e.target.checked) act('aclick'); return; }
+      if (d.sw === 'pstep') { if (AU.step !== e.target.checked) act('astep'); }
+    });
+  });
 }
 
 function vinylHTML() {
@@ -1231,7 +1271,7 @@ function vinylHTML() {
   if (size === 'strip') return '<div class="srow2 vstrip">' + disc + '<div class="sgrow" style="min-width:0;text-align:left"><div class="aname">' + esc(tr.name) + '</div>' + time + '</div><div class="vrow tight">' + c.rate + '</div></div>';
   if (size === 'quarter') return '<div class="vq vqv">' + disc + time + '<div class="vrow tight">' + c.rate + '</div></div>';
   return '<div class="vwrap ' + size + '">' + c.back2 + '<div class="vtop"><div class="aname sgrow" style="text-align:left">' + esc(tr.name) + '</div>' + c.sty('sm') + '</div><div class="vbody">' + disc +
-    '<div class="vside">' + time + wformHTML('s') + marksHTML() + '<div class="vrow tight vrate">' + c.rate + '</div><div class="vrow tight vrate">' + c.key + '</div><div class="ctrl5 vctl">' + c.abb + c.back + c.fwd + c.list + '</div></div></div></div>';
+    '<div class="vside">' + time + wformHTML('s') + marksHTML() + '<div class="vrow tight vrate">' + c.rate + c.key + c.pmore + '</div><div class="ctrl5 vctl">' + c.abb + c.back + c.fwd + c.list + '</div></div></div></div>';
 }
 
 function playerHTML() {
@@ -1261,11 +1301,11 @@ function playerHTML() {
   const chips = (cls) => '<div class="chips nowrap afiles' + cls + '">' + sf.map((x) => '<button class="chip' + (x.id === AU.cur.id ? ' on' : '') + '" data-x="aload2" data-id="' + x.id + '">' + esc(x.name) + '</button>').join('') + '</div>';
   if (size === 'half') {
     return '<div class="ah2' + (AU.chfull && pview() === 'chords' ? ' chfull' : '') + '">' + c.back2 + '<div class="arow3">' + (sf.length > 1 ? chips(' sgrow') : '<div class="aname sgrow' + (isMtMain(AU.cur) ? ' mtn' : '') + '" style="text-align:left">' + esc(AU.cur.name) + '</div>') +
-      '<div class="vrow tight">' + c.rate + c.key + c.click + c.sty('sm') + '</div></div>' + pviewHTML(c, d, true) + pswHTML() + '<div class="ctrl5">' +
+      '<div class="vrow tight">' + c.rate + c.key + c.pmore + c.sty('sm') + '</div></div>' + pviewHTML(c, d, true) + pswHTML() + '<div class="ctrl5">' +
       c.abb + c.back + c.play + c.fwd + c.list + '</div></div>';
   }
   return '<div class="mcard av pv' + (AU.chfull && pview() === 'chords' ? ' chfull' : '') + '" data-swtabs style="position:relative">' + c.sty('corner') + c.back2 + (sf.length > 1 ? chips('') : name) + pviewHTML(c, d, false) +
-    '<div class="vrow tight arow2">' + c.rate + c.key + c.click + (PVIEWS.includes('stems') ? '' : c.stems) + '</div>' + pswHTML() + (pview() === 'stems' && MT.isMt(AU.cur) ? '' : wformHTML('s')) + (pview() === 'wave' ? atimes(c, d) : '') + '<div class="ctrl5">' + c.abb + c.back + c.play + c.fwd + c.list + '</div></div>';
+    '<div class="vrow tight arow2">' + c.rate + c.key + c.pmore + '</div>' + pswHTML() + (pview() === 'stems' && MT.isMt(AU.cur) ? '' : wformHTML('s')) + (pview() === 'wave' ? atimes(c, d) : '') + '<div class="ctrl5">' + c.abb + c.back + c.play + c.fwd + c.list + '</div></div>';
 }
 
 // строка времени: аккорд, положение, посередине — A–B, иначе подсказка волны (на волне) или тональность и темп (в других видах)
@@ -1279,10 +1319,10 @@ function videoHTML(c, name, all, sid) {
   if (size === 'strip') return '<div class="srow2 vidstrip">' + vidbox('s') + '<div class="sgrow" style="min-width:0;text-align:left">' + name + '<div class="l2 num vst">' + c.time + ' / ' + fmtT(d) + '</div></div>' + c.back + c.play + '</div>';
   if (size === 'quarter') return '<div class="vq vidq">' + vidbox('q') + wformHTML('s') + '<div class="srow2" style="flex:none">' + c.play + '<span class="l2 num" style="font-size:12px">' + c.time + '</span></div></div>';
   if (size === 'half') {
-    return '<div class="ah2 vidh">' + c.back2 + '<div class="arow3"><div class="sgrow" style="min-width:0">' + head + '</div><div class="vrow tight">' + c.rate + c.key + '</div></div>' + vidbox('h') +
+    return '<div class="ah2 vidh">' + c.back2 + '<div class="arow3"><div class="sgrow" style="min-width:0">' + head + '</div><div class="vrow tight">' + c.rate + c.key + c.pmore + '</div></div>' + vidbox('h') +
       '<div class="wfbox vt">' + wformHTML('s') + '<span class="wft num">' + c.chord + c.time + '</span></div>' + marksHTML() + '<div class="ctrl5">' + c.abb + c.back + c.play + c.fwd + c.list + '</div></div>';
   }
-  return '<div class="mcard av vidf">' + c.back2 + head + vidbox('f') + wformHTML('s') + atimes(c, d) + c.lyr + marksHTML() + '<div class="vrow tight arow2">' + c.rate + c.key + '</div><div class="vrow tight arow2">' + c.stepb + c.stems + '</div><div class="ctrl5">' +
+  return '<div class="mcard av vidf">' + c.back2 + head + vidbox('f') + wformHTML('s') + atimes(c, d) + c.lyr + marksHTML() + '<div class="vrow tight arow2">' + c.rate + c.key + c.pmore + '</div><div class="ctrl5">' +
     c.abb + c.back + c.play + c.fwd + c.list + '</div></div>';
 }
 
@@ -2011,6 +2051,7 @@ function act(a, el) {
       } else render();
       break;
     case 'astep': AU.step = !AU.step; if (AU.step && AU.b == null) ui.toast(t('stepHint')); render(); break;
+    case 'aparams': paramsSheet(); break;
     case 'arate1': setRate(nextRate()); render(); break; // следующая ступень по кругу (…→ 100 % → первая)
     case 'alist': trackSheet(); break;
     case 'aadd': addFile(); break;

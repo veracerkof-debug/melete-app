@@ -204,6 +204,9 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 88, d: '2026-12-14', ru: ['Плеер: скорость, тональность и кнопка «Параметры» — одной строкой; в ней щелчки по долям, ускорение A–B и ступени скорости', 'Метроном: под колесом два ряда, режимы — плашкой на колесе, тренер — крутилками; вспышка, фонарик и вибрация — в «Настройки → Звук»'],
+    en: ['Player: speed, key and an “Options” button in one row; it holds beat clicks, A–B speed-up and speed steps', 'Metronome: two rows under the wheel, active modes as a chip on the wheel, trainer on knobs; flash, flashlight and vibration are in Settings → Sound'],
+    uz: ['Pleyer: tezlik, tonallik va «Parametrlar» tugmasi — bir qatorda; unda ulushlar boʻyicha chertish, A–B tezlashtirish va tezlik pogʻonalari', 'Metronom: gʻildirak ostida ikki qator, rejimlar — gʻildirakdagi belgida, trener — burama tugmalarda; chaqnash, fonar va tebranish — «Sozlamalar → Tovush»da'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);
