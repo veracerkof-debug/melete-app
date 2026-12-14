@@ -4405,5 +4405,13 @@
   "feed.webHint": "Ixtiyoriy. Holyrics matn chiqishi manzili (Fayl → Sozlamalar → Veb-chiqish), masalan sahna uchun — /stage-view/text. Muqaddas Kitob oyatlari uchun va API bo‘lmasa kerak.",
   "feed.open": "Zal ekranini ochish",
   "feed.needLink": "Deixisdan tomoshabinlar havolasi kerak — yozish yoki QR ni skanerlash.",
-  "feed.needHr": "Holyrics API manzili va tokeni yoki veb-chiqish manzili kerak."
+  "feed.needHr": "Holyrics API manzili va tokeni yoki veb-chiqish manzili kerak.",
+  "stage.done": "Tayyor",
+  "stage.exitHint": "Sahnadan chiqish uchun «Tayyor»ni bosib turing",
+  "stage.more": "Yana",
+  "stage.step": "Pad pog'onasi",
+  "stage.step.0": "Past",
+  "stage.step.1": "O'rta",
+  "stage.step.2": "Baland",
+  "lay.s.drums": "Barabanlar"
 }

@@ -51,7 +51,7 @@ for (const [w, h] of VPS) for (const z of [0, 1.5]) {
     await openWork(page, melete, z ? { size: z } : {});
     const bad = [];
     bad.push(...(await page.evaluate(probe)).map((x) => 'вид: ' + x));
-    await page.click('[data-sg="edit"]'); await page.waitForTimeout(500);
+    await page.click('.stage [data-sg="more"]'); await page.waitForTimeout(300); await page.locator('.hmenu button', { hasText: 'Правка экрана' }).click(); await page.waitForTimeout(500);
     bad.push(...(await page.evaluate(probe)).map((x) => 'правка: ' + x));
     expect(bad).toEqual([]);
   });

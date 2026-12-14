@@ -27,7 +27,7 @@ test('сет-лист и сцена: выбор тональности песн�
   await expect(page.locator('.stage')).toHaveCount(1);
   expect(await lyr(page)).toContain('G');
   await page.waitForTimeout(3000);
-  await page.click('.stage [data-sg="sets"]'); await page.waitForTimeout(600);
+  await page.click('.stage [data-sg="more"]'); await page.waitForTimeout(300); await page.locator('.hmenu button', { hasText: 'Сет-листы' }).click(); await page.waitForTimeout(600);
   await page.click('.slh.cur .slhmain'); await page.waitForTimeout(250);
   await page.click('.slh.cur [data-slhedit]'); await page.waitForTimeout(600);
   const sub = (id) => page.locator('.slrow[data-slrow="' + id + '"] .slkeyb').innerText(); // тональность — значок справа (13.12.2026)

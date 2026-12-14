@@ -4451,5 +4451,13 @@
   "feed.webHint": "Optional. The Holyrics text output address (File → Settings → Web output), e.g. for the stage — /stage-view/text. Needed for Bible verses and when the API is unavailable.",
   "feed.open": "Open hall screen",
   "feed.needLink": "A Deixis viewer link is needed — type it or scan the QR.",
-  "feed.needHr": "Holyrics API address and token, or a web output address, are needed."
+  "feed.needHr": "Holyrics API address and token, or a web output address, are needed.",
+  "stage.done": "Done",
+  "stage.exitHint": "To leave the stage, hold Done",
+  "stage.more": "More",
+  "stage.step": "Pad level",
+  "stage.step.0": "Soft",
+  "stage.step.1": "Medium",
+  "stage.step.2": "Loud",
+  "lay.s.drums": "Drums"
 }
