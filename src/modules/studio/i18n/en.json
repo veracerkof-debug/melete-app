@@ -334,5 +334,21 @@
   "coach.title": "Where to start",
   "coach.1": "Press ● to record a phrase",
   "coach.2": "Press ▶ to listen",
-  "coach.3": "Press + to add a track"
+  "coach.3": "Press + to add a track",
+  "mixdownMp3": "Mix down to MP3",
+  "mp3.fail": "MP3 failed — the mixdown is saved as WAV",
+  "tm.here": "Tempo change here",
+  "tm.edit": "Tempo change…",
+  "tm.from": "Tempo from {at}",
+  "tm.start": "Starting tempo",
+  "tm.add": "Tempo change at cursor",
+  "tm.remove": "Remove tempo change",
+  "tm.max": "No more tempo changes allowed",
+  "tm.hint": "From here to the next change. Clips and the grid stay in place; the click, notes and recordings follow the new tempo.",
+  "sel.track": "Select track",
+  "sel.all": "Select all",
+  "clip.fitBars": "Exactly {n}",
+  "clip.look": "Name and colour",
+  "clip.lookTr": "Same as track",
+  "clip.name": "Clip name"
 }

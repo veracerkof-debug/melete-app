@@ -197,8 +197,8 @@ export const takeDur = (ev) => (ev.length ? ev.reduce((a, e) => Math.max(a, e.t)
 
 // Файл .mid для студий (формат 1): дорожка темпа (темп, размер, тональность, название) и по дорожке на каждую
 // дорожку проекта — с именем, каналом (ударные — 10-й) и инструментом General MIDI. Время — в долях (четвертях)
-// проекта: { bpm, num, den, key: { pc, minor }, name, tracks: [{ name, ch, program, notes: [{ t, d, m, v }] }] }
-export function writeMidiTracks({ bpm = 120, num = 4, den = 4, key = null, name = '', tracks = [] }) {
+// проекта: { bpm, tempos?: [{ t, bpm }] (смены темпа), num, den, key: { pc, minor }, name, tracks: [{ name, ch, program, notes: [{ t, d, m, v }] }] }
+export function writeMidiTracks({ bpm = 120, tempos = [], num = 4, den = 4, key = null, name = '', tracks = [] }) {
   const tk = (q) => Math.max(0, Math.round(q * PPQ));
   const text = (type, s) => { const b = [...new TextEncoder().encode(s)].slice(0, 120); return [0xff, type, ...varlen(b.length), ...b]; };
   const chunk = (msgs) => { // [тик, байты] → MTrk
@@ -211,6 +211,8 @@ export function writeMidiTracks({ bpm = 120, num = 4, den = 4, key = null, name 
   };
   const tempo = Math.round(60e6 / Math.max(1, bpm)), dd = Math.round(Math.log2(den));
   const head = [[0, [0xff, 0x51, 0x03, (tempo >> 16) & 0xff, (tempo >> 8) & 0xff, tempo & 0xff]], [0, [0xff, 0x58, 0x04, num, dd, 24, 8]]];
+  // карта темпа студии: смены темпа [{ t (доли), bpm }] — события темпа в дорожке темпа
+  (tempos || []).forEach((q) => { if (!(q && q.t > 0 && q.bpm > 0)) return; const us = Math.round(60e6 / q.bpm); head.push([tk(q.t), [0xff, 0x51, 0x03, (us >> 16) & 0xff, (us >> 8) & 0xff, us & 0xff]]); });
   if (name) head.unshift([0, text(0x03, name)]);
   if (key) { const F = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5], f = F[key.minor ? (key.pc + 3) % 12 : key.pc]; head.push([0, [0xff, 0x59, 0x02, f & 0xff, key.minor ? 1 : 0]]); }
   const out = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, ((tracks.length + 1) >> 8) & 0xff, (tracks.length + 1) & 0xff, PPQ >> 8, PPQ & 0xff, ...chunk(head)];

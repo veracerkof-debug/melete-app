@@ -331,5 +331,21 @@
   "coach.title": "Nimadan boshlash",
   "coach.1": "Ibora yozish uchun ● bosing",
   "coach.2": "Tinglash uchun ▶ bosing",
-  "coach.3": "Trek qoʻshish uchun + bosing"
+  "coach.3": "Trek qoʻshish uchun + bosing",
+  "mixdownMp3": "MP3 ga yigʻish",
+  "mp3.fail": "MP3 chiqmadi — yigʻma WAV da saqlandi",
+  "tm.here": "Temp shu yerdan oʻzgaradi",
+  "tm.edit": "Temp oʻzgarishi…",
+  "tm.from": "{at} dan temp",
+  "tm.start": "Boshlangʻich temp",
+  "tm.add": "Kursordan temp oʻzgarishi",
+  "tm.remove": "Temp oʻzgarishini olib tashlash",
+  "tm.max": "Boshqa temp oʻzgarishi qoʻshib boʻlmaydi",
+  "tm.hint": "Shu yerdan keyingi oʻzgarishgacha. Kliplar va toʻr joyida qoladi, metronom, notalar va yozuvlar yangi tempda yuradi.",
+  "sel.track": "Yoʻlakni belgilash",
+  "sel.all": "Hammasini belgilash",
+  "clip.fitBars": "Aniq {n}",
+  "clip.look": "Nomi va rangi",
+  "clip.lookTr": "Yoʻlakdagidek",
+  "clip.name": "Klip nomi"
 }

@@ -204,6 +204,9 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 93, d: '2026-12-14', ru: ['Студия: смена темпа по ходу песни — удержать линейку → «Смена темпа здесь»; метроном, ноты и записи идут по новому темпу', 'Студия: «Свести в MP3», «Ровно в N тактов» для записи, «Выделить всё» и повтор группы клипов целиком, своё название и цвет у клипа'],
+    en: ['Studio: tempo changes along the song — hold the ruler → “Tempo change here”; the click, notes and recordings follow the new tempo', 'Studio: “Mix down to MP3”, “Exactly N bars” for recordings, “Select all” and repeating a group of clips as a whole, a clip’s own name and colour'],
+    uz: ['Studiya: qoʻshiq davomida temp oʻzgarishi — chizgʻichni bosib turing → «Temp shu yerdan oʻzgaradi»; metronom, notalar va yozuvlar yangi tempda', 'Studiya: «MP3 ga yigʻish», yozuv uchun «Aniq N takt», «Hammasini belgilash» va kliplar guruhini butunlay takrorlash, klipning oʻz nomi va rangi'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);
