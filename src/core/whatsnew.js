@@ -236,6 +236,9 @@ export const NEWS = [
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },  { n: 81, d: '2026-12-14', ru: ['Тренажёры: плитка сразу открывает свой отдел — без строки «Слух | Ритм | Вокал»; у «Ритма» одна кнопка настроек', 'Все тренажёры выключены — подсказка и кнопка «Включить тренажёры»'],
     en: ['Trainers: a tile opens its own section straight away — no “Ear | Rhythm | Vocal” row; Rhythm has a single settings button', 'All trainers off — a hint and a “Turn on trainers” button'],
     uz: ['Trenajyorlar: plitka oʻz boʻlimini darhol ochadi — «Eshitish | Ritm | Vokal» qatorisiz; «Ritm»da bitta sozlamalar tugmasi', 'Barcha trenajyorlar oʻchirilgan — maslahat va «Trenajyorlarni yoqish» tugmasi'] },
+  { n: 82, d: '2026-12-14', ru: ['Медиатека проще: над списком — заголовок, «Выбрать», «+» и «⋯» (фильтры, сортировка, корзина); у записи — длительность и песня, тональность значком справа', 'Один пункт «Поделиться…» с выбором формата; в плеере три вида — «Волна · Дорожки · Аккорды», «Текст» и «Петь» — в «⋯»'],
+    en: ['A simpler library: a title, “Select”, “+” and “⋯” (filters, sort, trash) above the list; each recording shows length and song, the key as a badge on the right', 'One “Share…” item with a format choice; three player views — Wave · Stems · Chords; Lyrics and Sing are in “⋯”'],
+    uz: ['Mediateka soddaroq: roʻyxat ustida sarlavha, «Tanlash», «+» va «⋯» (filtrlar, saralash, savat); yozuvda — davomiylik va qoʻshiq, tonallik oʻngda belgi', 'Bitta «Ulashish…» bandi format tanlovi bilan; pleyerda uch koʻrinish — «Toʻlqin · Yoʻlaklar · Akkordlar», «Matn» va «Kuylash» — «⋯» ichida'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

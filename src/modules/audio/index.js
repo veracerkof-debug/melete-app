@@ -12,7 +12,7 @@ import { fileSongs, inSong, linkSong } from '../../core/files.js';
 import { foldQ } from '../../core/library.js';
 import { coverOfBlob } from '../../music/cover.js';
 import { SH, FL } from '../../music/notes.js';
-import { onHold } from '../../ui/hold.js';
+import { onHold, holdMenu } from '../../ui/hold.js';
 import { parseChord } from '../../audio/mirpost.js';
 import { EDIT_QUALS, labelOf, setAt, setRange, replaceAll, split as chSplit, mergeNext, shiftLabel, markEdited, resetEdited } from '../../music/chordedit.js';
 import { shapeFor, diagramSVG, degreeOf } from './chordview.js';
@@ -250,8 +250,13 @@ const NOTE_M = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B
 const keyName = (pc, minor) => (minor ? NOTE_m : NOTE_M)[((pc % 12) + 12) % 12] + (minor ? 'm' : '');
 const sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
 /* ---------- панель плеера: волна, дорожки, текст, аккорды ---------- */
-const PVIEWS = WEB ? ['wave'] : ['wave', 'stems', 'text', 'chords', 'sing']; // в веб-версии дорожек, текста, аккордов и «Петь» нет (разбор записи там не работает) — один вид, переключателя нет // «Петь» — караоке с оценкой (sing.js)
-const pview = () => (AU.cur && MT.isMt(AU.cur) && PVIEWS.includes('stems') ? 'stems' : PVIEWS.includes(st().pview) ? st().pview : 'wave'); // мультитрек — всегда вид «Дорожки», без переключателя (слово автора 03.12.2026)
+// в веб-версии дорожек, текста, аккордов и «Петь» нет (разбор записи там не работает) — один вид, переключателя нет // «Петь» — караоке с оценкой (sing.js)
+// Переключатель — три сегмента «Волна · Дорожки · Аккорды» (разбор экранов 14.12.2026); «Текст» и «Петь» — пункты «⋯» плеера (PV_MORE):
+// текущая строка текста и так идёт в «Волне»; «Петь» открывается и из «Вокала». Сохранённое значение st().pview то же.
+const PVIEWS = WEB ? ['wave'] : ['wave', 'stems', 'chords'];
+const PV_MORE = WEB ? [] : ['text', 'sing'];
+const PVIEWS_ALL = [...PVIEWS, ...PV_MORE];
+const pview = () => (AU.cur && MT.isMt(AU.cur) && PVIEWS.includes('stems') ? 'stems' : PVIEWS_ALL.includes(st().pview) ? st().pview : 'wave'); // мультитрек — всегда вид «Дорожки», без переключателя (слово автора 03.12.2026)
 const PV = { cells: [], bars: [] }; // сетка аккордов: времена ячеек и номер такта каждой
 // Такты и доли записи: по сильным долям (rec.ana.downbeats), доли между ними — ячейки; без разбора — пусто
 function chordGrid(t) {
@@ -324,7 +329,8 @@ function stemsViewHTML(t) {
 function pswHTML() {
   if (PVIEWS.length < 2 || (AU.cur && MT.isMt(AU.cur))) return '';
   const tr = ctx.t, v = pview(), ic = { wave: I.wave, stems: I.stems, text: I.text, chords: I.chords, sing: I.sing };
-  return '<div class="pvsw" role="tablist">' + PVIEWS.map((k) => '<button class="pvb' + (k === v ? ' on' : '') + '" role="tab" aria-selected="' + (k === v) + '" data-x="apv" data-v="' + k + '" aria-label="' + ctx.ui.esc(tr('pv.' + k)) + '">' + ic[k] + '<span>' + ctx.ui.esc(tr('pv.' + k)) + '</span></button>').join('') + '</div>';
+  // открытый из «⋯» вид («Текст», «Петь») виден четвёртым сегментом, пока открыт: видно, где находишься, и «Волна» возвращает
+  return '<div class="pvsw" role="tablist">' + (PV_MORE.includes(v) ? [...PVIEWS, v] : PVIEWS).map((k) => '<button class="pvb' + (k === v ? ' on' : '') + '" role="tab" aria-selected="' + (k === v) + '" data-x="apv" data-v="' + k + '" aria-label="' + ctx.ui.esc(tr('pv.' + k)) + '">' + ic[k] + '<span>' + ctx.ui.esc(tr('pv.' + k)) + '</span></button>').join('') + '</div>';
 }
 // тело панели по виду (full и half); волна — как раньше
 // Над аккордами: «на весь экран» (вид без органов управления — смотреть и разбирать гармонию) и «в текст» (копировать или добавить в песню)
@@ -603,6 +609,11 @@ function stemsSheet() {
 // Подпись записи в списке: тональность и темп (rec.ana — src/core/autostems.js) и сколько дорожек
 const anaTxt = (x) => { const a = x.ana; if (!a) return ''; return [a.pc != null ? keyName(a.pc, a.minor) : '', a.bpm ? '♩ ' + a.bpm + (a.bpb ? ' · ' + a.bpb + '/4' : '') : ''].filter(Boolean).join(' '); };
 const stemsTxt = (x) => { if (x.stem) return ''; const n = stemsFor(x).length; return n ? ctx.tn('stemsN', n) : ''; };
+// Тональность записи значком справа в строке медиатеки (правило 12.12.2026: главное значение — значком, не в подписи)
+const keyBadge = (x) => { const a = x.ana; return a && a.pc != null ? '<span class="mlkey num" aria-label="' + esc(ctx.t('key.title') + ': ' + keyName(a.pc, a.minor)) + '">' + keyName(a.pc, a.minor) + '</span>' : ''; };
+// Всё о файле одной строкой — в шапке меню файла: длительность, тональность и темп, дорожки, размер, форматы, тайм-коды
+const fileFacts = (x) => { const vs = variantsOf(x), mk = (x.marks || []).length;
+  return [x.dur ? fmtT(x.dur) : '', anaTxt(x), stemsTxt(x), sizeMb(x), vs.length ? [x, ...vs].map(fmtOf).join(' + ') : '', mk ? ctx.t('marksN', { n: mk }) : ''].filter(Boolean).join(' · '); };
 const rateTxt = () => ctx.num(AU.rate, AU.rate * 100 % 10 ? 2 : AU.rate % 1 ? 1 : 0) + '×';
 // Ступени скорости (разбор отрезка: 50 → 75 → 90 → 100 %): четыре значения на устройстве; касание значения скорости — следующая ступень по кругу
 const RATES_DEF = [0.5, 0.75, 0.9, 1];
@@ -1140,13 +1151,15 @@ function libHTML() {
   if (sel) [...sel].forEach((id) => { if (!ctx.files.get(id)) sel.delete(id); });
   const allOn = sel && list.length && list.every((x) => sel.has(x.id));
   const nTrash = sel ? 0 : trashHeads().length;
+  // шапка (разбор экранов 14.12.2026): заголовок, справа «Выбрать», «+» и «⋯»; поиск — строкой ниже; редкие фильтры, сортировка и корзина — в «⋯» (optsSheet)
+  const rare = ff === 'songs' || ff === 'free';
+  const fil = sess || rare ? '<div class="mlbar"><div class="mlfil" role="group">' + (sess ? [['this', t('f.this')]] : []).concat([['all', t('f.all')]], rare ? [[ff, t('f.' + ff)]] : []).map(([k, n]) => '<button class="' + (ff === k ? 'on' : '') +
+    '" data-x="mlf" data-v="' + k + '" aria-pressed="' + (ff === k) + '">' + n + '</button>').join('') + '</div></div>' : '';
   let h = '<div class="medlib"><div class="mlhead">' + (sel
     ? '<button class="link mlsall" data-x="mlsall">' + t(allOn ? 'selNone' : 'selAll') + '</button><b class="mlselt" aria-live="polite">' + t('selN', { n: sel.size }) + '</b><button class="link b" data-x="mlseloff">' + t('done') + '</button>'
-    : '<label class="mlsearch">' + I.search + '<input type="search" data-mlq placeholder="' + t('search') + '" aria-label="' + t('search') + '" value="' + esc(ML.q) + '"></label>' +
-      (pool.length ? '<button class="link mlselon" data-x="mlselon">' + t('select') + '</button>' : '') + icb('data-x="aadd"', I.plus, t('addFile'), 'sm') + (DEV && ctx.hasTool('show') ? icb('data-x="ashow"', I.show, t('showBtn'), 'sm') : '')) + '</div>' +
-    '<div class="mlbar"><div class="mlfil" role="group">' + (sess ? [['this', t('f.this')]] : []).concat([['all', t('f.all')], ['songs', t('f.songs')], ['free', t('f.free')]]).map(([k, n]) => '<button class="' + (ff === k ? 'on' : '') +
-      '" data-x="mlf" data-v="' + k + '" aria-pressed="' + (ff === k) + '">' + n + '</button>').join('') + '</div>' + (nTrash ? '<button class="ic sm plain mltrb" data-x="mltrash" aria-label="' + esc(t('trashBanner', { n: nTrash })) + '" title="' + esc(t('trashBanner', { n: nTrash })) + '">' + I.trash + '<b class="num">' + nTrash + '</b></button>' : '') + '<select class="sortsel" data-mls aria-label="' + t('sort') + '">' +
-    [['date', t('s.date')], ['name', t('s.name')], ['dur', t('s.dur')], ['size', t('s.size')]].map(([v, l]) => '<option value="' + v + '"' + (ML.sort === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' + catsHTML(cats);
+    : '<b class="mltitle">' + t('name') + '</b>' + (pool.length ? '<button class="link mlselon" data-x="mlselon">' + t('select') + '</button>' : '') + icb('data-x="aadd"', I.plus, t('addFile'), 'sm') + (DEV && ctx.hasTool('show') ? icb('data-x="ashow"', I.show, t('showBtn'), 'sm') : '') +
+      '<button class="ic sm plain mlopts" data-x="mlopts" aria-label="' + esc(t('lib.opts') + (nTrash ? ' · ' + t('trashBanner', { n: nTrash }) : '')) + '">' + I.more + (nTrash ? '<b class="num">' + nTrash + '</b>' : '') + '</button>') + '</div>' +
+    (sel ? fil : '<label class="mlsearch">' + I.search + '<input type="search" data-mlq placeholder="' + t('search') + '" aria-label="' + t('search') + '" value="' + esc(ML.q) + '"></label>' + fil) + catsHTML(cats);
   // записи MIDI (игра в пианино, глайдере, терменвоксе): касание — открыть инструмент и проиграть
   const midis = []; // медиатека — только аудио и видео (слово автора 01.12.2026); MIDI — в «Материалах», раздел «MIDI и DAW»
   const midiHTML = midis.length && !sel ? '<div class="mlmh2">MIDI</div><div class="mlist">' + midis.map((x) => {
@@ -1160,19 +1173,21 @@ function libHTML() {
   else if (!list.length) h += '<div class="aempty"><div class="ael">' + t('notFound') + '</div></div>';
   else {
     h += '<div class="mlist">' + list.map((x) => {
-      const sn = songTitles(x), cur = AU.cur && AU.cur.id === x.id, mk = (x.marks || []).length;
-      const vs = variantsOf(x), fm = vs.length ? [x, ...vs].map(fmtOf).join(' + ') : '';
+      const sn = songTitles(x), cur = AU.cur && AU.cur.id === x.id;
       const mtm = isMtMain(x);
-      const info = mtm ? mtSub(x, mtInfo(x, stemsFor(x)).n, t, ctx.tn, [x.dur ? fmtT(x.dur) : '', anaTxt(x), sizeMb(x), mk ? t('marksN', { n: mk }) : '', sn.join(', ')])
-        : [x.dur ? fmtT(x.dur) : '', anaTxt(x), stemsTxt(x), sizeMb(x), fm, mk ? t('marksN', { n: mk }) : '', sn.join(', ')].filter(Boolean).join(' · ');
+      // подпись — два значения: длительность · песня (разбор экранов 14.12.2026); тональность — значком справа (правило 12.12);
+      // темп, дорожки, размер, форматы и тайм-коды — в шапке меню файла (fileFacts)
+      const info = mtm ? mtSub(x, mtInfo(x, stemsFor(x)).n, t, ctx.tn, [x.dur ? fmtT(x.dur) : '', sn.join(', ')])
+        : [x.dur ? fmtT(x.dur) : '', sn.join(', ')].filter(Boolean).join(' · ');
+      const kb = keyBadge(x);
       if (sel) {
         const on = sel.has(x.id);
         return '<div class="mlrow' + (on ? ' cur' : '') + (mtm ? ' mt' : '') + '"><button class="mlmain" data-x="mlsel" data-id="' + x.id + '" role="checkbox" aria-checked="' + on + '"><span class="mlchk' + (on ? ' on' : '') + '">' +
-          (on ? ctx.ui.icons.check : '') + '</span>' + artHTML(x) + '<span class="mltxt"><b>' + esc(x.name) + '</b><small>' + info + '</small></span></button></div>';
+          (on ? ctx.ui.icons.check : '') + '</span>' + artHTML(x) + '<span class="mltxt"><b>' + esc(x.name) + '</b><small>' + info + '</small></span>' + kb + '</button></div>';
       }
       return '<div class="mlrow' + (cur ? ' cur' : '') + (mtm ? ' mt' : '') + '"><button class="mlmain" data-x="mlplay" data-id="' + x.id + '" aria-label="' + t(cur && !pl().paused ? 'pauseX' : 'playX', { name: x.name }) +
         '">' + artHTML(x) + '<span class="mltxt"><b>' + esc(x.name) + '</b><small>' + info +
-        '</small></span></button><button class="ic sm plain mlmore" data-x="mlmenu" data-id="' + x.id + '" aria-label="' + t('fileActions', { name: x.name }) + '">' + I.more + '</button></div>';
+        '</small></span>' + kb + '</button><button class="ic sm plain mlmore" data-x="mlmenu" data-id="' + x.id + '" aria-label="' + t('fileActions', { name: x.name }) + '">' + I.more + '</button></div>';
     }).join('') + '</div>';
     h += midiHTML;
   }
@@ -1215,6 +1230,8 @@ function controls() {
     chord: chordsOf(AU.cur).length ? '<b class="achord" id="achord"></b>' : '', // текущий и следующий аккорд (uiTick)
     lyr: AU.cur.lyr && Array.isArray(AU.cur.lyr.lines) && AU.cur.lyr.lines.length ? '<div class="alyr" id="alyr"><span></span></div>' : '', // текущая строка текста (uiTick)
     sty: (cls) => (ctx.mono ? '' : icb('data-x="astyle"', I.disc, t('styleBtn'), cls)), // в «Минимале» вид закреплён
+    // «⋯» плеера (разбор экранов 14.12.2026): «Текст», «Петь» и «Вид плеера» (playerMore); пусто — кнопки нет
+    more: (cls) => (playerMoreItems().length ? icb('data-x="apmore"', I.more, t('pv.more'), cls) : ''),
     back2: !curSong() && ML.view === 'player' ? '<button class="mlback" data-x="mllib">' + t('backLib') + '</button>' : '',
   };
 }
@@ -1261,10 +1278,10 @@ function playerHTML() {
   const chips = (cls) => '<div class="chips nowrap afiles' + cls + '">' + sf.map((x) => '<button class="chip' + (x.id === AU.cur.id ? ' on' : '') + '" data-x="aload2" data-id="' + x.id + '">' + esc(x.name) + '</button>').join('') + '</div>';
   if (size === 'half') {
     return '<div class="ah2' + (AU.chfull && pview() === 'chords' ? ' chfull' : '') + '">' + c.back2 + '<div class="arow3">' + (sf.length > 1 ? chips(' sgrow') : '<div class="aname sgrow' + (isMtMain(AU.cur) ? ' mtn' : '') + '" style="text-align:left">' + esc(AU.cur.name) + '</div>') +
-      '<div class="vrow tight">' + c.rate + c.key + c.click + c.sty('sm') + '</div></div>' + pviewHTML(c, d, true) + pswHTML() + '<div class="ctrl5">' +
+      '<div class="vrow tight">' + c.rate + c.key + c.click + c.more('sm') + '</div></div>' + pviewHTML(c, d, true) + pswHTML() + '<div class="ctrl5">' +
       c.abb + c.back + c.play + c.fwd + c.list + '</div></div>';
   }
-  return '<div class="mcard av pv' + (AU.chfull && pview() === 'chords' ? ' chfull' : '') + '" data-swtabs style="position:relative">' + c.sty('corner') + c.back2 + (sf.length > 1 ? chips('') : name) + pviewHTML(c, d, false) +
+  return '<div class="mcard av pv' + (AU.chfull && pview() === 'chords' ? ' chfull' : '') + '" data-swtabs style="position:relative">' + c.more('corner') + c.back2 + (sf.length > 1 ? chips('') : name) + pviewHTML(c, d, false) +
     '<div class="vrow tight arow2">' + c.rate + c.key + c.click + (PVIEWS.includes('stems') ? '' : c.stems) + '</div>' + pswHTML() + (pview() === 'stems' && MT.isMt(AU.cur) ? '' : wformHTML('s')) + (pview() === 'wave' ? atimes(c, d) : '') + '<div class="ctrl5">' + c.abb + c.back + c.play + c.fwd + c.list + '</div></div>';
 }
 
@@ -1538,10 +1555,10 @@ function menuSheet(id) {
   if (!x) return;
   const body = () => {
     const songs = ctx.songs();
-    return ui.snav(x.name) + '<div class="mlmh">' + artHTML(x, 'big') + '<div><b>' + esc(x.name) + '</b><div class="l2" style="font-size:13px">' + [x.dur ? fmtT(x.dur) : '', sizeMb(x)].filter(Boolean).join(' · ') +
-      '</div></div></div><div class="group"><button class="cell act" data-m="play">' + t('play') + '</button><button class="cell act" data-m="send">' + t('shareRec') + '</button>' +
-      // конвертер (src/modules/convert): «Поделиться как …» — в нужном формате одним касанием, «Конвертировать…» — с настройкой
-      '<button class="cell act" data-m="shareAs">' + t('shareAs') + '</button><button class="cell act" data-m="conv">' + t('convertTo') + '</button><button class="cell act" data-m="spec">' + t('sp.btn') + '</button>' +
+    return ui.snav(x.name) + '<div class="mlmh">' + artHTML(x, 'big') + '<div><b>' + esc(x.name) + '</b><div class="l2 mlfacts" style="font-size:13px">' + esc(fileFacts(x)) +
+      '</div></div></div><div class="group"><button class="cell act" data-m="play">' + t('play') + '</button><button class="cell act" data-m="send">' + t('shareDots') + '</button>' +
+      // «Поделиться…» (разбор экранов 14.12.2026) — один пункт вместо трёх: внутри как есть, в другом формате и конвертер с настройкой (shareSheet)
+      '<button class="cell act" data-m="spec">' + t('sp.btn') + '</button>' +
       (isVideo(x) ? '<button class="cell act" data-m="vaudio">' + t('videoAudio') + '</button>' : '') +
       (ctx.canSendTo && ctx.canSendTo() ? '<button class="cell act" data-m="todev">' + t('toDevice') + '</button>' : '') + // на сопряжённое устройство (Melete DEV)
       '<button class="cell act" data-m="ren">' + t('rename') + '</button><button class="cell" data-m="folder"><span class="grow">' + t('folder') + '</span><span class="val">' + esc(catLabel({ id: ctx.folders.catOf(x), auto: !ctx.folders.list().some((f) => f.id === ctx.folders.catOf(x)), name: (ctx.folders.list().find((f) => f.id === ctx.folders.catOf(x)) || {}).name })) + '</span></button></div>' + formatsHTML(x) +
@@ -1557,7 +1574,7 @@ function menuSheet(id) {
     else if (m === 'song') { linkSong(x, b.dataset.sg, !inSong(x, b.dataset.sg)); ctx.files.save(x); sh.update(); render(); }
     else if (m === 'ren') renameSheet(x, () => sh.update());
     else if (m === 'folder') folderSheet([x], () => { sh.update(); render(); });
-    else if (m === 'send') { if (variantsOf(x).length) pickFormat([x], (list) => shareMany(list)); else shareRec(x, b); }
+    else if (m === 'send') shareSheet(x, sh);
     else if (m === 'fsend') { const r = ctx.files.get(b.dataset.f); if (r) shareMany([r]); }
     else if (m === 'fdel') {
       const r = ctx.files.get(b.dataset.f);
@@ -1565,9 +1582,7 @@ function menuSheet(id) {
       ui.confirm(t('fmtDelTitle', { fmt: fmtOf(r) }), r.name, t('delete')).then(async (ok) => { if (!ok) return; const nx = await removeFormat(x, r); sh.close(); render(); if (nx) menuSheet(nx.id); });
     }
     else if (m === 'todev') { sh.close(); ctx.sendTo(x); }
-    else if (m === 'conv') { sh.close(); convSheet([x.id]); }
     else if (m === 'vaudio') { sh.close(); convSheet([x.id], { fmt: 'm4a' }); }
-    else if (m === 'shareAs') shareAsSheet(x, sh);
     else if (m === 'spec') { sh.close(); import('./specsheet.js').then((M) => M.spectrumSheet(ctx, x)).catch((e) => { ctx.log && ctx.log('анализ звука не открылся: ' + (e && e.message), 'w'); }); }
     else if (m === 'del') { sh.close(); removeTrack(x); }
   }));
@@ -1596,11 +1611,22 @@ async function shareMany(xs) {
   finally { sharing = false; }
 }
 
-// Поделиться как MP3 / M4A / OGG / WAV / FLAC: конвертер делает файл (он же — в медиатеке) и сразу отдаёт «Поделиться»
-function shareAsSheet(x, parent) {
-  const { t, ui } = ctx, F = [['mp3', 'MP3'], ['m4a', 'M4A'], ['opus', 'OGG (Opus)'], ['wav', 'WAV'], ['flac', 'FLAC']];
-  ui.sheet(() => ui.snav(t('shareAs')) + '<div class="group">' + F.map(([k, l]) => '<button class="cell act" data-sf="' + k + '">' + l + '</button>').join('') + '</div>',
-    (el, sh) => el.addEventListener('click', (e) => { const b = e.target.closest('[data-sf]'); if (!b) return; sh.close(); if (parent) parent.close(); convSheet([x.id], { fmt: b.dataset.sf, share: true }); }));
+// «Поделиться…» (разбор экранов 14.12.2026: три пункта меню — один): файл как есть (и уже сделанные форматы — тоже как есть),
+// в другом формате (MP3 / M4A / OGG / WAV / FLAC: конвертер делает файл — он же остаётся в медиатеке — и сразу отдаёт «Поделиться»)
+// и «Конвертировать…» — конвертер с настройкой, без отправки
+function shareSheet(x, parent) {
+  const { t, ui } = ctx, F = [['mp3', 'MP3'], ['m4a', 'M4A'], ['opus', 'OGG (Opus)'], ['wav', 'WAV'], ['flac', 'FLAC']], vs = variantsOf(x);
+  ui.sheet(() => ui.snav(t('shareDots')) + '<div class="hdr">' + esc(t('share.asIs')) + '</div><div class="group">' +
+    [x, ...vs].map((r) => '<button class="cell act" data-sx="' + esc(r.id) + '"><span class="grow">' + esc(fmtOf(r)) + (r.id === x.id && vs.length ? ' <span class="l2">' + esc(t('fmtSource')) + '</span>' : '') + '</span><span class="val">' + esc(sizeMb(r)) + '</span></button>').join('') + '</div>' +
+    '<div class="hdr">' + esc(t('shareAs')) + '</div><div class="group">' + F.map(([k, l]) => '<button class="cell act" data-sf="' + k + '">' + l + '</button>').join('') + '</div>' +
+    '<div class="group" style="margin-top:16px"><button class="cell act" data-sconv>' + esc(t('convertTo')) + '</button></div>',
+  (el, sh) => el.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-sx]'), b = e.target.closest('[data-sf]');
+    if (a) { const r = ctx.files.get(a.dataset.sx); if (!r) return; if (r.id === x.id) shareRec(x, a); else shareMany([r]); return; }
+    if (!b && !e.target.closest('[data-sconv]')) return;
+    sh.close(); if (parent) parent.close();
+    convSheet([x.id], b ? { fmt: b.dataset.sf, share: true } : {});
+  }));
 }
 
 // Поделиться записью (Telegram, почта, другое приложение — системный выбор; на компьютере — «Сохранить как»): файл как есть
@@ -1765,6 +1791,25 @@ function selSongsSheet() {
 
 // Корзина: удалённое хранится неделю; вернуть группой (запись, дорожки, форматы) или убрать насовсем
 const TRASH_DAYS = 7;
+// «⋯» медиатеки (разбор экранов 14.12.2026): редкие фильтры, сортировка и корзина — то, что раньше стояло второй строкой над списком
+function optsSheet() {
+  const { t, ui } = ctx;
+  const body = () => {
+    const sess = curSong(), ff = !sess ? (ML.f === 'this' ? 'all' : ML.f) : ML.fTouched ? ML.f : 'this', n = trashHeads().length; // тот же выбор, что в libHTML
+    const row = (attr, on, label) => '<button class="cell act" ' + attr + ' aria-pressed="' + on + '"><span class="grow">' + esc(label) + '</span>' + (on ? ui.icons.check : '') + '</button>';
+    return ui.snav(t('lib.opts')) + '<div class="hdr">' + esc(t('lib.show')) + '</div><div class="group">' +
+      (sess ? ['this'] : []).concat(['all', 'songs', 'free']).map((k) => row('data-of="' + k + '"', ff === k, t('f.' + k))).join('') + '</div>' +
+      '<div class="hdr">' + esc(t('sort')) + '</div><div class="group">' + ['date', 'name', 'dur', 'size'].map((k) => row('data-os="' + k + '"', (ML.sort || 'date') === k, t('s.' + k))).join('') + '</div>' +
+      '<div class="group" style="margin-top:16px"><button class="cell act" data-otrash><span class="grow">' + esc(t('trashTitle')) + '</span><span class="val num">' + (n || '') + '</span></button></div>';
+  };
+  ui.sheet(body, (el, sh) => el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-of], [data-os], [data-otrash]');
+    if (!b) return;
+    if (b.hasAttribute('data-otrash')) { sh.close(); trashSheet(); return; }
+    if (b.dataset.of) { ML.f = b.dataset.of; ML.fTouched = true; } else ML.sort = b.dataset.os;
+    sh.update(); render();
+  }));
+}
 const trashHeads = () => ctx.files.trashed().filter((r) => !r.stem && (!r.trash.by || r.trash.by === r.id));
 const trashGroup = (id) => ctx.files.trashed().filter((r) => r.id === id || r.trash.by === id).map((r) => r.id);
 function trashSheet() {
@@ -1854,6 +1899,13 @@ function renameSheet(x, after) {
   });
 }
 
+// Пункты «⋯» плеера: виды, которые не в сегменте, и выбор вида плеера (в «Минимале» вид закреплён — пункта нет)
+function playerMoreItems() {
+  const { t } = ctx, v = pview(), mt = AU.cur && MT.isMt(AU.cur); // у мультитрека вид всегда «Дорожки»
+  const set = (k) => { st().pview = v === k ? 'wave' : k; ctx.store.save(); render(); };
+  return [...(mt ? [] : PV_MORE.map((k) => ({ icon: I[k], label: t('pv.' + k) + (v === k ? ' ✓' : ''), run: () => set(k) }))),
+    ...(ctx.mono ? [] : [{ icon: I.disc, label: t('styleBtn'), run: styleSheet }])];
+}
 function styleSheet() {
   const { t, ui } = ctx;
   ui.sheet(() => ui.snav(t('player')) + '<div class="hdr">' + t('view') + '</div><div class="stycards" role="group" aria-label="' + t('view') + '">' + ['wave', 'vinyl'].map((k) => '<button class="stycard' +
@@ -2018,6 +2070,7 @@ function act(a, el) {
     case 'apick': pickSheet(curSong()); break;
     case 'aload2': { const x = ctx.files.get(el.dataset.id); if (x) { load(x); render(); } break; }
     case 'astyle': styleSheet(); break;
+    case 'apmore': holdMenu(el, playerMoreItems(), t('pv.more')); break;
     case 'mlplay': {
       const x = ctx.files.get(el.dataset.id);
       if (!x) break;
@@ -2044,6 +2097,7 @@ function act(a, el) {
       break;
     }
     case 'mltrash': trashSheet(); break;
+    case 'mlopts': optsSheet(); break;
     case 'mlsong': if (ML.sel && ML.sel.size) selSongsSheet(); break;
     case 'mldel': if (ML.sel && ML.sel.size) removeSelected(); break;
     case 'mlsend': if (ML.sel && ML.sel.size) pickFormat([...ML.sel].map((id) => ctx.files.get(id)).filter(Boolean), (list) => shareMany(list)); break;
@@ -2112,7 +2166,6 @@ function bind() {
     const s = host.querySelector('[data-mlq]');
     if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch { /* ignore */ } }
   });
-  on(host, 'change', (e) => { if (e.target.hasAttribute('data-mls')) { ML.sort = e.target.value; render(); } });
   // Волна: нажать — перемотать, тянуть A или B — сдвинуть фрагмент
   let wf = null;
   on(host, 'pointerdown', (e) => {
