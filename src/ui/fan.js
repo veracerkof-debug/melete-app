@@ -39,7 +39,7 @@ export function layoutFan(n, cx, cy, W = 390, H = 844) {
       if (!P.every((p, i) => P.every((q, j) => j <= i || Math.abs(p.x - q.x) >= bw + gap || Math.abs(p.y - q.y) >= bh + gap))) continue;
       const loX = R + bw / 2 + 4, hiX = W - R - bw / 2 - 4, loY = R + top + 10, hiY = H - R - (bh - top) - 6;
       if (loX > hiX || loY > hiY) break; // по высоте или ширине кольцо целиком не помещается — прежняя раскладка дугами
-      const Cx = Math.max(loX, Math.min(hiX, cx)), Cy = Math.max(loY, Math.min(hiY, cy - R - 46 * u));
+      const Cx = Math.max(loX, Math.min(hiX, W / 2)), Cy = Math.max(loY, Math.min(hiY, cy - R - 46 * u)); // по центру экрана по ширине (слово автора 14.12.2026), над точкой касания по высоте
       return { u, lo: -180, hi: 180, full: true, v: 0, bw, bh, top, pts: P.map((p, i) => ({ a: A[i], x: Cx - cx + p.x, y: Cy - cy + p.y, ring: 0, i })) };
     }
   }
