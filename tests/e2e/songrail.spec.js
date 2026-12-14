@@ -66,8 +66,8 @@ test('песни: переключатели строки (выученност�
   await page.locator('#sheetLayer label.cell', { hasText: 'Выученность' }).click(); await page.waitForTimeout(300);
   await page.click('#sheetLayer [data-sv="close"]'); await page.waitForTimeout(400);
   expect(await page.locator('.skey').count()).toBe(0); expect(await page.locator('.sbars').count()).toBe(0);
-  // поиск: кнопка раскрывает строку, «Отмена» закрывает и сбрасывает
-  await page.click('[data-act="songsearch"]'); await page.waitForSelector('[data-input="q"]');
+  // поиск: строка под шапкой (14.12.2026), «Отмена» появляется с текстом и сбрасывает
+  await page.click('[data-input="q"]');
   await page.keyboard.type('песня 0003'); await page.waitForTimeout(500);
   expect(await page.locator('button.stile3').count()).toBe(1);
   await page.click('[data-act="songsearchx"]'); await page.waitForTimeout(400);

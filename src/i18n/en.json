@@ -299,6 +299,13 @@
   "songs.noCat": "No category",
   "songs.search": "Search",
   "songs.searchAria": "Search by title or artist",
+  "songs.segAria": "Songs or setlists",
+  "songs.searchHint": "Search: title, artist",
+  "songs.new": "New song",
+  "songs.fromHolyrics": "Import from Holyrics",
+  "songs.fromFolder": "From a folder",
+  "songs.fromFile": "From a file",
+  "songs.openPage": "Open page",
   "songs.count": [
     "{n} song",
     "{n} songs"

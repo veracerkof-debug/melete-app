@@ -29,8 +29,7 @@ test('телефон: библиотека → выбрать все → «В с
   await shot(page, 'p1-library');
   const b0 = await page.locator('button.stile3').first().boundingBox(); // выбор — удержанием (кнопки «Выбрать» нет, слово автора 01.12.2026)
   await page.mouse.move(b0.x + 40, b0.y + 20); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up();
-  await page.locator('.sfmore summary').click(); // телефон: удержание — правка песни, выбор в «Ещё»
-  await page.locator('[data-sfact]', { hasText: 'Выбрать несколько' }).click(); await page.waitForTimeout(300);
+  await page.locator('.hmenu button', { hasText: 'Выбрать несколько' }).click(); // удержание — одно меню (14.12.2026) await page.waitForTimeout(300);
   await expect(page.locator('.selbar .selt')).toContainText('1');
   await page.click('[data-act="selall"]'); await page.waitForTimeout(250);
   await expect(page.locator('.selbar .selt')).toContainText('6');
@@ -167,7 +166,7 @@ test('телефон: история — поиск по песне, копия 
   ].map((e) => (e.id === 'h4' ? { ...e, kind: 'goal' } : e)));
   await page.reload(); await page.waitForTimeout(1200);
   await melete.tab('library'); await page.waitForTimeout(500);
-  await page.click('[data-act="setlists"]'); await page.waitForTimeout(600);
+  await page.click('[data-seg="lseg"] [data-v="sets"]'); await page.waitForTimeout(800); // сегмент «Сет-листы» (14.12.2026)
   await expect(page.locator('.slh')).toHaveCount(3);
   await shot(page, 'h1-history');
   // «где играли „Бог верный“»
@@ -196,7 +195,7 @@ test('телефон: история — поиск по песне, копия 
   await expect(page.locator('.sleditor .slrow')).toHaveCount(2);
   expect((await stored(page)).filter((x) => x.title === '').length).toBe(1);
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  await page.click('[data-seg="lseg"] [data-v="songs"]'); await page.waitForTimeout(500);
   // карточка песни: «Играли: N раз» — прошедшие события (h1, h2), не цель и не будущие
   { const sid = await page.locator('button.stile3', { hasText: 'Бог верный' }).getAttribute('data-song'); await page.evaluate((i) => window.__melete.go('library', i), sid); } await page.waitForTimeout(600); // карточка — напрямую
   await expect(page.locator('.slplays')).toContainText('2 раза');

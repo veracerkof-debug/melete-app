@@ -305,6 +305,13 @@
   "songs.noCat": "Без категории",
   "songs.search": "Поиск",
   "songs.searchAria": "Поиск по названию или исполнителю",
+  "songs.segAria": "Песни или сет-листы",
+  "songs.searchHint": "Поиск: название, исполнитель",
+  "songs.new": "Новая песня",
+  "songs.fromHolyrics": "Импорт из Holyrics",
+  "songs.fromFolder": "Из папки",
+  "songs.fromFile": "Из файла",
+  "songs.openPage": "Открыть страницу",
   "songs.count": [
     "{n} песня",
     "{n} песни",
