@@ -4461,5 +4461,12 @@
   "stage.step.2": "Loud",
   "lay.s.drums": "Drums",
   "fan.favs": "Favorite tools",
-  "fan.favsSub": "First in the fan and in the quick access row"
+  "fan.favsSub": "First in the fan and in the quick access row",
+  "songs.segAria": "Songs or setlists",
+  "songs.searchHint": "Search: title, artist",
+  "songs.new": "New song",
+  "songs.fromHolyrics": "Import from Holyrics",
+  "songs.fromFolder": "From a folder",
+  "songs.fromFile": "From a file",
+  "songs.openPage": "Open page"
 }

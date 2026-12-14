@@ -33,7 +33,8 @@ import { toolLabel } from '../groups.js';
 import { reportSheet, ideaSheet } from './report.js';
 import { checkSheet } from './selfcheck.js';
 import { diagSheet } from './diag.js';
-import { songImportMenu } from './songimport.js';
+import { songImportMenu, songImport } from './songimport.js';
+import { folderAvailable } from '../folder.js';
 import { shareSheet, shareMenu } from './share.js';
 import { createPanel, legalSheet, unverifiedSheet } from './panel.js';
 import { calendarHTML, bindCalendar, calAct } from './calendar.js';
@@ -57,6 +58,13 @@ const SM = {
   edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   share: '<svg viewBox="0 0 24 24"><path d="M12 15V4M8 7.5 12 3.5l4 4M6 11H5v9h14v-9h-1"/></svg>',
   del: '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/></svg>',
+  page: '<svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20.5H7zM14 3.5v4h4"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  pick: '<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5"/></svg>',
+  box: '<svg viewBox="0 0 24 24"><path d="M4 6h16v4H4zM5.5 10v9h13v-9M10 13.5h4"/></svg>',
+  file: '<svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20.5H7zM14 3.5v4h4M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg>',
+  wifi: '<svg viewBox="0 0 24 24"><path d="M3.5 9.5a12 12 0 0 1 17 0M6.5 12.5a7.5 7.5 0 0 1 11 0M9.5 15.5a3 3 0 0 1 5 0"/><circle cx="12" cy="18.5" r="1"/></svg>',
+  folder: '<svg viewBox="0 0 24 24"><path d="M3.5 6.5h6l2 2h9v10h-17z"/></svg>',
 };
 
 let pageSwiping = false, tabSwipe = null;
@@ -188,6 +196,8 @@ export function createShell(app, root) {
       if (!h) view.song = null;
       main.innerHTML = h || libraryHTML(app, view);
       if (!h) { lazyMore(main, view); railRendered(main); }
+      // сегмент «Сет-листы» (телефон): окно сет-листов прямо в ленте, с входом в календарь, как у шторки
+      if (!h && main.querySelector('[data-slinline]')) import('./setlists.js').then((m) => { const host = main.querySelector('[data-slinline]'); if (host && !host.childElementCount) m.mountSetlists(app, host, { cal: true, state: view.slS || (view.slS = { q: '', open: '' }) }); });
       coreHelp(app, 'songs');
     } else if (dpro() && !view.classic) { main.innerHTML = deskTodayHTML(app); }
     else { main.innerHTML = (dpro() ? '<button class="dclassic top" data-act="deskclassic">' + t('desk.centre') + '</button>' : '') + homeHTML(app); mountStones(app, main); mountHomeBeginner(app, main); if (!app.store.state.settings.toolsOnly) coreHelp(app, 'start'); }
@@ -287,6 +297,7 @@ export function createShell(app, root) {
     const d = b.dataset;
     // правка главной (блоки: меньше, больше, убрать, вернуть, готово)
     if (d.hbe) { if (homeEditAct(app, d.hbe)) render(); return true; }
+    if (d.v && b.closest('[data-seg="lseg"]')) { view.lseg = d.v === 'sets' ? 'sets' : ''; view.sel = null; render(); main.scrollTop = 0; return true; } // «Песни | Сет-листы»
     if (homeEditing() && b.closest('.hblk')) return true; // в правке главной кнопки блоков (календарь, события, начать) не срабатывают
     if (routinesClick(app, e, render)) return true; // планы занятия на экране «Песни»
     if ((d.act === 'free' || d.act === 'begstart' || d.act === 'study') && panel.page && begBarOn(app.store.state.settings)) panel.close(); // нижняя панель новичка видна и над «Ещё»/«Неделей»
@@ -318,7 +329,7 @@ export function createShell(app, root) {
     else if (d.act === 'tagf') { view.tag = view.tag === d.c ? '' : d.c; view.genre = ''; view.dup = false; view.sel = null; render(); window.scrollTo(0, 0); } // чип тега; повторное касание — все
     else if (d.act === 'songsearch') { view.searchOpen = true; render(); const i = main.querySelector('[data-input="q"]'); if (i) i.focus(); }
     else if (d.act === 'songsearchx') { view.searchOpen = false; view.q = ''; render(); }
-    else if (d.act === 'songview') import('./songview.js').then((m) => m.songViewSheet(app, view, render, { share: () => shareMenu(app), import: () => songImportMenu(app, render) }));
+    else if (d.act === 'songview') import('./songview.js').then((m) => m.songViewSheet(app, view, render, { share: () => shareMenu(app) }));
     else if (d.act === 'selarch' || d.act === 'selunarch') {
       const ids = view.sel ? [...view.sel] : [], on = d.act === 'selarch', n = archiveSongs(app.store, ids, on);
       log('songs', (on ? 'в архив' : 'из архива') + ': ' + n + ' из ' + ids.length + ' (выбор в списке)');
@@ -396,6 +407,15 @@ export function createShell(app, root) {
     else if (d.act === 'free') { if (begBarOn(app.store.state.settings)) startBeg(app, false); else app.startSession('free'); } // новичок: занятие по плану (время с главной)
     else if (d.act === 'stage') import('./stage.js').then((m) => m.stagePick(app));
     else if (d.act === 'addSong') songForm(app, null, (id) => go('library', id));
+    else if (d.act === 'songadd') { // «+» в шапке «Песен» (телефон): новая песня или импорт; импорт — как и прежде, в церковном режиме
+      const added = () => go('library'), items = [{ icon: SM.plus, label: t('songs.new'), run: () => songForm(app, null, (id) => go('library', id)) }];
+      if (app.store.state.settings.church) {
+        items.push({ icon: SM.wifi, label: t('songs.fromHolyrics'), run: () => import('./holyrics.js').then((m) => m.holyricsSheet(app, added)) });
+        if (folderAvailable()) items.push({ icon: SM.folder, label: t('songs.fromFolder'), run: () => import('./songsource.js').then((m) => m.sourceSheet(app, added)) });
+        items.push({ icon: SM.file, label: t('songs.fromFile'), run: () => songImport(app, added) });
+      }
+      if (items.length === 1) items[0].run(); else holdMenu(b, items, t('songs.add'));
+    }
     // команда: отправить песню или выбрать песни; принять файл .melete
     else if (d.act === 'share') { if (d.sid) shareSheet(app, { songIds: [d.sid] }); else shareMenu(app); }
     else if (d.act === 'songImport') songImportMenu(app, () => go('library'));
@@ -427,20 +447,21 @@ export function createShell(app, root) {
     only: () => homeEditing(), // перестановка блоков — только в правке (карандаш); удержание на главной теперь открывает кольцо инструментов (слово автора 13.12.2026)
     onDrop: (ids) => { const st = app.store.state.settings, L = homeLayout(st); L.order = [...ids, ...L.order.filter((k) => !ids.includes(k))]; setHomeLayout(st, L); app.store.settingsChanged(); render(); },
   });
-  // Песня в списке: удержание — меню (играть, изменить, отправить, удалить), как у значков приложений в телефоне
+  // Песня в списке: удержание — одно меню, как в iOS 13 (14.12.2026; раньше телефон сразу открывал форму правки, а выбор прятался в «Ещё»):
+  // «Открыть страницу», «Изменить», «В сет-лист», «Выбрать несколько», «Поделиться», «В архив», «Удалить»; касание — по-прежнему занятие
   onHold(root, 'button.stile3[data-song]', (b) => {
     const id = b.dataset.song, s = app.store.songById(id);
     if (!s) return;
     const items = [
-      { icon: SM.edit, label: t('songs.sel'), run: () => { view.sel = new Set([id]); render(); } },
-      { icon: SM.play, label: t('song.play'), run: () => app.startSession('song', id) },
+      { icon: SM.page, label: t('songs.openPage'), run: () => go('library', id) },
+      ...(isDesk() ? [{ icon: SM.play, label: t('song.play'), run: () => app.startSession('song', id) }] : []),
       { icon: SM.edit, label: t('song.edit'), run: () => songForm(app, id, () => render()) },
+      { icon: SM.plus, label: t('songs.toSet'), run: () => import('./setlists.js').then((m) => m.addToSetlist(app, [id], () => render())) },
+      { icon: SM.pick, label: t('songs.sel'), run: () => { view.sel = new Set([id]); render(); } },
       { icon: SM.share, label: t('share.title'), run: () => shareSheet(app, { songIds: [id] }) },
-      { icon: SM.edit, label: t(s.archived ? 'songs.unarch' : 'songs.toArch'), run: () => { const on = !s.archived, n = archiveSongs(app.store, [id], on); log('songs', (on ? 'в архив' : 'из архива') + ': ' + n + ' (удержание в списке)'); if (n) toast(t(on ? 'songs.archived' : 'songs.unarchived', { n })); render(); } },
+      { icon: SM.box, label: t(s.archived ? 'songs.unarch' : 'songs.toArch'), run: () => { const on = !s.archived, n = archiveSongs(app.store, [id], on); log('songs', (on ? 'в архив' : 'из архива') + ': ' + n + ' (удержание в списке)'); if (n) toast(t(on ? 'songs.archived' : 'songs.unarchived', { n })); render(); } },
       { icon: SM.del, label: t('song.delete'), danger: true, run: () => confirm(t('song.delTitle', { title: s.title }), t('song.delText'), t('song.delYes')).then((ok) => { if (ok) { deleteSong(app.store, id); render(); } }) },
     ];
-    // телефон: удержание сразу открывает правку; выбор, отправка и удаление — внутри («Ещё»)
-    if (!isDesk()) { songForm(app, id, () => render(), items.filter((x) => x.icon !== SM.play && x.label !== t('song.edit')).map((x) => ({ label: x.label, danger: x.danger, run: x.run }))); return; }
     holdMenu(b, items, s.title);
   });
   // Карточка песни: удержание плитки текста или инфо — правка на месте (✓ сохранить, ✕ отмена)

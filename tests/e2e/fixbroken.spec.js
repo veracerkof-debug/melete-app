@@ -7,9 +7,8 @@ test('календарь: открывается из «Сет-листов» и
   await page.evaluate(() => window.__melete.go('calendar')); await page.waitForTimeout(600);
   await expect(page.locator('.calhd')).toBeVisible(); // раньше go() подменял экран без вкладки первой вкладкой
   await melete.tab('library'); await page.waitForTimeout(500);
-  await page.locator('#main [data-act="setlists"]').first().click(); await page.waitForTimeout(600);
-  await page.locator('.sheet [data-slcal]').click(); await page.waitForTimeout(700);
-  await expect(page.locator('.sheet [data-slcal]')).toHaveCount(0);
+  await page.click('[data-seg="lseg"] [data-v="sets"]'); await page.waitForTimeout(800); // сет-листы — сегмент экрана «Песни» (14.12.2026)
+  await page.locator('.slinline [data-slcal]').click(); await page.waitForTimeout(700);
   await expect(page.locator('.calhd')).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -227,8 +227,8 @@ for (const [w, h] of SIZES) {
       await page.click('#sheetLayer [data-sv="close"]'); await page.waitForTimeout(500);
       await check(page, 'songlib-tags-' + theme, 'body', w, h);
       expect(await page.locator('.slhd.tgm').count()).toBeGreaterThan(1);
-      // поиск раскрывается в строку
-      await page.click('[data-act="songsearch"]'); await page.waitForTimeout(300);
+      // поиск — строка под шапкой (14.12.2026)
+      await page.click('[data-input="q"]'); await page.waitForTimeout(300);
       await check(page, 'songsearch-' + theme, 'body', w, h);
     });
   }

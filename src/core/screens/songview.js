@@ -18,8 +18,7 @@ export function songViewSheet(app, view, rerender, acts = {}) {
       '<div class="hdr">' + t('sv.tagsHdr') + '</div><div class="cellcol"><div class="svtags">' +
       L.tags.map((x) => '<span class="svtag"><i class="cdot" style="background:' + x.color + '"></i>' + esc(x.name) + '<b class="num">' + countInTag(songs, L, x.id) + '</b></span>').join('') +
       '<button type="button" class="svtag edit" data-sv="tags">' + t('sv.editTags') + '</button></div></div>' +
-      '<div class="group" style="margin-top:14px"><button class="cell act" data-sv="filter">' + t('songs.sortFilter') + '</button><button class="cell act" data-sv="share">' + t('share.team') + '</button>' +
-      (st.church ? '<button class="cell act" data-sv="import">' + t('songs.import') + '</button>' : '') + '</div>';
+      '<div class="group" style="margin-top:14px"><button class="cell act" data-sv="filter">' + t('songs.sortFilter') + '</button><button class="cell act" data-sv="share">' + t('share.team') + '</button></div>'; // импорт — в меню «+» шапки (14.12.2026)
   };
   sheet(body, (el, sh) => {
     el.addEventListener('click', (e) => {
@@ -31,7 +30,6 @@ export function songViewSheet(app, view, rerender, acts = {}) {
       else if (a === 'tags') libManager(app, () => { sh.update(); rerender(); });
       else if (a === 'filter') { sh.close(); songFilterSheet(app, view, rerender); }
       else if (a === 'share') { sh.close(); if (acts.share) acts.share(); }
-      else if (a === 'import') { sh.close(); if (acts.import) acts.import(); }
     });
     el.addEventListener('change', (e) => {
       const k = e.target.dataset && e.target.dataset.sw; if (!k || !['bars', 'key', 'min'].includes(k)) return;

@@ -4415,5 +4415,12 @@
   "stage.step.2": "Baland",
   "lay.s.drums": "Barabanlar",
   "fan.favs": "Sevimli asboblar",
-  "fan.favsSub": "Yelpigʻichda va tezkor qatorda birinchi"
+  "fan.favsSub": "Yelpigʻichda va tezkor qatorda birinchi",
+  "songs.segAria": "Qoʻshiqlar yoki set-listlar",
+  "songs.searchHint": "Qidirish: nomi, ijrochi",
+  "songs.new": "Yangi qoʻshiq",
+  "songs.fromHolyrics": "Holyrics’dan import",
+  "songs.fromFolder": "Jilddan",
+  "songs.fromFile": "Fayldan",
+  "songs.openPage": "Sahifani ochish"
 }

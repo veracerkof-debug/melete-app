@@ -506,10 +506,12 @@ export function copySheet(app, srcId, done = () => {}) {
 // Окно «Сет-листы»: впереди и прошедшие по месяцам, поиск по названию и по песне.
 // opts: cur — текущий (на сцене); q — начальный поиск; add — id песен: касание сет-листа добавляет их туда (из библиотеки);
 // onPick(id) — «Открыть» (по умолчанию — на сцену); work — предложить собрать сет-лист из рабочей сцены; onDone — окно закрыто
-export function setlistsSheet(app, opts = {}) {
-  const { cur = '', add = null, work = false, onPick = null, onDone = () => {}, onChanged = () => {} } = opts;
+// Само окно — в двух местах (14.12.2026): в шторке (setlistsSheet) и прямо на экране «Песни» в сегменте «Сет-листы» (mountSetlists).
+// Возвращает разметку без шапки шторки и привязку обработчиков; sh — { close, update } шторки или встроенной панели
+function setlistsCore(app, opts = {}) {
+  const { cur = '', add = null, work = false, onPick = null, onChanged = () => {} } = opts;
   const store = app.store, c = ensureCal(store.state, t);
-  const S = { q: opts.q || '', open: '' };
+  const S = opts.state || { q: opts.q || '', open: '' }; // встроенная панель хранит поиск и раскрытый сет-лист между перерисовками экрана
   const hist = () => SL.historyOf(store.state, { q: S.q, songById: store.songById });
   const rowH = (r) => {
     const open = S.open === r.id && !add, k = kindOf(c, r.kind);
@@ -529,13 +531,13 @@ export function setlistsSheet(app, opts = {}) {
       past.map((m) => '<div class="hdr">' + esc(monthTxt(m.ts)) + '</div><div class="group">' + m.rows.map(rowH).join('') + '</div>').join('');
   };
   const workSongs = () => workEvent(store.state.settings).songs.filter((id) => store.songById(id));
-  const body = () => snav(add ? t('sl.pickTitle') : t('sl.title')) +
+  const inner = () =>
     '<div class="slhtop"><label class="search slsearch"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input type="search" data-slhq placeholder="' + esc(t('sl.histSearch')) + '" aria-label="' + esc(t('sl.histSearch')) + '" value="' + esc(S.q) + '"></label>' +
     '<button class="btn fill slnew" data-slnew aria-label="' + esc(t('sl.new')) + '">' + IC.plus + '<span>' + esc(t('sl.newBtn')) + '</span></button></div>' +
     (opts.cal && !add ? '<div class="group"><button class="cell act" data-slcal><span class="grow">' + esc(t('cal.title')) + '</span><span class="l2" aria-hidden="true">›</span></button></div>' : '') + // вход в календарь рядом с сет-листами
     (work && workSongs().length ? '<div class="group"><button class="cell act center" data-slwork>' + esc(t('sl.fromWork', { n: workSongs().length })) + '</button></div>' : '') +
     '<div data-slhlist>' + listHTML() + '</div>';
-  sheet(body, (el, sh) => {
+  const bind = (el, sh) => {
     const repaint = () => { const l = el.querySelector('[data-slhlist]'); if (l) l.innerHTML = listHTML(); };
     el.addEventListener('input', (e) => { if (e.target.matches('[data-slhq]')) { S.q = e.target.value; S.open = ''; repaint(); } });
     el.addEventListener('click', async (e) => {
@@ -571,7 +573,21 @@ export function setlistsSheet(app, opts = {}) {
         setlistEditor(app, ev.id, { onChange: onChanged, onClose: () => sh.update() });
       }
     });
-  }, { onClose: onDone });
+  };
+  return { title: add ? t('sl.pickTitle') : t('sl.title'), inner, bind };
+}
+
+export function setlistsSheet(app, opts = {}) {
+  const core = setlistsCore(app, opts);
+  sheet(() => snav(core.title) + core.inner(), (el, sh) => core.bind(el, sh), { onClose: opts.onDone || (() => {}) });
+}
+
+// Сегмент «Сет-листы» на экране «Песни» (телефон): то же окно прямо в ленте, без шторки; закрывать нечего
+export function mountSetlists(app, host, opts = {}) {
+  const core = setlistsCore(app, opts);
+  const paint = () => { host.innerHTML = core.inner(); };
+  paint();
+  core.bind(host, { close: () => {}, update: paint });
 }
 
 // Библиотека → выбранные песни в сет-лист: выбрать существующий (касанием) или создать новый

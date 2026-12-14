@@ -4489,5 +4489,12 @@
   "stage.step.2": "Громко",
   "lay.s.drums": "Ударные",
   "fan.favs": "Любимые инструменты",
-  "fan.favsSub": "Первые в веере и в ряду быстрого доступа"
+  "fan.favsSub": "Первые в веере и в ряду быстрого доступа",
+  "songs.segAria": "Песни или сет-листы",
+  "songs.searchHint": "Поиск: название, исполнитель",
+  "songs.new": "Новая песня",
+  "songs.fromHolyrics": "Импорт из Holyrics",
+  "songs.fromFolder": "Из папки",
+  "songs.fromFile": "Из файла",
+  "songs.openPage": "Открыть страницу"
 }
