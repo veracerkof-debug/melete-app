@@ -6,7 +6,7 @@ test('правка главной: камень — в плитке недели
   await melete.open();
   await page.waitForSelector('.hblk[data-hb="week"]');
   await expect(page.locator('.hblk[data-hb="week"] .hgstone')).toHaveCount(1);
-  await melete.click('.hedit'); await page.waitForTimeout(400); // карандаш — режим правки (удержание теперь открывает кольцо)
+  await melete.click('[data-act="homemore"]'); await page.locator('.hmenu button', { hasText: 'Правка экрана' }).click(); await page.waitForTimeout(400); // «⋯» в шапке → «Правка экрана» (14.12.2026; удержание открывает кольцо)
   await expect(page.locator('.hbedit')).toHaveCount(1);
   await expect(page.locator('.hblk[data-hb="league"]')).toHaveCount(0); // отдельного блока нет
   await expect(page.locator('.hblk[data-hb="week"] .hgstone')).toHaveCount(1); // камень на месте

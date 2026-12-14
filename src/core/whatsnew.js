@@ -204,6 +204,9 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 72, d: '2026-12-14', ru: ['Главная: справа в шапке лицо маскота и «⋯» с правкой экрана и помодоро; вся карточка недели открывает экран «Неделя»', 'Главная: событие сегодня — строкой под неделей, касание открывает календарь; строка песни теперь одна кнопка', 'Внизу одна полоса «Сейчас»: время занятия и, если звучит запись, её пауза справа', 'Нижняя панель больше не уходит в правку по удержанию; в веере «Все инструменты»'],
+    en: ['Home: the mascot face and “⋯” (edit screen, Pomodoro) on the right of the header; the whole week card opens the Week screen', 'Home: today\'s event as a row under the week, tap to open the calendar; a song row is now one button', 'One “Now” bar at the bottom: session time and, if a recording plays, its pause button on the right', 'The tab bar no longer goes into edit mode on hold; the fan says “All tools”'],
+    uz: ['Bosh sahifa: sarlavhada oʻngda maskot yuzi va «⋯» (ekranni tahrirlash, pomodoro); hafta kartochkasining hammasi «Hafta» ekranini ochadi', 'Bosh sahifa: bugungi tadbir hafta ostida bir qator, bosilsa kalendar ochiladi; qoʻshiq qatori endi bitta tugma', 'Pastda bitta «Hozir» tasmasi: mashgʻulot vaqti va yozuv yangrasa, oʻngda uning pauzasi', 'Pastki panel bosib turilganda endi tahrirga oʻtmaydi; yelpigʻichda «Barcha asboblar»'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

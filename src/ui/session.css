@@ -372,6 +372,12 @@ html:has(.session),html:has(.session) body{overscroll-behavior-x:none}
 .minibar .mbt b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .minibar .mbt span{font-size:13px;color:var(--l2)}
 .minibar .mbgo{color:var(--l2);flex:none}
+.minibar .mbmain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;height:100%;text-align:left;color:inherit}
+.minibar.np{padding-right:6px}
+.minibar .mbnp{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:999px;color:var(--tint-text)}
+.minibar .mbnp[hidden]{display:none}
+.minibar .mbnp svg{width:22px;height:22px}
+.minibar.np .mbgo{display:none}
 html.hasmini .fab{display:none}
 @media (prefers-reduced-motion:reduce){.minibar{animation:none}}
 

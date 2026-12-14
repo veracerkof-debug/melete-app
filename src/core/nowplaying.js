@@ -25,7 +25,7 @@ export function initNowPlaying(app) {
     '<button class="npb" type="button" data-np="next" aria-label="' + t('np.next') + '">' + IC.next + '</button></div>';
   document.body.appendChild(bar);
   const q = (s) => bar.querySelector(s), title = q('.npti b'), time = q('.npti span'), fill = q('.npseek b'), seek = q('.npseek'), play = q('.npplay');
-  let dismissed = false, armed = false, wasPlaying = false, lastId = null, drag = false, st = null;
+  let dismissed = false, armed = false, wasPlaying = false, lastId = null, drag = false, st = null, merged = null;
 
   const remote = () => (app.remote || {}).audio;
   const cmd = (c) => { const r = remote(); if (!r || !r.cmd) return; Promise.resolve(r.cmd(c)).catch((e) => log('плеер', 'полоска: команда ' + c.a + ' не удалась: ' + (e && e.message || e), 'w')); setTimeout(tick, 60); };
@@ -55,7 +55,11 @@ export function initNowPlaying(app) {
     wasPlaying = !!(s && s.playing);
     // «на взводе»: запись играла вне окна плеера — полоска остаётся и на паузе (там её и снимают); окно плеера открыто — взвод сброшен
     if (!s || !s.id || s.shown) armed = false; else if (s.playing) armed = true;
-    const show = live && !dismissed && armed;
+    let show = live && !dismissed && armed;
+    // одна полоса «Сейчас» (14.12.2026): над вкладками уже стоит полоса занятия — запись живёт в ней (shell.js, .minibar.np),
+    // своей полоски здесь нет. В самом занятии полоска плеера стоит, как раньше
+    merged = show && doc.classList.contains('hasmini') && !document.querySelector('.session') ? { name: clean(s.name), playing: !!s.playing } : null;
+    if (merged) show = false;
     if (bar.hidden === show) bar.hidden = !show;
     doc.classList.toggle('hasnp', show);
     if (!show) return;
@@ -109,5 +113,5 @@ export function initNowPlaying(app) {
     y0 = e.clientY; x0 = e.clientX;
     addEventListener('pointerup', upSwipe); addEventListener('pointercancel', upSwipe); // палец ушёл за полоску — всё равно конец жеста
   });
-  app.nowPlaying = { tick };
+  app.nowPlaying = { tick, cmd, merged: () => merged };
 }
