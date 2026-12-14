@@ -196,3 +196,40 @@ for (const [w, h] of SIZES) {
     });
   }
 }
+
+// Библиотека песен (14.12.2026, макет автора): шапка, полоса тегов, карточки с краем, разделы, полоса букв, шторка «Вид списка» —
+// во всех темах и размерах ничего не вылезает; полоса букв и чипы — цели касания ≥ 40 px, полоса отступает от края (системное «Назад»)
+const LIBTAGS = [{ id: 't1', name: 'Прославление', color: '#5B8FD0', text: '' }, { id: 't2', name: 'Поклонение', color: '#9B8BD0', text: '' }, { id: 't3', name: 'Саморазвитие', color: '#6FA37B', text: '' }];
+for (const [w, h] of SIZES) {
+  for (const theme of ['light', 'dark', 'paper', 'oled']) {
+    test('адаптивность ' + w + '×' + h + ' ' + theme + ': песни — теги, полоса букв, «Вид списка»', async ({ page, melete }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width: w, height: h });
+      await page.emulateMedia({ colorScheme: theme === 'light' || theme === 'paper' ? 'light' : 'dark' });
+      const names = ['Адонай (Поклоняюсь я) — Сажда қиламан и очень длинное название', 'Ангелы у трона Твоего', 'Благодарность', 'Бог верный', 'Возьми меня Отец', 'Достоин Ты один', 'Hotel California', 'Basket Case', '1 тест'];
+      const songs = names.map((title, i) => ({ id: 's' + i, title, artist: i % 2 ? 'Brandon Lake, Benjamin Hastings, и ещё один очень длинный исполнитель' : '', key: ['G', 'E', 'Am', 'D', 'C', 'F', 'Bb', 'Eb', ''][i], masteryPct: 20 + i * 10, tags: i % 3 === 0 ? ['t1', 't2'] : i % 3 === 1 ? ['t2'] : [], created: Date.now() + i }));
+      await melete.open({ songs, settings: { lib: { cats: [], genres: [], tags: LIBTAGS } } });
+      await page.evaluate((th) => { if (th === 'paper' || th === 'oled') document.documentElement.dataset.theme = th; }, theme);
+      await page.waitForTimeout(400);
+      await page.evaluate(() => { const b = [...document.querySelectorAll('.tab, .tabbar button')].find((x) => /Песни/.test(x.textContent)); b && b.click(); });
+      await page.waitForTimeout(600);
+      await check(page, 'songlib-' + theme, 'body', w, h);
+      // цели касания: чипы и значки шапки ≥ 40 px, полоса букв ≥ 36 px шириной и с отступом от края
+      for (const b of await page.locator('.slchip, .slib').all()) { const r = await b.boundingBox(); if (r) expect(r.height, 'цель касания ≥ 40').toBeGreaterThanOrEqual(39.5); }
+      const rail = await page.locator('.arail').boundingBox();
+      expect(rail.x, 'отступ полосы от края (системное «Назад»)').toBeGreaterThanOrEqual(12);
+      expect(rail.width).toBeGreaterThanOrEqual(36);
+      expect(rail.y + rail.height, 'полоса над панелью вкладок').toBeLessThanOrEqual(h);
+      // вид «по тегам» и шторка
+      await page.click('[data-act="songview"]'); await page.waitForSelector('#sheetLayer .sheet [data-seg="mode"]'); await page.waitForTimeout(500);
+      await check(page, 'songview-' + theme, '.sheet', w, h);
+      await page.click('#sheetLayer [data-seg="mode"] [data-v="tags"]'); await page.waitForTimeout(300);
+      await page.click('#sheetLayer [data-sv="close"]'); await page.waitForTimeout(500);
+      await check(page, 'songlib-tags-' + theme, 'body', w, h);
+      expect(await page.locator('.slhd.tgm').count()).toBeGreaterThan(1);
+      // поиск раскрывается в строку
+      await page.click('[data-act="songsearch"]'); await page.waitForTimeout(300);
+      await check(page, 'songsearch-' + theme, 'body', w, h);
+    });
+  }
+}

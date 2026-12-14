@@ -9,6 +9,8 @@
 // - Данные новее кода (`schema` больше нашего: откат на прежнюю сборку) — шаги всё равно идут (они идемпотентны),
 //   `schema` не понижается, в журнал — предупреждение. Незнакомые поля не трогаются.
 // - Новый шаг — в конец списка, с датой; совместимость — слепком в tests/fixtures (tests/compat.test.js).
+import { migrateCatsToTags } from './library.js';
+import { log } from './log.js';
 import { tabsMigrate, trainSplit, calmMigrate } from './settings.js';
 
 export const STEPS = [
@@ -18,6 +20,8 @@ export const STEPS = [
   { id: 'trainSplit', run: (s) => trainSplit(s.settings) },
   // прежние яркие цвета меток и событий — спокойнее (11.2026)
   { id: 'calmColors', run: (s) => calmMigrate(s) },
+  // категории песен → теги (14.12.2026, макет «Библиотека песен»); категории остаются в данных
+  { id: 'songCatsToTags', run: (s) => migrateCatsToTags(s, (m) => log('data', m)).changed },
 ];
 export const SCHEMA = STEPS.length;
 

@@ -256,7 +256,7 @@
   "imp.reading": "Reading files…",
   "imp.fail": "The files could not be read",
   "imp.none": "No songs found in the files.",
-  "imp.cat": "Category",
+  "imp.cat": "Tag",
   "imp.go": "Add {n}",
   "imp.dup": "already exists",
   "imp.lines": [
@@ -4379,5 +4379,23 @@
   "sl.inc": "More",
   "sl.noteText": "Note text",
   "sl.saveErr": "Could not save the setlist",
-  "sl.chords": "chords"
+  "sl.chords": "chords",
+  "songs.noTag": "No tag",
+  "songs.selTag": "Tags",
+  "songs.selNoTags": "Clear all tags",
+  "sv.title": "List view",
+  "sv.group": "Group by",
+  "sv.az": "A–Z",
+  "sv.tags": "By tags",
+  "sv.hintAz": "One alphabetical list. A song’s tag is the colour of the card edge. Quick jump by letter on the left.",
+  "sv.hintTags": "Sections by the song’s first tag, alphabetical inside. Quick jump by section on the left.",
+  "sv.show": "Show in each row",
+  "sv.bars": "Mastery",
+  "sv.key": "Key",
+  "sv.min": "Practice time",
+  "sv.tagsHdr": "Tags — colour of the card edge",
+  "sv.editTags": "Edit tags",
+  "sv.railAz": "Quick jump by letter",
+  "sv.railTags": "Quick jump by section",
+  "sv.masteryAria": "Learned: {n} of 5"
 }

@@ -201,6 +201,9 @@ export const NEWS = [
   { n: 67, d: '2026-12-13', ru: ['Главная: виджет Библии под панелью дня — чтение по плану, последнее место или стих дня', 'Удержание на главной открывает кольцо инструментов; правка главной — карандашом', 'Главная не тянется вниз; убраны подсказка «потянуть» и «Повторить»'],
     en: ['Home: a Bible widget under the day panel — plan reading, the last place read or the verse of the day', 'Press and hold on Home opens the tools ring; edit Home with the pencil', 'Home no longer pulls down; the “pull” hint and “Review” are gone'],
     uz: ['Bosh sahifa: kun panelining ostida Bibliya vidjeti — reja boʻyicha oʻqish, oxirgi joy yoki kun oyati', 'Bosh sahifada bosib turish asboblar halqasini ochadi; tahrir — qalamcha bilan', 'Bosh sahifa pastga tortilmaydi; «tortish» maslahati va «Takrorlash» olib tashlandi'] },
+  { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
+    en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
+    uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

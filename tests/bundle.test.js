@@ -11,7 +11,8 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 // Потолки (13.12.2026, сборка dev): подняты на ~3 % от замера, чтобы мелкая правка не краснила тест
-export const CEIL = { rawKB: 2750, gzKB: 985, files: 120 };
+// 14.12.2026: +10 / +3 КБ на библиотеку песен (разделы, полоса букв, перенос категорий в теги; шторки «Вид списка» и «Теги» — по требованию)
+export const CEIL = { rawKB: 2760, gzKB: 988, files: 120 };
 // Тяжёлые зависимости — по имени файла сборки; плюс общее правило: ни один стартовый файл, кроме точки входа, не больше 400 КБ
 const HEAVY = /^(alphaTab|pdf|pdf\.worker|three\.module|sql-wasm|esm|tasks-vision|vision_bundle|ort|onnxruntime|ffmpeg|stems\.worker|mir\.worker|Bravura|sonivox|guitar-)/i;
 const BIG_KB = 400;

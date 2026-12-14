@@ -21,7 +21,8 @@ test('библиотека песен (2000) под ×4: открытие и п�
   // прокрутка к концу подгружает остальное
   for (let i = 0; i < 12; i++) { await page.evaluate(() => { const l = document.querySelector('.slist'); let e = l; while (e && e.scrollHeight <= e.clientHeight + 5) e = e.parentElement; (e || document.scrollingElement).scrollTop += 6000; }); await page.waitForTimeout(250); }
   expect(await melete.count('.stile3'), 'после прокрутки список вырос').toBeGreaterThan(300);
-  // поиск
+  // поиск (кнопка в шапке раскрывает строку)
+  await page.click('[data-act="songsearch"]'); await page.waitForSelector('[data-input="q"]');
   await page.evaluate(() => document.querySelector('[data-input="q"]').focus());
   const t1 = Date.now();
   await page.keyboard.type('номер 17', { delay: 60 });

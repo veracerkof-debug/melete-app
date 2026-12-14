@@ -15,20 +15,20 @@ for (const w of [320, 360, 390, 412]) {
   });
 }
 
-test('песни: таблетки категорий одного образца, длинные названия — с многоточием', async ({ page, melete, errors }) => {
+test('песни: чипы тегов одного образца, длинные названия — с многоточием', async ({ page, melete, errors }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const lib = { cats: [{ id: 'c1', name: 'Церковь', color: '#567198', text: '' }, { id: 'c2', name: 'Работа', color: '#9C7242', text: '' }], genres: [], tags: [] };
+  const lib = { cats: [], genres: [], tags: [{ id: 'c1', name: 'Церковь', color: '#567198', text: '' }, { id: 'c2', name: 'Работа', color: '#9C7242', text: '' }] };
   const long = 'ИИСУС КАМЕНЬ МОЙ / ISO HAYOT TOSHIM — очень длинное название песни для проверки';
-  const mk = (id, title, cat) => ({ id, title, cat, created: Date.now(), createdAt: Date.now() });
+  const mk = (id, title, tag) => ({ id, title, tags: tag ? [tag] : [], created: Date.now(), createdAt: Date.now() });
   await melete.open({ settings: { lib }, songs: [mk('a', long, 'c1'), mk('b', 'Бета', 'c2'), mk('c', 'Гамма', null)] });
   await page.evaluate(() => { const b = [...document.querySelectorAll('[data-tab="library"], [data-go="library"]')][0]; b && b.click(); });
   await page.waitForTimeout(700);
-  const pills = await page.evaluate(() => [...document.querySelectorAll('.catrow .catp')].map((p) => { const c = getComputedStyle(p); return { on: p.classList.contains('on'), r: c.borderTopLeftRadius, sh: c.boxShadow, bd: c.borderTopWidth, h: Math.round(p.getBoundingClientRect().height), bg: c.backgroundColor }; }));
-  expect(pills.length).toBe(4);
+  const pills = await page.evaluate(() => [...document.querySelectorAll('.slchips .slchip')].map((p) => { const c = getComputedStyle(p); return { on: p.classList.contains('on'), r: c.borderTopLeftRadius, sh: c.boxShadow, bd: c.borderTopWidth, h: Math.round(p.getBoundingClientRect().height), bg: c.backgroundColor }; }));
+  expect(pills.length).toBe(5); // «Сет-листы», «Все», Церковь, Работа, «Без тега»
   expect(new Set(pills.map((p) => p.r)).size, 'одно скругление').toBe(1);
   expect(new Set(pills.map((p) => p.h)).size, 'одна высота').toBe(1);
-  expect(pills.map((p) => p.sh + '/' + p.bd), 'без рамок').toEqual(pills.map(() => 'none/0px'));
   const off = pills.filter((p) => !p.on);
+  expect(off.map((p) => p.sh + '/' + p.bd), 'невыбранные без рамок').toEqual(off.map(() => 'none/0px'));
   expect(new Set(off.map((p) => p.bg)).size, 'невыбранные одинаковые').toBe(1);
   expect(pills.find((p) => p.on).bg, 'выбранная — заливкой').not.toBe(off[0].bg);
   await page.screenshot({ path: process.env.VF_SHOT || 'test-results/viewfixes.png' });

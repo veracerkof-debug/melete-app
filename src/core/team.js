@@ -102,19 +102,31 @@ export const stamp = (x) => Math.max(1, Math.round(+x.updatedAt || +x.createdAt 
 const live = (x) => !!x && !x.deleted;
 const comes = (ev, now) => !!ev && ((ev.repeat && ev.repeat !== 'none' && (!ev.until || ev.until >= now)) || (+ev.end || +ev.start || 0) >= now);
 
-// Категории песен для выбора: все категории приложения (settings.lib.cats) и «Без категории»; n — сколько живых песен
+// Метки песен для выбора: категории приложения (settings.lib.cats), теги без категории-предка (с 14.12.2026 песни метятся тегами)
+// и «Без категории»; n — сколько живых песен. Тег, перенесённый из категории (`from`), считается за неё
+const libOf = (state) => (state.settings && state.settings.lib) || {};
+const tagsOf = (state) => (libOf(state).tags || []).filter((x) => x && x.id);
+const songHas = (state, s, id) => {
+  if (s.cat === id) return true;
+  const tg = tagsOf(state);
+  return (s.tags || []).some((tid) => tid === id || tg.some((x) => x.id === tid && x.from === id));
+};
 export function catChoices(state, noneName = '', isDemo = () => false) {
-  const cats = ((state.settings && state.settings.lib && state.settings.lib.cats) || []).filter((c) => c && c.id);
+  const cats = (libOf(state).cats || []).filter((c) => c && c.id), tags = tagsOf(state).filter((x) => !x.from || !cats.some((c) => c.id === x.from));
   const songs = (state.songs || []).filter((s) => live(s) && !s.archived && !isDemo(s.id));
-  const known = new Set(cats.map((c) => c.id));
-  const out = cats.map((c) => ({ id: c.id, name: c.name || '', n: songs.filter((s) => s.cat === c.id).length }));
-  out.push({ id: NONE, name: noneName, n: songs.filter((s) => !s.cat || !known.has(s.cat)).length });
+  const out = [...cats, ...tags].map((c) => ({ id: c.id, name: c.name || '', n: songs.filter((s) => songHas(state, s, c.id)).length, tag: !cats.includes(c) })).filter((c) => !c.tag || c.n > 0).map(({ tag, ...c }) => c); // пустые теги не предлагаются
+  const ids = out.map((c) => c.id);
+  out.push({ id: NONE, name: noneName, n: songs.filter((s) => !ids.some((id) => songHas(state, s, id))).length });
   return out;
 }
-// Песни выбранных категорий (архивные, удалённые и демонстрационные не уходят)
+// Песни выбранных меток (архивные, удалённые и демонстрационные не уходят)
 export function pickSongs(state, share, isDemo = () => false) {
-  const known = new Set(((state.settings && state.settings.lib && state.settings.lib.cats) || []).map((c) => c.id)), want = new Set(share.cats);
-  return (state.songs || []).filter((s) => live(s) && !s.archived && !isDemo(s.id) && want.has(s.cat && known.has(s.cat) ? s.cat : NONE));
+  const want = new Set(share.cats), all = catChoices(state, '', () => false).map((c) => c.id).filter((id) => id !== NONE);
+  return (state.songs || []).filter((s) => {
+    if (!live(s) || s.archived || isDemo(s.id)) return false;
+    const mine = all.filter((id) => songHas(state, s, id));
+    return mine.length ? mine.some((id) => want.has(id)) : want.has(NONE);
+  });
 }
 // Сет-листы: события календаря с песнями. «Ближайшие» — не прошедшие (и повторяющиеся)
 export function pickSets(state, share, now = Date.now(), isDemo = () => false) {
