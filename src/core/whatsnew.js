@@ -204,6 +204,9 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 92, d: '2026-12-14', ru: ['Церковный режим: закладки стихов — удержание стиха → «В закладки», цвет и заметка, список в поле поиска', 'Церковный режим: два перевода рядом — стих под стихом, на широком экране в две колонки', 'Церковный режим: переход по ссылке — «Ин 3:16», «Psalm 23», «Пс 22»; номера псалмов сопоставляются между переводами'],
+    en: ['Church mode: verse bookmarks — press and hold a verse → “Bookmark”, with a colour and a note; the list is in the search field', 'Church mode: two translations side by side — verse under verse, two columns on a wide screen', 'Church mode: go to a reference — “Jn 3:16”, “Psalm 23”, “Пс 22”; psalm numbers are matched between translations'],
+    uz: ['Cherkov rejimi: oyat xatchoʻplari — oyatni bosib turing → «Xatchoʻpga», rang va izoh; roʻyxat qidiruv maydonida', 'Cherkov rejimi: ikki tarjima yonma-yon — oyat ostida oyat, keng ekranda ikki ustun', 'Cherkov rejimi: havola boʻyicha oʻtish — «Yuh 3:16», «Psalm 23», «Zabur 22»; zabur raqamlari tarjimalar orasida moslanadi'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

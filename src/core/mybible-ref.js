@@ -1,8 +1,7 @@
 // Справочные модули и планы MyBible — чистые функции без DOM и базы (13.12.2026).
 // ReferenceData: en_ru_numbering (сопоставление нумерации стихов английских и русских переводов; в основном Псалмы и пророки),
 // book_names (названия книг на языках). *.plan: таблица reading_plan — чтение по дням. Номера книг — как в MyBible (10…730).
-import { CODE_OF } from './mybible.js';
-import { bookOf } from './bible.js';
+import { bookOf, CODE_OF } from './bible.js';
 
 // Нумерация. rows — [{ book_number, direction ('E2R'|'R2E'), chapter, verse, source_chapter, source_verse }].
 // Строка: место source_* в исходной нумерации ↔ chapter:verse в нужной. Таблица разреженная: чего нет — то же число.

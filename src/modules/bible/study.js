@@ -36,18 +36,21 @@ export const auxCount = (ctx) => ctx.files.list('bible').filter((x) => x.meta &&
 /* ---------- текст главы ---------- */
 // rows — [{ v, t }] (t — с тегами MyBible) или стихи строками (Синодальный); x — метки главы
 export function chapterHTML(ctx, P, cur, rows, x) {
+  return rows.map((r, i) => verseHTML(ctx, P, cur, r, r.v ?? i + 1, x)).join('');
+}
+// Один стих (r — { v, t } или строка) с подзаголовками и метками; v — номер стиха (параллельное чтение строит строки по стихам)
+export function verseHTML(ctx, P, cur, r, v, x) {
   const { ui } = ctx, pf = prefs(ctx), prefix = strongPrefix(cur.code, P.prefix), fl = ctx.t('st.footAria');
-  const head = (v) => (pf.subs ? [...(x.stories.get(v) || []), ...(x.subs.get(v) || [])].map((s) => '<div class="bsub">' + subheadingHTML(s) + '</div>').join('') : '');
-  const marks = (v, pre) => {
+  const head = pf.subs ? [...(x.stories.get(v) || []), ...(x.subs.get(v) || [])].map((s) => '<div class="bsub">' + subheadingHTML(s) + '</div>').join('') : '';
+  const marks = (pre) => {
     let m = '';
     if (pf.comm && x.comm.some((c) => c.at === v && !!c.pre === pre)) m += '<sup class="bcm" data-cv="' + v + '" role="button" tabindex="0" aria-label="' + ui.esc(ctx.t('st.comm')) + '">◆</sup>';
     if (!pre && pf.xref && x.xref.has(v)) m += '<sup class="bxr" data-xv="' + v + '" role="button" tabindex="0" aria-label="' + ui.esc(ctx.t('st.xref')) + '">↗</sup>';
     return m;
   };
-  return rows.map((r, i) => {
-    const v = r.v ?? i + 1, body = r.t != null ? renderVerse(r.t, { prefix, strong: pf.strong && P.strong, footLabel: fl }) : ui.esc(r);
-    return (r.t != null && leadBreak(r.t) ? '<span class="bpbrk"></span>' : '') + head(v) + '<span class="bv" data-v="' + v + '">' + marks(v, true) + '<sup>' + v + '</sup>' + body + marks(v, false) + ' </span>';
-  }).join('');
+  const raw = r != null && typeof r === 'object' ? r.t : null;
+  const body = raw != null ? renderVerse(raw, { prefix, strong: pf.strong && P.strong, footLabel: fl }) : ui.esc(r == null ? '' : r);
+  return (raw != null && leadBreak(raw) ? '<span class="bpbrk"></span>' : '') + head + '<span class="bv" data-v="' + v + '">' + marks(true) + '<sup>' + v + '</sup>' + body + marks(false) + ' </span>';
 }
 
 // Метки главы из всех модулей: комментарии (к какому стиху), ссылки, подзаголовки
@@ -178,10 +181,11 @@ async function lexiconOrDict(ctx, topic, nav) {
 }
 
 // Меню стиха (долгое касание): копировать и отправить с ссылкой и переводом, выбрать несколько; комментарии, ссылки.
-// act — { copy, share, select } от модуля (формат цитаты — quote.js)
+// act — { copy, share, select, mark (закладка; подпись — markLabel) } от модуля (формат цитаты — quote.js)
 export function verseMenu(ctx, P, cur, v, text, x, nav, act) {
   const { t, ui } = ctx, xl = x.xref.get(v) || [];
   const api = ui.sheet(() => ui.snav(P.abbr(cur.code) + ' ' + cur.ch + ':' + v) + '<p class="bmtext">' + ui.esc(text) + '</p><div class="group">' +
+    (act && act.mark ? '<button class="cell act" data-vm="mark">' + ui.esc(act.markLabel || t('mk.add')) + '</button>' : '') +
     '<button class="cell act" data-vm="copy">' + t('st.copy') + '</button>' +
     '<button class="cell act" data-vm="share">' + t('share') + '</button>' +
     '<button class="cell act" data-vm="select">' + t('selMany') + '</button>' + (act && act.words ? '<button class="cell act" data-vm="words">' + t('w.verseWords') + '</button>' : '') + '</div><div class="group">' +

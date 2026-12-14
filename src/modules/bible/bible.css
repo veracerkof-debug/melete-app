@@ -119,3 +119,32 @@ html.bible-pure .tabbar{display:none}
 .bgh{margin:12px 2px 4px}
 .bwnum{color:var(--tint-text);font-size:15px}
 .bwrap.study .btext .bv{-webkit-tap-highlight-color:transparent}
+
+/* Закладки стихов (14.12.2026): подсветка фоном выбранного цвета (цвета — tokens.css: --mk-*), прозрачность — под тему */
+.bv.bmk{background:color-mix(in srgb,var(--mkc) 24%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--mkc) 24%,transparent)}
+.bmk-yellow{--mkc:var(--mk-yellow)}.bmk-green{--mkc:var(--mk-green)}.bmk-blue{--mkc:var(--mk-blue)}.bmk-pink{--mkc:var(--mk-pink)}.bmk-purple{--mkc:var(--mk-purple)}
+.bv.bmk.flash,.bv.bmk.sel{background:color-mix(in srgb,var(--tint) 24%,transparent)}
+.bmkcs{display:flex;gap:14px;justify-content:center;margin:4px 0 14px}
+.bmkc{width:44px;height:44px;border-radius:50%;border:0;background:var(--mkc);box-shadow:inset 0 0 0 1px color-mix(in srgb,black 14%,transparent);cursor:pointer;flex:none}
+.bmkc[aria-pressed="true"]{box-shadow:0 0 0 3px var(--cell),0 0 0 5px var(--mkc)}
+.bmkn{width:100%;box-sizing:border-box;min-height:44px;margin:0 0 14px;padding:10px 12px;border-radius:var(--r-2,10px);border:0;background:var(--fill);color:var(--ink);font:inherit;font-size:16px}
+.bmrow{display:flex;align-items:center;gap:10px;text-align:left;min-height:44px;color:var(--ink)}
+.bmrow .l2{font-size:13px}
+.bmdot{width:12px;height:12px;border-radius:50%;background:var(--mkc);flex:none}
+.bgo{font-weight:600}
+
+/* Параллельное чтение (14.12.2026): строки по стихам основного перевода — прокрутка общая. Узкое окно — второй перевод под стихом
+   (мельче, с чертой слева), широкое (.bwide, ≥ 600 px) — двумя колонками */
+.bparh{display:flex;gap:12px;font-family:var(--font);font-size:12px;font-weight:600;color:var(--l2);margin:0 0 6px}
+.bparh span:last-child::before{content:"│ ";color:var(--l3)}
+.bwrap.bwide .bparh{display:grid;grid-template-columns:1fr 1fr}
+.bwrap.bwide .bparh span:last-child::before{content:none}
+.bpar{margin:0;text-align:left;hyphens:auto}
+.bprow{margin:0 0 .55em}
+.bpb{font-size:.86em;line-height:1.5;color:var(--l2);margin:.15em 0 0;padding-left:10px;border-left:2px solid var(--sep,color-mix(in srgb,var(--ink) 14%,transparent))}
+.bpb:empty{display:none}
+.bpb sup{font-family:var(--font);font-size:.6em;color:var(--l3);font-weight:600;margin-right:.2em;vertical-align:.55em}
+.bwrap.bwide .bprow{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:0 0 .35em}
+.bwrap.bwide .bpb{font-size:1em;line-height:inherit;color:var(--ink);margin:0;padding-left:0;border-left:0}
+.bwrap.bwide .bpb:empty{display:block}
+.btr.two{max-width:128px}
