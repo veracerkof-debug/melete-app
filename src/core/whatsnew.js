@@ -204,6 +204,9 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 85, d: '2026-12-14', ru: ['В занятии касание клавиш пэдов в режиме «пиано» больше не открывает «Ещё»; календарь снова открывается с главной и на компьютере', 'Расписание: в шторке занятия — «Заготовки» планов, выбранный план сразу ставится занятию; лепестки веера не наезжают друг на друга'],
+    en: ['In a session, tapping pad keys in “piano” mode no longer opens “More”; the calendar opens again from Home and on the computer', 'Schedule: plan “Templates” in the session sheet, the chosen plan is set for that session right away; fan petals no longer overlap'],
+    uz: ['Mashgʻulotda «piano» rejimidagi pad klavishlari endi «Yana»ni ochmaydi; kalendar yana bosh sahifadan va kompyuterda ochiladi', 'Jadval: mashgʻulot oynasida rejalar «Namunalar»i, tanlangan reja darhol shu mashgʻulotga qoʻyiladi; yelpigʻich bargchalari bir-birining ustiga chiqmaydi'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

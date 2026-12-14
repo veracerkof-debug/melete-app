@@ -3,7 +3,7 @@
 .fn{--fu:1}
 .fn::before{content:'';position:fixed;left:0;top:0;width:100vw;height:100vh;background:rgba(20,24,22,.42);z-index:-1;animation:fnfade .14s ease-out}
 @keyframes fnfade{from{opacity:0}to{opacity:1}}
-.fn-p{position:absolute;width:calc(80px * var(--fu));margin:calc(-30px * var(--fu)) 0 0 calc(-40px * var(--fu));display:grid;justify-items:center;gap:calc(3px * var(--fu));transition:transform .12s ease}
+.fn-p{position:absolute;width:calc(70px * var(--fu));margin:calc(-30px * var(--fu)) 0 0 calc(-35px * var(--fu));display:grid;justify-items:center;gap:calc(3px * var(--fu));transition:transform .12s ease}
 .fn-i{width:calc(48px * var(--fu));height:calc(48px * var(--fu));border-radius:var(--r-4);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .fn-i svg{width:calc(26px * var(--fu));height:calc(26px * var(--fu));fill:none;stroke:rgba(30,40,36,.88);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .fn-n{font-size:calc(11px * var(--fu));line-height:1.15;font-weight:600;background:var(--cell);border-radius:var(--r-1);padding:1px calc(3px * var(--fu));max-width:100%;box-sizing:border-box;text-align:center;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}

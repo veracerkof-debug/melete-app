@@ -258,7 +258,8 @@ export function createShell(app, root) {
     if (tab === 'stats') { panel.open('stats'); return; }
     // Вкладку можно открыть и убранную (ссылкой «Все песни» и т.п.) — она просто не подсвечена внизу
     const changed = view.tab !== tab || (view.song || null) !== (song || null);
-    view.tab = tabIds(app.store.state.settings).includes(tab) ? tab : firstTab();
+    // календарь — не вкладка, но свой экран (строка на главной, «Сет-листы», уведомление о событии): раньше подменялся первой вкладкой
+    view.tab = tabIds(app.store.state.settings).includes(tab) || tab === 'calendar' ? tab : firstTab();
     view.song = song || null;
     if (changed) { view.q = ''; view.searchOpen = false; } // поиск не висит после ухода со списка или из песни (слово автора 05.12.2026)
     render();

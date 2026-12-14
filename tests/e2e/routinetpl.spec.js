@@ -6,7 +6,7 @@ test('планы: заготовка для барабанов — копия в
   await melete.open({ songs: [{ id: 's1', title: 'Песня', createdAt: 1 }] });
   await melete.tab('library');
   // Блок планов с экрана «Песни» убран намеренно (слово автора 01.12.2026, status.md: разминка вместо планов) —
-  // кнопки «Заготовки» там больше нет; шторку заготовок открываем напрямую (код планов и редактор остались)
+  // кнопки «Заготовки» там больше нет; шторку заготовок открываем напрямую (вход из шторки занятия расписания — templates.spec.js)
   await page.evaluate(() => import('/src/core/screens/routine.js').then((m) => m.templatesSheet(window.__melete, () => {})));
   await page.waitForSelector('.sheet [data-rtex="drums.quick"]');
   await melete.click('.sheet [data-rtex="drums.quick"]');

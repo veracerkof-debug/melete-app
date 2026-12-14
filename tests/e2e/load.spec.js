@@ -21,8 +21,8 @@ test('два звучащих инструмента сразу: без ошиб
 test('лента: закреплённые инструменты и «Ещё»; в свободной сессии нет тренажёров; студия в половине — только в «Ещё» притушена', async ({ page, melete, errors }) => {
   await melete.open();
   await melete.free('HH', ['metro', 'drone']);
-  // без песни: три закреплённых (метроном, медиатека, слова и аккорды) и «Ещё»; «Материалов» нет
-  expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'audio', 'notes', 'more']);
+  // без песни: метроном, материалы (без песни — сразу библиотека), медиатека, диктофон и «Ещё» — лента по умолчанию с 30.11–02.12.2026
+  expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'mats', 'audio', 'voice', 'more']);
   await melete.click('#tpills [data-dk="more"]'); await page.waitForTimeout(500);
   const tiles = await page.evaluate(() => [...document.querySelectorAll('.mtile')].map((b) => b.dataset.mg));
   expect(tiles).toContain('piano'); expect(tiles).toContain('tuner'); expect(tiles).toContain('studio');
