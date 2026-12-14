@@ -481,8 +481,8 @@ function homeHTML() {
     '<button class="btn fill block elgo" data-x="rlstart">' + t('lv10.start') + '</button></div>';
   return '<div class="rywrap ryhome">' + top + start + '<div class="rydash"><div class="rydtxt"><div class="l2" style="font-size:14px">' + t('week') + '</div><div class="big num">' + w.n + ' <small class="l2">' +
     ctx.tn('exN', w.n) + '</small></div><div class="l2" style="font-size:14px">' + (w.n ? t('weekAcc', { p: Math.round(w.acc * 100), ms: w.abs }) : t('noRuns')) + '</div></div>' +
-    '<div class="rydbtns">' + ui.icb('data-x="stats"', I.stats, t('statsBtn'), 'sm') + ui.icb('data-x="set"', ui.icons.gear, t('settings'), 'sm') + '</div></div>' +
-    '<button class="ryconf" data-x="set"><span>' + esc(lv) + '</span><span class="num">' + e.meter + '</span><span class="num">♩ = ' + e.bpm + '</span><span>' + t('strict.' + e.strict) + '</span></button>' +
+    '<div class="rydbtns">' + ui.icb('data-x="stats"', I.stats, t('statsBtn'), 'sm') + '</div></div>' + // ⚙ одна — чип настроек ниже (виден везде, где виден итог недели; разбор экранов 14.12.2026)
+    '<button class="ryconf" data-x="set" aria-label="' + esc(t('settings') + ': ' + lv + ', ' + e.meter + ', ♩ = ' + e.bpm + ', ' + t('strict.' + e.strict)) + '"><span>' + esc(lv) + '</span><span class="num">' + e.meter + '</span><span class="num">♩ = ' + e.bpm + '</span><span>' + t('strict.' + e.strict) + '</span></button>' +
     '<div class="rygrid">' + DRILLS.map((id) => {
       const s = d.drills[id], p = s && s.t ? s.c / s.t : 0;
       return '<button class="rycardd" data-x="drill" data-v="' + id + '" style="--c:' + DCOLOR[id] + '"><span class="ryic">' + DICON[id] + '</span>' +

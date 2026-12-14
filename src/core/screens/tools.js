@@ -143,8 +143,10 @@ const OWN_SET = '[data-x="set"], [data-x="settings"]';
 const HELP_IC = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.5M12 16.8v.2"/></svg>';
 const EXPAND = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 
-export const openToolView = (app, id, onClose) => bareScope(() => openToolViewNow(app, id, onClose));
-function openToolViewNow(app, id, onClose) {
+// opts.solo — без строки отделов: окно открыто плиткой экрана «Тренажёры», плитка уже выбрала отдел (разбор экранов 14.12.2026);
+// к другому отделу — назад и другая плитка. С других входов (главная, веер, занятие) строка отделов остаётся.
+export const openToolView = (app, id, onClose, opts = {}) => bareScope(() => openToolViewNow(app, id, onClose, opts));
+function openToolViewNow(app, id, onClose, opts = {}) {
   const mod = moduleById(id), name = moduleName(mod);
   // зашёл в отдельный инструмент (слово автора 02.12.2026) — прежнее занятие с песней просто закончилось: без «галочки», короче минуты не записывается
   if (app.active && app.active.type !== 'tool' && app.session && !app.session.isOpen && app.session.endQuiet) app.session.endQuiet('открыт инструмент ' + id);
@@ -153,7 +155,7 @@ function openToolViewNow(app, id, onClose) {
   const pureBtn = NEEDS_FULL_BTN.has(mod.id) ? ui.icb('data-tv="pure"', EXPAND, t('tools.pure'), 'sm' + (mod.immersive ? ' tvpure' : '')) : '';
   const layer = document.createElement('div');
   // объединённый инструмент (groups.js): общее имя в шапке и переключатель отделов под ней
-  const gm = groupMembers(app.store.state.settings, mod), grouped = gm.length > 1, title = grouped ? toolLabel(app.store.state.settings, mod) : name;
+  const gm = groupMembers(app.store.state.settings, mod), grouped = gm.length > 1 && !opts.solo, title = grouped ? toolLabel(app.store.state.settings, mod) : name;
   // в окне без шапки (immersive: глайдер) — круглая кнопка «к соседнему отделу» в колонке слева; в обычном — переключатель под шапкой
   const nextM = grouped ? gm[(gm.findIndex((m) => m.id === mod.id) + 1) % gm.length] : null;
   const grp = !grouped ? '' : mod.immersive ? ui.icb('data-tv-grp="' + nextM.id + '"', nextM.icon, moduleName(nextM), 'sm tvgrpb')

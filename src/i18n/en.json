@@ -4503,5 +4503,8 @@
   "pg.helper": "Assistant",
   "page.sess": "Session",
   "page.sess.sub": "Time tracking, view, practice bar",
-  "feat.modes": "Modes"
+  "feat.modes": "Modes",
+  "train.emptyTitle": "All trainers are off",
+  "train.emptyText": "Turn on ear training, rhythm, vocal, chords and scales in Settings.",
+  "train.turnOn": "Turn on trainers"
 }

@@ -233,6 +233,9 @@ export const NEWS = [
   { n: 80, d: '2026-12-14', ru: ['Настройки собраны в группы, как в iOS: Занятия, Экран, Звук и устройства, Помощник; сверху — строка профиля', '«Неделя» поделена на «Неделю и цель» и «Занятие»; «Модули и функции» — одна страница «Инструменты и режимы»'],
     en: ['Settings are grouped as on iOS: Practice, Screen, Sound and devices, Assistant; a profile row on top', '«Week» is split into «Week and goal» and «Session»; «Modules and features» is one page, «Tools and modes»'],
     uz: ['Sozlamalar iOS dagidek guruhlarga jamlandi: Mashgʻulotlar, Ekran, Ovoz va qurilmalar, Yordamchi; tepada — profil qatori', '«Hafta» «Hafta va maqsad» va «Mashgʻulot»ga boʻlindi; «Modullar va funksiyalar» — bitta «Asboblar va rejimlar» sahifasi'] },
+    uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },  { n: 81, d: '2026-12-14', ru: ['Тренажёры: плитка сразу открывает свой отдел — без строки «Слух | Ритм | Вокал»; у «Ритма» одна кнопка настроек', 'Все тренажёры выключены — подсказка и кнопка «Включить тренажёры»'],
+    en: ['Trainers: a tile opens its own section straight away — no “Ear | Rhythm | Vocal” row; Rhythm has a single settings button', 'All trainers off — a hint and a “Turn on trainers” button'],
+    uz: ['Trenajyorlar: plitka oʻz boʻlimini darhol ochadi — «Eshitish | Ritm | Vokal» qatorisiz; «Ritm»da bitta sozlamalar tugmasi', 'Barcha trenajyorlar oʻchirilgan — maslahat va «Trenajyorlarni yoqish» tugmasi'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);
