@@ -111,10 +111,10 @@ test('телефон: сцена → «Сет-листы»: переключит
   await expect(page.locator('.stage')).toHaveCount(1);
   expect(await melete.text('.sgsong.cur b')).toBe('Бог верный');
   await page.waitForTimeout(3000);
-  const btn = page.locator('.stage [data-sg="sets"]'), bb = await btn.boundingBox();
+  const btn = page.locator('.stage [data-sg="more"]'), bb = await btn.boundingBox(); // сет-листы — в «⋯» верхнего ряда (14.12.2026)
   expect(bb.width).toBeGreaterThanOrEqual(40); expect(bb.height).toBeGreaterThanOrEqual(40);
   await shot(page, 's1-stage');
-  await btn.click(); await page.waitForTimeout(600);
+  await btn.click(); await page.waitForTimeout(300); await page.locator('.hmenu button', { hasText: 'Сет-листы' }).click(); await page.waitForTimeout(600);
   await expect(page.locator('.slh')).toHaveCount(2);
   await expect(page.locator('.slh.cur')).toHaveCount(1);
   await shot(page, 's2-sets');
@@ -128,7 +128,7 @@ test('телефон: сцена → «Сет-листы»: переключит
   if (await page.locator('.slhtop').count()) { await page.keyboard.press('Escape'); await page.waitForTimeout(500); } // и окно «Сет-листы» под ним
   await expect(page.locator('.sgsong')).toHaveCount(3);
   // выбрать другой — сцена переключается на него
-  await page.click('.stage [data-sg="sets"]'); await page.waitForTimeout(600);
+  await page.click('.stage [data-sg="more"]'); await page.waitForTimeout(300); await page.locator('.hmenu button', { hasText: 'Сет-листы' }).click(); await page.waitForTimeout(600);
   await page.click('.slh:not(.cur) [data-slhopen]'); await page.waitForTimeout(900);
   expect(await melete.text('.sgsong.cur b')).toBe('Тихо я иду');
   await expect(page.locator('.sgsong')).toHaveCount(3);
@@ -145,7 +145,7 @@ test('телефон: рабочая сцена без события — «Со
   await page.click('[data-sgwgo]'); await page.waitForTimeout(900);
   await expect(page.locator('.stage')).toHaveCount(1);
   await page.waitForTimeout(3000);
-  await page.click('.stage [data-sg="sets"]'); await page.waitForTimeout(600);
+  await page.click('.stage [data-sg="more"]'); await page.waitForTimeout(300); await page.locator('.hmenu button', { hasText: 'Сет-листы' }).click(); await page.waitForTimeout(600);
   await expect(page.locator('[data-slwork]')).toBeVisible();
   await page.click('[data-slwork]'); await page.waitForTimeout(700);
   await expect(page.locator('.sleditor .slrow')).toHaveCount(2);

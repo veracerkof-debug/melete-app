@@ -204,6 +204,9 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 69, d: '2026-12-14', ru: ['Сцена: наверху только «Готово», песня с тональностью, вывод звука и «⋯». Выйти — удерживая «Готово», случайное касание больше не закрывает сцену', 'Сцена: ступени пэда «Тихо / Средне / Громко» прямо у пэдов, четыре ударных под клавишами пэда, понятная шестерёнка настроек'],
+    en: ['Stage: the top row now holds only Done, the song with its key, sound output and “⋯”. Hold Done to leave — a stray tap no longer closes the stage', 'Stage: Soft / Medium / Loud pad levels right by the pads, four drum pads under the pad keys, a clear settings gear'],
+    uz: ['Sahna: tepada faqat «Tayyor», tonalligi bilan qoʻshiq, ovoz chiqishi va «⋯». Chiqish uchun «Tayyor»ni bosib turing — tasodifiy bosish sahnani yopmaydi', 'Sahna: pad pogʻonalari «Past / Oʻrta / Baland» padlar yonida, pad tugmalari ostida toʻrtta baraban, tushunarli sozlamalar tishli gʻildiragi'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);
