@@ -204,6 +204,9 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 94, d: '2026-12-14', ru: ['Обмен файлами между телефоном и компьютером (Melete DEV): несколько файлов сразу, на том устройстве — «Принять файлы?», прогресс, продолжение после обрыва'],
+    en: ['File exchange between phone and computer (Melete DEV): several files at once, “Accept files?” on the other device, progress, resume after a dropped connection'],
+    uz: ['Telefon va kompyuter oʻrtasida fayl almashish (Melete DEV): bir nechta fayl birdan, u qurilmada «Fayllar qabul qilinsinmi?», jarayon, uzilishdan keyin davom etish'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

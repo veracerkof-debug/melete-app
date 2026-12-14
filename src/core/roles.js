@@ -38,6 +38,7 @@ export const ACCESS = Object.freeze({
   [P + 'view']: ['own', 'follow', 'view'],
   [P + 'me']: ['own', 'follow', 'receive', 'control', 'view', PENDING],
   [P + 'roleans']: ['own', 'follow', 'receive', 'control', 'view', PENDING], // ответ подключившегося на предложение роли (принять / отказаться)
+  [P + 'x/*']: ['own', 'receive'], // обмен файлами (xfer.js): предложение, состояние, куски, отмена — получатель ещё и подтверждает сам
   [P + 'back']: [PENDING], // «подключиться в ответ» — один раз, сразу после сопряжения, пока роль не выдана
 });
 const rolesFor = (path) => {
