@@ -479,7 +479,7 @@ export function openStage(app, evId, i = 0) {
     if (tr) {
       const v0 = tr.volume; let k = 0;
       clearInterval(S.fade);
-      S.fade = setInterval(() => { k++; try { tr.volume = Math.max(0, v0 * (1 - k / 12)); } catch { /* */ } if (k >= 12) { clearInterval(S.fade); S.fade = 0; if (S.track === tr) stopTrack(); } }, 100);
+      S.fade = setInterval(() => { k++; try { tr.volume = Math.max(0, v0 * (1 - k / 12)); } catch { /* */ } if (k >= 12) { clearInterval(S.fade); S.fade = 0; if (S.track === tr) stopTrack(); if (S.el) render(); /* ■ снова становится ▶ */ } }, 100);
     }
     render();
   };
@@ -914,7 +914,10 @@ export function openStage(app, evId, i = 0) {
       { id: 'pads', html: pk.pads },
       // «играть/стоп» — справа (слово автора 26.11.2026: правша), громкости — слева и крупнее
       { id: 'bar', html: BG.barBig(bc) + '<div class="sgbar"><div class="sgmaster" role="group" aria-label="' + esc(t('stage.vol')) + '"><label class="sgmv"><span>' + esc(t('stage.k.all')) + '</span><input type="range" class="sgrng" data-sgall min="0" max="100" value="' + allVal() + '" aria-label="' + esc(t('stage.k.all')) + '"><b class="num">' + allVal() + '</b></label>' +
-        '<button class="sgic txt sgmixb" data-sg="mix" aria-label="' + esc(t('stage.mix')) + '">' + esc(t('stage.soundBtn')) + '</button></div>' + (free ? '<button class="sgbtn main on" data-sg="panic" aria-label="' + esc(t('stage.panic')) + '">' + I.stop + '</button>' :
+        '<button class="sgic txt sgmixb" data-sg="mix" aria-label="' + esc(t('stage.mix')) + '">' + esc(t('stage.soundBtn')) + '</button></div>' +
+        // одна главная кнопка (разбор экранов 14.12.2026): ▶ — когда тихо и есть песня (пэд, клик, минусовка по программе песни), ■ — когда звучит;
+        // раньше обработчик «играть» был, а кнопки не было: запуск — только смахом, пробелом или касанием списка
+        (!free && !S.playing && !run && !pad && !(S.track && !S.track.paused) ? '<button class="sgbtn main" data-sg="play" aria-label="' + esc(t('stage.play')) + '">' + I.play + '</button>' :
         '<button class="sgbtn main on" data-sg="panic" aria-label="' + esc(t('stage.panic')) + '">' + I.stop + '</button>') + '</div>' },
     ];
     // Верхний ряд (слово автора 14.12.2026: «слишком много кнопок… страшно что-то случайно тыкнуть»): слева «Готово» — выход только удержанием,
@@ -1201,7 +1204,8 @@ export function openStage(app, evId, i = 0) {
   addEventListener('resize', onResize);
   addEventListener('keydown', onKey);
   S.el.addEventListener('scroll', onUserScroll, true);
-  onHold(S.el, '.sgsongs, .sghead, .sgmidt', (el) => stageMenu(el));
+  // меню сцены — не над строкой песни: у строки своё меню, и раньше оба открывались вместе (разбор экранов 14.12.2026)
+  onHold(S.el, '.sgsongs, .sghead, .sgmidt', (el) => stageMenu(el), undefined, (e) => !(e.target.closest && e.target.closest('.sgrow')));
   onHold(S.el, '.sgrow', (el) => rowMenu(el)); // удержание строки списка — действия над этой песней
   // «Готово»: выход со сцены удержанием (слово автора 14.12.2026), пока держат — кнопка заливается; отпустили раньше — ничего не происходит
   onHold(S.el, '[data-sg="exit"]', () => { if (!S.locked) close(); }, EXIT_MS);
