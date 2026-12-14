@@ -214,6 +214,9 @@ export const NEWS = [
   { n: 73, d: '2026-12-14', ru: ['«Песни»: сверху переключатель «Песни | Сет-листы» — сет-листы открываются прямо на экране', 'Поиск — строкой под заголовком; «+» — меню: новая песня или импорт', 'Удержание песни — одно меню: страница песни, изменить, в сет-лист, выбрать несколько, поделиться, архив, удалить'],
     en: ['Songs: a Songs | Set lists switch at the top, set lists open right on the screen', 'Search is a row under the title; “+” is a menu: new song or import', 'Holding a song opens one menu: song page, edit, add to set list, select several, share, archive, delete'],
     uz: ['«Qoʻshiqlar»: tepada «Qoʻshiqlar | Set-listlar» almashtirgichi — set-listlar shu ekranda ochiladi', 'Qidirish — sarlavha ostidagi satr; «+» — menyu: yangi qoʻshiq yoki import', 'Qoʻshiqni bosib turish — bitta menyu: sahifa, tahrirlash, set-listga, bir nechtasini tanlash, ulashish, arxiv, oʻchirish'] },
+  { n: 74, d: '2026-12-14', ru: ['Страница песни собрана по группам: материалы, прогресс, история, о песне; сверху «Играть» и «На сцену»', 'Тональность и темп песни — одна шторка: ноты сеткой, мажор или минор, темп ступенями и касаниями'],
+    en: ['The song page is grouped: materials, progress, history, about; Play and On stage at the top', 'Song key and tempo are one sheet: notes in a grid, major or minor, tempo by steps or by tapping'],
+    uz: ['Qoʻshiq sahifasi guruhlarga ajratildi: materiallar, natija, tarix, qoʻshiq haqida; tepada «Chalish» va «Sahnaga»', 'Qoʻshiq tonalligi va tempi — bitta oyna: notalar toʻri, major yoki minor, temp qadamlar yoki bosish bilan'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

@@ -19,7 +19,7 @@ import { startBeg } from './begsess.js';
 import { homeHTML, mountStones, quickEdit, toolHoldMenu, homeEditAct, homeEditing, setHomeEdit, goalSheet, homeSetZoom, homeZoomOf, streakSheet, gemSheet, leagueCheck, nameSheet, homeLayout, setHomeLayout, QUICK_DEF } from './home.js';
 import { elapsed } from '../session.js';
 import { fmtClock } from '../format.js';
-import { libraryHTML, songHTML, songForm, libManager, editTextInline, editInfoInline } from './songs.js';
+import { libraryHTML, songHTML, songForm, libManager, editTextInline, editInfoInline, patchSong } from './songs.js';
 import { bindRail, railRendered } from './songrail.js';
 import { songMaterials } from '../materials.js';
 import { listSongs, ensureLib } from '../library.js';
@@ -322,6 +322,14 @@ export function createShell(app, root) {
     else if (d.act === 'selset') { if (view.sel && view.sel.size) import('./setlists.js').then((m) => m.addToSetlist(app, [...view.sel], () => { if (!view.sel || !view.sel.size) return; view.sel = null; render(); })); }
     else if (d.act === 'songfilter') import('./songs.js').then((m) => m.songFilterSheet(app, view, render));
     else if (d.act === 'setlists') import('./setlists.js').then((m) => m.setlistsSheet(app, { cal: true, onDone: render }));
+    else if (d.act === 'keytempo') import('./keytempo.js').then((m) => m.keyTempoSheet(app, d.sid, (patch) => patchSong(app, d.sid, patch), render)); // страница песни: одна шторка тональности и темпа
+    else if (d.act === 'songstage') import('../stage.js').then(async (S) => { // «На сцену» со страницы песни: песня — в рабочий сет-лист сцены, сцена открывается на ней
+      const w = S.workEvent(app.store.state.settings), id = d.sid;
+      if (!app.store.songById(id)) return;
+      if (!w.songs.includes(id)) { w.songs.push(id); app.store.settingsChanged(); }
+      const i = Math.max(0, S.setEntries(w, app.store.songById).findIndex((x) => x.id === id));
+      (await import('./stage.js')).openStage(app, S.WORK, i);
+    });
     else if (d.act === 'songsets') { const s0 = app.store.songById(d.sid); import('./setlists.js').then((m) => m.setlistsSheet(app, { q: s0 ? s0.title : '' })); }
     else if (d.act === 'seldone') { view.sel = null; render(); }
     else if (d.act === 'selsend') { if (view.sel && view.sel.size) shareSheet(app, { songIds: [...view.sel] }); }

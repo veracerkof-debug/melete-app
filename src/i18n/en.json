@@ -4468,5 +4468,19 @@
   "songs.fromHolyrics": "Import from Holyrics",
   "songs.fromFolder": "From a folder",
   "songs.fromFile": "From a file",
-  "songs.openPage": "Open page"
+  "songs.openPage": "Open page",
+  "sp.edit": "Edit",
+  "sp.stage": "On stage",
+  "sp.progress": "Progress",
+  "sp.history": "History",
+  "sp.about": "About the song",
+  "kt.title": "Key and tempo",
+  "kt.none": "not set",
+  "kt.major": "Major",
+  "kt.minor": "Minor",
+  "kt.mode": "Mode",
+  "kt.clear": "Remove key",
+  "kt.tempo": "Song tempo",
+  "kt.mine": "My tempo",
+  "kt.tap": "tap to set the song tempo"
 }
