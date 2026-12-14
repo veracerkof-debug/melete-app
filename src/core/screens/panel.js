@@ -6,7 +6,7 @@ import { pickField } from '../../ui/datepick.js';
 import { Capacitor } from '@capacitor/core';
 import { isDesktop } from '../desktop.js';
 import { gdriveHTML, gdriveAct, gdriveShown } from './gdrivepage.js';
-import { logErr } from '../log.js';
+import { log, logErr } from '../log.js';
 import { updateSheet, variantsSheet } from './update.js';
 import { DEV, VARIANTS } from '../variants.js';
 import { t, tn, getLang, LANGS, LANG_NAMES, loadLang } from '../../i18n/index.js';
@@ -40,8 +40,8 @@ import { PALETTE_IDS, PALETTES, SPECIAL_PALETTES, ownPalette, OWN_DEFAULT, isHex
 import { modules, moduleById, skippedModules } from '../../modules/index.js';
 import { packsHTML, bindPacks } from './packs.js';
 import { moduleName } from '../modules.js';
-import { AVATAR, CHEV, IC, weekdays, mBadge } from './common.js';
-import { TOS_VER, TOS_HTML, PRIV_HTML, OFL_TEXT } from '../legal.js';
+import { AVATAR, CHEV, IC, tabIds, TAB_ICONS, TAB_MODULES, tabIcon, weekdays, mBadge } from './common.js';
+import { TOS_VER, legalLang, tosChanged } from '../legal.js';
 import { bgAvailable, bgStatus, bgRows, bindBg } from '../background.js';
 import { guardAvailable } from '../guard.js';
 import { displayAvailable, refreshMode, displayInfo } from '../display.js';
@@ -1106,21 +1106,26 @@ function importBackup(app, input, done) {
 /* ---------- правовые тексты, соглашение ---------- */
 
 
-const ruOnly = () => (getLang() === 'ru' ? '' : '<p class="ftr">' + t('legal.ruOnly') + '</p>');
-
-export function legalSheet(kind) {
+// Тексты соглашения, политики и лицензии шрифта — в legaltexts.js, грузятся при открытии (в старт не идут).
+// Язык текста — язык интерфейса (ru/en/uz; греческий — английский текст).
+export function legalSheet(kind, opts) {
+  if (kind !== 'about') { import('../legaltexts.js').then((L) => legalBody(kind, L, opts)); return; }
+  legalBody(kind, null, opts);
+}
+function legalBody(kind, L, { onClose } = {}) {
   let body;
+  const lg = legalLang(getLang());
   // «О Melete» — тот же текст, что на первом экране: видение, философия, «как есть»
   if (kind === 'about') { import('./onboard.js').then((m) => sheet(() => snav(t('wel.about')) + m.welcomeHTML(), (el) => el.addEventListener('click', (e) => { const d = e.target.closest('[data-wldoc]'); if (d) legalSheet(d.dataset.wldoc); }))); return; }
-  if (kind === 'priv') body = snav(t('legal.privShort')) + ruOnly() + '<div class="legal" lang="ru"><h2>Политика конфиденциальности</h2>' + PRIV_HTML + '</div>';
-  else if (kind === 'tos') body = snav(t('legal.tosShort')) + ruOnly() + '<div class="legal" lang="ru"><h2>Пользовательское соглашение</h2>' + TOS_HTML + '</div>';
+  if (kind === 'priv') body = snav(t('legal.privShort')) + '<div class="legal" lang="' + lg + '"><h2>' + L.TITLES.priv[lg] + '</h2>' + L.privHtml(lg) + '</div>';
+  else if (kind === 'tos') body = snav(t('legal.tosShort')) + '<div class="legal" lang="' + lg + '"><h2>' + L.TITLES.tos[lg] + '</h2>' + L.tosHtml(lg) + '</div>';
   else {
     const lic = (title, sub, text) => '<div class="lic"><h3>' + title + '</h3><p class="l2">' + sub + '</p>' + text + '</div>';
     body = snav(t('legal.lic')) + '<div class="legal"><p>' + t('lic.intro') + '</p>' +
       lic('Guitar 3D models', t('lic.gm.sub'), '<p>© piscopancer, © Skabl</p><p>' + t('lic.gm.text') + '</p>') +
       lic('three.js', t('lic.three.sub'), '<p>© three.js authors</p><p>' + t('lic.three.text') + '</p>') +
       lic('alphaTab', t('lic.at.sub'), '<p>© CoderLine (Daniel Kuschny) ' + t('lic.andContrib') + '</p><p>' + t('lic.at.text') + '</p><p>' + t('lic.at.inner') + '</p>') +
-      lic('Bravura', t('lic.brav.sub'), '<p>Copyright © 2013, Steinberg Media Technologies GmbH (http://www.steinberg.net/), with Reserved Font Name "Bravura".</p><p>This Font Software is licensed under the SIL Open Font License, Version 1.1.</p><pre>' + esc(OFL_TEXT) + '</pre>') +
+      lic('Bravura', t('lic.brav.sub'), '<p>Copyright © 2013, Steinberg Media Technologies GmbH (http://www.steinberg.net/), with Reserved Font Name "Bravura".</p><p>This Font Software is licensed under the SIL Open Font License, Version 1.1.</p><pre>' + esc(L.OFL_TEXT) + '</pre>') +
       lic('SONiVOX EAS', t('lic.sv.sub'), '<p>' + t('lic.sv.text') + '</p>') +
       lic('MuldjordKit (FreePats)', t('lic.muld.sub'), '<p>© Lars Muldjord (drumgizmo.org); stereo version assembled by roberto@zenvoid.org for FreePats.</p><p>' + t('lic.muld.text') + '</p>') +
       lic('FreePats Synthesizer Percussion', t('lic.fpp.sub'), '<p>FreePats project (freepats.zenvoid.org).</p><p>' + t('lic.fpp.text') + '</p>') +
@@ -1162,5 +1167,31 @@ export function legalSheet(kind) {
       lic('Tauri', t('lic.tauri.sub'), '<p>© Tauri Programme within The Commons Conservancy</p><p>' + t('lic.tauri.text') + '</p>') +
       '<div class="lic"><h3>' + t('lic.snd.title') + '</h3><p>' + t('lic.snd.text') + '</p></div></div>';
   }
-  sheet(() => body);
+  sheet(() => body, undefined, { onClose });
+}
+
+// Соглашение обновлено (новая TOS_VER), а человек принимал прежнюю редакцию: одно окно при запуске — «Прочитать» (окно
+// ждёт, пока шторка с текстом открыта) и «Принимаю» (settings.tosOk = TOS_VER). Закрыть окно мимо кнопки нельзя — так
+// было задумано изначально (прежний tosGate) и так обещает соглашение (раздел 15). Новым людям окно не нужно: они
+// принимают текущую редакцию при регистрации (onboard.js); данные без tosOk окна не получают (legal.js: tosChanged).
+export function tosNotice(app) {
+  const st = app.store.state.settings;
+  if (SHOWCASE || !tosChanged(st) || document.getElementById('tosUpd')) return; // витрина — выдуманный музыкант, не человек
+  const d = document.createElement('div');
+  d.className = 'ask';
+  d.id = 'tosUpd';
+  d.innerHTML = '<div class="alert" role="alertdialog" aria-modal="true" aria-label="' + esc(t('tos.upd.title')) + '"><div class="ab"><h3>' + esc(t('tos.upd.title')) + '</h3><p>' + esc(t('tos.upd.text')) + '</p></div>' +
+    '<div class="abtns"><button type="button" data-tu="read">' + esc(t('tos.read')) + '</button><button type="button" data-tu="ok">' + esc(t('tos.ok')) + '</button></div></div>';
+  document.body.appendChild(d);
+  const was = st.tosOk;
+  d.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tu]');
+    if (!b) return;
+    if (b.dataset.tu === 'read') { d.style.display = 'none'; legalSheet('tos', { onClose: () => { d.style.display = ''; } }); return; } // .ask задаёт display — hidden не сработал бы
+    st.tosOk = TOS_VER;
+    app.store.settingsChanged();
+    log('legal', 'соглашение: принята редакция ' + TOS_VER + ' (была ' + was + ')');
+    leave(d, 160);
+  });
+  log('legal', 'соглашение: показано окно новой редакции ' + TOS_VER + ' (принята ' + was + ')');
 }

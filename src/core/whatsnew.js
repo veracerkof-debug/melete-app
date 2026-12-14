@@ -245,6 +245,9 @@ export const NEWS = [
   { n: 86, d: '2026-12-14', ru: ['Сет-лист: к песне можно прикрепить места Писания и заметки — скрепка с числом в строке, на сцене полоска над текстом'],
     en: ['Setlist: Scripture passages and notes can be attached to a song — a clip with a count in the row, a strip above the lyrics on stage'],
     uz: ['Set-list: qoʻshiqqa Muqaddas Kitob oyatlari va qaydlar biriktiriladi — qatorda son bilan qisqich, sahnada matn ustida tasma'] },
+  { n: 87, d: '2026-12-14', ru: ['Соглашение и политика конфиденциальности — на русском, английском и узбекском; новые пункты о нейросетях, обмене между устройствами, публикации в GitHub, сторонних модулях и показе текстов на экране для зала'],
+    en: ['Terms and Privacy Policy are now in Russian, English and Uzbek; new sections on AI services, exchange between devices, publishing to GitHub, third-party modules and showing texts on a screen for an audience'],
+    uz: ['Kelishuv va maxfiylik siyosati — rus, ingliz va oʻzbek tillarida; neyrosetlar, qurilmalar oʻrtasida almashish, GitHub’ga joylash, uchinchi tomon modullari va matnlarni zal uchun ekranda koʻrsatish haqida yangi bandlar'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

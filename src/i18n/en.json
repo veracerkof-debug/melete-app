@@ -111,7 +111,7 @@
   "pomo.breakOver": "Break is over",
   "pomo.breakTime": "Time for a break",
   "upload.title": "Only your own files",
-  "upload.text": "Only material with rights to it may be added: own recordings, licensed or public-domain works. Files stay on this device only.",
+  "upload.text": "Only material with rights to it may be added: own recordings, licensed or public-domain works. Files are kept on this device; they go to the user’s Google Drive or other devices only if that is turned on.",
   "upload.agree": "The user is responsible for everything added to the app. The developer bears no legal liability for this material.",
   "upload.ok": "Continue",
   "wd": "Mo Tu We Th Fr Sa Su",
@@ -4519,5 +4519,7 @@
   "att.remove": "Detach",
   "att.removed": "Detached: {t}",
   "att.passAdded": "Attached: {ref}",
-  "att.full": "No more attachments can be added to one song"
+  "att.full": "No more attachments can be added to one song",
+  "tos.upd.title": "The terms have been updated",
+  "tos.upd.text": "New sections cover AI services, exchange between devices, publishing to GitHub, third-party modules and showing texts on a screen for an audience. To continue, the new version needs to be accepted."
 }

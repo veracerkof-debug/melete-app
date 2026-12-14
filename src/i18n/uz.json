@@ -111,8 +111,8 @@
   "pomo.breakOver": "Tanaffus tugadi",
   "pomo.breakTime": "Tanaffus vaqti",
   "upload.title": "Faqat oʻz fayllaringiz",
-  "upload.text": "Faqat huquqi bor materiallarni yuklash mumkin: o'z yozuvlari, litsenziyali yoki jamoat mulki. Fayllar faqat shu qurilmada saqlanadi.",
-  "upload.agree": "Ilovaga qo'shilgan hamma narsa uchun foydalanuvchi javobgar. Dasturchi bu materiallar uchun yuridik javobgar emas.",
+  "upload.text": "Faqat huquqi bor materiallarni yuklash mumkin: oʻz yozuvlari, litsenziyali yoki jamoat mulki. Fayllar shu qurilmada saqlanadi; oʻz Google Drive’iga va boshqa qurilmalarga — faqat bu yoqilgan boʻlsa.",
+  "upload.agree": "Ilovaga qoʻshilgan hamma narsa uchun foydalanuvchi javobgar. Dasturchi bu materiallar uchun yuridik javobgar emas.",
   "upload.ok": "Davom etish",
   "wd": "Du Se Ch Pa Ju Sh Ya",
   "rel.today": "bugun",
@@ -4473,5 +4473,7 @@
   "att.remove": "Ajratish",
   "att.removed": "Ajratildi: {t}",
   "att.passAdded": "Biriktirildi: {ref}",
-  "att.full": "Bitta qoʻshiqqa boshqa ilova qoʻshib boʻlmaydi"
+  "att.full": "Bitta qoʻshiqqa boshqa ilova qoʻshib boʻlmaydi",
+  "tos.upd.title": "Kelishuv yangilandi",
+  "tos.upd.text": "Neyrosetlar, qurilmalar oʻrtasida almashish, GitHub’ga joylash, uchinchi tomon modullari va matnlarni zal uchun ekranda koʻrsatish haqida bandlar qoʻshildi. Davom etish uchun yangi tahrirni qabul qilish kerak."
 }
