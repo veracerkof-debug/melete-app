@@ -129,7 +129,7 @@ test('чат: ИИ просит данные записи — приложени
   await page.locator('[data-aiin]').fill('Какой темп у моих записей?'); await page.locator('[data-ai="send"]').click(); await page.waitForTimeout(1200);
   const calls = await page.evaluate(() => window.__aiCalls);
   expect(calls.length).toBe(2); expect(calls[1]).toContain('ОТВЕТ ПРИЛОЖЕНИЯ НА ЗАПРОСЫ'); expect(calls[0]).toContain('melete-query');
-  await expect(page.locator('.aim.t')).toContainText('recordings');
+  await expect(page.locator('.aim.t')).toHaveCount(0); // промежуточные шаги (ответ приложения) не показываются — нейросеть читает молча (01.12.2026)
   await expect(page.locator('.aim.a').last()).toContainText('нет разбора');
   expect(errors).toEqual([]);
 });

@@ -7,7 +7,7 @@
 import { pickField } from '../../ui/datepick.js';
 import { t, getLang } from '../../i18n/index.js';
 import { routinesOf } from '../routine.js';
-import { routineOptions } from './routine.js';
+import { routineOptions, templatesSheet } from './routine.js';
 import { modules } from '../../modules/index.js';
 import { moduleName } from '../modules.js';
 import { esc, sheet, snav, toast } from '../../ui/index.js';
@@ -76,6 +76,12 @@ const toolList = () => modules.filter((m) => !m.tab && !m.inner && m.id !== 'tim
 const toolTitle = (id) => { const m = modules.find((x) => x.id === id); return m ? moduleName(m) : ''; };
 const toolOptions = (cur) => '<option value=""' + (cur ? '' : ' selected') + '>' + esc(t('rt.noTool')) + '</option>' + toolList().map((m) => '<option value="' + m.id + '"' + (cur === m.id ? ' selected' : '') + '>' + esc(moduleName(m)) + '</option>').join('');
 
+// План занятия: выбор из своих планов и вход в «Заготовки» (14.12.2026 — вход пропал вместе с блоком планов на экране «Песни»
+// 01.12; выбранная заготовка копируется в планы и сразу ставится этому занятию)
+const routineCell = (st, cur) => '<div class="cell" data-prt><span class="grow">' + t('rt.title1') + '</span>' +
+  (routinesOf(st).length ? '<select class="sortsel" data-proutine aria-label="' + esc(t('rt.title1')) + '">' + routineOptions(st, cur) + '</select>' : '') +
+  (st.toolsOnly ? '' : '<button type="button" class="link" data-ptpl>' + t('rt.tpl') + '</button>') + '</div>';
+
 function slotSheet(app, slot, done) {
   const p = planOf(app.store.state.settings), isNew = !slot.id, WD = weekdays(), d = sel;
   const regular = isNew ? true : !slot.once;
@@ -88,12 +94,22 @@ function slotSheet(app, slot, done) {
     '<label class="pchk"><input type="checkbox" data-ponly' + (onlyDay ? ' checked' : '') + '> ' + esc(t('plan.onlyThis', { d: dShort(d) })) + '</label></div>' +
     '<label class="cell"><span class="grow">' + t('rt.tool') + '</span><select class="sortsel" data-ptool aria-label="' + esc(t('rt.tool')) + '">' + toolOptions(slot.tool) + '</select></label>' +
     (app.store.songs().length ? '<label class="cell"><span class="grow">' + t('plan.song') + '</span><select class="sortsel" data-psong aria-label="' + esc(t('plan.song')) + '"><option value="">' + esc(t('rt.noSong')) + '</option>' + app.store.songs().slice().sort((a, b) => a.title.localeCompare(b.title)).map((x) => '<option value="' + esc(x.id) + '"' + (x.id === slot.songId ? ' selected' : '') + '>' + esc(x.title) + '</option>').join('') + '</select></label>' : '') +
-    (routinesOf(app.store.state.settings).length ? '<label class="cell"><span class="grow">' + t('rt.title1') + '</span><select class="sortsel" data-proutine aria-label="' + esc(t('rt.title1')) + '">' + routineOptions(app.store.state.settings, slot.routine) + '</select></label>' : '') + '</div>' +
+    (routinesOf(app.store.state.settings).length || !app.store.state.settings.toolsOnly ? routineCell(app.store.state.settings, slot.routine) : '') + '</div>' +
     (isNew ? '' : '<div class="group" style="margin-top:16px"><button class="cell danger center" data-pdel>' + t('plan.delete') + '</button></div>'),
   (el) => {
     el.addEventListener('click', (e) => {
       const w = e.target.closest('[data-pdw]');
       if (w) { const i = +w.dataset.pdw; if (days.has(i)) days.delete(i); else days.add(i); w.classList.toggle('on', days.has(i)); w.setAttribute('aria-pressed', days.has(i)); el.querySelector('[data-ponly]').checked = false; onlyDay = false; return; }
+      if (e.target.closest('[data-ptpl]')) {
+        // «Заготовки» поверх; после выбора (и после правки плана) перестраивается только строка плана — введённое выше не теряется
+        const st = app.store.state.settings, had = new Set(routinesOf(st).map((r) => r.id));
+        templatesSheet(app, () => {
+          const cell = el.querySelector('[data-prt]'); if (!cell) return;
+          const fresh = routinesOf(st).find((r) => !had.has(r.id)), cur = (el.querySelector('[data-proutine]') || {}).value;
+          cell.outerHTML = routineCell(st, fresh ? fresh.id : cur);
+        });
+        return;
+      }
       if (e.target.closest('[data-psave]')) {
         const from = el.querySelector('[data-pfrom]').value, to = el.querySelector('[data-pto]').value, title0 = el.querySelector('[data-pt]').value.trim();
         const routine = (el.querySelector('[data-proutine]') || {}).value || undefined;

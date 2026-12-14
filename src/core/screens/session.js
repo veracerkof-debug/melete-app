@@ -679,9 +679,10 @@ export function createSessionScreen(app) {
   function onClick(e) {
     if (dragSup) { dragSup = false; return; }
     if (Date.now() - calmWoke < 450 && e.target.closest('[data-s]')) return; // касание лишь вернуло тихий вид — время не ставит паузу
-    const pill = e.target.closest('[data-pill]');
+    // только лента занятия: у клавиш пэда в режиме «пиано» тоже есть data-dk (нота) — их касание не должно открывать «Ещё»
+    const pill = e.target.closest('#tpills [data-pill]');
     if (pill) { openTool(pill.dataset.pill); return; }
-    const dk = e.target.closest('[data-dk]');
+    const dk = e.target.closest('#tpills [data-dk]');
     if (dk) { if (dk.dataset.dk === 'mats') openMats(); else moreSheet(); return; }
     const cs = e.target.closest('.csw [data-csub]');
     if (cs) {

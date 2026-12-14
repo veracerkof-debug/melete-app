@@ -44,6 +44,7 @@ test('сет-лист на компьютере', async ({ page, melete, errors 
   await page.evaluate(() => { const b = document.querySelector('[data-ce="setlist"]'); b && b.click(); });
   await page.waitForTimeout(700);
   await shot(page, 'setlist');
-  expect(await melete.count('.dset')).toBe(1);
+  // редактор сет-листа — экран .sleditor (новый вид 13.12.2026); в событии три песни
+  await expect(page.locator('.sleditor:not(.sllibsheet) .slrow.song')).toHaveCount(3);
   expect(errors).toEqual([]);
 });
