@@ -4482,5 +4482,7 @@
   "kt.clear": "Remove key",
   "kt.tempo": "Song tempo",
   "kt.mine": "My tempo",
-  "kt.tap": "tap to set the song tempo"
+  "kt.tap": "tap to set the song tempo",
+  "hc.songs.4": "Swipe a song right — to a setlist, left — “Delete”; hold — all actions.",
+  "songs.swSet": "To setlist"
 }

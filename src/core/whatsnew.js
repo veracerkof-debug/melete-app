@@ -217,6 +217,9 @@ export const NEWS = [
   { n: 74, d: '2026-12-14', ru: ['Страница песни собрана по группам: материалы, прогресс, история, о песне; сверху «Играть» и «На сцену»', 'Тональность и темп песни — одна шторка: ноты сеткой, мажор или минор, темп ступенями и касаниями'],
     en: ['The song page is grouped: materials, progress, history, about; Play and On stage at the top', 'Song key and tempo are one sheet: notes in a grid, major or minor, tempo by steps or by tapping'],
     uz: ['Qoʻshiq sahifasi guruhlarga ajratildi: materiallar, natija, tarix, qoʻshiq haqida; tepada «Chalish» va «Sahnaga»', 'Qoʻshiq tonalligi va tempi — bitta oyna: notalar toʻri, major yoki minor, temp qadamlar yoki bosish bilan'] },
+  { n: 84, d: '2026-12-14', ru: ['«Песни»: смахнуть песню вправо — в сет-лист, влево — кнопка «Удалить»; меню удержания осталось'],
+    en: ['Songs: swipe a song right to add it to a set list, left for a “Delete” button; the hold menu stays'],
+    uz: ['«Qoʻshiqlar»: qoʻshiqni oʻngga surish — set-listga, chapga — «Oʻchirish» tugmasi; bosib turish menyusi qoldi'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

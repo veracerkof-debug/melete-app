@@ -73,3 +73,16 @@ html.desk .sedge,:root[data-style="mono"] .sedge{display:none}
 .spbtns .btn{flex:1;min-width:0}
 .songpg .hdr2{margin-top:18px}
 .ktclear{align-self:flex-start;padding:0 2px;min-height:36px}
+/* смахивание строки песни (телефон, 14.12.2026; screens/songswipe.js): строка едет над подложкой; вправо — «В сет-лист» (цвет темы),
+   влево — красная кнопка «Удалить». Строка пропускает вертикальную прокрутку браузеру (pan-y), горизонтальный ход — жесту */
+html:not(.desk) .slist{position:relative}
+html:not(.desk) .slist>.stile3{touch-action:pan-y}
+.slist>.stile3.swing,.slist>.stile3.swopen,.slist>.stile3.swanim{z-index:1}
+.slist>.stile3.swanim{transition:transform .2s var(--e-out,ease-out)}
+.swbg{position:absolute;z-index:0;border-radius:var(--r-3);overflow:hidden;background:var(--red);display:flex;align-items:stretch;justify-content:flex-end}
+.swbg.r{background:var(--tint);justify-content:flex-start}
+.swset{display:none;align-items:center;padding:0 20px;color:var(--on-tint);font-size:var(--fs-4);font-weight:800;opacity:.75}
+.swbg.r .swset{display:flex}
+.swbg.r.arm .swset{opacity:1}
+.swdel{flex:none;width:88px;color:white;font-size:var(--fs-4);font-weight:800;background:none}
+.swbg.r .swdel{display:none}

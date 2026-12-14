@@ -45,6 +45,7 @@ import { coreHelp } from '../help.js';
 import { bareScope } from '../../i18n/index.js';
 import { dragSort, onHold, holdMenu } from '../../ui/hold.js';
 import { pageSwipe } from '../../ui/gestures.js';
+import { bindSongSwipes } from './songswipe.js';
 import { createDeskShell } from './deskshell.js';
 import { deskTodayHTML, deskAct } from './deskhome.js';
 import { isDesk } from '../../ui/desk.js';
@@ -253,7 +254,7 @@ export function createShell(app, root) {
   app.showTool = (id) => { if (panel.page) panel.close(); /* настройки поверх закрыть, иначе инструмент окажется под ними */ if (app.openTool) app.openTool(id); else openToolView(app, id, render); };
   tabSwipe = {
     ok: (tg) => !!tg.closest('#main') && !view.song && !homeEditing() && !document.documentElement.classList.contains('arrange') &&
-      !PLAY_TABS.includes(tabModuleOf(app.store.state.settings, view.tab)) && !tg.closest('.btext, [data-noswipe]'),
+      !PLAY_TABS.includes(tabModuleOf(app.store.state.settings, view.tab)) && !tg.closest('.btext, [data-noswipe]') && !tg.closest('.slist > button.stile3[data-song], .slist > .swbg'), // строки песен смахиваются сами (songswipe.js)
     step: (d) => {
       const L = tabsNow(), n = L[L.indexOf(view.tab) + d];
       if (!n || n === 'settings') return; // «Настройки» открываются нажатием, а не смахиванием: случайный свайп не должен открывать панель
@@ -457,6 +458,12 @@ export function createShell(app, root) {
   });
   // Песня в списке: удержание — одно меню, как в iOS 13 (14.12.2026; раньше телефон сразу открывал форму правки, а выбор прятался в «Ещё»):
   // «Открыть страницу», «Изменить», «В сет-лист», «Выбрать несколько», «Поделиться», «В архив», «Удалить»; касание — по-прежнему занятие
+  // два действия — общие для меню удержания и смахивания строки (songswipe.js): «В сет-лист» и «Удалить» (с подтверждением)
+  const songToSet = (id) => import('./setlists.js').then((m) => m.addToSetlist(app, [id], () => render()));
+  const songDel = (id) => { const s = app.store.songById(id); if (s) confirm(t('song.delTitle', { title: s.title }), t('song.delText'), t('song.delYes')).then((ok) => { if (ok) { deleteSong(app.store, id); render(); } }); };
+  // смахивание строки (телефон, 14.12.2026): вправо — «В сет-лист», влево — красная «Удалить»; меню удержания остаётся
+  const swipeRows = () => view.tab === 'library' && !view.song && !isDesk() && !(view.sel instanceof Set) && !homeEditing() && !arrange.on();
+  bindSongSwipes(main, { on: swipeRows, toSet: songToSet, del: songDel });
   onHold(root, 'button.stile3[data-song]', (b) => {
     const id = b.dataset.song, s = app.store.songById(id);
     if (!s) return;
@@ -464,11 +471,11 @@ export function createShell(app, root) {
       { icon: SM.page, label: t('songs.openPage'), run: () => go('library', id) },
       ...(isDesk() ? [{ icon: SM.play, label: t('song.play'), run: () => app.startSession('song', id) }] : []),
       { icon: SM.edit, label: t('song.edit'), run: () => songForm(app, id, () => render()) },
-      { icon: SM.plus, label: t('songs.toSet'), run: () => import('./setlists.js').then((m) => m.addToSetlist(app, [id], () => render())) },
+      { icon: SM.plus, label: t('songs.toSet'), run: () => songToSet(id) },
       { icon: SM.pick, label: t('songs.sel'), run: () => { view.sel = new Set([id]); render(); } },
       { icon: SM.share, label: t('share.title'), run: () => shareSheet(app, { songIds: [id] }) },
       { icon: SM.box, label: t(s.archived ? 'songs.unarch' : 'songs.toArch'), run: () => { const on = !s.archived, n = archiveSongs(app.store, [id], on); log('songs', (on ? 'в архив' : 'из архива') + ': ' + n + ' (удержание в списке)'); if (n) toast(t(on ? 'songs.archived' : 'songs.unarchived', { n })); render(); } },
-      { icon: SM.del, label: t('song.delete'), danger: true, run: () => confirm(t('song.delTitle', { title: s.title }), t('song.delText'), t('song.delYes')).then((ok) => { if (ok) { deleteSong(app.store, id); render(); } }) },
+      { icon: SM.del, label: t('song.delete'), danger: true, run: () => songDel(id) },
     ];
     holdMenu(b, items, s.title);
   });
