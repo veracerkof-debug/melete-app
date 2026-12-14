@@ -347,3 +347,8 @@ Windows (`src-tauri/src/localsend.rs`, `core/localsend.js`): компьютер 
 - **Deixis со своей стороны** — `deixis-app`: `GET /view/state` (`Viewer.kt`, PROTOCOL.md §5.5).
 - **Не проверено на устройстве** (юнит `feed`; e2e нет — экран только в приложении Capacitor): живой Holyrics (форма ответа `stage-view/text.json` взята по аналогии с `view/text.json`), картинки слайдов на слабом Wi-Fi, адрес вида `имя.local` из QR Deixis на Android.
 
+## Обмен файлами телефон ↔ компьютер (14.12.2026, только Melete DEV)
+
+Несколько файлов одним предложением, окно «Принять файлы?» у получателя, куски по 2 МБ с продолжением после обрыва:
+`core/xfer.js`, `core/xsend.js`, `core/xin.js`, `screens/sendto.js`, `screens/xin.js`; запросы `/melete/v1/x/*` (роль
+`own`/`receive`). Протокол, ограничения и открытые вопросы — `docs/link.md`, «Обмен файлами телефон ↔ компьютер».

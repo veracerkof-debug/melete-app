@@ -1597,6 +1597,19 @@ function convSheet(ids, { fmt = null, share = false } = {}) {
     if (!h) ctx.ui.toast(ctx.t('convFail'));
   }, { tall: true, onClose: () => { if (h) { try { h.unmount(); } catch (e) { ctx.logErr(e); } } render(); } });
 }
+// «Отправить» выбранное: есть сопряжённое устройство Melete (DEV) — выбор «На устройство» / «Через приложение», иначе сразу «Поделиться»
+function sendWhere(xs) {
+  if (!xs.length) return;
+  if (!(ctx.canSendTo && ctx.canSendTo())) { pickFormat(xs, (list) => shareMany(list)); return; }
+  const { t, ui } = ctx;
+  ui.sheet(() => ui.snav(t('selSend')) + '<div class="group"><button class="cell act" data-mlwhere="dev">' + t('toDevice') + '</button><button class="cell act" data-mlwhere="app">' + t('shareApp') + '</button></div>', (el, sh) => el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mlwhere]');
+    if (!b) return;
+    sh.close();
+    if (b.dataset.mlwhere === 'dev') pickFormat(xs, (list) => ctx.sendTo(list));
+    else pickFormat(xs, (list) => shareMany(list));
+  }));
+}
 // Отправить несколько файлов как есть (по одному через «Поделиться»); сбой — сказать, а не молчать
 let sharing = false;
 async function shareMany(xs) {
@@ -2100,7 +2113,7 @@ function act(a, el) {
     case 'mlopts': optsSheet(); break;
     case 'mlsong': if (ML.sel && ML.sel.size) selSongsSheet(); break;
     case 'mldel': if (ML.sel && ML.sel.size) removeSelected(); break;
-    case 'mlsend': if (ML.sel && ML.sel.size) pickFormat([...ML.sel].map((id) => ctx.files.get(id)).filter(Boolean), (list) => shareMany(list)); break;
+    case 'mlsend': if (ML.sel && ML.sel.size) sendWhere([...ML.sel].map((id) => ctx.files.get(id)).filter(Boolean)); break;
     case 'mlconv': if (ML.sel && ML.sel.size) convSheet([...ML.sel]); break;
     case 'mlselon': ML.sel = new Set(); render(); break;
     case 'amadd': markAdd(); break;

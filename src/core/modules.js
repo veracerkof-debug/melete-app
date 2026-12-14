@@ -302,7 +302,8 @@ export function makeCtx(app, mod) {
     // Пульт снаружи (медиасессия — браслет, часы, наушники; core/player.js): { title() — что звучит или null, next(), prev() }
     remote: (o) => { (app.remote || (app.remote = {}))[mod.id] = o; },
     // Пульт с другого устройства (Melete DEV, src/core/netctl.js): { state() — что сейчас, cmd(c) — сделать }; null — убрать
-    // Отправить файл на сопряжённое устройство (Melete DEV: screens/sendto.js); есть ли куда
+    // Отправить файлы на сопряжённое устройство (Melete DEV: screens/sendto.js, core/xsend.js); есть ли куда.
+    // rec — запись медиатеки или список записей (несколько — одним предложением, там «Принять?»)
     canSendTo: () => typeof __CHANNEL__ !== 'undefined' && __CHANNEL__ === 'dev' && hasTargets(),
     sendTo: (rec) => import('./screens/sendto.js').then((m) => m.sendSheet(app, rec)),
     net: (o) => { const N = app.net || (app.net = {}); if (o) N[mod.id] = o; else delete N[mod.id]; },

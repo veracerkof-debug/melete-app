@@ -10,7 +10,7 @@ import { sheet, snav, esc, toast, confirm, icons } from '../../ui/index.js';
 import { log } from '../log.js';
 import { isDesktop } from '../desktop.js';
 import { DEV } from '../variants.js';
-import { WEB } from '../platform.js';
+import { WEB, SHOWCASE } from '../platform.js';
 import { pcOf, oldPc, oldRec, forgetOld, pair, syncNow, forgetPc, forgetDev, devsOf, setLinkMode, fpCheck, meshClient, http, refreshMyRole, sendBack, tidyLinks, newKey, PORT, renameDev, ownName, setOwnName } from '../sync.js';
 import { kindOfDevice, liveState, rolePill, syncLine, direction, pendingCards, ipOf, PROBE_EVERY, PROBE_TIMEOUT, POLL_HOT } from '../devstate.js';
 import { promptName } from '../../ui/presets.js';
@@ -112,6 +112,7 @@ export function devicesOf(app, now = Date.now()) {
   }
   for (const c of list) {
     c.canSync = c.out && c.mode.sync; c.canRc = c.out && c.mode.rc && c.canRcHere;
+    c.canFiles = c.out && canSend(c.role) && !c.stale && DEV && !WEB && !SHOWCASE; // роль там принимает файлы (own, receive)
     if (c.peer && c.peer.alias && !c.entry.alias) { c.name = c.peer.alias; c.devKind = kindOfDevice(c.name); c.phone = c.devKind !== 'pc'; }
     const seenAt = c.peer ? c.peer.lastSeen || 0 : 0;
     c.syn = c.out && c.entry ? c.entry.syn || null : null;
@@ -230,9 +231,10 @@ function cardHTML(d) {
       '<span class="dvpill" data-tone="' + d.pill.tone + '">' + esc(t('role.' + d.pill.id)) + '</span>' + (syn ? '<span class="dvsub">' + esc(syn) + '</span>' : '') + '</span>' + CHEV + '</button>' +
     (nt ? '<div class="dvhint" role="status"><span>' + esc(nt.text) + '</span>' + nt.btns + '</div>' : '') +
     (h ? '<div class="dvhint" role="status"><span>' + esc(h) + '</span>' + re + '</div>' : '') +
-    (d.canSync || d.canRc ? '<div class="dvact">' +
+    (d.canSync || d.canRc || d.canFiles ? '<div class="dvact">' +
       (d.canSync ? '<button class="dvbtn main" data-dv="sync" data-id="' + id + '"' + (isBusy ? ' disabled' : '') + '>' + esc(t(isBusy ? 'sy.busy' : 'sy.now')) + '</button>' : '') +
-      (d.canRc ? '<button class="dvbtn" data-dv="rc" data-id="' + id + '">' + esc(t('dv.btn.rc')) + '</button>' : '') + '</div>' : '') +
+      (d.canRc ? '<button class="dvbtn" data-dv="rc" data-id="' + id + '">' + esc(t('dv.btn.rc')) + '</button>' : '') +
+      (d.canFiles ? '<button class="dvbtn' + (d.canSync ? '' : ' main') + '" data-dv="files" data-id="' + id + '">' + esc(t('xf.files')) + '</button>' : '') + '</div>' : '') +
     (isBusy && msgs.get(d.id) ? '<p class="dvprog" role="status">' + esc(msgs.get(d.id)) + '</p>' : '') +
     '</div>';
 }
@@ -343,6 +345,14 @@ async function probe(d) {
   } catch (e) { return { ok: false, reason: e && (e.reason === 'pin' || e.reason === 'tls') ? e.reason : e && e.reason === 'repair' ? 'repair' : 'unreachable' }; }
 }
 
+// «Отправить файлы» (обмен файлами, 14.12.2026, только dev): выбор файлов открывается сразу по касанию (иначе браузер его не
+// покажет), отправка — screens/sendto.js по требованию: туда же «Куда» не нужно — устройство уже выбрано
+function chooseFiles(app, to) {
+  const inp = Object.assign(document.createElement('input'), { type: 'file', multiple: true, accept: '.melete,.pdf,.mid,.midi,.gp,.gpx,.gp3,.gp4,.gp5,.gp7,.mxl,.musicxml,.xml,.txt,.als,.rpp,.flp,audio/*,video/*' });
+  inp.onchange = () => { const files = [...(inp.files || [])]; inp.value = ''; if (files.length) import('./sendto.js').then((m) => m.sendPicked(app, files, to)).catch((e) => log('xfer', 'отправка не открылась — ' + String(e && e.message || e).slice(0, 80), 'w')); };
+  inp.click();
+}
+
 /* ---------- шторка устройства ---------- */
 
 export function deviceSheet(app, ctx, id) {
@@ -377,6 +387,7 @@ export function deviceSheet(app, ctx, id) {
         (d.kind === 'pc' ? '<button class="cell act" data-dvs="refind"' + (busy.has(d.id) ? ' disabled' : '') + '>' + esc(t('dv.refind')) + '</button>' : '<button class="cell act" data-dvs="reconnect">' + esc(t('dv.reconnect')) + '</button>') +
         '<div class="cell"><span class="grow">' + esc(t('sy.addr')) + '</span><span class="val l2 num">' + esc(String(d.addr).replace(/^https:\/\//, '')) + (d.fp ? ' · ' + esc(fpCheck(d.fp)) : '') + '</span></div></div>';
     }
+    if (d.canFiles) s += '<div class="group"><button class="cell act" data-dvs="files">' + esc(t('xf.files')) + '</button></div>';
     s += '<div class="group"><button class="cell act danger" data-dvs="forget">' + esc(t('dv.forget')) + '</button></div>';
     return s;
   };
@@ -410,7 +421,8 @@ export function deviceSheet(app, ctx, id) {
           if (d.peerKey && d.S && d.S.rename) d.S.rename(d.peerKey, v);
           ctx.render(); try { api.update(); } catch { /* закрыта */ }
         });
-      } else if (a === 'detail') import('./linkcheck.js').then((m) => m.linkSheet(app, d.entry));
+      } else if (a === 'files') chooseFiles(app, d.kind === 'pc' ? 'pc' : d.addr);
+      else if (a === 'detail') import('./linkcheck.js').then((m) => m.linkSheet(app, d.entry));
       else if (a === 'refind') { api.close(); syncCard(app, ctx, d.id); }
       else if (a === 'reconnect') { api.close(); wizard(app, ctx); }
       else if (a === 'forget') { if (await forget(app, ctx, d)) api.close(); }
@@ -631,6 +643,7 @@ export function devicesClick(app, target, ctx) {
   else if (a === 'open') deviceSheet(app, ctx, id);
   else if (a === 'sync') syncCard(app, ctx, id);
   else if (a === 'rc') { const d = find(app, id); if (d) import('./remote.js').then((m) => m.remoteSheet(app, d.entry)); }
+  else if (a === 'files') { const d = find(app, id); if (d && d.canFiles) chooseFiles(app, d.kind === 'pc' ? 'pc' : d.addr); }
   else if (a === 'code') wizardShow(app, ctx);
   else if (a === 'forgetq') { const d = find(app, id); if (d) forget(app, ctx, d); }
   else if (a === 'decide') { const d = find(app, id); if (d && d.S && d.peerKey) roleChooserSheet(app, d.S, d.peerKey, ctx); }
