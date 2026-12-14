@@ -1326,7 +1326,7 @@
   "feat.about.streak": "Maqsad bajarilgan ketma-ket haftalar",
   "feat.own": "Oʻz modulingiz: src/modules-local ichida MODULE_SPEC.md kontraktiga mos index.js fayli bor papka — yigʻishdan keyin u shu yerda paydo boʻladi. Namuna — docs/module-template.",
   "feat.skipped": "Ulanmadi (modul tavsifida xato): {list}",
-  "page.tabs": "Boʻlimlar",
+  "page.tabs": "Bosh sahifa va yelpigʻich",
   "tabs.title": "Boʻlimlar",
   "tabs.shown": "Ekran pastida",
   "tabs.hidden": "Olib tashlanganlar",
@@ -1832,7 +1832,7 @@
   "mono.noSongs": "Hozircha qoʻshiqlar yoʻq.",
   "page.me.sub": "Ism, asboblar, tajriba",
   "page.feat.sub": "Asbob va funksiyalarni yoqish",
-  "page.tabs.sub": "Pastdagi boʻlimlar",
+  "page.tabs.sub": "Asboblar yelpigʻichi, sevimlilar",
   "page.stats.sub": "Vaqt, haftalar, qoʻshiqlar",
   "page.week.sub": "Maqsad, kunlar, hisob, ligalar va seriyalar",
   "page.notif.sub": "Mashgʻulot haqida eslatmalar",
@@ -4413,5 +4413,7 @@
   "stage.step.0": "Past",
   "stage.step.1": "O'rta",
   "stage.step.2": "Baland",
-  "lay.s.drums": "Barabanlar"
+  "lay.s.drums": "Barabanlar",
+  "fan.favs": "Sevimli asboblar",
+  "fan.favsSub": "Yelpigʻichda va tezkor qatorda birinchi"
 }

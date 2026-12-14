@@ -32,10 +32,11 @@ export const SYNC_SETTINGS = Object.freeze([
 export const DEVICE_ONLY = Object.freeze([
   'sesDefV', // метка однократного применения умолчаний занятия (screens/session.js)
   'gdrive', 'gauth', 'classroom', 'student', 'folder', 'configured', 'sealed', 'updatedAt', 'demo',
-  'uiScale', 'deskBg', 'screenOn', 'appIcon', 'appIconOwn', 'guardShots', 'hiRefresh', 'micPresence', 'calmColors', 'tabsBibleMid', 'trainSplit',
+  'uiScale', 'deskBg', 'screenOn', 'appIcon', 'appIconOwn', 'guardShots', 'hiRefresh', 'micPresence', 'calmColors', 'tabsBibleMid', 'trainSplit', 'tabModsBack',
   'pcWork', 'pcStems', 'syncAuto', 'autoStems', 'autoPower', 'autoHq', 'autoAna', 'autoLyr', 'localSend', 'updMode', 'updMobile', 'upOk',
   'midiIn', 'midiOnly', 'rec', 'stageMix', 'stagePads', 'stagePedal', 'stageTap', 'stageDrums', 'stageWork', 'levelAsk',
   'guest', 'guestAudio', 'guestOn',
+  'radial', 'fanSens', // веер инструментов и его чувствительность: жест под руку этого устройства (не ходили и раньше; учтены 14.12.2026)
 ]);
 
 // Собственные части копии: ходят своими частями синхронизации, здесь не участвуют

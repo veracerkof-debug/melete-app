@@ -1351,7 +1351,7 @@
   "feat.about.streak": "Weeks in a row with your goal met",
   "feat.own": "Your own module: a folder in src/modules-local with an index.js following MODULE_SPEC.md — after a build it shows up here. Template: docs/module-template.",
   "feat.skipped": "Not loaded (error in module description): {list}",
-  "page.tabs": "Tabs",
+  "page.tabs": "Home and fan",
   "tabs.title": "Tabs",
   "tabs.shown": "At the bottom",
   "tabs.hidden": "Removed",
@@ -1865,7 +1865,7 @@
   "mono.noSongs": "No songs yet.",
   "page.me.sub": "Name, instruments, experience",
   "page.feat.sub": "Turn tools and features on or off",
-  "page.tabs.sub": "Tabs at the bottom",
+  "page.tabs.sub": "Tool fan, favorites",
   "page.stats.sub": "Time, weeks, songs",
   "page.week.sub": "Goal, days, tracking, leagues and streaks",
   "page.notif.sub": "Practice reminders",
@@ -4459,5 +4459,7 @@
   "stage.step.0": "Soft",
   "stage.step.1": "Medium",
   "stage.step.2": "Loud",
-  "lay.s.drums": "Drums"
+  "lay.s.drums": "Drums",
+  "fan.favs": "Favorite tools",
+  "fan.favsSub": "First in the fan and in the quick access row"
 }

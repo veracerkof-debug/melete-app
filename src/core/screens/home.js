@@ -10,7 +10,7 @@ import { GEMS, gemOf } from '../mastery.js';
 import { gemSec, levelUpOffer } from '../profile.js';
 import { gemCanvas, mountGems } from '../../ui/gem3d.js';
 import { trackMode } from '../session.js';
-import { isOn, makeTab, TABS_MAX, editTabs, placeTab, setFeature } from '../settings.js';
+import { isOn, setFeature } from '../settings.js';
 import { weekday, dayKey } from '../time.js';
 import { modules, moduleById } from '../../modules/index.js';
 import { studyCard, studyStepRows } from './study.js';
@@ -43,7 +43,7 @@ function pomoBtn(app) {
 }
 import { moduleName } from '../modules.js';
 import { isAbsorbed, repOf, toolLabel } from '../groups.js';
-import { topbar, weekdays, relDay, PLAY, IC, STAGE_IC, tabIds, TAB_MODULES, isPage, pageName, TAB_ICONS } from './common.js';
+import { topbar, weekdays, relDay, PLAY, IC, STAGE_IC, isPage, pageName, TAB_ICONS } from './common.js';
 import { logoHTML } from '../../ui/logo.js';
 import { stoneView, wear, stoneKm, stoneSeed, roundness } from '../../ui/stone.js';
 import { nextEventsHTML, todayEvents } from './calendar.js';
@@ -439,7 +439,6 @@ const HI = {
   plus: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8M12 8v8"/></svg>',
   edit: '<svg viewBox="0 0 24 24"><path d="M4 7h10M4 12h16M4 17h7"/><circle cx="17" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg>',
   help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.5M12 16.8v.2"/></svg>',
-  tab: '<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 15.5h17M9.2 15.5v4M14.8 15.5v4"/></svg>',
 };
 export function toolHoldMenu(app, btn, rerender, open) {
   const st = app.store.state.settings, id = btn.dataset.openTool, m = moduleById(id);
@@ -464,18 +463,14 @@ export function toolHoldMenu(app, btn, rerender, open) {
     if (j >= 0 && j < T.shown.length - 1) items.splice(j > 0 ? 2 : 1, 0, { icon: HI.right, label: t('hold.right'), run: () => tmove(1) });
     items.push({ icon: HI.minus, label: t('tools.hide'), danger: true, run: () => { T.off.add(id); setToolsTab(st, T); app.store.settingsChanged(); rerender(); toast(t('tools.hiddenToast')); } });
   }
-  // любой инструмент — вкладкой внизу (обратно — удержание вкладки → «В инструменты»); в «Минимале» вкладок две — без этого
-  if (st.uiStyle !== 'mono') items.push({ icon: HI.tab, label: t('hold.makeTab'), run: () => {
-    const r = TAB_MODULES[id] ? (editTabs(app.store, tabIds(st), id, 'on') ? 'ok' : 'max') : makeTab(app.store, id, tabIds(st)); // «Студия», «Библия» — обратно на своё место внизу
-    if (r === 'max') toast(t('tabs.max', { max: TABS_MAX })); else { toast(t('hold.madeTab')); rerender(); }
-  } });
+  // «Сделать вкладкой» убрано (14.12.2026): панель внизу закреплена с 12.12.2026, и инструмент просто пропадал из «Инструментов» и веера
   items.push({ icon: HI.help, label: t('hold.help'), run: () => showHelp(app, m) });
   // выключить инструмент совсем (слово автора 26.11.2026: всё это — на главной, не в настройках); вернуть — «Модули и функции»
   items.push({ icon: HI.minus, label: t('hold.off'), danger: true, run: () => { setFeature(app.store, id, false); rerender(); toast(t('hold.offToast')); } });
   holdMenu(btn, items, moduleName(m));
 }
 
-// Страница ядра («Песни», «Календарь») карточкой в «Инструментах» или значком «Минимала»: открыть, левее, правее, вниз вкладкой
+// Страница ядра («Песни», «Календарь») карточкой в «Инструментах» или значком «Минимала»: открыть, левее, правее
 function pageHoldMenu(app, btn, rerender) {
   const st = app.store.state.settings, id = btn.dataset.openTool, T = toolsTab(st), j = T.shown.indexOf(id);
   const tmove = (d) => { const a = T.order.indexOf(id), b = T.order.indexOf(T.shown[j + d]); [T.order[a], T.order[b]] = [T.order[b], T.order[a]]; setToolsTab(st, T); app.store.settingsChanged(); rerender(); };
@@ -483,7 +478,6 @@ function pageHoldMenu(app, btn, rerender) {
   if (btn.closest('.mall')) { holdMenu(btn, items, pageName(id)); return; }
   if (j > 0) items.push({ icon: HI.left, label: t('hold.left'), run: () => tmove(-1) });
   if (j >= 0 && j < T.shown.length - 1) items.push({ icon: HI.right, label: t('hold.right'), run: () => tmove(1) });
-  if (st.uiStyle !== 'mono') items.push({ icon: HI.tab, label: t('hold.makeTab'), run: () => { if (placeTab(app.store, tabIds(st), id) === 'max') toast(t('tabs.max', { max: TABS_MAX })); else { toast(t('hold.madeTab')); rerender(); } } });
   holdMenu(btn, items, pageName(id));
 }
 

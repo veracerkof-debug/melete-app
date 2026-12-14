@@ -258,7 +258,8 @@ export function createShell(app, root) {
     if (tab === 'stats') { panel.open('stats'); return; }
     // Вкладку можно открыть и убранную (ссылкой «Все песни» и т.п.) — она просто не подсвечена внизу
     const changed = view.tab !== tab || (view.song || null) !== (song || null);
-    view.tab = tabIds(app.store.state.settings).includes(tab) ? tab : firstTab();
+    // календарь — не вкладка, но свой экран (строка на главной, «Сет-листы», уведомление о событии): раньше подменялся первой вкладкой
+    view.tab = tabIds(app.store.state.settings).includes(tab) || tab === 'calendar' ? tab : firstTab();
     view.song = song || null;
     if (changed) { view.q = ''; view.searchOpen = false; } // поиск не висит после ухода со списка или из песни (слово автора 05.12.2026)
     render();
@@ -309,7 +310,7 @@ export function createShell(app, root) {
     else if (d.act === 'selinv') { invertSel(view.sel, shownIds()); render(); }
     else if (d.act === 'selset') { if (view.sel && view.sel.size) import('./setlists.js').then((m) => m.addToSetlist(app, [...view.sel], () => { if (!view.sel || !view.sel.size) return; view.sel = null; render(); })); }
     else if (d.act === 'songfilter') import('./songs.js').then((m) => m.songFilterSheet(app, view, render));
-    else if (d.act === 'setlists') import('./setlists.js').then((m) => m.setlistsSheet(app, { onDone: render }));
+    else if (d.act === 'setlists') import('./setlists.js').then((m) => m.setlistsSheet(app, { cal: true, onDone: render }));
     else if (d.act === 'songsets') { const s0 = app.store.songById(d.sid); import('./setlists.js').then((m) => m.setlistsSheet(app, { q: s0 ? s0.title : '' })); }
     else if (d.act === 'seldone') { view.sel = null; render(); }
     else if (d.act === 'selsend') { if (view.sel && view.sel.size) shareSheet(app, { songIds: [...view.sel] }); }

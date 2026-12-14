@@ -42,10 +42,9 @@ export const pageCard = (id) => ({ id, page: true, icon: TAB_ICONS[id], name: pa
 export function setToolsTab(st, T) { st.toolsTab = { order: T.order.slice(), off: [...T.off] }; }
 function renderToolsNow(app, root) {
   const st = app.store.state.settings, T = toolsTab(st), qIds = quickList(st), list = [...T.shown.filter((id) => !qIds.includes(id)), ...qIds.filter((id) => T.shown.includes(id))].filter((id) => !TRAIN_IDS.includes(id)).map((id) => (isPage(id) ? pageCard(id) : moduleById(id))); // Библия — своя вкладка; то, что на ленте главной, здесь не повторяется (слово автора 30.11.2026)
-  // режим правки (arrange.js): у карточки — «+», вниз вкладкой
+  // режим правки (arrange.js): у карточки — «−», выключить; «+» вниз вкладкой убран (14.12.2026: панель закреплена, инструмент пропадал)
   const arr = document.documentElement.classList.contains('arrange') && st.uiStyle !== 'mono';
-  const badge = (id) => (arr ? '<i class="arrb in" data-arr="in:' + id + '" role="button" tabindex="0" aria-label="' + esc(t('hold.makeTab')) + '">+</i>' +
-    (isPage(id) ? '' : '<i class="arrb off" data-arr="off:' + id + '" role="button" tabindex="0" aria-label="' + esc(t('tools.offBtn')) + '">−</i>') : '');
+  const badge = (id) => (arr ? (isPage(id) ? '' : '<i class="arrb off" data-arr="off:' + id + '" role="button" tabindex="0" aria-label="' + esc(t('tools.offBtn')) + '">−</i>') : '');
   // новичку — пять плиток по макету «Н3»; остальное скрыто (Функции)
   if (((st.profile || {}).level) === 'beginner' && !st.toolsOnly && st.uiStyle !== 'mono' && !arr) {
     root.classList.remove('wtools');
