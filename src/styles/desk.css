@@ -147,8 +147,6 @@ html.desk .deskfind:hover { border-color: var(--l3); }
 .plno { padding: 22px 16px; text-align: center; color: var(--l2); }
 
 /* студия и лупер на компьютере: переключатель отделов не на всю ширину, транспорт — собранной группой по центру, а не по краям экрана */
-html.desk .tvgrp.seg { width: auto; max-width: 360px; margin: 4px 24px 0; }
-html.desk .tvgrp.seg button { padding-inline: 28px; }
 html.desk .stwrap .sttop { justify-content: center; gap: 32px; }
 
 /* главная новичка: свои блоки без data-hb — две колонки потоком (без пустот между рядами), метка «Быстро» не отрывается от плиток */

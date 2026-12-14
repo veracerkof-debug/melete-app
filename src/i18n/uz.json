@@ -168,6 +168,8 @@
   "hold.added": "Bosh sahifaga qoʻshildi",
   "hold.edit": "Butun panel",
   "hold.help": "Yoʻriqnoma",
+  "tv.settings": "Sozlamalar",
+  "tv.toolSettings": "Asbob sozlamalari",
   "streak.title": "Zarbdor rejim",
   "streak.weeks": [
     "{n} hafta"
@@ -1327,6 +1329,7 @@
   "feat.own": "Oʻz modulingiz: src/modules-local ichida MODULE_SPEC.md kontraktiga mos index.js fayli bor papka — yigʻishdan keyin u shu yerda paydo boʻladi. Namuna — docs/module-template.",
   "feat.skipped": "Ulanmadi (modul tavsifida xato): {list}",
   "page.tabs": "Boʻlimlar",
+  "page.fan": "Bosh sahifa va yelpigʻich",
   "tabs.title": "Boʻlimlar",
   "tabs.shown": "Ekran pastida",
   "tabs.hidden": "Olib tashlanganlar",
@@ -1833,6 +1836,7 @@
   "page.me.sub": "Ism, asboblar, tajriba",
   "page.feat.sub": "Asbob va funksiyalarni yoqish",
   "page.tabs.sub": "Pastdagi boʻlimlar",
+  "page.fan.sub": "Asboblar yelpigʻichi, sevimlilar",
   "page.stats.sub": "Vaqt, haftalar, qoʻshiqlar",
   "page.week.sub": "Maqsad, kunlar, hisob, ligalar va seriyalar",
   "page.notif.sub": "Mashgʻulot haqida eslatmalar",
@@ -4085,6 +4089,8 @@
   "sl.noteAdded": "Eslatma qoʻshildi",
   "fan.more": "Yana",
   "fan.hint": "«Asboblar»ni tepaga torting: sevimlilar",
+  "fan.favs": "Sevimli asboblar",
+  "fan.favsSub": "Yelpigʻichda va tezkor qatorda birinchi",
   "fan.on": "Asboblar yelpigʻichi",
   "nav.settings": "Sozlamalar",
   "nav.train": "Trenajyorlar",

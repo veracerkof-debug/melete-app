@@ -204,6 +204,9 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 89, d: '2026-12-14', ru: ['Одна ⚙ справа в шапке у всех инструментов: в ней настройки и «Инструкция»', 'Разделы Вокала — в названии окна «Вокал ▾»; новая страница «Настройки → Главная и веер»'],
+    en: ['One ⚙ on the right of every tool’s header: settings and “Instructions” are there', 'Vocal sections are in the window title “Vocal ▾”; new page “Settings → Home and fan”'],
+    uz: ['Har bir asbob sarlavhasida oʻngda bitta ⚙: sozlamalar va «Yoʻriqnoma» shu yerda', 'Vokal boʻlimlari oyna nomida «Vokal ▾»; yangi sahifa «Sozlamalar → Bosh sahifa va yelpigʻich»'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

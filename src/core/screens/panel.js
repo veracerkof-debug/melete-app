@@ -51,7 +51,7 @@ import { dockGroups } from './session.js';
 import { INSTRUMENTS, PRIOR_MAX, LEVELS, gemSec, saveProfile, newProfile, switchLevel } from '../profile.js';
 import { APP_ICON_IDS, appIconSVG } from '../../ui/appicons.js';
 import { iconOf, setAppIcon } from '../appicon.js';
-import { mountStones } from './home.js';
+import { mountStones, quickEdit, radialOn, quickList } from './home.js';
 import { problemOf } from '../integrity.js';
 import { APP_VERSION } from '../report.js';
 import { PLAN_IDS, dayKeyOf } from '../reading.js';
@@ -74,6 +74,7 @@ const PAGES = {
   feat: ['graphite', '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="6"/><circle cx="15" cy="12" r="3.5"/></svg>'],
   homes: ['graphite', '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="5" rx="1.6"/><rect x="4" y="11" width="7" height="9" rx="1.6"/><rect x="13" y="11" width="7" height="9" rx="1.6"/></svg>'],
   tabs: ['graphite', '<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 15.5h17M9.2 15.5v4M14.8 15.5v4"/></svg>'],
+  fan: ['graphite', '<svg viewBox="0 0 24 24"><path d="M12 20V12M12 12 6.3 6.3M12 12h-8M12 12l5.7-5.7M12 12h8M12 12V4"/><circle cx="12" cy="12" r="1.6"/></svg>'],
   stats: ['orange', '<svg viewBox="0 0 24 24"><path d="M5 20v-6M10 20V9M15 20v-8M20 20V5"/></svg>'],
   week: ['orange', '<svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M9 3.5v4M15 3.5v4"/></svg>'],
   mascot: ['purple', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M7.5 10q2.2-2.6 4.5 0q2.3-2.6 4.5 0M10.6 11.6v2.4q1.4 1 2.8 0v-2.4M12 15v1.6M9.5 17.2q2.5 1.4 5 0"/></svg>'],
@@ -91,7 +92,7 @@ const PAGES = {
 };
 // Страницы группами: я и практика, экран, инструменты и подсказки, помощь и данные
 // Карта настроек (решение автора 06.11.2026): практика · экран · звук, маскот, Библия · связь · помощь
-const PAGE_GROUPS = [['me', ['me', 'week', 'notif', 'stats', 'data']], ['screen', ['look', 'tabs', 'feat']], ['more', ['sound', 'mascot', 'bible', 'ai', 'student', 'class']], ['link', ['link', 'gdrive']], ['help', ['help']]]; // главная правится на самой главной (удержание блока)
+const PAGE_GROUPS = [['me', ['me', 'week', 'notif', 'stats', 'data']], ['screen', ['look', 'fan', 'tabs', 'feat']], ['more', ['sound', 'mascot', 'bible', 'ai', 'student', 'class']], ['link', ['link', 'gdrive']], ['help', ['help']]]; // главная правится на самой главной (удержание блока)
 // Страницы, которых нет в режиме «Только инструменты»
 const PLAIN_HIDE = ['stats', 'notif', 'mascot'];
 // Ученик под блокировкой: страницы, через которые её можно обойти (данные и копии, модули, вкладки, связь)
@@ -388,7 +389,7 @@ let lookTab = 'view';
 import { begPanelOn, begWeekHTML, begMoreHTML, mountBegWeek } from './begpanel.js';
 let bgAll = false; // новичок: «Настройки» из «Ещё» открывают полный список (до закрытия панели)
 let moreOpen = false; // у новичка короткий список настроек, остальное под «Ещё» (слово автора 25.11.2026)
-const BEGINNER_MORE = ['tabs', 'data', 'notif', 'mascot', 'bible', 'ai', 'class', 'link'];
+const BEGINNER_MORE = ['tabs', 'fan', 'data', 'notif', 'mascot', 'bible', 'ai', 'class', 'link'];
 // Тема и стиль — мини-экраны (слово автора 22.11.2026: настройки — картинкой, не только переключателем); выбор — тот же st.theme
 const THEME_VIEWS = {
   system: null,
@@ -658,6 +659,17 @@ function featHTML(app) {
     (skippedModules.length ? '<p class="ftr" style="color:var(--red)">' + esc(t('feat.skipped', { list: skippedModules.map((x) => x.path.split('/').slice(-2, -1)[0] + ' (' + x.err + ')').join(', ') })) + '</p>' : '');
 }
 
+// «Главная и веер» (разбор экранов 14.12.2026, «Сначала починить»): веер инструментов, его чувствительность и любимые инструменты.
+// Раньше всё это открывалось только удержанием значка в ряду быстрого доступа, а при включённом веере (по умолчанию) этого ряда нет.
+// Ключи прежние (radial, fanSens, quick); любимые правятся той же шторкой, что на главной (home.js: quickEdit)
+function fanHTML(app) {
+  const st = app.store.state.settings, on = radialOn(st);
+  return '<div class="large">' + t('page.fan') + '</div>' +
+    '<div class="group"><div class="cell"><span class="grow">' + esc(t('fan.on')) + '</span>' + psw('radial', on, t('fan.on')) + '</div>' +
+    (on ? '<div class="cellcol"><span>' + esc(t('fan.sens')) + '</span><div style="margin-top:8px">' + seg('fansens', [['low', t('fan.sens.low')], ['mid', t('fan.sens.mid')], ['high', t('fan.sens.high')]], st.fanSens || 'mid', t('fan.sens')) + '</div></div>' : '') + '</div>' +
+    '<div class="group"><button class="cell" data-quickedit><span class="grow">' + esc(t(on ? 'fan.favs' : 'home.quick')) + (on ? '<span class="st l2" style="display:block;font-size:13px">' + esc(t('fan.favsSub')) + '</span>' : '') + '</span><span class="val num">' + quickList(st).length + '</span>' + CHEV + '</button></div>';
+}
+
 // Вкладки внизу: порядок и состав
 
 const GRIP_IC = '<svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg>';
@@ -749,6 +761,11 @@ export function createPanel(app, onChange) {
     const bar = document.querySelector('[data-sndbar]'); if (bar) { bar.style.width = Math.round(Math.min(1, m.value) * 100) + '%'; bar.dataset.lvl = m.level; }
   }, 1000);
   let page = null, layer = null, input = null, lastPage = null, lastHtml = '';
+  // откуда пришли (разбор экранов 14.12.2026): страницы, пройденные внутри настроек; «‹» возвращает на предыдущую, а со страницы,
+  // открытой прямо с главной (неделя, статистика, Библия…), — туда, откуда открыли, как «Готово» (раньше — в корень настроек)
+  let trail = [];
+  // куда ведёт «‹»: прошлая страница; открыли страницу прямо с Главной или из инструмента — «‹» нет, «Готово» возвращает туда (разбор экранов 14.12.2026)
+  const backTo = () => (trail.length ? trail[trail.length - 1] : trail.out ? '' : page === 'mods' ? 'feat' : 'root');
   // Смена языка или вида: строки и стили меняются на месте — настройки остаются открытыми на той же странице
   const relang = () => { const st = app.store.state.settings; loadLang(st.lang).then(() => { app.relang(); render(); onChange(); }); };
   const devCtx = { render: () => render(), onChange: () => onChange() };
@@ -765,7 +782,7 @@ export function createPanel(app, onChange) {
       bind();
     }
     const sub = page !== 'root', y = layer.scrollTop, navY = (layer.querySelector('.pdnav') || {}).scrollTop || 0;
-    const PAGE_HTML = { root: rootHTML, me: meHTML, stats: statsHTML, week: weekHTML, sound: soundHTML, bible: bibleHTML, look: lookHTML, notif: notifHTML, mascot: mascotHTML, data: dataHTML, link: linkHTML, gdrive: gdriveHTML, feat: featHTML, mods: modsHTML, tabs: tabsHTML, help: helpHTML, student: studentHTML, class: classHTML, ai: aiHTML };
+    const PAGE_HTML = { root: rootHTML, me: meHTML, stats: statsHTML, week: weekHTML, fan: fanHTML, sound: soundHTML, bible: bibleHTML, look: lookHTML, notif: notifHTML, mascot: mascotHTML, data: dataHTML, link: linkHTML, gdrive: gdriveHTML, feat: featHTML, mods: modsHTML, tabs: tabsHTML, help: helpHTML, student: studentHTML, class: classHTML, ai: aiHTML };
     // длинные списки (неделя, модули, вкладки, помощь) — плотные строки: страница короче, цели касания ≥ 44 px (слово автора 21.11.2026; ui/screens.css `.group.tight`)
     const TIGHT = { week: 1, feat: 1, mods: 1, tabs: 1, help: 1 };
     for (const k of Object.keys(TIGHT)) { const f = PAGE_HTML[k]; PAGE_HTML[k] = (a) => f(a).replace(/<div class="group">/g, '<div class="group tight">'); }
@@ -779,7 +796,7 @@ export function createPanel(app, onChange) {
     layer.style.bottom = begP ? ((document.querySelector('.tabbar') || {}).offsetHeight || 0) + 'px' : '';
     const desk = isDesk(), shown = desk && page === 'root' ? 'me' : page;
     const body = desk ? '<div class="pdesk" data-shown="' + shown + '"><aside class="pdnav">' + rootHTML(app) + '</aside><section class="pdpage" data-shown="' + shown + '">' + PAGE_HTML[shown](app) + '</section></div>' : PAGE_HTML[page](app);
-    const html = '<div class="wrap" style="padding-bottom:40px"><div class="navrow">' + (sub && !desk ? '<button class="ic sm plain" data-pp="' + (page === 'mods' ? 'feat' : 'root') + '" aria-label="' + esc(t('panel.back')) + '">' + icons.back + '</button>' : '<span></span>') +
+    const html = '<div class="wrap" style="padding-bottom:40px"><div class="navrow">' + (sub && !desk && backTo() ? '<button class="ic sm plain" data-pback data-pp="' + backTo() + '" aria-label="' + esc(t('panel.back')) + '">' + icons.back + '</button>' : '<span></span>') +
       '<button class="link b" data-act="pclose">' + t('ui.done') + '</button></div>' + body + '</div>';
     // Статус связи, папки и синхронизации приходит каждую секунду: если экран не изменился, его не трогаем — иначе прокрутка и ввод сбрасываются («бросает наверх»)
     if (lastPage === page && html === lastHtml && layer.firstChild) return;
@@ -857,8 +874,11 @@ export function createPanel(app, onChange) {
     layer.addEventListener('click', (e) => {
       const g = (s) => e.target.closest(s);
       let b;
-      if ((b = g('[data-pp]'))) { page = b.dataset.pp; render(); layer.scrollTop = 0; return; }
+      if (g('[data-pback]')) { if (trail.length) page = trail.pop(); else if (trail.out) { panel.close(); return; } else page = page === 'mods' ? 'feat' : 'root'; render(); layer.scrollTop = 0; return; }
+      if ((b = g('[data-pp]'))) { if (b.dataset.pp !== page && !isDesk()) trail.push(page); page = b.dataset.pp; render(); layer.scrollTop = 0; return; }
       if (g('[data-act="pclose"]')) { panel.close(); return; }
+      if (g('[data-quickedit]')) { quickEdit(app, () => { render(); onChange(); }); return; } // «Главная и веер» → любимые
+      if ((b = g('[data-seg="fansens"] [data-v]'))) { const st = app.store.state.settings; st.fanSens = b.dataset.v; changed(); return; }
       if (devicesClick(app, e.target, devCtx)) return; // страница «Устройства»: карточки, мастер, «Другие способы»
       if (studentClick(app, e.target, () => { render(); onChange(); })) return;
       if (classClick(app, e.target, () => { render(); onChange(); })) return;
@@ -1036,6 +1056,7 @@ export function createPanel(app, onChange) {
         if (k === 'float' && on) canOverlay().then((ok) => { if (!ok) { toast(t('pl.askOverlay')); askOverlay(); } });
         return;
       }
+      if (d.psw === 'radial') { const st = app.store.state.settings; st.radial = e.target.checked; changed(); return; } // веер инструментов («Главная и веер»)
       if (d.psw === 'brem') { const b = (app.store.state.settings.bible ??= {}); b.remind = { time: '07:30', ...(b.remind || {}), on: e.target.checked }; app.store.settingsChanged(); render(); return; }
       if (d.bremt !== undefined) { const b = (app.store.state.settings.bible ??= {}); if (/^\d\d:\d\d$/.test(e.target.value)) { b.remind = { ...(b.remind || {}), on: true, time: e.target.value }; app.store.settingsChanged(); } return; }
       if (d.psw === 'deskBg') { app.store.state.settings.deskBg = e.target.checked; app.store.settingsChanged(); (app.deskBg ? app.deskBg.apply() : Promise.resolve()).finally(() => render()); return; }
@@ -1065,14 +1086,15 @@ export function createPanel(app, onChange) {
   const onKey = (e) => { if (e.key === 'Escape' && page && !document.querySelector('#sheetLayer .scrim:not(.leaving), .ask:not(.leaving)')) panel.close(); };
   document.addEventListener('keydown', onKey);
   const panel = {
-    open(p = 'root') { page = p; render(); if (layer) layer.scrollTop = 0; },
+    // back — куда ведёт «‹» с этой страницы: 'root' — в корень настроек (вкладка «Настройки»); по умолчанию — обратно, откуда открыли
+    open(p = 'root', back) { page = p; trail = back ? [back] : []; trail.out = !back; render(); if (layer) layer.scrollTop = 0; },
     close() { page = null; render(); },
     // после перезапуска приложения — вернуть открытую страницу (если она была запомнена)
     reopen() {
       let r = null;
       try { r = JSON.parse(sessionStorage.getItem('melete.reopen') || 'null'); sessionStorage.removeItem('melete.reopen'); } catch { r = null; }
       if (!r || !r.page) return false;
-      page = r.page; render();
+      page = r.page; trail = r.page === 'root' ? [] : ['root']; render();
       if (layer) layer.scrollTop = r.y || 0;
       return true;
     },

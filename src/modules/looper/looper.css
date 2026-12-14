@@ -149,3 +149,9 @@
 .lpsteps .on{background:var(--tint);color:var(--on-tint)}
 .lpsteps .on i{background:rgba(255,255,255,.25);color:inherit}
 .pane[data-fit="1"] .lpsteps,.pane[data-fit="2"] .lpsteps{display:none}
+/* однократная подсказка о главной кнопке (14.12.2026): вверху окна, пока видна — вместо шагов; кнопку не закрывает */
+.lptip{flex:none;display:flex;flex-direction:column;gap:3px;margin:0 8px;padding:10px 14px 2px;border-radius:var(--r-3,12px);background:var(--cell);box-shadow:0 6px 22px rgba(0,0,0,.14);font-size:13px;line-height:1.35}
+.lptip b{font-size:15px}
+.lptip span{color:var(--l2)}
+.lptip .link{align-self:flex-end;min-height:40px}
+.lpwrap:has(> .lptip) > .lpsteps{display:none}

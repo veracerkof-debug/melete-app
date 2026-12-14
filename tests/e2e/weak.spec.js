@@ -52,6 +52,7 @@ test('теория и учебник под ×4: открываются в пр�
   await melete.openTool('theory');
   await page.waitForSelector('.tview, .session .pane, [data-tool="theory"]', { timeout: 20_000 });
   expect(Date.now() - t0, 'открытие теории').toBeLessThan(8000);
+  await page.click('.tview [data-tv="grp"]'); await page.waitForTimeout(250);
   await page.click('[data-tv-grp="book"]'); await page.waitForTimeout(1200);
   expect(await melete.count('[data-tool="book"], .bkch, .book, .tview')).toBeGreaterThan(0);
   expect(await extrasLoaded(page), 'теория и учебник не тянут пэды, пианино, студию').toEqual([]);
