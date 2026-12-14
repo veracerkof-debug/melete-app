@@ -4462,5 +4462,16 @@
   "train.emptyText": "Eshitish, ritm, vokal, akkordlar va gammalar Sozlamalarda yoqiladi.",
   "train.turnOn": "Trenajyorlarni yoqish",
   "rec.startApp": "Ilova ovozini yozish",
-  "pg.extra": "Qoʻshimcha"
+  "pg.extra": "Qoʻshimcha",
+  "att.title": "Ilovalar",
+  "att.note": "Qayd",
+  "att.menu": "Biriktirish…",
+  "att.menuN": "Ilovalar · {n}",
+  "att.addPassage": "Muqaddas Kitob oyati",
+  "att.addNote": "Qayd",
+  "att.empty": "Bu set-listdagi qoʻshiqqa Muqaddas Kitob oyati yoki qayd biriktirish mumkin — ular sahnada koʻrinadi.",
+  "att.remove": "Ajratish",
+  "att.removed": "Ajratildi: {t}",
+  "att.passAdded": "Biriktirildi: {ref}",
+  "att.full": "Bitta qoʻshiqqa boshqa ilova qoʻshib boʻlmaydi"
 }

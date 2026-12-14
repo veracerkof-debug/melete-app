@@ -4508,5 +4508,16 @@
   "train.emptyText": "Turn on ear training, rhythm, vocal, chords and scales in Settings.",
   "train.turnOn": "Turn on trainers",
   "rec.startApp": "Record app sound",
-  "pg.extra": "More settings"
+  "pg.extra": "More settings",
+  "att.title": "Attachments",
+  "att.note": "Note",
+  "att.menu": "Attach…",
+  "att.menuN": "Attachments · {n}",
+  "att.addPassage": "Scripture",
+  "att.addNote": "Note",
+  "att.empty": "A Scripture passage or a note can be attached to this song in this setlist — it will be shown on stage.",
+  "att.remove": "Detach",
+  "att.removed": "Detached: {t}",
+  "att.passAdded": "Attached: {ref}",
+  "att.full": "No more attachments can be added to one song"
 }

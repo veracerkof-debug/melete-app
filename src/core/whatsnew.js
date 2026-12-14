@@ -242,6 +242,9 @@ export const NEWS = [
   { n: 83, d: '2026-12-14', ru: ['Новичок: вкладка «Ещё» теперь называется «Настройки»; редкие пункты настроек видны сразу, группой «Дополнительно» внизу', 'Студия: две кнопки ● подписаны по-разному — «Запись звука приложения» и «Запись в дорожку»; при первом касании пустого места — подсказка жестов'],
     en: ['Beginner: the “More” tab is now called “Settings”; rarely used settings are shown at once, in a “More settings” group at the bottom', 'Studio: the two ● buttons now have different labels — “Record app sound” and “Record to track”; the first tap on empty space shows a gesture tip'],
     uz: ['Yangi boshlovchi: «Yana» yorligʻi endi «Sozlamalar» deb ataladi; kam ishlatiladigan sozlamalar pastda «Qoʻshimcha» guruhida darhol koʻrinadi', 'Studiya: ikkita ● tugmasi endi turlicha nomlangan — «Ilova ovozini yozish» va «Yoʻlakka yozish»; boʻsh joyga birinchi bosishda imo-ishoralar maslahati'] },
+  { n: 86, d: '2026-12-14', ru: ['Сет-лист: к песне можно прикрепить места Писания и заметки — скрепка с числом в строке, на сцене полоска над текстом'],
+    en: ['Setlist: Scripture passages and notes can be attached to a song — a clip with a count in the row, a strip above the lyrics on stage'],
+    uz: ['Set-list: qoʻshiqqa Muqaddas Kitob oyatlari va qaydlar biriktiriladi — qatorda son bilan qisqich, sahnada matn ustida tasma'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

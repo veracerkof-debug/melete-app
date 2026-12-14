@@ -226,18 +226,22 @@ export function nextSameWeekday(start, now = Date.now()) {
 }
 
 // Копия сет-листа на новую дату: тот же состав, порядок и настройки пунктов; прошлое не меняется.
-// template — «как шаблон»: без названия и заметок (их пишут заново), порядок и настройки остаются.
+// template — «как шаблон»: без названия, заметок и вложений к песням (места Писания и заметки — свои у каждого служения),
+// порядок и настройки остаются. Отрывки и заметки-пункты между песнями (ev.items) копируются вместе с составом.
 // Возвращает новое событие (в хранилище не кладёт — saveEvent / copySetlist)
 export function cloneSetlist(src, { start, template = false, now = Date.now() } = {}) {
   const at = start || nextSameWeekday(src.start, now), len = Math.max(0, (src.end || src.start) - src.start) || 3600000;
-  const songs = (src.songs || []).slice(), stage = {};
+  const songs = (src.songs || []).slice(), stage = {}, items = {};
   songs.forEach((id) => {
     const o = (src.stage || {})[id];
-    if (o) { stage[id] = JSON.parse(JSON.stringify(o)); if (template) delete stage[id].note; }
+    if (o) { stage[id] = JSON.parse(JSON.stringify(o)); if (template) { delete stage[id].note; delete stage[id].att; } }
+    const x = (src.items || {})[id];
+    if (x) items[id] = JSON.parse(JSON.stringify(x));
   });
   return newEvent(at, now, {
     title: template ? '' : src.title || '', kind: src.kind || 'rehearsal', start: at, end: at + len, allDay: !!src.allDay,
     songs, stage, place: src.place || '', note: template ? '' : src.note || '', color: src.color || null, remind: src.remind ?? null,
+    ...(Object.keys(items).length ? { items } : {}),
     ...(src.metroSet ? { metroSet: true } : {}),
   });
 }

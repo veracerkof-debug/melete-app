@@ -19,6 +19,8 @@ import { keyLabel, shiftTo } from '../../music/transpose.js';
 import { pad2 } from '../time.js';
 import { log, logErr } from '../log.js';
 import * as SL from '../setlists.js';
+import { attCount } from '../setatt.js';
+import { attSheet, CLIP } from './setatt.js';
 
 const IC = {
   check: '<svg viewBox="0 0 16 16"><path d="M3 8.5 6.5 12 13 4.5"/></svg>',
@@ -84,6 +86,12 @@ export function setlistEditor(app, evId = null, opts = {}) {
   const onStage = () => !!document.querySelector('.stage');
   const entry = (e, id) => store.songById(id) || extraSong(e, id);
   const plan = (e) => SL.planOf(e, store.songById, audioFiles(app));
+  // вложения к песне (места Писания и заметки этого сет-листа): шторка «Вложения»; add — сразу выбрать место / новая заметка
+  const openAtt = (id, add = '', after = () => {}) => {
+    const s = store.songById(id); if (!s) return;
+    log('setlist', 'открыты вложения песни «' + s.title + '» (' + (add ? 'прикрепить: ' + add : 'просмотр') + ', их ' + attCount(ev() || {}, id) + ')');
+    attSheet(app, { ev, songId: id, title: s.title, save, church: church(), add, onChange: () => { paintRows(); after(); } });
+  };
 
   /* --- разметка --- */
   const kindsHTML = (e) => c.kinds.filter((x) => !x.task).map((x) => '<button type="button" class="slkind' + (e.kind === x.id ? ' on' : '') + '" data-slk="' + esc(x.id) + '" aria-pressed="' + (e.kind === x.id) + '" style="--c:' + esc(x.color) + '"><i></i>' + esc(x.name) + '</button>').join('');
@@ -123,10 +131,11 @@ export function setlistEditor(app, evId = null, opts = {}) {
       if (s.extra) return extraRow(s, x, e);
       n++;
       const it = itemOf(e, s, audioFiles(app));
-      const sub = [shortArtist(s.artist), it.bpm ? it.bpm + ' bpm' : '', x.noChords ? '' : t('sl.chords'), it.note].filter(Boolean).join(' · ');
+      const sub = [shortArtist(s.artist), it.bpm ? it.bpm + ' bpm' : '', x.noChords ? '' : t('sl.chords'), it.note].filter(Boolean).join(' · '), na = attCount(e, s.id);
       return '<div class="slrow song' + (S.warn && !x.noChords ? ' dim' : '') + '" role="listitem" data-slrow="' + esc(s.id) + '"><div class="slund" aria-hidden="true">' + esc(t('sl.remove')) + '</div>' +
         '<div class="sltrk"><div class="slline"><span class="slgrip" role="button" tabindex="0" data-slgrip="' + esc(s.id) + '" aria-label="' + esc(t('sl.drag')) + '">' + IC.grip + '</span><span class="sln num">' + n + '</span>' +
         '<button type="button" class="slmn" data-slopen="' + esc(s.id) + '"><b>' + esc(s.title) + '</b><span class="slsub"><span class="slst">' + esc(sub) + '</span>' + (x.noChords ? '<span class="slnc">' + IC.warn + esc(t('sl.noChords')) + '</span>' : '') + '</span></button>' +
+        (na ? '<button type="button" class="slattb" data-slatt="' + esc(s.id) + '" aria-label="' + esc(t('att.title') + ': ' + na) + '">' + CLIP + '<span class="num">' + na + '</span></button>' : '') +
         '<button type="button" class="slkeyb' + (x.from ? ' chg' : '') + (x.key ? '' : ' none') + '" data-slopen="' + esc(s.id) + '" aria-label="' + esc(t('stage.keyOf') + ' ' + (x.key || '—')) + '">' + esc(x.from ? x.from + ' → ' + x.key : x.multi || keyText(x)) + '</button></div></div></div>';
     }).join('');
   };
@@ -195,6 +204,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
         '<div class="slcap">' + esc(t('sl.showHdr')) + '</div>' +
         '<div class="slseg" role="group" aria-label="' + esc(t('sl.showHdr')) + '"><button type="button" data-slshow="0" aria-pressed="' + !it.text + '" class="' + (it.text ? '' : 'on') + '">' + esc(t('sl.showTitle')) + '</button><button type="button" data-slshow="1" aria-pressed="' + it.text + '" class="' + (it.text ? 'on' : '') + '">' + esc(t('sl.showText')) + '</button></div>' +
         (SL.hasChords(s) ? '' : '<p class="slhint warn">' + IC.warn + esc(t('sl.noChordsHint')) + '</p>') +
+        '<button type="button" class="slb slattbtn" data-slsatt>' + CLIP + esc(attCount(e, id) ? t('att.menuN', { n: attCount(e, id) }) : t('att.menu')) + '</button>' +
         '<div class="slacts2">' + (onStage() ? '' : '<button type="button" class="slb" data-slsopen>' + esc(t('sl.openSong')) + '</button>') + '<button type="button" class="slb danger" data-slsrm>' + esc(t('sl.remove')) + '</button></div>' +
         '<button type="button" class="slb" data-slsmore>' + esc(t('sl.songMore')) + '</button>' +
         '<button type="button" class="slb fill" data-close>' + esc(t('ui.done')) + '</button></div>';
@@ -219,6 +229,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
         } else if ((b = g('[data-slkp]'))) edit(pickPatch(s, b.dataset.slkp), 'тональность песни из списка: ' + b.dataset.slkp);
         else if ((b = g('[data-slshow]'))) edit({ text: b.dataset.slshow === '1' }, b.dataset.slshow === '1' ? 'на сцене текст и аккорды' : 'на сцене название');
         else if (g('[data-slsrm]')) { sh.close(); removeRow(id); }
+        else if (g('[data-slsatt]')) openAtt(id, '', () => sh.update());
         else if (g('[data-slsopen]')) { log('setlist', 'открыта песня из сет-листа: ' + id); closeAllSheets(); app.go('library', id); }
         else if (g('[data-slsmore]')) import('./stage.js').then((m) => m.itemSheet(app, e.id, id, () => { sh.update(); paintRows(); onChange(e.id); })).catch((er) => logErr('setlist', er));
       });
@@ -379,6 +390,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
       if (g('[data-slmenu]')) { menu(g('[data-slmenu]')); return; }
       if (g('[data-slgo]')) { sh.close(); import('./stage.js').then((m) => m.openStage(app, e.id, 0)).catch((er) => { logErr('setlist', er); toast(t('stage.empty')); }); return; }
       if ((b = g('[data-slrm]'))) { removeRow(b.dataset.slrm); return; }
+      if ((b = g('[data-slatt]'))) { S.open = ''; openAtt(b.dataset.slatt); return; }
       if ((b = g('[data-slopen]'))) {
         const id = b.dataset.slopen, s = entry(e, id); if (!s) return;
         if (s.extra) { S.open = S.open === id ? '' : id; paintRows(); const r = q('[data-slrow="' + id + '"]'); if (r && S.open) r.scrollIntoView({ block: 'nearest' }); }
@@ -402,6 +414,7 @@ export function setlistEditor(app, evId = null, opts = {}) {
         const id = row.dataset.slrow, e = ev(); if (!e) return;
         const items = [];
         if (store.songById(id)) items.push({ icon: IC.send, label: t('share.title'), run: () => import('./share.js').then((m) => m.shareSheet(app, { songIds: [id] })).catch((er) => logErr('setlist', er)) });
+        if (store.songById(id)) { const na = attCount(e, id); items.push({ icon: CLIP, label: na ? t('att.menuN', { n: na }) : t('att.menu'), run: () => openAtt(id) }); }
         items.push({ icon: IC.plus, label: t('sl.addNote'), run: () => { const id2 = SL.addExtra(ev(), { kind: 'note', title: '', text: '' }, id); S.open = id2; save(); paintRows(); setTimeout(() => { const x = q('[data-slxt]'); x && x.focus(); }, 60); } });
         if (church()) items.push({ icon: IC.plus, label: t('sl.addPassage'), run: () => passageSheet(app, (item) => { const e2 = ev(); if (!e2) return; S.open = SL.addExtra(e2, item, id); save(); paintRows(); toast(t('sl.passAdded', { ref: item.ref })); }) });
         items.push({ icon: IC.trash, label: t('sl.remove'), danger: true, run: () => removeRow(id) });
