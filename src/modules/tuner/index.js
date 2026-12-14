@@ -39,6 +39,7 @@ const st = () => {
   return s;
 };
 const tol = () => TOL[st().tol] ?? 5;
+let warnNow = false; // подсказка про колки показана в этот раз (см. view)
 // «Профи» (слово автора 27.11.2026): настройки по строю нет совсем — только хроматический тюнер и подпись «Хроматический · 440 Гц»
 const isPro = () => ((ctx && ctx.profile) || {}).level === 'pro';
 const tuning = () => { const s = st(); return s.beginner && !isPro() ? curTuning({ ...s, useTuning: true }) : null; };
@@ -129,8 +130,10 @@ function view() {
   if (size === 'strip') return '<div class="ts">' + noteHTML() + hz + micNote() + '</div>';
   if (size === 'full' && isBegLevel()) return begView(tn);
   const vis = style === 'strobe' ? strobeHTML() : '<div class="tgw">' + gaugeSVG() + '</div>';
-  // в половине окна — короткое напоминание, чтобы шкале хватило места
-  const warn = tn ? '<div class="twarn" role="note">' + WARN + '<span>' + t(size === 'half' ? 'warnShort' : 'warn') + '</span></div>' : '';
+  // в половине окна — короткое напоминание, чтобы шкале хватило места. Показывается один раз (разбор экранов 14.12.2026:
+  // абзац про колки висел на рабочем экране всегда): в первый открытый раз по строю — и до конца этого раза, потом не появляется
+  if (tn && !s.warnSeen) { s.warnSeen = true; warnNow = true; ctx.store.save(); }
+  const warn = tn && warnNow ? '<div class="twarn" role="note">' + WARN + '<span>' + t(size === 'half' ? 'warnShort' : 'warn') + '</span></div>' : '';
   // переключатель режима прямо на экране (разбор 27.11.2026): «По строю» (струны выбранного инструмента) или «Хроматический»
   const mode = isPro() ? '<div class="tmode tmpro"><span class="tmhz num">' + ui.esc(t('chromatic') + ' · ' + t('hz', { f: s.a4 })) + '</span></div>' : '<div class="tmode"><div class="tmodesw" role="group" aria-label="' + ui.esc(t('modeSw')) + '"><button type="button" data-x="tmode" data-v="beg" aria-pressed="' + !!tn + '">' + ui.esc(tn ? tuningName(tn) : t('byTuning')) + '</button><button type="button" data-x="tmode" data-v="chrom" aria-pressed="' + !tn + '">' + ui.esc(t('chromatic')) + '</button></div><span class="tmhz num">' + ui.esc(t('hz', { f: s.a4 })) + '</span></div>';
   return '<div class="tclean ' + size + ' st-' + style + (tn ? ' beg' : '') + (s.hzTop ? ' hzt' : '') + '">' + ui.icb('data-x="tset"', ui.icons.gear, t('settings'), 'sm tgear') + mode + warn +
@@ -356,15 +359,14 @@ function settingsSheet() {
   const body = () => {
     const tn = tuning();
     return ui.snav(t('set.title')) +
-      '<div class="group" style="margin-top:4px"><div class="cell"><span class="grow">' + t('beginner') + '</span>' + ui.sw('tbeg', s.beginner, t('beginner')) + '</div>' +
-      (s.beginner ? '<button class="cell" data-tpk><span class="grow">' + t('set.tuning') + '</span><span class="val">' + ui.esc(tn ? tuningName(tn) : t('set.noTuning')) + '</span>' + ui.icons.chev + '</button>' : '') + '</div>' +
-      '<p class="ftr">' + t(s.beginner ? 'set.begOn' : 'set.begOff') + '</p>' +
-      '<div class="group"><div class="cell"><span class="grow">' + t('set.hzTop') + '</span>' + ui.sw('thzt', !!s.hzTop, t('set.hzTop')) + '</div></div>' +
+      // «Режим новичка» здесь убран (разбор экранов 14.12.2026): это тот же переключатель «По строю / Хроматический» на экране тюнера;
+      // пояснительные абзацы под ним и под чувствительностью тоже убраны (правило 3 от 12.12.2026)
+      (s.beginner ? '<div class="group" style="margin-top:4px"><button class="cell" data-tpk><span class="grow">' + t('set.tuning') + '</span><span class="val">' + ui.esc(tn ? tuningName(tn) : t('set.noTuning')) + '</span>' + ui.icons.chev + '</button></div>' : '') +
+      '<div class="group"' + (s.beginner ? '' : ' style="margin-top:4px"') + '><div class="cell"><span class="grow">' + t('set.hzTop') + '</span>' + ui.sw('thzt', !!s.hzTop, t('set.hzTop')) + '</div></div>' +
       ('<div class="hdr">' + t('set.view') + '</div><div class="tstys" role="group" aria-label="' + t('set.view') + '">' +
       STYLES.map((k) => '<button class="tsty' + (s.style === k ? ' on' : '') + '" data-tsty="' + k + '" aria-pressed="' + (s.style === k) + '"><span class="tsi ' + k +
         '"><i></i><i></i><i></i></span><b>' + t('style.' + k) + '</b></button>').join('') + '</div>') +
-      '<div class="hdr">' + t('set.sens') + '</div><div class="group"><div class="cellcol">' + ui.seg('tsens', Object.keys(SENS).map((k) => [k, t('sens.' + k)]), s.sens || 'normal', t('set.sens')) +
-      '<div class="segcap">' + t('sens.hint') + '</div></div></div>' +
+      '<div class="hdr">' + t('set.sens') + '</div><div class="group"><div class="cellcol">' + ui.seg('tsens', Object.keys(SENS).map((k) => [k, t('sens.' + k)]), s.sens || 'normal', t('set.sens')) + '</div></div>' +
       '<div class="hdr">' + t('set.tol') + '</div><div class="group">' + Object.keys(TOL).map((k) => '<button class="cell" data-ttol="' + k + '" aria-pressed="' + (s.tol === k) +
         '"><span class="grow"><div class="ttl">' + t('tol.' + k) + '</div><div class="st">' + t('tol.' + k + '.d') + '</div></span>' + (s.tol === k ? ui.icons.check : '') + '</button>').join('') + '</div>' +
       '<div class="hdr">' + t('a4.title') + '</div><div class="group"><button class="cell" data-ta4><span class="grow">A4</span><span class="val">' + t('hz', { f: s.a4 }) + '</span>' + ui.icons.chev + '</button></div>';
@@ -383,13 +385,7 @@ function settingsSheet() {
       changed();
     });
     el.addEventListener('change', (e) => {
-      if (e.target.dataset.sw === 'thzt') { s.hzTop = e.target.checked; changed(); return; }
-      if (e.target.dataset.sw !== 'tbeg') return;
-      s.beginner = e.target.checked;
-      if (s.beginner && (!s.tuning || s.tuning === 'chrom')) s.tuning = 'g_std';
-      lock = null;
-      tuned.clear();
-      changed();
+      if (e.target.dataset.sw === 'thzt') { s.hzTop = e.target.checked; changed(); }
     });
   });
 }
@@ -487,7 +483,7 @@ export default {
     return c.t('status', { tuning: tn ? (tn.custom ? tn.name : c.t(tn.nameKey)) : c.t('chromatic'), a4: s.a4 });
   },
   mount(el, c, sz = 'full') {
-    host = el; ctx = c; size = sz;
+    host = el; ctx = c; size = sz; warnNow = false;
     render();
     bind();
     ro = new ResizeObserver(() => sizeCanvas());

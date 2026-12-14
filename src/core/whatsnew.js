@@ -204,6 +204,7 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 77, d: '2026-12-14', ru: ['Тюнер: подсказка про колки — только в первый раз; режим «по строю» — одним переключателем на экране', 'Метроном: включённые режимы и сигналы — одной плашкой под колесом, касание открывает их настройки'], en: ['Tuner: the peg tip shows only the first time; tuning mode is one switch on screen', 'Metronome: active modes and signals in one chip under the wheel; tap it for their settings'], uz: ['Tyuner: quloq haqidagi maslahat faqat birinchi marta; rejim — ekrandagi bitta almashtirgich', 'Metronom: yoqilgan rejimlar va signallar gʻildirak ostida bitta belgida; bosish — ularning sozlamalari'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

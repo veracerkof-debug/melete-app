@@ -133,8 +133,12 @@ function view() {
   const steps = size === 'full' ? '<div class="mstep" role="group" aria-label="' + ui.esc(t('tempo')) + '">' + [-5, -1, 1, 5].map((d) => '<button class="mstb" data-hold="' + d + '" aria-label="' + ui.esc(t(d < 0 ? 'slower' : 'faster') + ' ' + (d > 0 ? '+' : '−') + Math.abs(d)) + '">' + (d > 0 ? '+' : '−') + Math.abs(d) + '</button>').join('') + '</div>' : '';
   const words = size === 'full' && ctx.store.get('tempoWords', false) ? '<div class="mpre" role="group" aria-label="' + ui.esc(t('tempo')) + '">' + PRESETS.map(([n, b]) => '<button class="mpb' + (tempoName(c.bpm) === n ? ' on' : '') + '" data-bpmpre="' + b + '" data-nm="' + n + '">' + n + ' <small class="num">' + b + '</small></button>').join('') + '</div>' : ''; // названия темпов — по желанию (слово автора 30.11.2026)
   const pre = words + (size === 'full' && hintN() <= 3 ? '<div class="mhint">' + ui.esc(t('wheelHint')) + '</div>' : '');
-  const mv = '<div class="mv ' + size + '">' + wheelHTML() + '<div class="mside">' + pre + steps + '<div class="mctl n' + ctl.length + '">' + ctl.join('') +
-    '</div><div class="barct num" id="barct" aria-live="off">' + tags.join(' · ') + '</div>' + sigHTML() + '</div></div>';
+  // включённые режимы и сигналы — одной плашкой под колесом («Свинг · +2 / 4 т. · экран ›»), касание — их настройки
+  // (разбор экранов 14.12.2026: раньше строка меток и отдельный ряд значков сигналов — два ряда под плитками)
+  const s = sig(), sigs = ['flash', 'torch', 'vibe'].filter((k) => s[k]).map((k) => t('sig.' + k + '.short')), all = [...tags, ...sigs];
+  const chip = all.length ? '<button class="mchip" data-s="more" aria-label="' + ui.esc(t('more.title') + ': ' + all.join(', ')) + '">' + ui.esc(all.join(' · ')) + '<span class="mchv" aria-hidden="true">›</span></button>' : '';
+  const mv = '<div class="mv ' + size + '">' + wheelHTML() + '<div class="mside">' + chip + pre + steps + '<div class="mctl n' + ctl.length + '">' + ctl.join('') +
+    '</div><div class="barct num" id="barct" aria-live="off"></div></div></div>';
   const bar = size !== 'quarter' && SL ? SL.html() : '';
   return bar ? '<div class="mwrap sl">' + mv + bar + '</div>' : mv;
 }
