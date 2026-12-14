@@ -99,9 +99,13 @@ function keyBadge(s) {
   const k = songKey(s);
   return k && !k.assumed ? '~' + keyLabel(k) : '—';
 }
-function barsHTML(pct) {
-  const n = pct > 0 ? Math.min(5, Math.max(1, Math.round(pct / 20))) : 0;
-  return '<span class="sbars" role="img" aria-label="' + esc(t('sv.masteryAria', { n })) + '">' + [1, 2, 3, 4, 5].map((i) => '<i' + (i <= n ? ' class="on"' : '') + '></i>').join('') + '</span>';
+// Выученность в строке — по шкале из «Оформления»: 1–5 — пять чёрточек, 1–10 — десять, % — число
+function barsHTML(pct, n) {
+  const sc = n === 100 ? 100 : n === 10 ? 10 : 5;
+  if (sc === 100) return '<span class="sbars pct num" role="img" aria-label="' + esc(t('sv.masteryAria', { n: Math.round(pct) + '%' })) + '">' + Math.round(pct) + '%</span>';
+  const on = pct > 0 ? Math.min(sc, Math.max(1, Math.round(pct / (100 / sc)))) : 0;
+  const lbl = t('sv.masteryAria', { n: on + '/' + sc });
+  return '<span class="sbars' + (sc === 10 ? ' ten' : '') + '" role="img" aria-label="' + esc(lbl) + '">' + Array.from({ length: sc }, (_, k) => '<i' + (k < on ? ' class="on"' : '') + '></i>').join('') + '</span>';
 }
 
 // Полоса быстрого перехода: буквы А–Я (пустые бледные) или цветные метки разделов-тегов; жесты — screens/songrail.js
@@ -176,7 +180,7 @@ export function libraryHTML(app, view) {
     return '<button class="stile3' + (sel && sel.has(s.id) ? ' sel' : '') + (prevId === s.id ? ' cur' : '') + '" data-song="' + s.id + '"' + (sel ? ' role="checkbox" aria-checked="' + sel.has(s.id) + '"' : '') + '>' +
       '<span class="sedge" aria-hidden="true">' + edges.map((c) => '<i style="background:' + c + '"></i>').join('') + '</span>' + (dk ? rowKeyHTML(s) : '') +
       '<div class="grow"><div class="ttl">' + esc(s.title) + '</div><div class="st">' + esc(sub || (dk ? noArtist : '') || '\u00a0') + '</div></div>' + (dk ? rowColsHTML(s) : '') +
-      '<div class="val">' + (sv.key ? '<span class="skey num">' + esc(keyBadge(s)) + '</span>' : '') + (sv.bars ? barsHTML(getPct(s), st) : '') + '</div></button>';
+      '<div class="val">' + (sv.key ? '<span class="skey num">' + esc(keyBadge(s)) + '</span>' : '') + (sv.bars ? barsHTML(getPct(s), scaleOf(app.store.state.settings)) : '') + '</div></button>';
   };
   view.moreRows = lazy ? () => { const part = seq.slice(at, at + LAZY_STEP); at += part.length; view.lim = at; return { html: part.map(rowHTML).join(''), done: at >= seq.length }; } : null;
   const rail = gr ? railHTML(gr.rail, sv.mode) : '';

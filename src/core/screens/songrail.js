@@ -44,7 +44,11 @@ function jump(root, getView, key) {
     el = root.querySelector('.slhd[data-g="' + CSS.escape(key) + '"]');
   }
   if (!el) return;
-  window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - TOP), behavior: 'auto' });
+  // заголовки «липкие»: пройденные стоят у верхнего края, их замер врёт — меряем место в потоке без липкости
+  el.style.position = 'static';
+  const y0 = el.getBoundingClientRect().top + window.scrollY;
+  el.style.position = '';
+  window.scrollTo({ top: Math.max(0, y0 - TOP), behavior: 'auto' });
 }
 
 export function bindRail(root, getView) {

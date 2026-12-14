@@ -49,7 +49,7 @@ describe('веер инструментов', () => {
     const L = layoutFan(8, 195, 780, 390, 844);
     expect(L.pts.every((p) => p.y < 20)).toBe(true); // палец у нижнего края — всё выше него (ниже — только на ширину значка)
     const mid = layoutFan(9, 195, 460, 390, 844);
-    expect(mid.full).toBe(true); expect(mid.pts.some((p) => p.y > 0)).toBe(true); expect(mid.pts.length).toBe(9); // посередине экрана — полное кольцо
+    expect(mid.full).toBe(true); expect(mid.v).toBe(0); expect(mid.pts.length).toBe(9); // девять лепестков (восемь инструментов и «Ещё») — тоже ровное кольцо
   });
   it('выбор по раскладке: каждый лепесток достижим со своего места, мёртвая зона и промах — ничего', () => {
     const L = layoutFan(9, 195, 760, 390, 844);

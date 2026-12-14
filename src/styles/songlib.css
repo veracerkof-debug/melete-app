@@ -34,6 +34,9 @@
 .sbars i{width:4px;border-radius:2px;background:var(--fill2)}
 .sbars i:nth-child(1){height:4px}.sbars i:nth-child(2){height:5px}.sbars i:nth-child(3){height:6px}.sbars i:nth-child(4){height:7px}.sbars i:nth-child(5){height:9px}
 .sbars i.on{background:var(--tint)}
+.sbars.ten{gap:1px}.sbars.ten i{width:3px}
+.sbars.ten i:nth-child(n){height:4px}.sbars.ten i:nth-child(n+3){height:5px}.sbars.ten i:nth-child(n+5){height:6px}.sbars.ten i:nth-child(n+7){height:7px}.sbars.ten i:nth-child(n+9){height:9px}
+.sbars.pct{height:auto;font-size:var(--fs-2);font-weight:700;color:var(--tint-text)}
 .slist>.stile3 .ttl{font-size:var(--fs-6);font-weight:700}
 .slist>.stile3 .st{font-size:var(--fs-3);font-weight:600;margin-top:2px}
 html.desk .sedge,:root[data-style="mono"] .sedge{display:none}

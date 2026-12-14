@@ -23,7 +23,7 @@ export function blank() {
       goalMin: 300,                 // цель недели, минуты
       days: [1, 1, 1, 1, 1, 0, 0],  // дни практики, Пн…Вс
       theme: 'system',
-      scale: '5',                   // шкала выученности: '5' | '10' | '100'
+      scale: '10',                  // шкала выученности: '5' | '10' | '100'; по умолчанию 1–10
       configured: false,
       updatedAt: 0,
       metro: clone(METRO_DEF),
