@@ -4129,7 +4129,7 @@
   "stage.keyDetectPartHint": "From the player’s current position, 90 seconds: pick where chords are clear",
   "stage.keyFound": "Key: {k}",
   "sl.noteAdded": "Note added after the song",
-  "fan.more": "More",
+  "fan.more": "All tools",
   "fan.hint": "Pull “Tools” up for your favorites",
   "fan.on": "Tools fan",
   "nav.settings": "Settings",
@@ -4486,5 +4486,15 @@
   "hc.songs.4": "Swipe a song right — to a setlist, left — “Delete”; hold — all actions.",
   "songs.swSet": "To setlist",
   "tv.settings": "Settings",
-  "tv.toolSettings": "Tool settings"
+  "tv.toolSettings": "Tool settings",
+  "wk.calNone": "No events today",
+  "wk.awards": "Rewards",
+  "wk.statsSub": "By day and by song",
+  "wk.stats": "Statistics",
+  "wk.goal": "Weekly goal and days",
+  "wk.days": "{d} of {n} planned days",
+  "wk.title": "Week",
+  "wk.aria": "Week: {t} of {g}",
+  "home.todayEv": "Today {time} · {title}",
+  "home.more": "More"
 }

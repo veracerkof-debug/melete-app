@@ -4083,7 +4083,7 @@
   "stage.keyDetectPartHint": "Pleyerning joriy joyidan 90 soniya: akkordlar yaxshi eshitiladigan joyni tanlang",
   "stage.keyFound": "Tonallik: {k}",
   "sl.noteAdded": "Eslatma qoʻshildi",
-  "fan.more": "Yana",
+  "fan.more": "Barcha asboblar",
   "fan.hint": "«Asboblar»ni tepaga torting: sevimlilar",
   "fan.on": "Asboblar yelpigʻichi",
   "nav.settings": "Sozlamalar",
@@ -4440,5 +4440,15 @@
   "hc.songs.4": "Qoʻshiqni oʻngga surish — set-listga, chapga — «Oʻchirish»; bosib turish — barcha amallar.",
   "songs.swSet": "Set-listga",
   "tv.settings": "Sozlamalar",
-  "tv.toolSettings": "Asbob sozlamalari"
+  "tv.toolSettings": "Asbob sozlamalari",
+  "wk.calNone": "Bugun tadbirlar yoʻq",
+  "wk.awards": "Mukofotlar",
+  "wk.statsSub": "Kunlar va qoʻshiqlar boʻyicha",
+  "wk.stats": "Statistika",
+  "wk.goal": "Haftalik maqsad va kunlar",
+  "wk.days": "Rejadagi {n} kundan {d} tasi",
+  "wk.title": "Hafta",
+  "wk.aria": "Hafta: {t} / {g}",
+  "home.todayEv": "Bugun {time} · {title}",
+  "home.more": "Yana"
 }

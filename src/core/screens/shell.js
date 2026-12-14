@@ -16,7 +16,7 @@ import { createArrange } from './arrange.js';
 import { mountHomeBeginner } from './homebeg.js';
 import { begBarOn, begBarHTML } from './begtools.js';
 import { startBeg } from './begsess.js';
-import { homeHTML, mountStones, quickEdit, toolHoldMenu, homeEditAct, homeEditing, setHomeEdit, goalSheet, homeSetZoom, homeZoomOf, streakSheet, gemSheet, leagueCheck, nameSheet, homeLayout, setHomeLayout, QUICK_DEF } from './home.js';
+import { homeHTML, mountStones, quickEdit, toolHoldMenu, homeEditAct, homeEditing, setHomeEdit, goalSheet, homeSetZoom, homeZoomOf, streakSheet, weekSheet, homeMoreMenu, gemSheet, leagueCheck, nameSheet, homeLayout, setHomeLayout, QUICK_DEF } from './home.js';
 import { elapsed } from '../session.js';
 import { fmtClock } from '../format.js';
 import { libraryHTML, songHTML, songForm, libManager, editTextInline, editInfoInline, patchSong } from './songs.js';
@@ -128,7 +128,7 @@ export function createShell(app, root) {
       ok: () => radialOn(st()) && !begBarOn(st()),
       holdHost: main, // удержание на главной — то же кольцо вокруг пальца
       holdMs: 520,
-      holdOk: (e) => view.tab === 'home' && !view.song && !homeEditing() && !arrange.on() && !e.target.closest('button.stile3[data-song], [data-open-tool], canvas, input, textarea, a, .hread, .brow'),
+      holdOk: (e) => view.tab === 'home' && !view.song && !homeEditing() && !arrange.on() && !e.target.closest('button.stile3[data-song], .hsl [data-song], [data-open-tool], canvas, input, textarea, a, .hread, .brow'),
       // пока звучит звук или идёт запись, веер открывается вдвое дальше (защита от случайных касаний на занятии и на сцене, третий принцип)
       busy: () => !!(app.sounding && app.sounding()),
       openPx: () => openPxOf(st().fanSens, !!(app.sounding && app.sounding())),
@@ -232,21 +232,30 @@ export function createShell(app, root) {
   }
 
   // Мини-полоса идущего занятия (29.11.2026): занятие свёрнуто, человек на другой вкладке — над вкладками полоса «Занятие · время»,
-  // касание возвращает в занятие. Раз в секунду; на компьютере её заменяет рельса
-  const mini = document.createElement('button');
-  mini.className = 'minibar'; mini.hidden = true; mini.type = 'button';
-  mini.innerHTML = '<span class="mbic"><svg viewBox="0 0 24 24"><path d="M8 21h8l-3-17h-2zM12 14l5-7"/></svg></span><span class="mbt"><b></b><span></span></span><i class="mbgo"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg></i>';
-  mini.addEventListener('click', () => { if (app.session) app.session.open(); });
+  // касание возвращает в занятие. Раз в секунду; на компьютере её заменяет рельса.
+  // Одна полоса «Сейчас» (разбор экранов, 14.12.2026; как мини-плеер «Музыки» iOS): если при этом звучит запись из медиатеки,
+  // отдельной полоски плеера над ней нет — справа в этой же полосе ▶/❚❚ записи, вторая строка называет запись (nowplaying.js: merged)
+  const mini = document.createElement('div');
+  mini.className = 'minibar'; mini.hidden = true; mini.setAttribute('role', 'group');
+  mini.innerHTML = '<button class="mbmain" type="button"><span class="mbic"><svg viewBox="0 0 24 24"><path d="M8 21h8l-3-17h-2zM12 14l5-7"/></svg></span><span class="mbt"><b></b><span></span></span><i class="mbgo"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg></i></button>' +
+    '<button class="mbnp" type="button" hidden></button>';
+  const mbnp = mini.querySelector('.mbnp');
+  mini.querySelector('.mbmain').addEventListener('click', () => { if (app.session) app.session.open(); });
+  mbnp.addEventListener('click', () => { if (app.nowPlaying && app.nowPlaying.cmd) app.nowPlaying.cmd({ a: 'play' }); setTimeout(miniTick, 80); });
   root.appendChild(mini);
+  const NP_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>', NP_PAUSE = '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>';
   const miniTick = () => {
     const a = app.active, show = !!(a && a.type !== 'tool' && app.session && !app.session.isOpen && !document.documentElement.classList.contains('desk') && app.sounding()); // ничего не звучит — занятие молча ждёт и ничего не показывает (02.12.2026)
     if (mini.hidden === show) mini.hidden = !show;
     document.documentElement.classList.toggle('hasmini', show);
     if (!show) return;
-    const sg = a.songId ? app.store.songById(a.songId) : null;
+    const sg = a.songId ? app.store.songById(a.songId) : null, rec = app.nowPlaying && app.nowPlaying.merged ? app.nowPlaying.merged() : null;
     mini.querySelector('b').textContent = sg ? sg.title : t('ses.free');
-    mini.querySelector('.mbt > span').textContent = t('mini.line', { time: fmtClock(elapsed(a)) });
-    mini.setAttribute('aria-label', t('mini.back'));
+    mini.querySelector('.mbt > span').textContent = t('mini.line', { time: fmtClock(elapsed(a)) }) + (rec ? ' · ♪ ' + rec.name : '');
+    mini.querySelector('.mbmain').setAttribute('aria-label', t('mini.back'));
+    if (mbnp.hidden === !!rec) mbnp.hidden = !rec;
+    mini.classList.toggle('np', !!rec);
+    if (rec) { const lbl = t(rec.playing ? 'np.pause' : 'np.play'); if (mbnp.getAttribute('aria-label') !== lbl) { mbnp.setAttribute('aria-label', lbl); mbnp.innerHTML = rec.playing ? NP_PAUSE : NP_PLAY; } }
   };
   setInterval(miniTick, 1000);
   miniTick();
@@ -276,6 +285,16 @@ export function createShell(app, root) {
     render();
     window.scrollTo(0, 0);
     if (changed) enter();
+    if (changed && view.tab === 'tools') fanHint();
+  }
+  // Подсказка о веере (разбор экранов, 14.12.2026): строка fan.hint была написана, но не показывалась. Один раз, на третьем заходе
+  // в «Инструменты», если веером ещё не пользовались. Счётчик — на устройстве
+  function fanHint() {
+    const st = app.store.state.settings;
+    if (st.fanHinted || st.radialUsed || !radialOn(st) || begBarOn(st) || st.uiStyle === 'mono') return;
+    st.toolsVisits = (st.toolsVisits || 0) + 1;
+    if (st.toolsVisits >= 3) { st.fanHinted = true; toast(t('fan.hint')); }
+    app.store.settingsChanged();
   }
 
   // Предпросмотр масштаба в «Оформлении»: разметка главной и инструментов без обработчиков
@@ -384,6 +403,8 @@ export function createShell(app, root) {
     }
     else if (d.act === 'begmin') { app.store.state.settings.begMin = +d.v; app.store.settingsChanged(); render(); }
     else if (d.act === 'homeedit') { setHomeEdit(!homeEditing()); render(); }
+    else if (d.act === 'homemore') homeMoreMenu(app, b, { edit: () => { setHomeEdit(true); render(); }, pomo: () => openToolView(app, 'timer', render) });
+    else if (d.act === 'week') weekSheet(app);
     else if (d.act === 'pomo') openToolView(app, 'timer', render);
     else if (d.act === 'study') import('./study.js').then((m) => m.openStudy(app, d.k, openToolView, render));
     else if (d.act === 'lvlup' || d.act === 'lvlno') { // предложение повысить уровень: спрашиваем один раз на уровень
@@ -464,7 +485,7 @@ export function createShell(app, root) {
   // смахивание строки (телефон, 14.12.2026): вправо — «В сет-лист», влево — красная «Удалить»; меню удержания остаётся
   const swipeRows = () => view.tab === 'library' && !view.song && !isDesk() && !(view.sel instanceof Set) && !homeEditing() && !arrange.on();
   bindSongSwipes(main, { on: swipeRows, toSet: songToSet, del: songDel });
-  onHold(root, 'button.stile3[data-song]', (b) => {
+  onHold(root, 'button.stile3[data-song], .hsl button[data-song]', (b) => { // и строки «Продолжить» на главной — то же меню
     const id = b.dataset.song, s = app.store.songById(id);
     if (!s) return;
     const items = [

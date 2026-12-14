@@ -31,6 +31,7 @@ export const SYNC_SETTINGS = Object.freeze([
 // Только это устройство: ключи и токены, привязки, железо, пути, разрешения, метки миграций, состояние этого экрана
 export const DEVICE_ONLY = Object.freeze([
   'sesDefV', // метка однократного применения умолчаний занятия (screens/session.js)
+  'toolsVisits', 'fanHinted', // подсказка о веере: заходы в «Инструменты» на этом устройстве и метка, что подсказка показана (screens/shell.js: fanHint)
   'gdrive', 'gauth', 'classroom', 'student', 'folder', 'configured', 'sealed', 'updatedAt', 'demo',
   'uiScale', 'deskBg', 'screenOn', 'appIcon', 'appIconOwn', 'guardShots', 'hiRefresh', 'micPresence', 'calmColors', 'tabsBibleMid', 'trainSplit', 'tabModsBack',
   'pcWork', 'pcStems', 'syncAuto', 'autoStems', 'autoPower', 'autoHq', 'autoAna', 'autoLyr', 'localSend', 'updMode', 'updMobile', 'upOk',

@@ -1374,3 +1374,18 @@ html.home-fit, html.home-fit body { overflow: hidden; }
 .stile3 { gap: clamp(10px, 3.6vw, 16px); }
 .stile3 .grow { padding-right: 2px; }
 .stile3 .val { flex: none; }
+
+/* Главная по разбору экранов (14.12.2026): «⋯» в шапке, карточка недели — одна цель, событие дня строкой, строка песни без ▶ */
+.hmore svg{fill:currentColor;stroke:none}
+.hweek1{position:relative}
+.hweek1 .hwgo{position:absolute;inset:0;z-index:1;border-radius:inherit;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;color:var(--l3,var(--l2))}
+.hweek1 .hwgo i{font-style:normal;font-size:22px;line-height:1}
+.hweek1 .hwgo:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+.hweek1 .hbgx{position:relative;z-index:2}
+.htodayev{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border-radius:var(--r-4);background:var(--cell);text-align:left;font-size:15px}
+.htodayev .hteic{color:var(--tint-text);font-size:17px}
+.htodayev .grow{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.htodayev .hcgo{color:var(--l2);font-style:normal}
+.hsr1 .hsrb{padding-left:10px}
+.wkhero{text-align:center;padding:6px 0 14px}
+.wkhero .wkbig{font-size:26px;font-weight:700}
