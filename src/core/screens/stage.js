@@ -37,6 +37,8 @@ import { swipe, pinch } from '../../ui/gestures.js';
 import { knobHTML as knobEl, bindKnobs } from '../../ui/knob.js';
 import { onHold, holdMenu, buzz } from '../../ui/hold.js';
 import { outBtnHTML, bindOutput, outRefresh } from './outputsheet.js';
+import { attStrip, attSheet } from './setatt.js';
+import { attCount } from '../setatt.js';
 const fmtDur = (sec) => Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0');
 
 const RESUME = 'melete.stage';
@@ -654,11 +656,20 @@ export function openStage(app, evId, i = 0) {
   const songActions = (sg, ev) => {
     const out = [];
     if (!sg.extra) out.push({ icon: I.next, label: t('share.title'), run: () => import('./share.js').then((m) => m.shareSheet(app, { songIds: [sg.id] })) });
+    if (ev && !sg.extra) { const na = attCount(ev, sg.id); out.push({ icon: I.next, label: na ? t('att.menuN', { n: na }) : t('att.menu'), run: () => openAtt(sg.id) }); }
     if (ev) {
       out.push({ icon: I.next, label: t('sl.addNote'), run: () => { SLC.addExtra(ev, { kind: 'note', title: '', text: '' }, sg.id); persist(app, ev); render(); toast(t('sl.noteAdded')); } });
       if (app.store.state.settings.church) out.push({ icon: I.next, label: t('sl.addPassage'), run: () => import('./setlists.js').then((m) => m.passageSheet(app, (item) => { SLC.addExtra(ev, item, sg.id); persist(app, ev); render(); toast(t('sl.passAdded', { ref: item.ref })); })) });
     }
     return out;
+  };
+  // Вложения песни (места Писания и заметки этого сет-листа, 14.12.2026): шторка поверх сцены; звук и прокрутка не прерываются
+  const openAtt = (sid, add = '') => {
+    const ev = evOf(app, evId), sg = app.store.songById(sid); if (!ev || !sg) return;
+    log('stage', 'открыты вложения песни «' + sg.title + '» на сцене (их ' + attCount(ev, sid) + ', ' + (S.playing ? 'играет' : 'тихо') + ')');
+    attSheet(app, { ev: () => evOf(app, evId), songId: sid, title: sg.title, church: !!app.store.state.settings.church, add,
+      save: () => { const e = evOf(app, evId); if (!e) return false; try { persist(app, e); return true; } catch (er) { logErr(er); log('stage', 'вложения не сохранились: ' + (er && er.message || er), 'w'); toast(t('sl.saveErr')); return false; } },
+      onChange: () => render() });
   };
   const rowMenu = (anchor) => { const sg = list()[+anchor.dataset.sgrow], ev = evOf(app, evId); if (!sg) return; holdMenu(anchor, songActions(sg, ev), sg.title); };
   const go = (d) => {
@@ -732,7 +743,7 @@ export function openStage(app, evId, i = 0) {
     return '<div class="sglist" role="list">' + L.map((sg, i) => {
       const it = itemOf(ev, sg, audioFiles(app));
       return '<button class="sgrow' + (i === S.i ? ' cur' : '') + (sg.extra ? ' x ' + sg.extra : '') + '" role="listitem" data-sgrow="' + i + '"><span class="num sgn">' + (i + 1) + '</span><span class="grow"><b>' + esc(sg.title) + '</b>' +
-        (it.note ? '<small>' + esc(it.note) + '</small>' : '') + '</span><span class="sgm">' + esc([it.key ? keyLabel(it.key) : '', it.bpm ? it.bpm : ''].filter(Boolean).join(' · ')) + '</span></button>';
+        (it.note ? '<small>' + esc(it.note) + '</small>' : '') + '</span><span class="sgm">' + esc([it.key ? keyLabel(it.key) : '', it.bpm ? it.bpm : '', !sg.extra && attCount(ev, sg.id) ? '📎' + attCount(ev, sg.id) : ''].filter(Boolean).join(' · ')) + '</span></button>';
     }).join('') + '</div>';
   };
   const stagePadList = () => {
@@ -876,10 +887,11 @@ export function openStage(app, evId, i = 0) {
     const stageBlocks = [
       { id: 'main', html: '<div class="sgmain">' +
       (S.view === 'tab' && !free ? '<div class="sgtext sgscorebox">' + scoreHTML() + '</div>' : S.view === 'list' || free ? (free && S.view !== 'list' ? '<div class="sgtext"><div class="sgbig free">' + esc(t('stage.freeHint')) + '<br><button class="btn" data-sg="list">' + esc(t('stage.pickSongs')) + '</button></div></div>' : '<div class="sgtext">' + listHTML(L) + '</div>') :
-        '<div class="sgtext" style="font-size:' + S.fs + 'px">' + (s.extra ? passHTML(s) : it.text && s.notes ? (it.scroll ? '<i class="sgprog" aria-hidden="true"><i></i></i>' : '') + '<div class="lyr">' + lyricsHTML(chordsAbove(s.notes), it.tr - it.capo, it.srcKey) + '</div>' :
+        '<div class="sgtext" style="font-size:' + S.fs + 'px">' + (s.extra || !evObj ? '' : attStrip(evObj, s.id)) + (s.extra ? passHTML(s) : it.text && s.notes ? (it.scroll ? '<i class="sgprog" aria-hidden="true"><i></i></i>' : '') + '<div class="lyr">' + lyricsHTML(chordsAbove(s.notes), it.tr - it.capo, it.srcKey) + '</div>' :
           '<div class="sgbig">' + esc(s.title) + (s.artist ? '<small>' + esc(s.artist) + '</small>' : '') + '</div>') + '</div>') +
       (free || S.view === 'list' ? '' : '<div class="sgsongs" role="list" aria-label="' + esc(t('stage.list')) + '">' + L.map((sg, j) => { const ii = evObj ? itemOf(evObj, sg, audioFiles(app)) : null;
-        const meta = sg.extra ? t('sl.x.' + sg.extra) : ii ? [ii.key ? keysLine(ii) + (ii.capo ? ' c' + ii.capo : '') : '', ii.bpm ? ii.bpm + ' bpm' : '', ii.note || ''].filter(Boolean).join(' · ') : '';
+        const na = !sg.extra && evObj ? attCount(evObj, sg.id) : 0;
+        const meta = sg.extra ? t('sl.x.' + sg.extra) : ii ? [ii.key ? keysLine(ii) + (ii.capo ? ' c' + ii.capo : '') : '', ii.bpm ? ii.bpm + ' bpm' : '', ii.note || '', na ? '📎' + na : ''].filter(Boolean).join(' · ') : '';
         return '<button class="sgsong' + (j === S.i ? ' cur' : '') + (sg.extra ? ' x ' + sg.extra : '') + '" role="listitem" data-sgreel="' + j + '"' + (j === S.i ? ' aria-current="true"' : '') + '><i class="num">' + (j + 1) + '</i><span class="sgst"><b>' + esc(sg.title) + '</b>' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</span></button>'; }).join('') + '</div>') +
       '</div>' + BG.mainBig(bc, I) },
       { id: 'seek', html: (it && it.track ? '<div class="sgseek" data-sgseek role="slider" aria-label="' + esc(t('stage.seek')) + '"><i style="width:' + (S.track && S.track.duration > 0 ? Math.round((S.track.currentTime / S.track.duration) * 1000) / 10 : 0) + '%"></i>' + BG.seekTicks(bc) + '<span class="sgtime num">' + (S.track && S.track.duration > 0 ? fmtDur(S.track.currentTime) + ' / ' + fmtDur(S.track.duration) : '') + '</span></div>' : '') + BG.seekBig(bc) },
@@ -994,6 +1006,7 @@ export function openStage(app, evId, i = 0) {
     if (isEditing(layOf()) && !e.target.closest('[data-sg="exit"], [data-ly], [data-lybar], .lybar')) return;
     if (S.locked) return; // блокировка: касания игнорируются, снимается удержанием замка
     if ((b = e.target.closest('[data-bg]')) && BG.bigClick(bc, b)) return;
+    if (e.target.closest('[data-sgatt]')) { const x = item(); if (x && !x.s.extra) openAtt(x.s.id); return; }
     if ((b = e.target.closest('[data-pfx-sty], [data-pfx-rate]'))) {
       const a = arpState(); if (b.dataset.pfxSty) a.style = b.dataset.pfxSty; else a.rate = b.dataset.pfxRate;
       if (app.saveDevice) app.saveDevice(); safe('arp', () => audio.arp.sync()); render(); return;
@@ -1054,7 +1067,8 @@ export function openStage(app, evId, i = 0) {
     if (!tx) return;
     if (!ly) { tx.style.fontSize = S.fs + 'px'; return; }
     // размер, заданный A− / A+ или щипком, — как выбрал человек (длинные строки уходят вбок, куплет — вниз); иначе подгонка под экран
-    const fs = S.fsUser ? S.fs : stageFont(ly.textContent, tx.clientWidth - 36, tx.clientHeight - 24, S.fs, lineK(ly));
+    const strip = tx.querySelector('.sgatt'), sh = strip ? strip.offsetHeight + 10 : 0; // полоска вложений над текстом — её высота не для текста
+    const fs = S.fsUser ? S.fs : stageFont(ly.textContent, tx.clientWidth - 36, tx.clientHeight - 24 - sh, S.fs, lineK(ly));
     tx.style.fontSize = fs + 'px';
     // текст помещается — вверх-вниз по нему «программа вкл/выкл» (браузер жест не забирает); не помещается — вертикаль принадлежит чтению
     tx.style.touchAction = tx.scrollHeight - tx.clientHeight > 4 ? '' : 'none';
@@ -1177,7 +1191,7 @@ export function openStage(app, evId, i = 0) {
   S.layCtl = bindLayout(S.el, () => ({ lay: layOf(), ids: ['main', 'seek', 'player', 'padfx', 'tempo', 'chips', 'keys', 'pads', 'bar'], name: (id) => t('lay.s.' + id), save: () => app.store.save(), render, t, defaults: stageDefaults,
     busy: () => !!(S.playing || audio.metro.running || droneOn() || (app.sounding && app.sounding())) }), '.sgpad, .sgkey, .sgknob, .sgbpm, .sgsong, .sgsongs, .sghead, [data-sgseek], [data-sgplseek], .sgpfx-more, .bgx, input, [role="slider"]', { gesture: false }); // правка раскладки сцены — только кнопкой сверху, не жестом (слово автора 29.11.2026)
   // вверх-вниз по экрану — программа вкл/выкл. Над текстом, который прокручивается, жест не берём: там вверх-вниз — это чтение
-  const NOGEST = '.bgx, .sgplayer, .sgpads, .sgkeys, .sgknobs, .sgmaster, .sgtempo, .sgpfx, .sgseek, .sgsongs, .sgtop, input, [role="slider"]';
+  const NOGEST = '.sgatt, .bgx, .sgplayer, .sgpads, .sgkeys, .sgknobs, .sgmaster, .sgtempo, .sgpfx, .sgseek, .sgsongs, .sgtop, input, [role="slider"]';
   let vg = null;
   S.el.addEventListener('pointerdown', (e) => {
     vg = null;

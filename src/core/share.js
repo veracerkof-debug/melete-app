@@ -10,6 +10,7 @@ import { uid } from './time.js';
 import { INSTRUMENTS, LEVELS, saveProfile, priorHours } from './profile.js';
 import { GOAL_MIN, GOAL_MAX } from './settings.js';
 import { setsOf } from './quotes.js';
+import { attForShare, applyShareAtt } from './setatt.js';
 
 export const SHARE_FORMAT = 'melete', SHARE_V = 1, SHARE_EXT = '.melete', SHARE_MIME = 'application/octet-stream';
 
@@ -46,7 +47,7 @@ export async function pack({ songs, files = [], set = null, plan = [], title = '
   const manifest = {
     format: SHARE_FORMAT, v: SHARE_V, created: now, title: title || (set && set.title) || (songs.length === 1 ? songs[0].title : ''),
     songs: songs.map((s) => ({ ref: s.from || s.id, ...pick(s, SONG_FIELDS), ...(s.metro ? { metro: s.metro } : {}) })),
-    set: set ? { ref: set.from || set.id, ...pick(set, SET_FIELDS), songs: (set.songs || []).filter((id) => ids.has(id)).map((id) => { const s = songs.find((x) => x.id === id); return s.from || s.id; }) } : null,
+    set: set ? setOut(set, songs, ids) : null,
     files: fl,
     ...(plan.length ? { plan: plan.map((e) => ({ ref: e.from || e.id, ...pick(e, PLAN_FIELDS) })) } : {}),
   };
@@ -55,6 +56,13 @@ export async function pack({ songs, files = [], set = null, plan = [], title = '
   manifest.files.forEach((f) => { f.songs = f.songs.map((id) => refOf.get(id)); });
   zip['melete.json'] = strToU8(JSON.stringify(manifest, null, 1));
   return zipSync(zip, { level: 6 });
+}
+
+// Сет-лист в файле: поля события, порядок песен по ref и (необязательно, 14.12.2026) вложения к песням — att: { ref: [{ kind, ref|title, text }] }
+function setOut(set, songs, ids) {
+  const refOf = (id) => { const s = songs.find((x) => x.id === id); return s.from || s.id; };
+  const inSet = (set.songs || []).filter((id) => ids.has(id)), att = attForShare(set, inSet, refOf);
+  return { ref: set.from || set.id, ...pick(set, SET_FIELDS), songs: inSet.map(refOf), ...(att ? { att } : {}) };
 }
 
 // Распаковать и проверить. → { manifest, data(path) → Uint8Array|null } или бросает Error('notMelete' | 'newer')
@@ -214,6 +222,8 @@ export async function applyImport({ store, files, unpacked, plan, set = true, ba
       list.push(e);
       out.event = e;
     }
+    // вложения к песням (места Писания и заметки): есть поле — главное для песен сет-листа; нет — старый отправитель, не трогаем
+    if (x.att) out.att = applyShareAtt(out.event, x.att, (r) => local.get(r), out.event.songs);
   }
   // расписание (события без песен): полученное раньше обновляется по ref, остальное добавляется
   if (events && manifest.plan && manifest.plan.length) {

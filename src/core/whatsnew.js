@@ -204,6 +204,9 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 86, d: '2026-12-14', ru: ['Сет-лист: к песне можно прикрепить места Писания и заметки — скрепка с числом в строке, на сцене полоска над текстом'],
+    en: ['Setlist: Scripture passages and notes can be attached to a song — a clip with a count in the row, a strip above the lyrics on stage'],
+    uz: ['Set-list: qoʻshiqqa Muqaddas Kitob oyatlari va qaydlar biriktiriladi — qatorda son bilan qisqich, sahnada matn ustida tasma'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);
