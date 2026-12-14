@@ -204,6 +204,9 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 83, d: '2026-12-14', ru: ['Новичок: вкладка «Ещё» теперь называется «Настройки»; редкие пункты настроек видны сразу, группой «Дополнительно» внизу', 'Студия: две кнопки ● подписаны по-разному — «Запись звука приложения» и «Запись в дорожку»; при первом касании пустого места — подсказка жестов'],
+    en: ['Beginner: the “More” tab is now called “Settings”; rarely used settings are shown at once, in a “More settings” group at the bottom', 'Studio: the two ● buttons now have different labels — “Record app sound” and “Record to track”; the first tap on empty space shows a gesture tip'],
+    uz: ['Yangi boshlovchi: «Yana» yorligʻi endi «Sozlamalar» deb ataladi; kam ishlatiladigan sozlamalar pastda «Qoʻshimcha» guruhida darhol koʻrinadi', 'Studiya: ikkita ● tugmasi endi turlicha nomlangan — «Ilova ovozini yozish» va «Yoʻlakka yozish»; boʻsh joyga birinchi bosishda imo-ishoralar maslahati'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

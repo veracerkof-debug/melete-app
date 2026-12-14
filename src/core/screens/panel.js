@@ -387,7 +387,7 @@ function paletteHTML(st) {
 let lookTab = 'view';
 import { begPanelOn, begWeekHTML, begMoreHTML, mountBegWeek } from './begpanel.js';
 let bgAll = false; // новичок: «Настройки» из «Ещё» открывают полный список (до закрытия панели)
-let moreOpen = false; // у новичка короткий список настроек, остальное под «Ещё» (слово автора 25.11.2026)
+// У новичка редкие страницы — группой «Дополнительно» внизу списка (слово автора 25.11.2026 — короткий список; кнопка «Ещё» убрана 14.12.2026)
 const BEGINNER_MORE = ['tabs', 'data', 'notif', 'mascot', 'bible', 'ai', 'class', 'link'];
 // Тема и стиль — мини-экраны (слово автора 22.11.2026: настройки — картинкой, не только переключателем); выбор — тот же st.theme
 const THEME_VIEWS = {
@@ -722,12 +722,12 @@ function rootHTML(app) {
     (plain ? '' : '<div class="psearchw"><input class="inp psearch" type="search" enterkeyhint="search" placeholder="' + esc(t('panel.search')) + '" aria-label="' + esc(t('panel.search')) + '"></div>') +
     // демонстрация: быстрый переход между сценариями (профессионал, ученик, учитель) — у каждого свои данные (слово автора 25.11.2026)
     (SHOWCASE && globalThis.__SCEN__ ? '<div class="hdr">' + t('show.scen') + '</div><div class="group"><div class="cell"><div class="seg" role="group" aria-label="' + t('show.scen') + '">' + globalThis.__SCEN__.list.map((k) => '<button data-act="scen" data-v="' + k + '" aria-pressed="' + (k === globalThis.__SCEN__.cur) + '">' + t('show.scen.' + k) + '</button>').join('') + '</div></div></div>' : '') +
-    PAGE_GROUPS.map(([g, ks]) => {
-      const list = ks.filter((k) => (!plain || !PLAIN_HIDE.includes(k)) && (k !== 'link' || linkAvail(app)) && (k !== 'gdrive' || gdriveShown()) && (k !== 'notif' || !WEB) && (k !== 'bible' || !!app.store.state.settings.church) && (k !== 'ai' || app.ai.avail) && !(studentOn(app.store.state.settings) && STUDENT_HIDE.includes(k)) && !(short && !moreOpen && BEGINNER_MORE.includes(k)));
+    // у новичка редкие страницы — не в своих группах, а отдельной группой «Дополнительно» внизу (разбор экранов 14.12.2026; раньше — под кнопкой «Ещё»)
+    (short ? [...PAGE_GROUPS.map(([g, ks]) => [g, ks.filter((k) => !BEGINNER_MORE.includes(k))]), ['extra', BEGINNER_MORE]] : PAGE_GROUPS).map(([g, ks]) => {
+      const list = ks.filter((k) => (!plain || !PLAIN_HIDE.includes(k)) && (k !== 'link' || linkAvail(app)) && (k !== 'gdrive' || gdriveShown()) && (k !== 'notif' || !WEB) && (k !== 'bible' || !!app.store.state.settings.church) && (k !== 'ai' || app.ai.avail) && !(studentOn(app.store.state.settings) && STUDENT_HIDE.includes(k)));
       const extra = g === 'help' ? cellA('diag', 'graphite', BUG, t('report.title'), t('report.sub2')) + cellA('idea', 'blue', PLANE, t('contact.title'), t('contact.sub')) : '';
       return list.length ? (g === 'more' ? '<div style="height:18px"></div>' : '<div class="hdr">' + t('pg.' + g) + '</div>') + '<div class="group">' + list.map((k) => { const [c, ic] = PAGES[k]; return '<button class="cell" data-pp="' + k + '"><span class="ticon" style="' + iconBg(app.store.state.settings, c) + '">' + ic + '</span><span class="grow">' + t('page.' + k) + '<span class="psub">' + t(k === 'link' && !isDesktop() ? 'page.link.subPh' : 'page.' + k + '.sub') + '</span></span>' + CHEV + '</button>'; }).join('') + extra + '</div>' : '';
     }).join('') +
-    (short ? '<div class="group" style="margin-top:12px"><button class="cell act center" data-act="moreset" aria-expanded="' + moreOpen + '">' + t(moreOpen ? 'panel.less' : 'panel.more') + '</button></div>' : '') +
     (DEV && VARIANTS.length ? '<div class="group" style="margin-top:20px">' +
       (DEV && VARIANTS.length ? '<button class="cell" data-act="variants"><span class="ticon" style="' + iconBg(app.store.state.settings, 'indigo') + '">' + VAR_IC + '</span><span class="grow">' + t('variant.title') + '<span class="psub">' + t('variant.sub') + '</span></span>' + CHEV + '</button>' : '') +
       '</div>' : '') +
@@ -955,7 +955,6 @@ export function createPanel(app, onChange) {
       if (g('[data-act="upd"]')) { updateSheet(app); return; }
       if (g('[data-act="scen"]')) { globalThis.__SCEN__.set(g('[data-act="scen"]').dataset.v); location.reload(); return; }
       if ((b = g('[data-act="gd"]'))) { gdriveAct(app, b.dataset.v, render); return; }
-      if (g('[data-act="moreset"]')) { moreOpen = !moreOpen; render(); return; }
       if (g('[data-act="begall"]')) { bgAll = true; render(); return; }
       if (g('[data-act="variants"]')) { variantsSheet(app); return; }
       if (g('[data-act="outsheet"]')) { import('./outputsheet.js').then((m) => m.outputSheet(app)); return; }

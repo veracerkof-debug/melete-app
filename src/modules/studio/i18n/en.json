@@ -128,6 +128,8 @@
   "help.3": "Track icon — its menu; “+” below — new track; ruler — play from here.",
   "help.4": "Below: projects, mixer | to start, record, play, tempo | undo, redo.",
   "rec.title": "Record",
+  "rec.toTrack": "Record to track",
+  "pl.gestTip": "Tap again for a new clip. Hold a clip for its sheet, double-tap to split. Hold empty space and drag to select. Two fingers zoom.",
   "rec.stop": "Stop recording",
   "rec.countIn": "Count-in, bars",
   "rec.lat": "Latency compensation",

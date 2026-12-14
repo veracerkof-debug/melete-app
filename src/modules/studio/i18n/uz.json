@@ -125,6 +125,8 @@
   "help.3": "Trek belgisi — menyu; pastda «+» — yangi trek; chizgʻich — shu yerdan ijro.",
   "help.4": "Pastda: loyihalar, mikser | boshiga, yozuv, ijro, temp | bekor, qaytarish.",
   "rec.title": "Yozib olish",
+  "rec.toTrack": "Yoʻlakka yozish",
+  "pl.gestTip": "Yana bosing — yangi klip. Klipni ushlab turing — uning pardasi, ikki marta bosing — kesish. Boʻsh joyni ushlab suring — ramka. Ikki barmoq — masshtab.",
   "rec.stop": "Yozishni toʻxtatish",
   "rec.countIn": "Sanoq, takt",
   "rec.lat": "Kechikish tuzatmasi",

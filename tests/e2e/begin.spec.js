@@ -27,7 +27,7 @@ test('новичок: на «Сегодня» — метроном, тюнер, 
   await expect(page.locator('.mring, .metro, [data-tv]').first()).toBeVisible({ timeout: 5000 });
 });
 
-test('новичок: нижняя панель — Сегодня, Песни, Ещё; песни — отдельный экран', async ({ page, melete, errors }) => {
+test('новичок: нижняя панель — Сегодня, Песни, Настройки; песни — отдельный экран', async ({ page, melete, errors }) => {
   await melete.open({ settings: { profile: { name: 'A', instruments: ['guitar'], level: 'beginner', priorHours: 0, createdAt: 1760000000000 } } });
   await expect(page.locator('.tabbar .bgtab')).toHaveCount(3);
   await page.click('.tabbar [data-tab="library"]');
