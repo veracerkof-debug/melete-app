@@ -35,7 +35,7 @@ import { checkSheet } from './selfcheck.js';
 import { diagSheet } from './diag.js';
 import { songImportMenu } from './songimport.js';
 import { shareSheet, shareMenu } from './share.js';
-import { createPanel, legalSheet, unverifiedSheet } from './panel.js';
+import { createPanel, legalSheet, unverifiedSheet, tosNotice } from './panel.js';
 import { calendarHTML, bindCalendar, calAct } from './calendar.js';
 import { setGoal } from '../todaygoal.js';
 import { onboarding, langGate } from './onboard.js';
@@ -556,7 +556,9 @@ export function createShell(app, root) {
   enter(); // первый экран тоже появляется плавно
   // перезапуск из настроек (язык, вид) — обратно на ту же страницу настроек
   const reopened = panel.reopen();
-  // соглашение — только в настройках («О Melete»); имя спрашивает session.js после первого занятия
+  // соглашение — в настройках («О Melete»); новая редакция у прежнего пользователя — одно окно «Соглашение обновлено»
+  // (panel.js: tosNotice); имя спрашивает session.js после первого занятия
   void reopened;
+  setTimeout(() => tosNotice(app), 600);
   return { render, go, panel };
 }

@@ -204,6 +204,9 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 87, d: '2026-12-14', ru: ['Соглашение и политика конфиденциальности — на русском, английском и узбекском; новые пункты о нейросетях, обмене между устройствами, публикации в GitHub, сторонних модулях и показе текстов на экране для зала'],
+    en: ['Terms and Privacy Policy are now in Russian, English and Uzbek; new sections on AI services, exchange between devices, publishing to GitHub, third-party modules and showing texts on a screen for an audience'],
+    uz: ['Kelishuv va maxfiylik siyosati — rus, ingliz va oʻzbek tillarida; neyrosetlar, qurilmalar oʻrtasida almashish, GitHub’ga joylash, uchinchi tomon modullari va matnlarni zal uchun ekranda koʻrsatish haqida yangi bandlar'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);
