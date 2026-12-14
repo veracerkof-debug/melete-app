@@ -331,5 +331,7 @@
   "coach.title": "Nimadan boshlash",
   "coach.1": "Ibora yozish uchun ● bosing",
   "coach.2": "Tinglash uchun ▶ bosing",
-  "coach.3": "Trek qoʻshish uchun + bosing"
+  "coach.3": "Trek qoʻshish uchun + bosing",
+  "rec.toTrack": "Yoʻlakka yozish",
+  "pl.gestTip": "Yana bosing — yangi klip. Klipni ushlab turing — uning pardasi, ikki marta bosing — kesish. Boʻsh joyni ushlab suring — ramka. Ikki barmoq — masshtab."
 }

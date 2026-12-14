@@ -129,7 +129,7 @@ function transportHTML(p) {
   const { t, ui } = ctx, playing = seq && seq.playing, canUndo = undo.pid === p.id && undo.stack.length;
   return '<div class="sttop">' +
     ui.icb('data-x="rewind"', I.rewind, t('rewind'), 'sm plain') +
-    ui.icb('data-x="rec"', I.rec, t(rec.busy ? 'rec.stop' : 'rec.title'), 'sm plain strec' + (rec.busy ? ' on' : '')) +
+    ui.icb('data-x="rec"', I.rec, t(rec.busy ? 'rec.stop' : 'rec.toTrack'), 'sm plain strec' + (rec.busy ? ' on' : '')) +
     '<button class="stplay' + (playing ? ' on' : '') + '" data-x="play" aria-label="' + ui.esc(t(playing ? 'stop' : 'play')) + '">' + (playing ? I.stop : I.play) + '</button>' +
     '<button class="stinfo" data-x="settings" aria-label="' + ui.esc(t('settings')) + '"><b class="num">' + p.bpm + '</b><span>' + ui.esc(keyLabel(p.key) + ' · ' + p.num + '/' + p.den) + '</span><i class="num" id="stpos">1.1</i><em class="stld" id="stld" hidden></em></button>' +
     ui.icb('data-x="undo"' + (canUndo ? '' : ' disabled'), I.undo, t('undo'), 'sm plain') +
@@ -228,6 +228,8 @@ function render() {
       addTrack: (x, y) => addTrackMenu(anchorAt(x, y)),
       create: (tr, beat) => createClip(tr, beat),
       empty: (tr, beat, x, y) => emptyMenu(anchorAt(x, y), tr, beat),
+      // подсказка жестов плейлиста — один раз, при первом касании пустого места (разбор экранов 14.12.2026; флаг — как tipSeen у «Вокала»)
+      emptyTap: () => { if (st().gestSeen) return; ctx.store.set('gestSeen', 1); ctx.ui.toast(t('pl.gestTip'), { action: t('help.ok') }); },
       ruler: (beat, x, y) => rulerMenu(anchorAt(x, y), beat),
       region: () => { save(); if (seq.playing && !rec.busy) seq.start(pl.cursor); },
       seek: (beat) => { V.cursor = beat; if (seq.playing && !rec.busy) seq.start(beat); },

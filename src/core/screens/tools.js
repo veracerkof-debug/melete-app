@@ -167,10 +167,10 @@ function openToolViewNow(app, id, onClose, opts = {}) {
   // immersive — модуль на весь экран без шапки: кнопка «назад» плавает поверх (глайдер)
   layer.innerHTML = mod.immersive
     ? '<div class="tview imm" data-mod="' + esc(mod.id) + '" data-tool="' + esc(mod.id) + '" role="dialog" aria-modal="true" aria-label="' + esc(name) + '">' + ui.icb('data-tv="close"', icons.back, t('ui.back'), 'sm tvback') +
-      pureBtn + (rec ? recButtonHTML('tvrecf') : '') +
+      pureBtn + (rec ? recButtonHTML('tvrecf', mod) : '') +
       grp + '<div class="tvbody"><div class="toolhost tvhost"></div></div></div>'
     : '<div class="tview" data-tool="' + esc(mod.id) + '" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="tvhd">' +
-      ui.icb('data-tv="close"', icons.back, t('ui.back'), 'sm') + titleHTML + (rec ? recButtonHTML() : '') + pureBtn + ui.icb('data-tv="cog" aria-haspopup="true"', COG, t('tv.settings'), 'sm') + '</div>' +
+      ui.icb('data-tv="close"', icons.back, t('ui.back'), 'sm') + titleHTML + (rec ? recButtonHTML('', mod) : '') + pureBtn + ui.icb('data-tv="cog" aria-haspopup="true"', COG, t('tv.settings'), 'sm') + '</div>' +
       grp + '<div class="tvbody"><div class="toolhost tvhost"></div></div></div>';
   document.body.appendChild(layer);
   let track = mod.stats === false ? { stop: () => 0 } : trackToolTime(app, id), trackSec = 0;

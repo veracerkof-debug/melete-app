@@ -4460,5 +4460,7 @@
   "feat.modes": "Rejimlar",
   "train.emptyTitle": "Barcha trenajyorlar oʻchirilgan",
   "train.emptyText": "Eshitish, ritm, vokal, akkordlar va gammalar Sozlamalarda yoqiladi.",
-  "train.turnOn": "Trenajyorlarni yoqish"
+  "train.turnOn": "Trenajyorlarni yoqish",
+  "rec.startApp": "Ilova ovozini yozish",
+  "pg.extra": "Qoʻshimcha"
 }

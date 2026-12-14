@@ -22,6 +22,7 @@ const HEAD = 56, RULER = 30, ROW0 = 64, ROW_MIN = 34, ROW_MAX = 168, GAP = 3, ED
 // host — элемент под холст; get() → { p, names(tr) → имя, fileName(id), peaks(id) → Float32Array|null, auto };
 // on: { open(clip) — удержание клипа, split(clip, beat) — двойное касание, sel(ids) — выделение изменилось, track(tr, x, y),
 //       addTrack(x, y), create(tr, beat) — касание «+», empty(tr, beat, x, y) — удержание пустого без движения (вставить),
+//       emptyTap() — касание пустого места (студия показывает подсказку жестов один раз),
 //       seek(beat), ruler(beat, x, y) — удержание линейки, region() — петля изменена, change(),
 //       autoChange() — точки автоматизации изменились, autoExit() — выйти из автоматизации }
 export function createPlaylist(host, get, on) {
@@ -376,7 +377,7 @@ export function createPlaylist(host, get, on) {
     } else if (d.h && !d.moved) { // пустое место: «+» в этом такте; касание «+» — новая партия
       const bar = Math.floor(d.h.b / P().num) * P().num;
       if (V.plus && V.plus.tr === d.h.tr.id && V.plus.bar === bar) { V.plus = null; on.create(d.h.tr, bar); }
-      else { V.plus = { tr: d.h.tr.id, bar }; if (V.sels.size) setSel([]); }
+      else { V.plus = { tr: d.h.tr.id, bar }; if (V.sels.size) setSel([]); if (on.emptyTap) on.emptyTap(); }
     } else if (!d.h && !d.moved && V.sels.size) setSel([]);
     draw();
   };

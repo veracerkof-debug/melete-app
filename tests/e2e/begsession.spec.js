@@ -54,7 +54,7 @@ test('новичок: «Играть» — занятие без урока, о�
   await expect(page.locator('.session')).toHaveCount(0);
 });
 
-test('новичок: «Неделя» по макету, «Ещё» — обычные настройки, режим переключается на обычный (решение 05.12.2026)', async ({ page, melete, errors }) => {
+test('новичок: «Неделя» по макету, «Настройки» — обычные настройки, режим переключается на обычный (решение 05.12.2026)', async ({ page, melete, errors }) => {
   await melete.open({ settings: BEG });
   await page.click('.bgweek');
   await expect(page.locator('.bgbars .bgbar2')).toHaveCount(7);

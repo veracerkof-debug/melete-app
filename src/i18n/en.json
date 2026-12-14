@@ -4506,5 +4506,7 @@
   "feat.modes": "Modes",
   "train.emptyTitle": "All trainers are off",
   "train.emptyText": "Turn on ear training, rhythm, vocal, chords and scales in Settings.",
-  "train.turnOn": "Turn on trainers"
+  "train.turnOn": "Turn on trainers",
+  "rec.startApp": "Record app sound",
+  "pg.extra": "More settings"
 }

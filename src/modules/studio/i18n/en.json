@@ -334,5 +334,7 @@
   "coach.title": "Where to start",
   "coach.1": "Press ● to record a phrase",
   "coach.2": "Press ▶ to listen",
-  "coach.3": "Press + to add a track"
+  "coach.3": "Press + to add a track",
+  "rec.toTrack": "Record to track",
+  "pl.gestTip": "Tap again for a new clip. Hold a clip for its sheet, double-tap to split. Hold empty space and drag to select. Two fingers zoom."
 }

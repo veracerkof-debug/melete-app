@@ -239,6 +239,9 @@ export const NEWS = [
   { n: 82, d: '2026-12-14', ru: ['Медиатека проще: над списком — заголовок, «Выбрать», «+» и «⋯» (фильтры, сортировка, корзина); у записи — длительность и песня, тональность значком справа', 'Один пункт «Поделиться…» с выбором формата; в плеере три вида — «Волна · Дорожки · Аккорды», «Текст» и «Петь» — в «⋯»'],
     en: ['A simpler library: a title, “Select”, “+” and “⋯” (filters, sort, trash) above the list; each recording shows length and song, the key as a badge on the right', 'One “Share…” item with a format choice; three player views — Wave · Stems · Chords; Lyrics and Sing are in “⋯”'],
     uz: ['Mediateka soddaroq: roʻyxat ustida sarlavha, «Tanlash», «+» va «⋯» (filtrlar, saralash, savat); yozuvda — davomiylik va qoʻshiq, tonallik oʻngda belgi', 'Bitta «Ulashish…» bandi format tanlovi bilan; pleyerda uch koʻrinish — «Toʻlqin · Yoʻlaklar · Akkordlar», «Matn» va «Kuylash» — «⋯» ichida'] },
+  { n: 83, d: '2026-12-14', ru: ['Новичок: вкладка «Ещё» теперь называется «Настройки»; редкие пункты настроек видны сразу, группой «Дополнительно» внизу', 'Студия: две кнопки ● подписаны по-разному — «Запись звука приложения» и «Запись в дорожку»; при первом касании пустого места — подсказка жестов'],
+    en: ['Beginner: the “More” tab is now called “Settings”; rarely used settings are shown at once, in a “More settings” group at the bottom', 'Studio: the two ● buttons now have different labels — “Record app sound” and “Record to track”; the first tap on empty space shows a gesture tip'],
+    uz: ['Yangi boshlovchi: «Yana» yorligʻi endi «Sozlamalar» deb ataladi; kam ishlatiladigan sozlamalar pastda «Qoʻshimcha» guruhida darhol koʻrinadi', 'Studiya: ikkita ● tugmasi endi turlicha nomlangan — «Ilova ovozini yozish» va «Yoʻlakka yozish»; boʻsh joyga birinchi bosishda imo-ishoralar maslahati'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);
