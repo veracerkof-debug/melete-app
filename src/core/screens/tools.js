@@ -16,7 +16,7 @@ import { bareScope } from '../../i18n/index.js';
 import { toolsBeginnerHTML } from './begtools.js';
 import { isCore } from '../tiers.js';
 import { isAbsorbed, groupMembers, toolLabel, repOf, defaultOffTools, toolRank } from '../groups.js';
-import { onHold } from '../../ui/hold.js';
+import { onHold, holdMenu } from '../../ui/hold.js';
 import { quickList, QUICK_MAX, toolHoldMenu } from './home.js';
 import { TRAIN_IDS } from './trainhub.js';
 
@@ -135,6 +135,12 @@ function hiddenSheet(app, rerender) {
   }));
 }
 
+// шапка окна в одну строку (разбор экранов 14.12.2026): ‹ · название (у группы — «Студия ▾» с выбором отдела) · ● · ⚙
+const COG = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.4"/></svg>';
+const CARET = '<svg viewBox="0 0 24 24" class="tvcaret" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>';
+// своя кнопка настроек внутри инструмента (у каждого была своя, в разных местах): ⚙ шапки нажимает её
+const OWN_SET = '[data-x="set"], [data-x="settings"]';
+const HELP_IC = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.5M12 16.8v.2"/></svg>';
 const EXPAND = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 
 export const openToolView = (app, id, onClose) => bareScope(() => openToolViewNow(app, id, onClose));
@@ -151,7 +157,9 @@ function openToolViewNow(app, id, onClose) {
   // в окне без шапки (immersive: глайдер) — круглая кнопка «к соседнему отделу» в колонке слева; в обычном — переключатель под шапкой
   const nextM = grouped ? gm[(gm.findIndex((m) => m.id === mod.id) + 1) % gm.length] : null;
   const grp = !grouped ? '' : mod.immersive ? ui.icb('data-tv-grp="' + nextM.id + '"', nextM.icon, moduleName(nextM), 'sm tvgrpb')
-    : '<div class="tvgrp seg" role="group" aria-label="' + esc(title) + '">' + gm.map((m) => '<button data-tv-grp="' + m.id + '" aria-pressed="' + (m.id === mod.id) + '">' + esc(moduleName(m)) + '</button>').join('') + '</div>';
+    : '<div class="tvgrp tvgrpmenu" role="group" aria-label="' + esc(title) + '" hidden>' + gm.map((m) => '<button class="cell" data-tv-grp="' + m.id + '" aria-pressed="' + (m.id === mod.id) + '"><span class="grow">' + esc(moduleName(m)) + '</span>' + (m.id === mod.id ? '<b class="tvchk">✓</b>' : '') + '</button>').join('') + '</div>';
+  // название: у группы — выбор отдела («Студия ▾»), у одиночного — просто текст; инструкция — в ⚙ (раньше открывалась тайным касанием названия)
+  const titleHTML = grouped ? '<button class="stitle2 tvgrpt" data-tv="grp" aria-haspopup="true" aria-expanded="false">' + esc(title) + CARET + '</button>' : '<div class="stitle2">' + esc(title) + '</div>';
   // запись — во всех инструментах (звук приложения, по желанию микрофон; у терменвокса — и видео)
   const rec = canRecord() && mod.record !== false;
   // immersive — модуль на весь экран без шапки: кнопка «назад» плавает поверх (глайдер)
@@ -160,7 +168,7 @@ function openToolViewNow(app, id, onClose) {
       pureBtn + (rec ? recButtonHTML('tvrecf') : '') +
       grp + '<div class="tvbody"><div class="toolhost tvhost"></div></div></div>'
     : '<div class="tview" data-tool="' + esc(mod.id) + '" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="tvhd">' +
-      ui.icb('data-tv="close"', icons.back, t('ui.back'), 'sm') + '<button class="stitle2 hqt" data-tv="help" aria-label="' + esc(t('help.open') + ': ' + title) + '">' + esc(title) + '</button>' + (rec ? recButtonHTML() : '') + pureBtn + '</div>' +
+      ui.icb('data-tv="close"', icons.back, t('ui.back'), 'sm') + titleHTML + (rec ? recButtonHTML() : '') + pureBtn + ui.icb('data-tv="cog" aria-haspopup="true"', COG, t('tv.settings'), 'sm') + '</div>' +
       grp + '<div class="tvbody"><div class="toolhost tvhost"></div></div></div>';
   document.body.appendChild(layer);
   let track = mod.stats === false ? { stop: () => 0 } : trackToolTime(app, id), trackSec = 0;
@@ -220,6 +228,18 @@ function openToolViewNow(app, id, onClose) {
   layer.addEventListener('click', (e) => {
     const gb = e.target.closest('[data-tv-grp]');
     if (gb) { if (gb.dataset.tvGrp !== mod.id && inGroup(gb.dataset.tvGrp)) close(gb.dataset.tvGrp, true); return; } // другой отдел — без «записано» на каждом переключении
+    const gmenu = layer.querySelector('.tvgrpmenu'), gt = layer.querySelector('[data-tv="grp"]');
+    const gshow = (on) => { if (gmenu) { gmenu.hidden = !on; gt?.setAttribute('aria-expanded', String(on)); } };
+    if (e.target.closest('[data-tv="grp"]')) { gshow(gmenu?.hidden); return; }
+    if (gmenu && !gmenu.hidden && !e.target.closest('.tvgrpmenu')) gshow(false); // касание мимо закрывает выбор отдела
+    const cog = e.target.closest('[data-tv="cog"]');
+    if (cog) { // ⚙: настройки инструмента (если у него они есть) и инструкция последней строкой
+      const host = layer.querySelector('.tvhost'), own = host.querySelector(OWN_SET), items = [];
+      if (own) items.push({ icon: COG, label: t('tv.toolSettings'), run: () => own.click() });
+      items.push({ icon: HELP_IC, label: t('hold.help'), run: () => showHelp(app, mod, host) });
+      if (items.length === 1) items[0].run(); else holdMenu(cog, items, title);
+      return;
+    }
     if (e.target.closest('[data-tv="close"]')) close();
     else if (e.target.closest('[data-tv="help"]')) showHelp(app, mod, layer.querySelector('.tvhost'));
     else if (e.target.closest('[data-tv="pure"]')) setPure(true);

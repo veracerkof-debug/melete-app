@@ -19,11 +19,13 @@ test('обновление: статус на виду, без кружков «
     if (SHOT) await page.screenshot({ path: SHOT + '/updst-' + name + '.png' });
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   }
-  // инструмент: название в шапке — ссылка на инструкцию, значка «?» нет
+  // инструмент: инструкция — в ⚙ шапки (14.12.2026; раньше — тайное касание названия), значка «?» нет
   await melete.tab('tools'); await melete.click('[data-open-tool="piano"]'); await page.waitForTimeout(1000);
-  await expect(page.locator('.tview .stitle2.hqt[data-tv="help"]')).toHaveCount(1);
+  await expect(page.locator('.tview .tvhd [data-tv="cog"]')).toHaveCount(1);
   await expect(page.locator('.tview .tvhd .ic [d^="M9.7 9.4"]')).toHaveCount(0);
-  await page.locator('.tview .stitle2').click(); await page.waitForTimeout(600);
+  await page.locator('.tview [data-tv="cog"]').click(); await page.waitForTimeout(300);
+  if (await page.locator('.hmenu').count()) await page.locator('.hmenu button', { hasText: 'Инструкция' }).click();
+  await page.waitForTimeout(600);
   await expect(page.locator('.helpcard').first()).toBeVisible();
   void errors;
 });

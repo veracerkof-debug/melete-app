@@ -209,7 +209,7 @@ trainRange`. Без диапазона распевки не открывают�
 - **Группы.** `meta.group` (id группы = id главного модуля): `ear` (слух · ритм · вокал, «Тренажёр»), `studio` (студия · лупер), `theory` (теория · учебник), `glider` (глайдер · терменвокс).
   Модули остаются отдельными (свои `ctx`, данные, тесты). `src/core/groups.js` — `groupMembers`, `repOf` (представитель — главный или первый включённый), `isAbsorbed`, `toolLabel` (имя группы,
   ключ `group.<id>`); `src/core/mergemap.js` — старые id отделов → группа (раскладки окон `fixWS`, быстрый доступ `quickList`); таблица должна совпадать с `meta.group` (`tests/groups.test.js`).
-  Плитка и переключатель отделов — `screens/tools.js` (`.tvgrp`; у окна без шапки — круглая кнопка `.tvgrpb`), быстрый доступ — `screens/home.js`, окно занятия — прежний механизм групп `session.js`.
+  Плитка и выбор отделов — `screens/tools.js` (`.tvgrp.tvgrpmenu` — выпадающий список под «Название ▾» в шапке, с 14.12.2026; у окна без шапки — круглая кнопка `.tvgrpb`), быстрый доступ — `screens/home.js`, окно занятия — прежний механизм групп `session.js`.
   Время занятия считается по показанному отделу (`studyTick`). Тесты открывают отдел через `melete.openTool(id)`.
 - **Цвет.** `src/core/palettes.js`: `TOOL_FAMILY` (смысловая семья), `TOOL_HUE` (оттенок из палитры: родственные — один или соседние), `CATEGORIES`/`categoryOf` — разделы списка «Модули и функции»
   (`screens/panel.js: featHTML`). Внутри окна цвет семьи — `--mod`, залитая кнопка — `--mod-deep`/`--mod-on` (`modules.js`, читается в любой палитре: `tests/e2e/palettes.spec.js`). Подробнее — `docs/color-system.md`.

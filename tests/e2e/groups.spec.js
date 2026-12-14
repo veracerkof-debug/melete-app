@@ -17,6 +17,8 @@ test('окно инструмента: общее имя, переключате
   await page.click('#main [data-open-tool="ear"]'); await page.waitForTimeout(800);
   await expect(page.locator('.tview .stitle2')).toHaveText('Тренажёр');
   await expect(page.locator('.tvgrp [data-tv-grp]')).toHaveCount(3);
+  await expect(page.locator('.tvgrpmenu')).toBeHidden(); // одна строка шапки: отделы — в выпадающем списке
+  await page.click('[data-tv="grp"]'); await expect(page.locator('.tvgrpmenu')).toBeVisible();
   await page.click('[data-tv-grp="beat"]'); await page.waitForSelector('.rywrap', { timeout: 10_000 });
   await page.waitForTimeout(500); // прежнее окно уходит с анимацией
   await expect(page.locator('.tvgrp [data-tv-grp="beat"]')).toHaveAttribute('aria-pressed', 'true');
