@@ -6,11 +6,13 @@ import { dayStart, uid } from '../core/time.js';
 import { stripMarks } from './notebookfmt.js';
 
 // p — абзац, h — заголовок (lv 1–3), li/ol — списки, todo — задача, quote — цитата, callout — выноска, hr — разделитель, code — код,
-// toggle — сворачиваемый блок (дети — следующие блоки глубже него), table — таблица, sub — подстраницы, chords — строки аккордов, link — карточка-ссылка
-export const BLOCK_TYPES = ['p', 'h', 'li', 'ol', 'todo', 'quote', 'callout', 'hr', 'code', 'toggle', 'table', 'sub', 'chords', 'link'];
+// toggle — сворачиваемый блок (дети — следующие блоки глубже него), table — таблица, sub — подстраницы, chords — строки аккордов, link — карточка-ссылка,
+// setlist — живой сет-лист (sl — id события, snap — последний увиденный состав), media — звук, видео или фото заметки (запись медиатеки: text — [[r:id|имя]], mk — вид)
+export const BLOCK_TYPES = ['p', 'h', 'li', 'ol', 'todo', 'quote', 'callout', 'hr', 'code', 'toggle', 'table', 'sub', 'chords', 'link', 'setlist', 'media'];
+export const MEDIA_KINDS = ['audio', 'video', 'photo'];
 export const TEXT_TYPES = ['p', 'h', 'li', 'ol', 'todo', 'quote', 'callout', 'code', 'toggle', 'chords']; // блоки с текстовым полем
 export const PLAIN_TYPES = ['code', 'chords']; // без оформления и ссылок внутри строки (моноширинный текст как есть)
-export const LIMITS = { pages: 500, blocks: 2000, text: 8000, title: 120, depth: 4, rows: 40, cols: 12, cell: 400, icon: 8 };
+export const LIMITS = { pages: 500, blocks: 2000, text: 8000, title: 120, depth: 4, rows: 40, cols: 12, cell: 400, icon: 8, setlist: 200 };
 
 const str = (v, max) => String(v == null ? '' : v).slice(0, max);
 
@@ -23,13 +25,26 @@ function normRows(rows) {
   const w = Math.max(1, Math.min(LIMITS.cols, Math.max(...r.map((x) => x.length))));
   return r.map((x) => Array.from({ length: w }, (_, c) => str(x[c], LIMITS.cell)));
 }
+// Снимок сет-листа (на случай удаления и для прежних версий): название, дата, песни с тональностью
+export function normSnap(s) {
+  const o = s && typeof s === 'object' ? s : {};
+  const songs = (Array.isArray(o.songs) ? o.songs : []).filter((x) => x && typeof x === 'object').slice(0, LIMITS.setlist)
+    .map((x) => ({ id: str(x.id, 40), title: str(x.title, LIMITS.title), ...(x.key ? { key: str(x.key, 12) } : {}) }));
+  return { title: str(o.title, LIMITS.title), start: Math.max(0, +o.start || 0), songs };
+}
+// Текст блока-сет-листа для поиска, предпросмотра и прежних версий приложения (они показывают его абзацем)
+export const snapText = (snap) => [snap.title, snap.songs.map((x, i) => (i + 1) + '. ' + x.title + (x.key ? ' (' + x.key + ')' : '')).join(' · ')].filter(Boolean).join(': ').slice(0, LIMITS.text);
 // Блок из сохранённых данных: неизвестный тип — абзац, текст — строка; «выполнено» только у задачи, строки — только у таблицы
 export function normalizeBlock(b, i = 0) {
   if (!b || typeof b !== 'object') return null;
   let t = BLOCK_TYPES.includes(b.t) ? b.t : 'p';
   let text = t === 'table' || t === 'hr' || t === 'sub' ? '' : str(b.text, LIMITS.text);
   if (t === 'link' && !REF_ONE.test(text)) t = 'p';
+  if (t === 'media' && !(REF_ONE.test(text) && text.startsWith('[[r:'))) t = 'p'; // без записи — обычный абзац с тем, что было
+  if (t === 'setlist' && !str(b.sl, 40)) t = 'p';
   const out = { id: str(b.id, 40) || 'b' + i + uid(), t, text };
+  if (t === 'media') out.mk = MEDIA_KINDS.includes(b.mk) ? b.mk : 'audio';
+  if (t === 'setlist') { out.sl = str(b.sl, 40); out.snap = normSnap(b.snap); if (!text) out.text = snapText(out.snap); }
   if (t === 'h') { const lv = Math.max(1, Math.min(3, Math.floor(+b.lv) || 1)); if (lv > 1) out.lv = lv; }
   const d = Math.max(0, Math.min(LIMITS.depth, Math.floor(+b.d) || 0));
   if (d) out.d = d;
@@ -98,10 +113,12 @@ export function moveBlock(blocks, i, dir) {
 export function blockText(b) {
   if (b.t === 'table') return (b.rows || []).map((r) => r.join(' ')).join(' ');
   if (b.t === 'hr' || b.t === 'sub') return '';
+  if (b.t === 'setlist') return snapText(b.snap || normSnap(null));
   return PLAIN_TYPES.includes(b.t) ? plain(b.text) : stripMarks(plain(b.text));
 }
 
-const pageShape = (id, title, blocks, createdAt, updatedAt, parent, icon, pinned) => ({ id, title, blocks, createdAt, updatedAt, ...(parent ? { parent } : {}), ...(icon ? { icon } : {}), ...(pinned ? { pinned: true } : {}) });
+// ord — свой порядок среди соседей по дереву (по умолчанию — время создания: старые данные читаются без миграции)
+const pageShape = (id, title, blocks, createdAt, updatedAt, parent, icon, pinned, ord) => ({ id, title, blocks, createdAt, updatedAt, ...(parent ? { parent } : {}), ...(icon ? { icon } : {}), ...(pinned ? { pinned: true } : {}), ...(Number.isFinite(ord) ? { ord } : {}) });
 export function newPage(title = '', blocks = null, now = Date.now(), extra = {}) {
   const p = extra.parent ? str(extra.parent, 40) : '';
   return pageShape('n' + uid(), str(title, LIMITS.title), blocks && blocks.length ? blocks : [newBlock('p')], now, now, p, str(extra.icon, LIMITS.icon), !!extra.pinned);
@@ -118,7 +135,7 @@ export function normalizePage(p) {
   if (!blocks.length) blocks.push(newBlock('p'));
   fixDepth(blocks);
   const created = +p.createdAt || +p.updatedAt || 0, id = str(p.id, 40), parent = str(p.parent, 40);
-  return pageShape(id, str(p.title, LIMITS.title), blocks, created, +p.updatedAt || created, parent && parent !== id ? parent : '', str(p.icon, LIMITS.icon), !!(p.pinned || p.fav));
+  return pageShape(id, str(p.title, LIMITS.title), blocks, created, +p.updatedAt || created, parent && parent !== id ? parent : '', str(p.icon, LIMITS.icon), !!(p.pinned || p.fav), p.ord == null || p.ord === '' ? NaN : +p.ord);
 }
 // Разорвать циклы «родитель — потомок»: у страницы с наименьшим id в цикле родитель снимается (одинаково на любом устройстве)
 function breakCycles(map) {
@@ -164,14 +181,16 @@ export const sortPages = (pages) => pages.slice().sort((a, b) => (b.pinned ? 1 :
 
 /* ---------- дерево страниц ---------- */
 
-// Дети и корни: родитель, которого нет, считается отсутствующим; порядок — по созданию (дерево не «прыгает» от правок)
+// Место страницы среди соседей: свой порядок (ord), иначе время создания
+export const ordOf = (p) => (Number.isFinite(p.ord) ? p.ord : +p.createdAt || 0);
+const byOrd = (a, b) => ordOf(a) - ordOf(b) || a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1);
+// Дети и корни: родитель, которого нет, считается отсутствующим; порядок — свой (ord) или по созданию (дерево не «прыгает» от правок)
 export function treeIndex(pages) {
   const ids = new Set(pages.map((p) => p.id)), kids = new Map(), roots = [];
   pages.forEach((p) => {
     if (p.parent && p.parent !== p.id && ids.has(p.parent)) { if (!kids.has(p.parent)) kids.set(p.parent, []); kids.get(p.parent).push(p); } else roots.push(p);
   });
-  const by = (a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1);
-  kids.forEach((l) => l.sort(by)); roots.sort(by);
+  kids.forEach((l) => l.sort(byOrd)); roots.sort(byOrd);
   return { kids, roots, kidsOf: (id) => kids.get(id) || [] };
 }
 export const childrenOf = (pages, id) => treeIndex(pages).kidsOf(id);
@@ -196,6 +215,7 @@ export function movePage(nb, id, parent, now = Date.now()) {
   p.updatedAt = now;
   return true;
 }
+// Свой порядок (moveSibling, treeOrder), живой сет-лист и блок записи — в notebookmedia.js: этот файл грузится на старте (слияние устройств)
 // Строки дерева для боковой колонки: [{ p, depth, kids, open }]; open — множество раскрытых id
 export function treeRows(pages, open) {
   const idx = treeIndex(pages), out = [];
@@ -207,7 +227,7 @@ export function treeRows(pages, open) {
   walk(sortPinnedRoots(idx.roots), 0);
   return out;
 }
-const sortPinnedRoots = (roots) => roots.slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+export const sortPinnedRoots = (roots) => roots.slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
 // Удалить страницу вместе с подстраницами; метки gone у каждой (слияние устройств); → число удалённых
 export function removeTree(nb, id, now = Date.now()) {
   const ids = new Set([id, ...descendantIds(nb.pages, id)]);
@@ -542,7 +562,7 @@ export function setlistPage(ev, songs, tr, when = '', now = Date.now(), extra = 
 
 /* ---------- команды «/» и быстрый набор ---------- */
 
-export const COMMANDS = ['h', 'h2', 'h3', 'li', 'ol', 'todo', 'quote', 'callout', 'hr', 'code', 'toggle', 'table', 'sub', 'chords', 'page', 'card', 'song', 'set', 'rec', 'date', 'tpl'];
+export const COMMANDS = ['h', 'h2', 'h3', 'li', 'ol', 'todo', 'quote', 'callout', 'hr', 'code', 'toggle', 'table', 'sub', 'chords', 'page', 'card', 'song', 'set', 'rec', 'setlist', 'voice', 'camera', 'date', 'tpl'];
 // Строка вида «/зап» целиком в блоке → запрос команды (без «/»), иначе null
 export const commandQuery = (text) => { const m = /^\/(\S*)$/.exec(String(text || '')); return m ? m[1].toLowerCase() : null; };
 // Команды, подходящие запросу: tr(ключ) — слово команды; совпадение по началу слова или по латинскому коду

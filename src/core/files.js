@@ -1,7 +1,7 @@
 // Файлы пользователя (аудио, табулатуры) — только на этом устройстве, в IndexedDB.
 // База и формат записей — как в прототипе: practice-audio / tracks, { id, name, size, type, songs[], created, blob, kind?, peaks?, dur? }.
 // kind: 'tab' — табулатура, 'bible' — модуль Библии (MyBible, SQLite), 'midi' — игра в инструменте (.mid; tool, take),
-// 'daw' — проект чужой студии (.als, .rpp, .flp; fmt), иначе аудио.
+// 'daw' — проект чужой студии (.als, .rpp, .flp; fmt), 'photo' — фото из заметки блокнота (nb — страница), иначе аудио.
 
 const DB = 'practice-audio', STORE = 'tracks';
 
@@ -56,8 +56,8 @@ export function createFiles({ indexedDB = globalThis.indexedDB, onWriteFail = ()
       .then((r) => { all.push(...(r || [])); emit(); })
       .catch((e) => { files.noDb = true; onError('open', e, null); }),
 
-    // kind: 'audio' | 'tab' | 'bible' (модули Библии MyBible) | 'midi' | 'daw'; у аудио в старых записях вида нет
-    list: (kind) => all.filter((r) => !r.trash && (kind === 'tab' || kind === 'bible' || kind === 'midi' || kind === 'daw' ? r.kind === kind : !r.kind || r.kind === 'audio')),
+    // kind: 'audio' | 'tab' | 'bible' (модули Библии MyBible) | 'midi' | 'daw' | 'photo' (фото блокнота: в медиатеке и обмене не участвует); у аудио в старых записях вида нет
+    list: (kind) => all.filter((r) => !r.trash && (kind === 'tab' || kind === 'bible' || kind === 'midi' || kind === 'daw' || kind === 'photo' ? r.kind === kind : !r.kind || r.kind === 'audio')),
     get: (id) => all.find((r) => r.id === id && !r.trash),
     // Корзина (слово автора 01.12.2026): удалённое человеком хранится неделю и возвращается; запись остаётся в базе с меткой trash,
     // из списков, синхронизации и зеркала папки она пропадает. by — запись, с которой удалили (дорожки и форматы уходят и возвращаются вместе)

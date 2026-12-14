@@ -57,7 +57,15 @@ export function toMarkdown(page, { pages = [], untitled = '' } = {}) {
         break;
       }
       case 'sub': sep(); kids.forEach((k) => lines.push('- [[' + (k.title.trim() || untitled) + ']]')); lines.push(''); break;
-      case 'link': sep(); lines.push(inlineToMd(b.text)); lines.push(''); break;
+      case 'link': case 'media': sep(); lines.push(inlineToMd(b.text)); lines.push(''); break;
+      case 'setlist': { // живой сет-лист — состав на момент последнего показа (снимок)
+        sep();
+        const sn = b.snap || { title: '', songs: [] };
+        if (sn.title) lines.push('**' + sn.title + '**');
+        sn.songs.forEach((x, k) => lines.push((k + 1) + '. ' + x.title + (x.key ? ' · ' + x.key : '')));
+        lines.push('');
+        break;
+      }
       default:
         if (prev && prev.t !== 'p' && prev.t !== 'h') sep();
         lines.push(pad + tx);
@@ -82,6 +90,7 @@ export function toText(page, { untitled = '' } = {}) {
     else if (b.t === 'hr') out.push('—');
     else if (b.t === 'table') (b.rows || []).forEach((r) => out.push(r.join('\t')));
     else if (b.t === 'code' || b.t === 'chords') out.push(plain(b.text));
+    else if (b.t === 'setlist') { const sn = b.snap || { title: '', songs: [] }; if (sn.title) out.push(sn.title); sn.songs.forEach((x, k) => out.push((k + 1) + '. ' + x.title + (x.key ? ' · ' + x.key : ''))); }
     else if (b.t === 'sub') { /* подстраницы в текст не идут */ } else out.push(pad + tx);
   });
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';

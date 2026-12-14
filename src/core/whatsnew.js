@@ -263,6 +263,9 @@ export const NEWS = [
   { n: 94, d: '2026-12-14', ru: ['Обмен файлами между телефоном и компьютером (Melete DEV): несколько файлов сразу, на том устройстве — «Принять файлы?», прогресс, продолжение после обрыва'],
     en: ['File exchange between phone and computer (Melete DEV): several files at once, “Accept files?” on the other device, progress, resume after a dropped connection'],
     uz: ['Telefon va kompyuter oʻrtasida fayl almashish (Melete DEV): bir nechta fayl birdan, u qurilmada «Fayllar qabul qilinsinmi?», jarayon, uzilishdan keyin davom etish'] },
+  { n: 90, d: '2026-12-14', ru: ['Блокнот: живой сет-лист — состав и тональности всегда свежие, касание открывает сет-лист', 'Блокнот: запись звука, видео и фото прямо в заметке (кнопка «+» на панели); записи видны в медиатеке с пометкой «из заметки»', 'Блокнот: свой порядок страниц — «Переместить выше / ниже» в меню удержания'],
+    en: ['Notebook: a live set list — songs and keys always up to date, tap to open the set list', 'Notebook: record audio, video and photos right in a note (the “+” button on the bar); recordings show in the media library marked “from a note”', 'Notebook: your own page order — “Move up / down” in the hold menu'],
+    uz: ['Bloknot: jonli set-list — qoʻshiqlar va tonalliklar doim yangi, bosilsa set-list ochiladi', 'Bloknot: ovoz, video va fotoni toʻgʻridan-toʻgʻri eslatmaga yozish (paneldagi «+» tugmasi); yozuvlar mediatekada «eslatmadan» belgisi bilan koʻrinadi', 'Bloknot: sahifalarning oʻz tartibi — bosib turish menyusida «Yuqoriga / pastga surish»'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

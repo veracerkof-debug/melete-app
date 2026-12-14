@@ -1177,8 +1177,8 @@ function libHTML() {
       const mtm = isMtMain(x);
       // подпись — два значения: длительность · песня (разбор экранов 14.12.2026); тональность — значком справа (правило 12.12);
       // темп, дорожки, размер, форматы и тайм-коды — в шапке меню файла (fileFacts)
-      const info = mtm ? mtSub(x, mtInfo(x, stemsFor(x)).n, t, ctx.tn, [x.dur ? fmtT(x.dur) : '', sn.join(', ')])
-        : [x.dur ? fmtT(x.dur) : '', sn.join(', ')].filter(Boolean).join(' · ');
+      const info = (x.nb ? '<span class="mlnb">' + esc(t('fromNote')) + '</span> · ' : '') + (mtm ? mtSub(x, mtInfo(x, stemsFor(x)).n, t, ctx.tn, [x.dur ? fmtT(x.dur) : '', sn.join(', ')])
+        : [x.dur ? fmtT(x.dur) : '', sn.join(', ')].filter(Boolean).join(' · ')); // nb — записано в заметке
       const kb = keyBadge(x);
       if (sel) {
         const on = sel.has(x.id);
