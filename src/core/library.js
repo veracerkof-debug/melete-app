@@ -4,6 +4,7 @@ import { uid } from './time.js';
 import { songStatsMap } from './stats.js';
 import { parseKey } from './songinfo.js';
 import { cleanKeys } from './songkeys.js';
+import { titleCmp } from './songgroups.js';
 
 export const PALETTE = ['#A75750', '#9C7242', '#AE934D', '#5F8568', '#4A8681', '#548591', '#567198',
   '#646493', '#866B9D', '#A95E72', '#A2845E', '#8E8E93', '#3A3A3C', '#F2F2F7'];
@@ -180,10 +181,10 @@ export function listSongs(songs, sessions, L, f = {}, locale = 'ru') {
   const usedGenres = L.genres.filter((g) => list.some((x) => genreOf(L, x.s.genre) === g));
   const usedTags = L.tags.filter((t) => list.some((x) => (x.s.tags || []).includes(t.id)));
   if (f.genre) list = list.filter((x) => (x.s.genre || '').toLowerCase() === f.genre.toLowerCase());
-  if (f.tag) list = list.filter((x) => (x.s.tags || []).includes(f.tag));
+  if (f.tag) list = list.filter((x) => (f.tag === '_none' ? !(x.s.tags || []).some((id) => tagOf(L, id)) : (x.s.tags || []).includes(f.tag)));
   const so = {
     recent: (a, b) => (b.st.last || b.s.createdAt) - (a.st.last || a.s.createdAt),
-    title: (a, b) => a.s.title.localeCompare(b.s.title, locale),
+    title: (a, b) => titleCmp(locale)(a.s, b.s), // цифры, кириллица, латиница — в порядке полосы букв
     mastery: (a, b) => getPct(a.s) - getPct(b.s),
     difficulty: (a, b) => b.s.difficulty - a.s.difficulty,
     time: (a, b) => b.st.total - a.st.total,
@@ -193,8 +194,39 @@ export function listSongs(songs, sessions, L, f = {}, locale = 'ru') {
   return { list, usedGenres, usedTags };
 }
 
-// Число песен в категории ('' — без категории)
-export const countInCat = (songs, id) => songs.filter((s) => (s.cat || '') === id).length;
+// Число песен с тегом ('_none' — без тега); теги, которых уже нет в списке, не считаются
+export const countInTag = (songs, L, id) => songs.filter((s) => (id === '_none' ? !(s.tags || []).some((x) => tagOf(L, x)) : (s.tags || []).includes(id))).length;
+
+// Категории → теги (12.2026, макет «Библиотека песен»): каждая используемая категория становится тегом (`from` — id категории),
+// песня получает этот тег. Ничего не удаляется: `song.cat` и `lib.cats` остаются (откат и старые копии), песня помечается `catTag`,
+// чтобы тег, снятый человеком, не вернулся при следующем запуске. Шаг идемпотентен (migrate.js: songCatsToTags).
+// → { changed, tags, songs }
+export function migrateCatsToTags(state, log = () => {}) {
+  const st = state.settings || (state.settings = {});
+  const L = st.lib;
+  const out = { changed: false, tags: 0, songs: 0 };
+  if (!L || !Array.isArray(L.cats)) return out;
+  if (!Array.isArray(L.tags)) L.tags = [];
+  const cats = new Map(L.cats.filter((c) => c && c.id).map((c) => [c.id, c]));
+  const tagFor = new Map(); // id категории → тег
+  const now = Date.now();
+  for (const s of state.songs || []) {
+    if (!s || s.catTag || !s.cat) continue;
+    const c = cats.get(s.cat);
+    if (!c) continue;
+    let tg = tagFor.get(c.id) || L.tags.find((x) => x.from === c.id) || L.tags.find((x) => String(x.name).toLowerCase() === String(c.name).toLowerCase());
+    if (!tg) {
+      tg = { id: 'k' + uid().slice(-6) + c.id.slice(-3), name: c.name, color: c.color, text: c.text || '', from: c.id };
+      L.tags.push(tg); out.tags++;
+    } else if (!tg.from && !L.tags.some((x) => x.from === c.id)) tg.from = c.id; // тег с тем же названием уже был — он и становится «этой» категорией
+    tagFor.set(c.id, tg);
+    if (!Array.isArray(s.tags)) s.tags = [];
+    if (!s.tags.includes(tg.id)) s.tags.unshift(tg.id); // категория была главной меткой песни — тег первым
+    s.catTag = 1; s.updatedAt = now; out.songs++;
+  }
+  if (out.tags || out.songs) { out.changed = true; log('Категории песен перенесены в теги: тегов ' + out.tags + ', песен ' + out.songs + ' (категории сохранены, откат возможен)'); }
+  return out;
+}
 
 // Песня в архиве? (признак song.archived). Активные песни для выборов (поиск, календарь, рутины): архивные скрыты,
 // кроме тех, что уже выбраны (keep — id), чтобы выбранное не пропадало из правки. Статистику и историю не затрагивает.

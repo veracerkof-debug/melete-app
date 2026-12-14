@@ -1,0 +1,61 @@
+/* Библиотека песен (макет автора 14.12.2026): шапка «Песни N», полоса тегов, карточки с цветным краем, липкие заголовки разделов,
+   полоса букв слева, шторка «Вид списка». Цвета — токены темы (tokens.css), размеры шрифта — шкала --fs-*. Подключается после стилей экранов. */
+
+/* шапка (телефон) */
+.lbh{display:flex;align-items:center;gap:8px;min-height:56px;padding:0 2px}
+.lbttl{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px}
+.lbtt{font-size:var(--fs-8);font-weight:800}
+.lbcnt{font-size:var(--fs-5);font-weight:700;color:var(--l2)}
+.slib{flex:none;width:44px;height:44px;border-radius:50%;background:var(--fill);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0}
+.slib svg{width:20px;height:20px}
+.slib.on{box-shadow:inset 0 0 0 2px var(--tint)}
+.slib.fill{background:var(--tint);color:var(--on-tint)}
+.lbsearch{flex:1;min-width:0;height:46px;margin:0;border-radius:var(--r-pill);padding:0 16px;background:var(--cell)}
+.slcancel{flex:none;min-height:44px;padding:0 6px;font-size:var(--fs-6)}
+
+/* полоса тегов */
+.slchips{display:flex;gap:6px;overflow-x:auto;padding:0 0 8px;scrollbar-width:none;margin:0 -2px}
+.slchips::-webkit-scrollbar{display:none}
+.slchip{flex:none;min-height:var(--hit-min);padding:0 14px;border-radius:var(--r-pill);background:var(--fill);color:var(--ink);font-size:var(--fs-3);font-weight:700;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.slchip.on{background:var(--fill2);box-shadow:inset 0 0 0 1.5px var(--tint)}
+.slchip .n{color:var(--l2);font-weight:700}
+.slchip .cdot{width:9px;height:9px}
+.slchip svg{width:16px;height:16px}
+
+/* карточка: цвет края — теги (у двух тегов — два цвета); жанр больше не красит карточку */
+.slist>.stile3:not(.sel){background:var(--cell)}
+.slist>.stile3::before{content:none}
+.slist>.stile3{min-height:68px;gap:10px;padding:0 12px 0 16px;contain-intrinsic-size:auto 68px}
+.sedge{position:absolute;left:0;top:0;bottom:0;width:5px;display:flex;flex-direction:column}
+.sedge i{flex:1}
+.stile3 .val{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.skey{min-width:34px;height:26px;padding:0 8px;box-sizing:border-box;border-radius:var(--r-2);background:var(--fill);color:var(--ink);font-size:var(--fs-4);font-weight:800;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.sbars{display:flex;gap:2px;align-items:flex-end;height:9px}
+.sbars i{width:4px;border-radius:2px;background:var(--fill2)}
+.sbars i:nth-child(1){height:4px}.sbars i:nth-child(2){height:5px}.sbars i:nth-child(3){height:6px}.sbars i:nth-child(4){height:7px}.sbars i:nth-child(5){height:9px}
+.sbars i.on{background:var(--tint)}
+.slist>.stile3 .ttl{font-size:var(--fs-6);font-weight:700}
+.slist>.stile3 .st{font-size:var(--fs-3);font-weight:600;margin-top:2px}
+html.desk .sedge,:root[data-style="mono"] .sedge{display:none}
+
+/* заголовки разделов — липнут к верхнему краю */
+.slhd{position:sticky;top:0;z-index:2;height:30px;display:flex;align-items:center;gap:8px;padding:0 4px;background:var(--bg);font-size:var(--fs-3);font-weight:800;letter-spacing:.3px;color:var(--tint-text)}
+.slhd.tgm{color:var(--ink)}
+.slhd b{color:var(--l2);font-weight:700}
+
+/* полоса букв: слева, с отступом от края — край экрана остаётся системному «Назад» */
+.slist.railed{padding-left:50px}
+.arail{position:fixed;left:max(16px,env(safe-area-inset-left,0px));width:36px;display:flex;flex-direction:column;align-items:stretch;touch-action:none;user-select:none;-webkit-user-select:none;z-index:15}
+.arail>span{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;font-size:var(--fs-1);font-weight:800;line-height:1;color:var(--l3);transition:transform .08s}
+.arail>span.has{color:var(--ink)}
+.arail>span.on{color:var(--tint-text);transform:scale(1.4)}
+.arail>span i{width:10px;height:10px;border-radius:50%;display:block}
+@media (max-height:560px){.arail:not(.tgm)>span:nth-child(even):not(.on){visibility:hidden}}
+.abub{position:fixed;left:64px;min-width:58px;height:58px;margin-top:-29px;padding:0 14px;box-sizing:border-box;border-radius:var(--r-4);background:var(--tint);color:var(--on-tint);font-size:var(--fs-8);font-weight:800;display:flex;align-items:center;justify-content:center;z-index:16;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+.abub[hidden]{display:none}
+
+/* шторка «Вид списка» */
+.svtags{display:flex;flex-wrap:wrap;gap:6px}
+.svtag{min-height:var(--hit-min);padding:0 14px 0 11px;border-radius:var(--r-pill);background:var(--fill);display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-4);font-weight:700;color:var(--ink)}
+.svtag b{color:var(--l2);font-weight:700}
+.svtag.edit{background:none;box-shadow:inset 0 0 0 1.5px var(--tint);color:var(--tint-text);font-weight:800;padding:0 14px}

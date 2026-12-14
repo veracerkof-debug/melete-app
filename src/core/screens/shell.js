@@ -19,7 +19,8 @@ import { startBeg } from './begsess.js';
 import { homeHTML, mountStones, quickEdit, toolHoldMenu, homeEditAct, homeEditing, setHomeEdit, goalSheet, homeSetZoom, homeZoomOf, streakSheet, gemSheet, leagueCheck, nameSheet, homeLayout, setHomeLayout, QUICK_DEF } from './home.js';
 import { elapsed } from '../session.js';
 import { fmtClock } from '../format.js';
-import { libraryHTML, songHTML, songForm, libManager, selCatSheet, editTextInline, editInfoInline } from './songs.js';
+import { libraryHTML, songHTML, songForm, libManager, editTextInline, editInfoInline } from './songs.js';
+import { bindRail, railRendered } from './songrail.js';
 import { songMaterials } from '../materials.js';
 import { listSongs, ensureLib } from '../library.js';
 import { getLang } from '../../i18n/index.js';
@@ -68,8 +69,10 @@ let moreIO = null;
 function lazyMore(main, view) {
   if (moreIO) { moreIO.disconnect(); moreIO = null; }
   const sent = main.querySelector('.slmore');
+  view.loadRest = null;
   if (!sent || !view.moreRows) return;
   const add = () => { const r = view.moreRows(); sent.insertAdjacentHTML('beforebegin', r.html); if (r.done) sent.remove(); return r.done; };
+  view.loadRest = () => { while (sent.isConnected && !add()); }; // полоса букв: переход к разделу, которого ещё нет в выведенной части
   if (typeof IntersectionObserver === 'undefined') { while (!add()); return; } // нет наблюдателя — весь список сразу, как раньше
   moreIO = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting) && add()) { moreIO.disconnect(); moreIO = null; } }, { rootMargin: '900px 0px' });
   moreIO.observe(sent);
@@ -82,6 +85,7 @@ export function createShell(app, root) {
   const view = { tab: firstTab(), song: null, q: '', genre: '', tag: '', cat: '', sort: 'title', cal: {}, classic: false };
   root.innerHTML = '<main class="wrap" id="main"></main><nav class="tabbar" aria-label="' + t('nav.aria') + '"><div class="in" id="tabs"></div></nav>';
   const main = root.querySelector('#main'), tabs = root.querySelector('#tabs');
+  bindRail(root, () => view); // полоса букв в списке песен (songrail.js)
   // у вкладок — значок и подпись (слово автора 05.11.2026): любой инструмент, перенесённый во вкладки, подписан
   document.documentElement.classList.add('tablabels');
   // смахивание между страницами внутри инструментов (переключатель вверху) — везде, один обработчик на документ
@@ -183,7 +187,7 @@ export function createShell(app, root) {
       const h = view.song && songHTML(app, view.song);
       if (!h) view.song = null;
       main.innerHTML = h || libraryHTML(app, view);
-      if (!h) lazyMore(main, view);
+      if (!h) { lazyMore(main, view); railRendered(main); }
       coreHelp(app, 'songs');
     } else if (dpro() && !view.classic) { main.innerHTML = deskTodayHTML(app); }
     else { main.innerHTML = (dpro() ? '<button class="dclassic top" data-act="deskclassic">' + t('desk.centre') + '</button>' : '') + homeHTML(app); mountStones(app, main); mountHomeBeginner(app, main); if (!app.store.state.settings.toolsOnly) coreHelp(app, 'start'); }
@@ -256,7 +260,7 @@ export function createShell(app, root) {
     const changed = view.tab !== tab || (view.song || null) !== (song || null);
     view.tab = tabIds(app.store.state.settings).includes(tab) ? tab : firstTab();
     view.song = song || null;
-    if (changed) view.q = ''; // поиск не висит после ухода со списка или из песни (слово автора 05.12.2026)
+    if (changed) { view.q = ''; view.searchOpen = false; } // поиск не висит после ухода со списка или из песни (слово автора 05.12.2026)
     render();
     window.scrollTo(0, 0);
     if (changed) enter();
@@ -309,8 +313,11 @@ export function createShell(app, root) {
     else if (d.act === 'songsets') { const s0 = app.store.songById(d.sid); import('./setlists.js').then((m) => m.setlistsSheet(app, { q: s0 ? s0.title : '' })); }
     else if (d.act === 'seldone') { view.sel = null; render(); }
     else if (d.act === 'selsend') { if (view.sel && view.sel.size) shareSheet(app, { songIds: [...view.sel] }); }
-    else if (d.act === 'selcat') { if (view.sel && view.sel.size) selCatSheet(app, [...view.sel], () => { view.sel = null; render(); }); }
-    else if (d.act === 'catf') { view.cat = view.cat === d.c ? '' : d.c; view.sel = null; render(); } // таблетка категории; повторное касание — все
+    else if (d.act === 'selcat') { if (view.sel && view.sel.size) import('./songview.js').then((m) => m.selCatSheet(app, [...view.sel], () => { view.sel = null; render(); })); }
+    else if (d.act === 'tagf') { view.tag = view.tag === d.c ? '' : d.c; view.genre = ''; view.dup = false; view.sel = null; render(); window.scrollTo(0, 0); } // чип тега; повторное касание — все
+    else if (d.act === 'songsearch') { view.searchOpen = true; render(); const i = main.querySelector('[data-input="q"]'); if (i) i.focus(); }
+    else if (d.act === 'songsearchx') { view.searchOpen = false; view.q = ''; render(); }
+    else if (d.act === 'songview') import('./songview.js').then((m) => m.songViewSheet(app, view, render, { share: () => shareMenu(app), import: () => songImportMenu(app, render) }));
     else if (d.act === 'selarch' || d.act === 'selunarch') {
       const ids = view.sel ? [...view.sel] : [], on = d.act === 'selarch', n = archiveSongs(app.store, ids, on);
       log('songs', (on ? 'в архив' : 'из архива') + ': ' + n + ' из ' + ids.length + ' (выбор в списке)');

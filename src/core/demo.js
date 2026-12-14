@@ -191,7 +191,7 @@ export async function addDemo(app, t, base = new URL('demo/', document.baseURI).
   const tag = (i) => (L.tags && L.tags[i] ? [L.tags[i].id] : []);
   const church = !!st.settings.church, list = demoSongs(church);
   const songs = list.map((s, i) => ({
-    id: DEMO_PREFIX + uid(), title: s.title, artist: t('demo.by.' + s.by), genre: t('demo.genre.' + s.genre), cat: L.cats && L.cats[i % 3] ? L.cats[i % 3].id : null, tags: tag(i % 5),
+    id: DEMO_PREFIX + uid(), title: s.title, artist: t('demo.by.' + s.by), genre: t('demo.genre.' + s.genre), tags: [...tag(i % 5), ...(i % 4 === 1 ? tag((i + 2) % 5) : [])],
     difficulty: s.difficulty, masteryPct: s.masteryPct, mastery: Math.max(1, Math.round(s.masteryPct / 20)),
     targetBpm: s.targetBpm, currentBpm: s.currentBpm, notes: s.notes, key: s.key, createdAt: now - (list.length - i) * 60000, updatedAt: now,
   }));

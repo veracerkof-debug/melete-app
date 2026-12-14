@@ -19,11 +19,11 @@ export function normKey(k) {
   return p ? keyName(p.pc, p.minor) : null;
 }
 
-// Категория для церковных песен: «Церковь» из стандартных меток (или создаётся)
+// Тег для церковных песен: «Церковь» (перенесённый из категории или новый)
 function churchCat(app) {
   const L = ensureLib(app.store.state, t), name = t('lib.cats.church');
-  let c = L.cats.find((x) => x.name.toLowerCase() === name.toLowerCase());
-  if (!c) { c = { id: 'c' + Date.now().toString(36), name, color: PALETTE[3], text: '' }; L.cats.push(c); app.store.settingsChanged(); }
+  let c = L.tags.find((x) => x.name.toLowerCase() === name.toLowerCase());
+  if (!c) { c = { id: 'i' + Date.now().toString(36), name, color: PALETTE[3], text: '' }; L.tags.push(c); app.store.settingsChanged(); }
   return c.id;
 }
 
@@ -40,7 +40,7 @@ export function importPreview(app, songs, errors = [], source = 'files', onDone 
     (items.length ? '' : '<p class="ftr">' + t('imp.none') + '</p>') +
     (isDesk() && items.length ? statCardsHTML([[items.filter((x) => !x.dup && x.title).length, t('dsk.impNew'), 'ok'], [items.filter((x) => x.dup).length, t('dsk.impSame')], [items.length, t('dsk.impAll')]]) : '') +
     (items.length ? '<label class="cell" style="margin-bottom:8px"><span class="grow">' + t('imp.cat') + '</span><select class="sortsel" data-impcat aria-label="' + esc(t('imp.cat')) + '">' +
-      L.cats.map((c) => '<option value="' + c.id + '"' + (c.id === cat ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '<option value=""' + (!cat ? ' selected' : '') + '>' + t('songs.noCat') + '</option></select></label>' +
+      L.tags.map((c) => '<option value="' + c.id + '"' + (c.id === cat ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '<option value=""' + (!cat ? ' selected' : '') + '>' + t('songs.noCat') + '</option></select></label>' +
       '<div class="group">' + items.map((x, i) => '<label class="cell"><input type="checkbox" data-impi="' + i + '"' + (x.on ? ' checked' : '') + ' style="width:22px;height:22px;margin-right:12px">' +
         '<span class="grow"><span>' + esc(x.title || '—') + '</span><span class="st l2" style="display:block;font-size:12.5px">' +
         esc([x.artist, normKey(x.key), x.bpm ? x.bpm + ' BPM' : '', tn('imp.lines', x.notes ? x.notes.split('\n').length : 0)].filter(Boolean).join(' · ')) +
@@ -55,7 +55,7 @@ export function importPreview(app, songs, errors = [], source = 'files', onDone 
     el.addEventListener('click', (e) => {
       if (!e.target.closest('[data-imp="go"]')) return;
       const st = app.store.state.settings, pick = items.filter((x) => x.on && x.title);
-      addSongs(app.store, pick.map((x) => ({ ...emptySong(st), title: x.title, artist: x.artist, notes: x.notes, key: normKey(x.key), targetBpm: x.bpm || '', cat: cat || null })));
+      addSongs(app.store, pick.map((x) => ({ ...emptySong(st), title: x.title, artist: x.artist, notes: x.notes, key: normKey(x.key), targetBpm: x.bpm || '', tags: cat ? [cat] : [] })));
       log('import', source + ': добавлено ' + pick.length);
       api.close();
       toast(tn('imp.done', pick.length));
