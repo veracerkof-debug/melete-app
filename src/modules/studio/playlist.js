@@ -9,10 +9,11 @@
 // удержать пустое и вести — рамка выделения (без движения — меню: вставить); вести по пустому — прокрутка;
 // два пальца — масштаб: по горизонтали время (до миллисекунд; сетка мельчает), по вертикали высота дорожек;
 // касание линейки — играть отсюда; вести по линейке — петля, вести край петли — изменить, удержать линейку — меню
-// (маркер, снять петлю). Касание значка дорожки — её меню, «+» внизу — новая дорожка.
+// (маркер, снять петлю, смена темпа). Смены темпа (карта темпа) — плашки «♩ 120» внизу линейки. Касание значка дорожки —
+// её меню, «+» внизу — новая дорожка.
 // Без зависимости от модуля: получает проект и обратные вызовы.
 import { chordsTimeline } from '../../music/studioloops.js';
-import { clipsOf, trackOf, songBars, SONG_BARS_MAX, moveClip, resizeClip, trimClipStart, dataBeats, chordName, setRegion, setAutoPoint, removeAutoPoint, autoPointAt, autoAt, piecePasses, DRUMS, TQ } from '../../music/project.js';
+import { clipsOf, songBars, SONG_BARS_MAX, resizeClip, trimClipStart, dataBeats, chordName, setRegion, setAutoPoint, removeAutoPoint, autoPointAt, autoAt, piecePasses, DRUMS, TQ, beatSec, clipsInBox, moveClips } from '../../music/project.js';
 const buzz = () => { try { navigator.vibrate && navigator.vibrate(12); } catch { /* нет вибрации */ } };
 
 const HEAD = 56, RULER = 30, ROW0 = 64, ROW_MIN = 34, ROW_MAX = 168, GAP = 3, EDGE = 16, HOLD_MS = 450, MIN_BARS = 8, EXT_PAD = 16, ZMIN = 6, ZMAX = 2400;
@@ -106,7 +107,7 @@ export function createPlaylist(host, get, on) {
       if (x + w < HEAD || x > W || y + h < RULER || y > H) return;
       const ghost = drag && drag.c === c && drag.moved;
       g.globalAlpha = dim ? 0.35 : ghost ? 0.75 : 1;
-      g.fillStyle = tr.color; rr(x, y, Math.max(4, w), h, 7); g.fill();
+      g.fillStyle = c.color || tr.color; rr(x, y, Math.max(4, w), h, 7); g.fill(); // свой цвет клипа — иначе дорожки
       if (V.sels.has(c.id)) { g.lineWidth = 3; g.strokeStyle = C.ink; g.stroke(); g.lineWidth = 1.2; g.strokeStyle = '#fff'; rr(x + 2.5, y + 2.5, Math.max(2, w - 5), h - 5, 5); g.stroke(); }
       g.save(); rr(x + 1, y + 1, Math.max(2, w - 2), h - 2, 6); g.clip();
       // проходы куска: по кругу — тонкие линии на границах повторов; сплошной — без линий
@@ -119,7 +120,7 @@ export function createPlaylist(host, get, on) {
       g.fillStyle = '#fff'; g.font = '600 12px system-ui'; g.textBaseline = 'top';
       // подпись держится у левого края видимой части клипа (клип уехал влево — название видно) и режется по ширине
       const lx = Math.max(x, HEAD) + 7, room = x + w - lx - (c.loop && tr.kind !== 'drums' ? 18 : 6);
-      if (room > 14) g.fillText(fit(label(c, tr, names, fileName), room), lx, y + 5);
+      if (room > 14) g.fillText(fit(c.name || label(c, tr, names, fileName), room), lx, y + 5);
       g.textBaseline = 'alphabetic';
       g.restore();
       g.globalAlpha = 1;
@@ -195,6 +196,13 @@ export function createPlaylist(host, get, on) {
     if (V.tlKey !== tk) { V.tl = chordsTimeline(p); V.tlKey = tk; }
     g.font = '600 10px system-ui'; g.fillStyle = C.tint;
     V.tl.forEach((ch) => { const x = xOf(ch.t), w = ch.d * V.pxb; if (w < 18 || x + w < HEAD || x > W) return; g.fillText(fit(chordName(ch.pc, ch.type, p.key.minor), w - 6), Math.max(x, HEAD) + 3, RULER - 3); });
+    // смены темпа — плашка «♩ 120» внизу линейки, от места смены вправо (поверх аккордов)
+    (p.tempo || []).forEach((q) => {
+      const x = xOf(q.t); if (x < HEAD - 40 || x > W) return;
+      g.font = '700 10px system-ui'; const s = '♩ ' + q.bpm, tw = g.measureText(s).width + 8;
+      g.fillStyle = C.tint; rr(x, RULER - 13, tw, 12, 3); g.fill();
+      g.fillStyle = C.bg; g.fillText(s, x + 4, RULER - 3.5);
+    });
     g.restore();
     if (px >= HEAD && px <= W) { g.fillStyle = V.pos >= 0 ? C.red : C.tint; g.beginPath(); g.moveTo(px - 6, RULER - 10); g.lineTo(px + 6, RULER - 10); g.lineTo(px, RULER - 2); g.closePath(); g.fill(); }
     // колонка дорожек
@@ -246,9 +254,9 @@ export function createPlaylist(host, get, on) {
     } else {
       const pk = peaks(c.data.fileId), mid = top + ph / 2;
       if (!pk) { g.fillRect(x + 4, mid - 1, Math.max(2, w - 8), 2); return; }
-      const spb = 60 / P().bpm, n = pk.length, dur = Math.max(0.01, pk.dur || 1), off = c.data.off || 0, x0 = Math.max(HEAD, x), x1 = Math.min(W, x + w);
+      const n = pk.length, dur = Math.max(0.01, pk.dur || 1), off = c.data.off || 0, x0 = Math.max(HEAD, x), x1 = Math.min(W, x + w), s0 = beatSec(P(), c.at);
       for (let xx = x0; xx < x1; xx += 2) {
-        let sec = off + (bOf(xx) - c.at) * spb;
+        let sec = off + beatSec(P(), bOf(xx)) - s0; // место в записи — по карте темпа
         if (c.loop) sec = off + ((sec - off) % Math.max(0.01, dur - off));
         else if (sec >= dur) break; // дальше записи — пусто
         const v = pk[Math.max(0, Math.min(n - 1, Math.floor((sec / dur) * n)))] || 0;
@@ -310,10 +318,7 @@ export function createPlaylist(host, get, on) {
     draw();
   });
   // Клипы внутри рамки (экранные точки) → id
-  const inBand = (B) => {
-    const p = P(), xa = Math.min(B.x0, B.x1), xb = Math.max(B.x0, B.x1), ya = Math.min(B.y0, B.y1), yb = Math.max(B.y0, B.y1);
-    return p.clips.filter((c) => { const i = p.tracks.findIndex((t) => t.id === c.tr), x0 = xOf(c.at), x1 = xOf(c.at + c.len), y0 = yOf(i), y1 = y0 + V.row; return i >= 0 && x1 > xa && x0 < xb && y1 > ya && y0 < yb; }).map((c) => c.id);
-  };
+  const inBand = (B) => clipsInBox(P(), bOf(Math.min(B.x0, B.x1)), bOf(Math.max(B.x0, B.x1)), rowOf(Math.min(B.y0, B.y1)), rowOf(Math.max(B.y0, B.y1)));
   cv.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const q = pt(e), dx = q.x - drag.x0, dy = q.y - drag.y0, p = P();
@@ -342,8 +347,7 @@ export function createPlaylist(host, get, on) {
       // перенос: сдвиг по сетке от начала ведомого клипа, остальные — на тот же сдвиг; ряд — на ту же разницу (род тот же)
       const lead = drag.group.find((x) => x.c === c), dRow = Math.max(0, Math.min(p.tracks.length - 1, rowOf(q.y))) - lead.row0;
       const at = grid > 0 ? Math.max(0, Math.round((drag.at0 + dx / V.pxb) / grid) * grid) : Math.max(0, drag.at0 + dx / V.pxb);
-      const shift = Math.max(-Math.min(...drag.group.map((x) => x.at0)), at - drag.at0);
-      drag.group.forEach((x) => { const to = p.tracks[x.row0 + dRow], kind = trackOf(p, x.c).kind; moveClip(p, x.c, x.at0 + shift, to && to.kind === kind ? to.id : x.tr0, 0); });
+      moveClips(p, drag.group, at - drag.at0, dRow);
     }
     draw();
   });

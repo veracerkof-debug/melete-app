@@ -336,5 +336,21 @@
   "coach.2": "Press ▶ to listen",
   "coach.3": "Press + to add a track",
   "rec.toTrack": "Record to track",
-  "pl.gestTip": "Tap again for a new clip. Hold a clip for its sheet, double-tap to split. Hold empty space and drag to select. Two fingers zoom."
+  "pl.gestTip": "Tap again for a new clip. Hold a clip for its sheet, double-tap to split. Hold empty space and drag to select. Two fingers zoom.",
+  "mixdownMp3": "Mix down to MP3",
+  "mp3.fail": "MP3 failed — the mixdown is saved as WAV",
+  "tm.here": "Tempo change here",
+  "tm.edit": "Tempo change…",
+  "tm.from": "Tempo from {at}",
+  "tm.start": "Starting tempo",
+  "tm.add": "Tempo change at cursor",
+  "tm.remove": "Remove tempo change",
+  "tm.max": "No more tempo changes allowed",
+  "tm.hint": "From here to the next change. Clips and the grid stay in place; the click, notes and recordings follow the new tempo.",
+  "sel.track": "Select track",
+  "sel.all": "Select all",
+  "clip.fitBars": "Exactly {n}",
+  "clip.look": "Name and colour",
+  "clip.lookTr": "Same as track",
+  "clip.name": "Clip name"
 }

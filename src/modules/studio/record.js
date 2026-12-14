@@ -4,11 +4,12 @@
 // Петля включена — запись по кругу: такт предпрокрутки до петли, запись ровно с её начала (punch-in), каждый круг —
 // дубль; ■ — стоп. Файл один, дубли — места кругов в нём (clip.data.takes), выбор — в шторке клипа; на дорожке
 // отрезок петли освобождается под новый клип (прежнее режется по краям, не стирается).
-import { newTrack, isEmptyProject, loopOf, secPerBeat, addClip, punchClip, takesOf, normalizeProject } from '../../music/project.js';
+import { newTrack, isEmptyProject, loopOf, addClip, punchClip, takesOf, normalizeProject, beatSec, secBeat, secBetween } from '../../music/project.js';
 import { renderProject } from '../../audio/render.js';
 import { createCapture, openInput } from '../../audio/capture.js';
 import { recBeginAsk, setStopper } from '../../audio/micowner.js';
 import { encodeWav, peaks as wavPeaks } from '../../audio/voicefx.js';
+import { wavToMp3, MP3_BEST } from '../../audio/wavmp3.js';
 import { engine as audioEngine } from '../../audio/voiceengine.js';
 import { clickVoice, clickNoise } from '../../audio/metronome.js';
 import { after } from '../../audio/clock.js';
@@ -23,13 +24,25 @@ export { latencyOf };
 export function createRecording(S) {
   let R = null; // идущая запись: { kind: 'track' | 'mix', cap, input, off, tr, from, lat, p, loop, stem }
 
-  // WAV в медиатеку (с волной): имя — проект и что это (сведение, дорожка, дубль) со временем
-  async function saveWav(p, ch, sr, what) {
+  // WAV в медиатеку (с волной): имя — проект и что это (сведение, дорожка, дубль) со временем;
+  // fmt 'mp3' — сведение в MP3 (lamejs, 320 кбит/с, как диктофон): не вышло — остаётся WAV, человеку — тост
+  async function saveWav(p, ch, sr, what, fmt = 'wav') {
     const { ctx } = S, { t } = ctx;
     const dur = ch[0].length / sr, wav = encodeWav(ch, sr), pk = wavPeaks(ch, 600), mx = Math.max(1e-6, ...pk);
     const d = new Date(), pad = (n) => String(n).padStart(2, '0'), name = (p.name || t('untitled')) + ' — ' + what + ' ' + pad(d.getHours()) + '.' + pad(d.getMinutes()) + '.wav';
     const file = { id: 'sr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, size: wav.length, type: 'audio/wav', kind: 'audio', songs: p.songId ? [p.songId] : [], created: Date.now(), blob: new Blob([wav], { type: 'audio/wav' }), dur, peaks: Array.from(pk, (v) => Math.round((v / mx) * 100) / 100) };
-    await ctx.files.add(file);
+    await ctx.files.add(fmt === 'mp3' ? await asMp3(file) : file);
+    return file;
+  }
+  // Файл WAV → тот же файл в MP3 (имя, волна, длина — те же); сбой кодировщика — WAV как есть (сведение не теряется)
+  async function asMp3(file) {
+    const { ctx } = S, t0 = performance.now();
+    try {
+      const r = await wavToMp3(file.blob, { kbps: MP3_BEST });
+      if (!r) { ctx.log('сведение в MP3: формат WAV не подходит кодировщику — оставлен WAV ' + file.name, 'w'); ctx.ui.toast(ctx.t('mp3.fail')); return file; }
+      Object.assign(file, { name: file.name.replace(/\.wav$/i, '.mp3'), blob: r.blob, size: r.blob.size, type: 'audio/mpeg' });
+      ctx.log('сведение в MP3: ' + file.name + ', ' + Math.round(r.blob.size / 1024) + ' КБ, ' + Math.round(performance.now() - t0) + ' мс');
+    } catch (e) { ctx.log('сведение в MP3 не вышло — оставлен WAV: ' + (e && (e.name || e.message) || e), 'w'); ctx.ui.toast(ctx.t('mp3.fail')); }
     return file;
   }
   // Сведение «на бумаге»: песня считается быстрее реального времени тем же звуком (render.js); solo — id дорожки
@@ -44,8 +57,8 @@ export function createRecording(S) {
     if (ctx.diag) { ctx.diag.time('render', performance.now() - t0); ctx.diag.gauge('render.x', (performance.now() - t0) / 1000 / Math.max(0.1, buf.duration)); } // сведение: во сколько раз быстрее реального времени
     return [buf.getChannelData(0), buf.getChannelData(1)].map((x) => new Float32Array(x));
   }
-  // Сведение песни: на бумаге; не вышло — вживую одним проходом
-  async function mixdown() {
+  // Сведение песни: на бумаге; не вышло — вживую одним проходом. fmt — 'wav' или 'mp3'
+  async function mixdown(fmt = 'wav') {
     const { ctx, host } = S, { t } = ctx, p = S.proj();
     if (R || bouncing || !p) return;
     if (isEmptyProject(p)) { ctx.ui.toast(t('err.empty')); return; }
@@ -53,11 +66,11 @@ export function createRecording(S) {
     ctx.ui.toast(t('bounce.run'));
     try {
       const ch = await bounce(p, null, (x) => S.progress && S.progress(x));
-      if (!ch) { bouncing = false; start({ kind: 'mix' }); return; }
-      const file = await saveWav(p, ch, 44100, t('mixdownName'));
+      if (!ch) { bouncing = false; start({ kind: 'mix', fmt }); return; }
+      const file = await saveWav(p, ch, 44100, t('mixdownName'), fmt);
       ctx.ui.toast(t('mixdownDone'));
       holdMenu(host.querySelector('.stinfo') || host, [{ icon: I.share, label: t('share'), run: () => ctx.midi.share(file) }], file.name);
-    } catch (e) { ctx.logErr(e); ctx.ui.toast(t('bounce.fail')); start({ kind: 'mix' }); }
+    } catch (e) { ctx.logErr(e); ctx.ui.toast(t('bounce.fail')); start({ kind: 'mix', fmt }); }
     finally { bouncing = false; if (S.progress) S.progress(null); }
   }
   // Стемы: каждая дорожка с клипами — отдельный WAV; на бумаге — все подряд быстрее реального времени
@@ -128,14 +141,14 @@ export function createRecording(S) {
 
   // Начать: вход или отвод приложения → захват по часам контекста. Без петли — с курсора до ■; петля — такт
   // предпрокрутки, запись с её начала кругами (дубли) до ■; сведение — вся песня одним проходом, без отсчёта
-  async function start({ kind, trId = null, src = 'app', mon = false, stem = null }) {
+  async function start({ kind, trId = null, src = 'app', mon = false, stem = null, fmt = 'wav' }) {
     const { ctx, seq, pl, V } = S, { t } = ctx, p = S.proj();
     if (R || !p) return;
     if (!ctx.audio.unlock()) { ctx.ui.toast(t('err.sound')); return; }
     if (kind === 'mix' && isEmptyProject(p)) { ctx.ui.toast(t('err.empty')); return; }
     const tap = ctx.audio.tap();
     if (!tap) { ctx.ui.toast(t('err.sound')); return; }
-    const c = tap.ctx, rec = { kind, p, src, cap: null, input: null, off: null, tr: null, lat: 0, stem, loop: null };
+    const c = tap.ctx, rec = { kind, p, src, cap: null, input: null, off: null, tr: null, lat: 0, stem, loop: null, fmt };
     try {
       if (kind === 'track' && src === 'in') {
         // с микрофона: запись занимает его до остановки; чужая идущая запись сама не прервётся (audio/micowner.js)
@@ -158,7 +171,7 @@ export function createRecording(S) {
       rec.tr = trId !== 'new' && p.tracks.find((x) => x.id === trId) || null;
       if (!rec.tr) { rec.tr = newTrack('audio', p.tracks.length); p.tracks.push(rec.tr); S.save(); }
     }
-    const spb = secPerBeat(p), loop = loopOf(p);
+    const loop = loopOf(p);
     let from = 0, play = 0, once = kind === 'mix';
     if (kind === 'track' && p.region) { rec.loop = loop; from = loop.a; play = Math.max(0, loop.a - p.num); } // предпрокрутка — такт до петли
     else if (kind === 'track') { from = play = pl ? pl.cursor : V.cursor || 0; }
@@ -172,7 +185,7 @@ export function createRecording(S) {
     seq.focus = null;
     seq.start(play, { countIn: kind === 'mix' ? 0 : S.countIn(), once, whole: kind === 'mix', onEnd: () => stop() });
     rec.from = from;
-    rec.cap.start(seq.t0 + from * spb);
+    rec.cap.start(seq.timeAt(from)); // по карте темпа
     S.render();
   }
   function cleanup(rec) {
@@ -199,19 +212,19 @@ export function createRecording(S) {
     if (rec.kind === 'track' && ch.length === 2) { let same = true; for (let i = 0; i < ch[0].length; i += 997) if (ch[0][i] !== ch[1][i]) { same = false; break; } if (same) ch = [ch[0]]; } // моно-вход — одна дорожка
     const dur = ch[0].length / data.sr, wav = encodeWav(ch, data.sr), pk = wavPeaks(ch, 600), mx = Math.max(1e-6, ...pk);
     const d = new Date(), pad = (n) => String(n).padStart(2, '0'), name = (p.name || t('untitled')) + (rec.stem ? ' — ' + rec.stem.name : rec.kind === 'mix' ? ' — ' + t('mixdownName') : ' — ' + t('rec.takeName')) + ' ' + pad(d.getHours()) + '.' + pad(d.getMinutes()) + '.wav';
-    const file = { id: 'sr' + Date.now().toString(36), name, size: wav.length, type: 'audio/wav', kind: 'audio', songs: p.songId ? [p.songId] : [], created: Date.now(), blob: new Blob([wav], { type: 'audio/wav' }), dur, peaks: Array.from(pk, (v) => Math.round((v / mx) * 100) / 100) };
+    let file = { id: 'sr' + Date.now().toString(36), name, size: wav.length, type: 'audio/wav', kind: 'audio', songs: p.songId ? [p.songId] : [], created: Date.now(), blob: new Blob([wav], { type: 'audio/wav' }), dur, peaks: Array.from(pk, (v) => Math.round((v / mx) * 100) / 100) };
+    if (rec.kind === 'mix' && !rec.stem && rec.fmt === 'mp3') file = await asMp3(file); // сведение вживую — тоже в MP3
     try { await ctx.files.add(file); } catch (e) { ctx.logErr(e); ctx.ui.toast(t('err.fail')); if (rec.stem) rec.stem.restore(); return; }
     if (rec.stem) { rec.stem.next(); return; }
-    if (rec.kind === 'mix') { ctx.ui.toast(t('mixdownDone')); holdMenu(host.querySelector('.stinfo') || host, [{ icon: I.share, label: t('share'), run: () => ctx.midi.share(file) }], name); return; }
-    const spb = secPerBeat(p);
+    if (rec.kind === 'mix') { ctx.ui.toast(t('mixdownDone')); holdMenu(host.querySelector('.stinfo') || host, [{ icon: I.share, label: t('share'), run: () => ctx.midi.share(file) }], file.name); return; }
     let cl;
     if (rec.loop) { // петля: дубли — места полных кругов; клип — на петле, последний дубль
-      const L = rec.loop.b - rec.loop.a, takes = takesOf(dur, rec.lat, L * spb);
+      const takes = takesOf(dur, rec.lat, secBetween(p, rec.loop.a, rec.loop.b));
       cl = punchClip(p, rec.tr, rec.loop.a, rec.loop.b, { fileId: file.id, off: takes[takes.length - 1], ...(takes.length > 1 ? { takes, take: takes.length - 1 } : {}) });
       if (cl) cl.loop = false;
       if (cl && takes.length > 1) { S.save(); S.render(); ctx.ui.toast(t('rec.takesDone', { n: takes.length })); return; }
     } else { // без петли: от доли старта, длиной по записи (целыми долями)
-      const beats = Math.max(1, Math.round((dur - rec.lat) / spb));
+      const beats = Math.max(1, Math.round(secBeat(p, beatSec(p, rec.from) + dur - rec.lat) - rec.from)); // по карте темпа
       cl = punchClip(p, rec.tr, rec.from, rec.from + beats, { fileId: file.id, off: rec.lat }) || addClip(p, rec.tr, rec.from, beats, { fileId: file.id, off: rec.lat });
     }
     if (!cl) { ctx.ui.toast(t('clip.max')); return; }

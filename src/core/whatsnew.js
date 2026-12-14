@@ -248,6 +248,9 @@ export const NEWS = [
   { n: 87, d: '2026-12-14', ru: ['Соглашение и политика конфиденциальности — на русском, английском и узбекском; новые пункты о нейросетях, обмене между устройствами, публикации в GitHub, сторонних модулях и показе текстов на экране для зала'],
     en: ['Terms and Privacy Policy are now in Russian, English and Uzbek; new sections on AI services, exchange between devices, publishing to GitHub, third-party modules and showing texts on a screen for an audience'],
     uz: ['Kelishuv va maxfiylik siyosati — rus, ingliz va oʻzbek tillarida; neyrosetlar, qurilmalar oʻrtasida almashish, GitHub’ga joylash, uchinchi tomon modullari va matnlarni zal uchun ekranda koʻrsatish haqida yangi bandlar'] },
+  { n: 93, d: '2026-12-14', ru: ['Студия: смена темпа по ходу песни — удержать линейку → «Смена темпа здесь»; метроном, ноты и записи идут по новому темпу', 'Студия: «Свести в MP3», «Ровно в N тактов» для записи, «Выделить всё» и повтор группы клипов целиком, своё название и цвет у клипа'],
+    en: ['Studio: tempo changes along the song — hold the ruler → “Tempo change here”; the click, notes and recordings follow the new tempo', 'Studio: “Mix down to MP3”, “Exactly N bars” for recordings, “Select all” and repeating a group of clips as a whole, a clip’s own name and colour'],
+    uz: ['Studiya: qoʻshiq davomida temp oʻzgarishi — chizgʻichni bosib turing → «Temp shu yerdan oʻzgaradi»; metronom, notalar va yozuvlar yangi tempda', 'Studiya: «MP3 ga yigʻish», yozuv uchun «Aniq N takt», «Hammasini belgilash» va kliplar guruhini butunlay takrorlash, klipning oʻz nomi va rangi'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

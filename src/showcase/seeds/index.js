@@ -5,7 +5,7 @@
 // он добавится при следующем заходе.
 import { earDemo, beatDemo, vocalDemo, chordsDemo, scalesDemo, notebookDemo } from './builders.js';
 import { SOUNDS, EXTRA, melodyTrack, showData, studioSong } from '../showdemo.js';
-import { projectFromSong, newProject, normalizeProject } from '../../music/project.js';
+import { projectFromSong, newProject, normalizeProject, songBeats, setTempoPoint } from '../../music/project.js';
 import { loopById, placeLoop } from '../../music/studioloops.js';
 import { DEMO_PREFIX } from '../../core/demo.js';
 import { uid } from '../../core/time.js';
@@ -38,6 +38,7 @@ export const SEEDS = {
   // Студия: проект из «Оды к радости» — мелодия, бас, ударные
   studio: async (env) => {
     const pr = projectFromSong(studioSong(env.lang)); pr.id = DEMO_PREFIX + uid();
+    { const end = songBeats(pr); if (end > pr.num * 2) setTempoPoint(pr, end - pr.num, Math.max(40, pr.bpm - 16)); } // карта темпа: последний такт — замедление
     // второй проект целиком из рисунков (панель «Рисунки»): аккорды ля минор, ударные, бас, клавиши и пэд — бас и клавиши идут по аккордам
     const pat = normalizeProject(newProject({ name: { ru: 'Рисунки', uz: 'Naqshlar' }[env.lang] || 'Patterns', bpm: 96, key: { pc: 9, minor: true } }));
     pat.id = DEMO_PREFIX + uid(); pat.tracks = []; pat.clips = [];
