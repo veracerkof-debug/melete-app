@@ -251,6 +251,9 @@ export const NEWS = [
   { n: 93, d: '2026-12-14', ru: ['Студия: смена темпа по ходу песни — удержать линейку → «Смена темпа здесь»; метроном, ноты и записи идут по новому темпу', 'Студия: «Свести в MP3», «Ровно в N тактов» для записи, «Выделить всё» и повтор группы клипов целиком, своё название и цвет у клипа'],
     en: ['Studio: tempo changes along the song — hold the ruler → “Tempo change here”; the click, notes and recordings follow the new tempo', 'Studio: “Mix down to MP3”, “Exactly N bars” for recordings, “Select all” and repeating a group of clips as a whole, a clip’s own name and colour'],
     uz: ['Studiya: qoʻshiq davomida temp oʻzgarishi — chizgʻichni bosib turing → «Temp shu yerdan oʻzgaradi»; metronom, notalar va yozuvlar yangi tempda', 'Studiya: «MP3 ga yigʻish», yozuv uchun «Aniq N takt», «Hammasini belgilash» va kliplar guruhini butunlay takrorlash, klipning oʻz nomi va rangi'] },
+  { n: 91, d: '2026-12-14', ru: ['Блокнот: ссылки [[Название]] на страницы, песни и сет-листы — набрать руками или выбрать из списка; ссылки не рвутся при переименовании', 'Экран «Связи»: граф заметок, как в Obsidian — перетащить узел, щипок, касание открывает; фильтр по папке и «только соседи»'],
+    en: ['Notebook: [[Title]] links to pages, songs and setlists — type them or pick from a list; links survive renaming', '“Links” screen: a graph of notes, as in Obsidian — drag a node, pinch, tap to open; filter by folder and “neighbours only”'],
+    uz: ['Bloknot: sahifalar, qoʻshiqlar va set-listlarga [[Nom]] havolalari — qoʻlda yozish yoki roʻyxatdan tanlash; nom oʻzgarsa ham havola uzilmaydi', '«Bogʻlanishlar» ekrani: Obsidiandagidek eslatmalar grafi — tugunni surish, chimdish, bosib ochish; papka boʻyicha saralash va «faqat qoʻshnilar»'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

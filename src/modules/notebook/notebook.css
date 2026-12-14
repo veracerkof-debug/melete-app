@@ -204,3 +204,25 @@ mark.hl{border-radius:var(--r-1);color:inherit;padding:0 1px}
 /* чтение: крупно, без панелей */
 .nb[data-read="1"] .nbv{cursor:default}
 .nb[data-read="1"] .nbsc{padding-bottom:calc(var(--sp-6) * 3)}
+
+/* ссылки: сет-лист; [[Название]] без страницы — пунктирный чип «создать» */
+.nbchip.set{background:color-mix(in srgb,var(--gold) 20%,transparent);color:var(--ink)}
+.nbchip.wiki{background:transparent;color:var(--l2);box-shadow:inset 0 0 0 1px var(--sep);border:1px dashed color-mix(in srgb,var(--l2) 60%,transparent)}
+.nbnew b{color:var(--tint-text)}
+
+/* экран «Связи»: граф на весь остаток окна; фильтры одной полосой чипов; холст не отдаёт касания прокрутке (щипок и ведение — свои) */
+.nbgt{flex:1;min-width:0;padding:0 var(--sp-2);font-weight:600;font-size:var(--fs-6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nbgbar{flex:none;display:flex;gap:var(--sp-2);overflow-x:auto;scrollbar-width:none;padding:0 0 var(--sp-1)}
+.nbgbar::-webkit-scrollbar{display:none}
+.nbgch{flex:none;min-height:40px;max-width:60%;padding:0 var(--sp-4);border:0;border-radius:var(--r-pill);background:var(--fill);color:var(--ink);font:500 var(--fs-4) var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nbgch.on{background:color-mix(in srgb,var(--tint) 18%,transparent);color:var(--tint-text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint) 45%,transparent)}
+.nbgch:disabled{opacity:.4}
+.nbgraph{position:relative;flex:1;min-height:0;border-radius:var(--r-4);background:var(--cell);box-shadow:inset 0 0 0 1px var(--sep);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.nbgcv{position:absolute;left:0;top:0;display:block;touch-action:none;cursor:grab}
+.nbgcv:active{cursor:grabbing}
+.nbgraph[data-msg]:not([data-msg=""])::after{content:attr(data-msg);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:var(--sp-5);text-align:center;color:var(--l2);pointer-events:none}
+.nbgsr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.nbgsr:focus-within{position:static;width:auto;height:auto;max-height:30%;clip:auto;clip-path:none;overflow:auto;display:flex;flex-wrap:wrap;gap:var(--sp-1);white-space:normal}
+.nbgsr button{min-height:40px;border:0;border-radius:var(--r-2);background:var(--fill);color:var(--ink);font:inherit;padding:0 var(--sp-3)}
+.nb[data-view="graph"] .nbmain{padding-bottom:var(--sp-2)}
+.nb[data-sz="quarter"] .nbgbar{display:none}
