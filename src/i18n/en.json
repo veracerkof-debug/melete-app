@@ -164,9 +164,9 @@
   "hold.right": "Move right",
   "hold.off": "Turn tool off",
   "hold.offToast": "Turned off. Bring it back in Settings → Modules",
-  "hold.unquick": "Remove from home",
-  "hold.quick": "Add to home",
-  "hold.added": "Added to home",
+  "hold.unquick": "Remove from favorites",
+  "hold.quick": "Add to favorites",
+  "hold.added": "In favorites — first in the fan",
   "hold.edit": "Whole panel",
   "hold.help": "Instructions",
   "streak.title": "Streak",
@@ -2140,8 +2140,8 @@
   "tools.hidden": "Removed from the list: {n}",
   "tools.hiddenTitle": "Removed tools",
   "tools.back": "Return to the list",
-  "tools.hide": "Remove from the list",
-  "tools.hiddenToast": "Removed — it can be returned at the bottom of the tab",
+  "tools.hide": "Hide",
+  "tools.hiddenToast": "Hidden — bring it back at the bottom of the tab; turn it off fully in Settings",
   "tools.holdHint": "Hold and drag to reorder; hold and release for a menu.",
   "wel.tag": "A companion app for practice",
   "ob.lvh.pro": "over 5,000 hours",
@@ -4484,5 +4484,7 @@
   "kt.mine": "My tempo",
   "kt.tap": "tap to set the song tempo",
   "hc.songs.4": "Swipe a song right — to a setlist, left — “Delete”; hold — all actions.",
-  "songs.swSet": "To setlist"
+  "songs.swSet": "To setlist",
+  "tv.settings": "Settings",
+  "tv.toolSettings": "Tool settings"
 }

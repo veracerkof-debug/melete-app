@@ -163,9 +163,9 @@
   "hold.right": "Oʻngroqqa",
   "hold.off": "Asbobni oʻchirish",
   "hold.offToast": "Oʻchirildi. Qaytarish — Sozlamalar → Modullar",
-  "hold.unquick": "Bosh sahifadan olib tashlash",
-  "hold.quick": "Bosh sahifaga",
-  "hold.added": "Bosh sahifaga qoʻshildi",
+  "hold.unquick": "Sevimlilardan olib tashlash",
+  "hold.quick": "Sevimlilarga",
+  "hold.added": "Sevimlilarda — yelpigʻichda birinchi",
   "hold.edit": "Butun panel",
   "hold.help": "Yoʻriqnoma",
   "streak.title": "Zarbdor rejim",
@@ -2107,8 +2107,8 @@
   "tools.hidden": "Roʻyxatdan olib tashlanganlar: {n}",
   "tools.hiddenTitle": "Olib tashlangan cholgʻular",
   "tools.back": "Roʻyxatga qaytarish",
-  "tools.hide": "Roʻyxatdan olib tashlash",
-  "tools.hiddenToast": "Olib tashlandi — yorliq pastida qaytarish mumkin",
+  "tools.hide": "Yashirish",
+  "tools.hiddenToast": "Yashirildi — yorliq pastida qaytarish mumkin; butunlay o‘chirish — Sozlamalarda",
   "tools.holdHint": "Bosib turib surish — joyini almashtirish; bosib turib qoʻyib yuborish — menyu.",
   "wel.tag": "Mashqda hamroh ilova",
   "ob.lvh.pro": "5 000 soatdan ortiq",
@@ -4438,5 +4438,7 @@
   "kt.mine": "Mening tempim",
   "kt.tap": "bosib qoʻshiq tempini berish",
   "hc.songs.4": "Qoʻshiqni oʻngga surish — set-listga, chapga — «Oʻchirish»; bosib turish — barcha amallar.",
-  "songs.swSet": "Set-listga"
+  "songs.swSet": "Set-listga",
+  "tv.settings": "Sozlamalar",
+  "tv.toolSettings": "Asbob sozlamalari"
 }

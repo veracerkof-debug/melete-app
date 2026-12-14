@@ -220,6 +220,7 @@ export const NEWS = [
   { n: 84, d: '2026-12-14', ru: ['«Песни»: смахнуть песню вправо — в сет-лист, влево — кнопка «Удалить»; меню удержания осталось'],
     en: ['Songs: swipe a song right to add it to a set list, left for a “Delete” button; the hold menu stays'],
     uz: ['«Qoʻshiqlar»: qoʻshiqni oʻngga surish — set-listga, chapga — «Oʻchirish» tugmasi; bosib turish menyusi qoldi'] },
+  { n: 76, d: '2026-12-14', ru: ['Окно инструмента: шапка в одну строку — отделы группы в «Название ▾», инструкция и настройки в ⚙', 'Меню плитки: «Открыть», «В избранное», «Инструкция», «Скрыть»; выключить инструмент совсем — в Настройках'], en: ['Tool window: a one-line header — group sections under “Name ▾”, instructions and settings under ⚙', 'Tile menu: Open, Add to favorites, Instructions, Hide; turn a tool off fully in Settings'], uz: ['Asbob oynasi: sarlavha bir qatorda — guruh boʻlimlari «Nomi ▾» ostida, yoʻriqnoma va sozlamalar ⚙ da', 'Plitka menyusi: Ochish, Sevimlilarga, Yoʻriqnoma, Yashirish; asbobni butunlay oʻchirish — Sozlamalarda'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

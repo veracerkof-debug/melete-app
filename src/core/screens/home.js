@@ -10,7 +10,7 @@ import { GEMS, gemOf } from '../mastery.js';
 import { gemSec, levelUpOffer } from '../profile.js';
 import { gemCanvas, mountGems } from '../../ui/gem3d.js';
 import { trackMode } from '../session.js';
-import { isOn, setFeature } from '../settings.js';
+import { isOn } from '../settings.js';
 import { weekday, dayKey } from '../time.js';
 import { modules, moduleById } from '../../modules/index.js';
 import { studyCard, studyStepRows } from './study.js';
@@ -447,26 +447,19 @@ export function toolHoldMenu(app, btn, rerender, open) {
   if (btn.closest('.mall')) { holdMenu(btn, [{ icon: HI.open, label: t('hold.open'), run: () => open(id) }, { icon: HI.help, label: t('hold.help'), run: () => showHelp(app, m) }], moduleName(m)); return; } // «Минимал»: порядок — переносом
   const onHome = !!btn.closest('.qgrid'), vis = quickList(st), i = vis.indexOf(id), inQuick = i >= 0;
   const save = (q) => { st.quick = q; app.store.settingsChanged(); rerender(); };
-  // сдвиг среди видимых: меняемся местами с соседом в полном списке (выключенные инструменты остаются на своих местах)
-  const shift = (d) => { const full = (st.quick || QUICK_DEF).slice(), a = full.indexOf(id), b = full.indexOf(vis[i + d]); [full[a], full[b]] = [full[b], full[a]]; save(full); };
+  // меню плитки — четыре строки (разбор экранов 14.12.2026): «Открыть», «В веер» / «Убрать из веера», «Инструкция», «Скрыть».
+  // Порядок — переносом (удержать и вести), на главной ещё «Вся панель»; выключить инструмент совсем — «Настройки → Модули и функции»
+  // (прежние «Левее», «Правее» и красное «Выключить инструмент» рядом с «Убрать из списка» убраны)
   const items = [{ icon: HI.open, label: t('hold.open'), run: () => open(id) }];
-  if (onHome && i > 0) items.push({ icon: HI.left, label: t('hold.left'), run: () => shift(-1) });
-  if (onHome && i < vis.length - 1) items.push({ icon: HI.right, label: t('hold.right'), run: () => shift(1) });
   if (inQuick) items.push({ icon: HI.minus, label: t('hold.unquick'), danger: onHome, run: () => save((st.quick || QUICK_DEF).filter((x) => x !== id)) });
   else items.push({ icon: HI.plus, label: t('hold.quick'), run: () => { if (vis.length >= QUICK_MAX) { toast(t('quick.max', { max: QUICK_MAX })); return; } save((st.quick || QUICK_DEF).concat(id)); toast(t('hold.added')); } });
   if (onHome) items.push({ icon: HI.edit, label: t('hold.edit'), run: () => quickEdit(app, rerender) });
-  // вкладка «Инструменты»: левее, правее, убрать из вкладки
+  items.push({ icon: HI.help, label: t('hold.help'), run: () => showHelp(app, m) });
+  // вкладка «Инструменты»: «Скрыть» — убрать из списка (вернуть — внизу вкладки, как прежде)
   if (!onHome) {
-    const T = toolsTab(st), j = T.shown.indexOf(id);
-    const tmove = (d) => { const a = T.order.indexOf(id), b = T.order.indexOf(T.shown[j + d]); [T.order[a], T.order[b]] = [T.order[b], T.order[a]]; setToolsTab(st, T); app.store.settingsChanged(); rerender(); };
-    if (j > 0) items.splice(1, 0, { icon: HI.left, label: t('hold.left'), run: () => tmove(-1) });
-    if (j >= 0 && j < T.shown.length - 1) items.splice(j > 0 ? 2 : 1, 0, { icon: HI.right, label: t('hold.right'), run: () => tmove(1) });
+    const T = toolsTab(st);
     items.push({ icon: HI.minus, label: t('tools.hide'), danger: true, run: () => { T.off.add(id); setToolsTab(st, T); app.store.settingsChanged(); rerender(); toast(t('tools.hiddenToast')); } });
   }
-  // «Сделать вкладкой» убрано (14.12.2026): панель внизу закреплена с 12.12.2026, и инструмент просто пропадал из «Инструментов» и веера
-  items.push({ icon: HI.help, label: t('hold.help'), run: () => showHelp(app, m) });
-  // выключить инструмент совсем (слово автора 26.11.2026: всё это — на главной, не в настройках); вернуть — «Модули и функции»
-  items.push({ icon: HI.minus, label: t('hold.off'), danger: true, run: () => { setFeature(app.store, id, false); rerender(); toast(t('hold.offToast')); } });
   holdMenu(btn, items, moduleName(m));
 }
 
