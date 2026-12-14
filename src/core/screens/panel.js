@@ -76,6 +76,7 @@ const PAGES = {
   tabs: ['graphite', '<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 15.5h17M9.2 15.5v4M14.8 15.5v4"/></svg>'],
   stats: ['orange', '<svg viewBox="0 0 24 24"><path d="M5 20v-6M10 20V9M15 20v-8M20 20V5"/></svg>'],
   week: ['orange', '<svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M9 3.5v4M15 3.5v4"/></svg>'],
+  sess: ['orange', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.6v6.8l5.4-3.4z"/></svg>'],
   mascot: ['purple', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M7.5 10q2.2-2.6 4.5 0q2.3-2.6 4.5 0M10.6 11.6v2.4q1.4 1 2.8 0v-2.4M12 15v1.6M9.5 17.2q2.5 1.4 5 0"/></svg>'],
   notif: ['orange', '<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>'],
   look: ['graphite', '<svg class="ic-look" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" style="fill:currentColor"/></svg>'],
@@ -89,9 +90,10 @@ const PAGES = {
   student: ['blue', '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>'],
   data: ['graphite', '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6M5 12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6"/></svg>'],
 };
-// Страницы группами: я и практика, экран, инструменты и подсказки, помощь и данные
-// Карта настроек (решение автора 06.11.2026): практика · экран · звук, маскот, Библия · связь · помощь
-const PAGE_GROUPS = [['me', ['me', 'week', 'notif', 'stats', 'data']], ['screen', ['look', 'tabs', 'feat']], ['more', ['sound', 'mascot', 'bible', 'ai', 'student', 'class']], ['link', ['link', 'gdrive']], ['help', ['help']]]; // главная правится на самой главной (удержание блока)
+// Карта настроек как «Настройки» iOS (разбор экранов 14.12.2026; прежняя — решение автора 06.11.2026): сверху строка профиля («Обо мне»),
+// дальше группы с заголовками — Занятия · Экран · Звук и устройства · Помощник · Данные и копии (без заголовка) · Помощь; ниже — обновление и «О Melete».
+// «Главная и веер» отдельной страницы нет: главная правится на самой главной (удержание блока). «Вкладки» в корне нет: панель фиксирована (12.12.2026)
+const PAGE_GROUPS = [['practice', ['week', 'sess', 'notif', 'stats', 'student', 'class']], ['screen', ['look', 'feat', 'bible']], ['sounddev', ['sound', 'link', 'gdrive']], ['helper', ['mascot', 'ai']], ['data', ['data']], ['help', ['help']]];
 // Страницы, которых нет в режиме «Только инструменты»
 const PLAIN_HIDE = ['stats', 'notif', 'mascot'];
 // Ученик под блокировкой: страницы, через которые её можно обойти (данные и копии, модули, вкладки, связь)
@@ -221,21 +223,31 @@ function weekHTML(app) {
   const st = app.store.state.settings, WD = weekdays();
   // порядок значков занятия — здесь, а не на бывшей странице «Вкладки» (14.12.2026)
   // расписание занятий — единственное место для дней и времени, наверху (слово автора 11.11.2026; screens/plan.js)
-  // Порядок по смыслу (слово автора 21.11.2026): расписание → занятие → учёт времени → перерывы → экран → функции; пояснений нет
-  return '<div class="large">' + t('week.title') + '</div>' + planHTML(app) +
-    '<div class="hdr">' + t('week.sessHdr') + '</div><div class="group">' +
+  // Порядок по смыслу (слово автора 21.11.2026) сохранён; с 14.12.2026 страница поделена надвое (разбор экранов, «Настройки как в iOS»):
+  // «Неделя и цель» — расписание и цель, перерывы, функции недели (серии, камень, слово дня); всё о ходе занятия — страница «Занятие» (sessHTML)
+  return '<div class="large">' + t('page.week') + '</div>' + planHTML(app) +
+    '<div class="hdr">' + t('brk.title') + '</div><div class="group"><div class="cellcol">' + seg('brk', [['0', t('brk.off')], ['45', '45'], ['50', '50'], ['60', '60'], ['90', '90']], String(st.breakMin === 0 ? 0 : +st.breakMin || 50), t('brk.title')) + '</div></div>' +
+    // в режиме «Только инструменты» функции ядра (ударный режим, значок) и так выключены — переключатели не нужны
+    (st.toolsOnly ? '' : '<div class="hdr">' + t('feat.core') + '</div><div class="group">' + CORE_FEATURES.map((k) => featRow(st, k, k === 'mastery' ? STONE_IC : k === 'quote' ? QUOTE_IC : FLAME, k === 'mastery' ? '#646493' : k === 'quote' ? '#5E7E6A' : '#9C7242', t('feat.' + k), t('feat.about.' + k))).join('') + '</div>');
+}
+
+// «Занятие» (14.12.2026, выделено из «Недели»): как идёт занятие — учёт в инструментах, таймер, разминка, вид, учёт времени,
+// с чего открывается песня, тихий вид и порядок значков панели занятия (перенесён со страницы «Вкладки»). Порядок — прежний.
+// «Только инструменты» — режим всего приложения, он в «Инструментах и режимах»; ученику под блокировкой та страница закрыта — ему строка остаётся здесь
+function sessHTML(app) {
+  const st = app.store.state.settings;
+  return '<div class="large">' + t('page.sess') + '</div>' +
+    '<div class="group">' +
     '<div class="cell"><span class="grow">' + t('week.autoTrack') + '</span>' + psw('autoTrack', st.autoTrack !== false, t('week.autoTrack')) + '</div>' +
     '<div class="cell"><span class="grow">' + t('week.showClock') + '</span>' + psw('showClock', st.showClock !== false, t('week.showClock')) + '</div>' +
-    '<div class="cell"><span class="grow">' + t('feat.toolsOnly') + '</span>' + psw('toolsOnly', !!st.toolsOnly, t('feat.toolsOnly')) + '</div>' +
+    (studentOn(st) ? '<div class="cell"><span class="grow">' + t('feat.toolsOnly') + '</span>' + psw('toolsOnly', !!st.toolsOnly, t('feat.toolsOnly')) + '</div>' : '') +
     '<div class="cell"><span class="grow">' + t('warm.set') + '</span>' + psw('warmUp', st.warmUp !== false, t('warm.set')) + '</div>' +
     '<div class="cell"><span class="grow">' + t('solid.title') + '</span>' + psw('solidView', st.solidView !== false, t('solid.title')) + '</div></div>' +
     '<div class="hdr">' + t('track.title') + '</div><div class="group"><div class="cellcol">' + seg('track', [['normal', t('track.mode.normal')], ['strict', t('track.mode.strict')]], trackMode(st), t('track.title')) + '</div>' +
     '<div class="cell"><span class="grow">' + t('presence.title') + '</span>' + psw('micPresence', !!st.micPresence, t('presence.title')) + '</div></div>' +
     '<div class="hdr">' + t('sopen.title') + '</div><div class="group"><div class="cellcol">' + seg('sopen', [['auto', t('sopen.auto')], ['notes', t('sopen.notes')], ['audio', t('sopen.audio')], ['metro', t('sopen.metro')], ['both', t('sopen.both')]], st.songOpen || 'auto', t('sopen.title')) + '<div class="segcap">' + t('sopen.hint') + '</div></div></div>' +
-    '<div class="hdr">' + t('brk.title') + '</div><div class="group"><div class="cellcol">' + seg('brk', [['0', t('brk.off')], ['45', '45'], ['50', '50'], ['60', '60'], ['90', '90']], String(st.breakMin === 0 ? 0 : +st.breakMin || 50), t('brk.title')) + '</div></div>' +
     '<div class="hdr">' + t('calm.title') + '</div><div class="group"><div class="cellcol">' + seg('calm', [['0', t('brk.off')], ['30', '30'], ['45', '45'], ['60', '60'], ['120', '120']], String(st.calmView === false ? 0 : +st.calmSec || 45), t('calm.title')) + '</div></div>' +
-    // в режиме «Только инструменты» функции ядра (ударный режим, значок) и так выключены — переключатели не нужны
-    (st.toolsOnly ? '' : '<div class="hdr">' + t('feat.core') + '</div><div class="group">' + CORE_FEATURES.map((k) => featRow(st, k, k === 'mastery' ? STONE_IC : k === 'quote' ? QUOTE_IC : FLAME, k === 'mastery' ? '#646493' : k === 'quote' ? '#5E7E6A' : '#9C7242', t('feat.' + k), t('feat.about.' + k))).join('') + '</div>') + dockHTML(st);
+    dockHTML(st);
 }
 
 // Звук (своя страница по карте 06.11.2026): буфер, ресурсы, движок, реверберация, нагрузка; дорожки и разбор записей
@@ -389,7 +401,7 @@ let lookTab = 'view';
 import { begPanelOn, begWeekHTML, begMoreHTML, mountBegWeek } from './begpanel.js';
 let bgAll = false; // новичок: «Настройки» из «Ещё» открывают полный список (до закрытия панели)
 let moreOpen = false; // у новичка короткий список настроек, остальное под «Ещё» (слово автора 25.11.2026)
-const BEGINNER_MORE = ['tabs', 'data', 'notif', 'mascot', 'bible', 'ai', 'class', 'link'];
+const BEGINNER_MORE = ['tabs', 'sess', 'data', 'notif', 'mascot', 'bible', 'ai', 'class', 'link'];
 // Тема и стиль — мини-экраны (слово автора 22.11.2026: настройки — картинкой, не только переключателем); выбор — тот же st.theme
 const THEME_VIEWS = {
   system: null,
@@ -614,14 +626,14 @@ function helpHTML(app) {
 
 // Модули (встроенные и личные из src/modules-local) и функции ядра: включить и выключить
 const theoryFind = (st) => (st.theory || {}).find === true;
-// Все модули и функции переключателями — отдельный экран «Модули и функции → Модули и инструменты» (плотные строки)
-function modsHTML(app) {
+// Все инструменты переключателями (плотные строки) — с 14.12.2026 прямо на странице «Инструменты и режимы» (была вложенная «Модули и инструменты»)
+function modsList(app) {
   const st = app.store.state.settings, lang = getLang();
   const row = (id, icon, color, name, about, extra = '', help = false) => '<div class="cell"><span class="ticon" style="--tc:' + color + ';--on:' + onColor(color) + '">' + icon + '</span><span class="grow"><span' + (help ? ' class="hqt" data-help="' + id + '"' : '') + '>' + esc(name) + extra +
     '</span>' + (about ? '<span class="st l2" style="display:block;font-size:12px">' + esc(about) + '</span>' : '') + '</span>' +
     '<label class="sw"><input type="checkbox" data-feat="' + id + '"' + (isOn(st, id) ? ' checked' : '') + ' aria-label="' + esc(name) + '"><i></i></label></div>';
   const aboutOf = (m) => (m.i18n?.[lang]?.about ?? m.i18n?.ru?.about ?? (m.about && (m.about[lang] || m.about.ru)) ?? '');
-  return '<div class="large">' + t('feat.mods') + '</div><div class="modsp">' +
+  return '<div class="modsp">' +
     // по категориям: цвет раздела — из системы цветов
     CATEGORIES.map((cat) => {
       const list = modules.filter((m) => (!CHURCH_MODULES.includes(m.id) || st.church) && !m.partOf && (m.local ? 'util' : categoryOf(m.id)) === cat);
@@ -635,14 +647,16 @@ function modsHTML(app) {
     '</div>';
 }
 function featHTML(app) {
-  const st = app.store.state.settings, lang = getLang();
+  const st = app.store.state.settings;
   return '<div class="large">' + t('feat.title') + '</div>' +
-    // церковный режим: Библия и чтения дня
-    '<div class="group"><div class="cell"><span class="grow">' + t('church.title') + '</span>' + psw('church', !!st.church, t('church.title')) + '</div>' +
+    // режимы всего приложения: «Только инструменты» (перенесён из «Недели», 14.12.2026) и церковный (Библия и чтения дня)
+    '<div class="hdr">' + t('feat.modes') + '</div><div class="group">' +
+    '<div class="cell"><span class="grow">' + t('feat.toolsOnly') + '</span>' + psw('toolsOnly', !!st.toolsOnly, t('feat.toolsOnly')) + '</div>' +
+    '<div class="cell"><span class="grow">' + t('church.title') + '</span>' + psw('church', !!st.church, t('church.title')) + '</div>' +
 '</div>' +
     '<p class="ftr">' + t(st.church ? 'church.hintOn' : 'church.hint') + (st.church && st.bible && st.bible.start ? ' ' + t('church.since', { d: st.bible.start.split('-').reverse().join('.') }) : '') + '</p>' +
-    // модули, функции и инструменты — одним экраном с переключателями (слово автора 26.11.2026); выключить инструмент можно и удержанием на главной
-    '<div class="group"><button class="cell act" data-pp="mods"><span class="grow">' + t('feat.mods') + '<span class="st l2" style="display:block;font-size:13px">' + t('feat.modsN', { n: modules.filter((m) => !m.partOf && (!CHURCH_MODULES.includes(m.id) || st.church) && isOn(st, m.id)).length }) + '</span></span><span class="val">›</span></button></div>' +
+    // инструменты — переключателями тут же, по разделам (слово автора 26.11.2026: одним экраном; 14.12.2026: без вложенной страницы); выключить можно и удержанием на главной
+    modsList(app) +
     // пакеты моделей (полный рояль, вокал телефона): скачать один раз, удалить (src/core/packs.js)
     packsHTML() +
     // работа в фоне (Android): разрешения — батарея, уведомления, настройки приложения
@@ -659,7 +673,8 @@ function featHTML(app) {
     (skippedModules.length ? '<p class="ftr" style="color:var(--red)">' + esc(t('feat.skipped', { list: skippedModules.map((x) => x.path.split('/').slice(-2, -1)[0] + ' (' + x.err + ')').join(', ') })) + '</p>' : '');
 }
 
-// Вкладки внизу: порядок и состав
+// Вкладки внизу: порядок и состав. С 12.12.2026 панель фиксирована и порядок вкладок не действует; с 14.12.2026 страницы нет в корне настроек,
+// её единственная рабочая настройка — порядок значков панели занятия (dockHTML) — на странице «Занятие». Код страницы оставлен до решения автора
 
 const GRIP_IC = '<svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg>';
 // «Главная и веер» (14.12.2026; раньше здесь были «Вкладки», но панель внизу закреплена с 12.12.2026): веер инструментов,
@@ -674,7 +689,7 @@ function tabsHTML(app) {
     '<div class="group"><button class="cell" data-quickedit><span class="grow">' + esc(t(on ? 'fan.favs' : 'home.quick')) + '<span class="psub">' + esc(t('fan.favsSub')) + '</span></span>' + CHEV + '</button></div>';
 }
 
-// Порядок значков нижней панели занятия по умолчанию (у песни может быть свой — удержание значка на панели)
+// Порядок значков нижней панели занятия по умолчанию (у песни может быть свой — удержание значка на панели); страница «Занятие»
 function dockHTML(st) {
   const list = dockGroups(st);
   return '<div class="hdr">' + t('dock.title') + '</div><div class="group">' + list.map((g, i) => { const m = moduleById(g), n = m ? moduleName(m) : g;
@@ -709,10 +724,13 @@ function rootHTML(app) {
     (plain ? '' : '<div class="psearchw"><input class="inp psearch" type="search" enterkeyhint="search" placeholder="' + esc(t('panel.search')) + '" aria-label="' + esc(t('panel.search')) + '"></div>') +
     // демонстрация: быстрый переход между сценариями (профессионал, ученик, учитель) — у каждого свои данные (слово автора 25.11.2026)
     (SHOWCASE && globalThis.__SCEN__ ? '<div class="hdr">' + t('show.scen') + '</div><div class="group"><div class="cell"><div class="seg" role="group" aria-label="' + t('show.scen') + '">' + globalThis.__SCEN__.list.map((k) => '<button data-act="scen" data-v="' + k + '" aria-pressed="' + (k === globalThis.__SCEN__.cur) + '">' + t('show.scen.' + k) + '</button>').join('') + '</div></div></div>' : '') +
+    // строка профиля (как Apple ID в «Настройках» iOS, 14.12.2026): «Обо мне» с инструментами и часами практики в приложении; уровня нет (решение автора)
+    '<div class="group"><button class="cell" data-pp="me"><span class="ticon" style="' + iconBg(app.store.state.settings, PAGES.me[0]) + '">' + PAGES.me[1] + '</span><span class="grow">' + t('page.me') +
+      '<span class="psub">' + esc([sub, plain ? '' : fmtDur(gemSec(all))].filter(Boolean).join(' · ') || t('page.me.sub')) + '</span></span>' + CHEV + '</button></div>' +
     PAGE_GROUPS.map(([g, ks]) => {
       const list = ks.filter((k) => (!plain || !PLAIN_HIDE.includes(k)) && (k !== 'link' || linkAvail(app)) && (k !== 'gdrive' || gdriveShown()) && (k !== 'notif' || !WEB) && (k !== 'bible' || !!app.store.state.settings.church) && (k !== 'ai' || app.ai.avail) && !(studentOn(app.store.state.settings) && STUDENT_HIDE.includes(k)) && !(short && !moreOpen && BEGINNER_MORE.includes(k)));
       const extra = g === 'help' ? cellA('diag', 'graphite', BUG, t('report.title'), t('report.sub2')) + cellA('idea', 'blue', PLANE, t('contact.title'), t('contact.sub')) : '';
-      return list.length ? (g === 'more' ? '<div style="height:18px"></div>' : '<div class="hdr">' + t('pg.' + g) + '</div>') + '<div class="group">' + list.map((k) => { const [c, ic] = PAGES[k]; return '<button class="cell" data-pp="' + k + '"><span class="ticon" style="' + iconBg(app.store.state.settings, c) + '">' + ic + '</span><span class="grow">' + t('page.' + k) + '<span class="psub">' + t(k === 'link' && !isDesktop() ? 'page.link.subPh' : 'page.' + k + '.sub') + '</span></span>' + CHEV + '</button>'; }).join('') + extra + '</div>' : '';
+      return list.length ? (g === 'data' ? '<div style="height:18px"></div>' : '<div class="hdr">' + t('pg.' + g) + '</div>') + '<div class="group">' + list.map((k) => { const [c, ic] = PAGES[k]; return '<button class="cell" data-pp="' + k + '"><span class="ticon" style="' + iconBg(app.store.state.settings, c) + '">' + ic + '</span><span class="grow">' + t('page.' + k) + '<span class="psub">' + t(k === 'link' && !isDesktop() ? 'page.link.subPh' : 'page.' + k + '.sub') + '</span></span>' + CHEV + '</button>'; }).join('') + extra + '</div>' : '';
     }).join('') +
     (short ? '<div class="group" style="margin-top:12px"><button class="cell act center" data-act="moreset" aria-expanded="' + moreOpen + '">' + t(moreOpen ? 'panel.less' : 'panel.more') + '</button></div>' : '') +
     (DEV && VARIANTS.length ? '<div class="group" style="margin-top:20px">' +
@@ -752,9 +770,10 @@ export function createPanel(app, onChange) {
       bind();
     }
     const sub = page !== 'root', y = layer.scrollTop, navY = (layer.querySelector('.pdnav') || {}).scrollTop || 0;
-    const PAGE_HTML = { root: rootHTML, me: meHTML, stats: statsHTML, week: weekHTML, sound: soundHTML, bible: bibleHTML, look: lookHTML, notif: notifHTML, mascot: mascotHTML, data: dataHTML, link: linkHTML, gdrive: gdriveHTML, feat: featHTML, mods: modsHTML, tabs: tabsHTML, help: helpHTML, student: studentHTML, class: classHTML, ai: aiHTML };
+    // mods — прежняя вложенная «Модули и инструменты», теперь та же страница, что «Инструменты и режимы»
+    const PAGE_HTML = { root: rootHTML, me: meHTML, stats: statsHTML, week: weekHTML, sess: sessHTML, sound: soundHTML, bible: bibleHTML, look: lookHTML, notif: notifHTML, mascot: mascotHTML, data: dataHTML, link: linkHTML, gdrive: gdriveHTML, feat: featHTML, mods: featHTML, tabs: tabsHTML, help: helpHTML, student: studentHTML, class: classHTML, ai: aiHTML };
     // длинные списки (неделя, модули, вкладки, помощь) — плотные строки: страница короче, цели касания ≥ 44 px (слово автора 21.11.2026; ui/screens.css `.group.tight`)
-    const TIGHT = { week: 1, feat: 1, mods: 1, tabs: 1, help: 1 };
+    const TIGHT = { week: 1, sess: 1, feat: 1, mods: 1, tabs: 1, help: 1 };
     for (const k of Object.keys(TIGHT)) { const f = PAGE_HTML[k]; PAGE_HTML[k] = (a) => f(a).replace(/<div class="group">/g, '<div class="group tight">'); }
     // Компьютер (ui/desk.js): две колонки, как настройки системы — слева профиль и разделы, справа выбранный раздел
     // новичок («Н11/Н12»): короткие страницы «Ещё» и «Неделя», нижняя панель остаётся видна
@@ -766,7 +785,7 @@ export function createPanel(app, onChange) {
     layer.style.bottom = begP ? ((document.querySelector('.tabbar') || {}).offsetHeight || 0) + 'px' : '';
     const desk = isDesk(), shown = desk && page === 'root' ? 'me' : page;
     const body = desk ? '<div class="pdesk" data-shown="' + shown + '"><aside class="pdnav">' + rootHTML(app) + '</aside><section class="pdpage" data-shown="' + shown + '">' + PAGE_HTML[shown](app) + '</section></div>' : PAGE_HTML[page](app);
-    const html = '<div class="wrap" style="padding-bottom:40px"><div class="navrow">' + (sub && !desk ? '<button class="ic sm plain" data-pp="' + (page === 'mods' ? 'feat' : 'root') + '" aria-label="' + esc(t('panel.back')) + '">' + icons.back + '</button>' : '<span></span>') +
+    const html = '<div class="wrap" style="padding-bottom:40px"><div class="navrow">' + (sub && !desk ? '<button class="ic sm plain" data-pp="root" aria-label="' + esc(t('panel.back')) + '">' + icons.back + '</button>' : '<span></span>') +
       '<button class="link b" data-act="pclose">' + t('ui.done') + '</button></div>' + body + '</div>';
     // Статус связи, папки и синхронизации приходит каждую секунду: если экран не изменился, его не трогаем — иначе прокрутка и ввод сбрасываются («бросает наверх»)
     if (lastPage === page && html === lastHtml && layer.firstChild) return;
@@ -790,7 +809,7 @@ export function createPanel(app, onChange) {
     if (page === 'bweek') mountBegWeek(app, layer);
     if (page === 'link' || shown === 'link') devicesMount(app, devCtx); // сеть («Нет Wi-Fi») и обновление времени
     // работа в фоне: отметки ✓ у выданных разрешений — после ответа системы
-    const bb = page === 'feat' && layer.querySelector('[data-bgbox]');
+    const bb = (page === 'feat' || page === 'mods') && layer.querySelector('[data-bgbox]');
     if (bb) {
       bgStatus().then((st) => { if (st && bb.isConnected) bb.innerHTML = '<p class="ftr" style="margin-top:0">' + t('bg.featHint') + '</p>' + bgRows(st); });
       bindBg(bb, () => setTimeout(render, 1500));

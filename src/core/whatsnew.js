@@ -230,6 +230,9 @@ export const NEWS = [
   { n: 79, d: '2026-12-14', ru: ['Блокнот: панель набора внизу появляется, только когда вы правите блок, — в чтении страницы её больше нет'],
     en: ['Notebook: the typing bar at the bottom shows only while you edit a block — it no longer sits there while you read a page'],
     uz: ['Bloknot: pastdagi yozish paneli faqat blokni tahrirlayotganda chiqadi — sahifani oʻqiyotganda endi koʻrinmaydi'] },
+  { n: 80, d: '2026-12-14', ru: ['Настройки собраны в группы, как в iOS: Занятия, Экран, Звук и устройства, Помощник; сверху — строка профиля', '«Неделя» поделена на «Неделю и цель» и «Занятие»; «Модули и функции» — одна страница «Инструменты и режимы»'],
+    en: ['Settings are grouped as on iOS: Practice, Screen, Sound and devices, Assistant; a profile row on top', '«Week» is split into «Week and goal» and «Session»; «Modules and features» is one page, «Tools and modes»'],
+    uz: ['Sozlamalar iOS dagidek guruhlarga jamlandi: Mashgʻulotlar, Ekran, Ovoz va qurilmalar, Yordamchi; tepada — profil qatori', '«Hafta» «Hafta va maqsad» va «Mashgʻulot»ga boʻlindi; «Modullar va funksiyalar» — bitta «Asboblar va rejimlar» sahifasi'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);
