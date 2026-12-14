@@ -67,3 +67,9 @@ html.desk .sedge,:root[data-style="mono"] .sedge{display:none}
 .lbseg{padding:0 2px 8px}
 .lbsr{min-height:0;padding:0 2px 10px}
 .slinline{padding:0 0 24px}
+
+/* страница песни на телефоне (14.12.2026): «Играть» и «На сцену» под заголовком, группы с заголовками */
+.spbtns{display:flex;gap:8px;margin:0 2px 18px}
+.spbtns .btn{flex:1;min-width:0}
+.songpg .hdr2{margin-top:18px}
+.ktclear{align-self:flex-start;padding:0 2px;min-height:36px}
