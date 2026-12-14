@@ -204,6 +204,9 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 91, d: '2026-12-14', ru: ['Блокнот: ссылки [[Название]] на страницы, песни и сет-листы — набрать руками или выбрать из списка; ссылки не рвутся при переименовании', 'Экран «Связи»: граф заметок, как в Obsidian — перетащить узел, щипок, касание открывает; фильтр по папке и «только соседи»'],
+    en: ['Notebook: [[Title]] links to pages, songs and setlists — type them or pick from a list; links survive renaming', '“Links” screen: a graph of notes, as in Obsidian — drag a node, pinch, tap to open; filter by folder and “neighbours only”'],
+    uz: ['Bloknot: sahifalar, qoʻshiqlar va set-listlarga [[Nom]] havolalari — qoʻlda yozish yoki roʻyxatdan tanlash; nom oʻzgarsa ham havola uzilmaydi', '«Bogʻlanishlar» ekrani: Obsidiandagidek eslatmalar grafi — tugunni surish, chimdish, bosib ochish; papka boʻyicha saralash va «faqat qoʻshnilar»'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);
