@@ -199,7 +199,7 @@
   "notes.n": "Notes: {n}",
   "notes.listen": "Listen",
   "notes.stop": "Stop",
-  "notes.toTabs": "Open in Tabs",
+  "notes.toTabs": "Open in Materials",
   "notes.toStudio": "To looper",
   "notes.redo": "Transcribe again",
   "notes.sens": "Sensitivity",
@@ -214,7 +214,7 @@
   "notes.goPro": "Transcribe · ≈ {t}",
   "notes.pcOnly": "Notes and tabs from a recording are made by the computer (Melete for Windows) — they arrive with sync.",
   "notes.hint": "Notes from the recording (.mid) go to the library next to it. Best with a single instrument or voice: separate a mix first and transcribe a stem.",
-  "notes.doneHint": "The .mid file is in the library next to the recording. In Tabs — as notes and tablature; in the Looper — as parts to edit, re-voice and play over.",
+  "notes.doneHint": "The .mid file is in the library next to the recording. In Materials — as notes and tablature; in the Looper — as parts to edit, re-voice and play over.",
   "stems.hq": "Refined separation",
   "stems.hqHint": "Three passes instead of one: cleaner stem edges, 4.5× the time. The first version is kept.",
   "stems.improve": "Refine · ≈ {t}",
@@ -442,5 +442,10 @@
   "sp.app": "App sound",
   "sp.capturing": "Capturing the app sound: 10 seconds…",
   "sp.silent": "Nothing is sounding: start a pad and try again",
-  "sp.appBtn": "App sound analysis"
+  "sp.appBtn": "App sound analysis",
+  "lib.opts": "View and sort",
+  "lib.show": "Show",
+  "shareDots": "Share…",
+  "share.asIs": "As is",
+  "pv.more": "More"
 }

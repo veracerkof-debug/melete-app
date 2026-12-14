@@ -204,6 +204,9 @@ export const NEWS = [
   { n: 68, d: '2026-12-14', ru: ['Песни: алфавитный список с полосой букв слева (проведите пальцем), теги вместо категорий — цвет края карточки и полоса чипов сверху; шторка «Вид списка»'],
     en: ['Songs: an alphabetical list with a letter strip on the left (slide a finger along it); tags instead of categories — card edge colour and a chip strip on top; a “List view” sheet'],
     uz: ['Qoʻshiqlar: chapda harflar tasmali alifbo roʻyxati (barmoq bilan suring); toifa oʻrniga teglar — kartochka cheti rangi va tepada chiplar; «Roʻyxat koʻrinishi» oynasi'] },
+  { n: 82, d: '2026-12-14', ru: ['Медиатека проще: над списком — заголовок, «Выбрать», «+» и «⋯» (фильтры, сортировка, корзина); у записи — длительность и песня, тональность значком справа', 'Один пункт «Поделиться…» с выбором формата; в плеере три вида — «Волна · Дорожки · Аккорды», «Текст» и «Петь» — в «⋯»'],
+    en: ['A simpler library: a title, “Select”, “+” and “⋯” (filters, sort, trash) above the list; each recording shows length and song, the key as a badge on the right', 'One “Share…” item with a format choice; three player views — Wave · Stems · Chords; Lyrics and Sing are in “⋯”'],
+    uz: ['Mediateka soddaroq: roʻyxat ustida sarlavha, «Tanlash», «+» va «⋯» (filtrlar, saralash, savat); yozuvda — davomiylik va qoʻshiq, tonallik oʻngda belgi', 'Bitta «Ulashish…» bandi format tanlovi bilan; pleyerda uch koʻrinish — «Toʻlqin · Yoʻlaklar · Akkordlar», «Matn» va «Kuylash» — «⋯» ichida'] },
 ];
 
 export const lastNews = () => NEWS.reduce((m, e) => Math.max(m, e.n), 0);

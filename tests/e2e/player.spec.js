@@ -25,7 +25,7 @@ test('скорость записи: убавить, следующая ступ
   expect(errors).toEqual([]);
 });
 
-// Меню записи: «Поделиться» — файл уходит как есть (в браузере — системный выбор или скачивание)
+// Меню записи: «Поделиться…» → «Как есть» — файл уходит как есть (в браузере — системный выбор или скачивание)
 test('поделиться записью', async ({ page, melete, errors }) => {
   await melete.open({ settings: { autoStems: 'off', autoAna: false } });
   await page.evaluate(async () => {
@@ -36,7 +36,8 @@ test('поделиться записью', async ({ page, melete, errors }) => 
   await melete.free('F', ['audio']);
   await melete.click('[data-x="mlmenu"][data-id="r2"]'); await page.waitForTimeout(500);
   const dl = page.waitForEvent('download', { timeout: 5000 }).catch(() => null);
-  await melete.click('.sheet [data-m="send"]');
+  await melete.click('.sheet [data-m="send"]'); await page.waitForTimeout(400); // «Поделиться…» — шторка: как есть / в формате / конвертер
+  await melete.click('.sheet [data-sx="r2"]');
   const d = await dl;
   expect(d && d.suggestedFilename()).toBe('take.wav');
   expect(errors).toEqual([]);
