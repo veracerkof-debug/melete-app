@@ -1,4 +1,4 @@
-// «Оформление» — три вкладки по смыслу (вид · цвета · ещё), «Вкладки» — список «добавить» в две колонки (слово автора 22.11.2026).
+// «Оформление» — три вкладки по смыслу (вид · цвета · ещё) (слово автора 22.11.2026). Страницы «Вкладки» в корне настроек с 14.12.2026 нет.
 import { test, expect } from './melete.js';
 
 test('оформление: вкладки вид / цвета / ещё', async ({ page, melete, errors }) => {
@@ -25,15 +25,3 @@ test('оформление: вкладки вид / цвета / ещё', async 
   void errors;
 });
 
-test('вкладки: список «добавить инструментом» в две колонки', async ({ page, melete, errors }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await melete.open();
-  await melete.click('.avatar'); await page.waitForTimeout(500);
-  await page.click('[data-pp="tabs"]'); await page.waitForTimeout(700);
-  const g = page.locator('.group.dense2').first();
-  await expect(g).toHaveCount(1);
-  const cols = await g.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
-  expect(cols).toBe(2);
-  if (process.env.UPD_SHOTS) await page.screenshot({ path: process.env.UPD_SHOTS + '/tabs.png', fullPage: false });
-  void errors;
-});

@@ -22,7 +22,7 @@ test('данные и неделя: инфографика', async ({ page, mele
   void errors;
 });
 
-test('звук, маскот, вкладки: карточки, значки, миниатюра панели', async ({ page, melete, errors }) => {
+test('звук, маскот, занятие: карточки, значки, порядок панели занятия', async ({ page, melete, errors }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open();
   const go = async (k) => { await melete.click('.avatar'); await page.waitForTimeout(500); await page.click('#panelLayer [data-pp="' + k + '"]'); await page.waitForTimeout(800); };
@@ -42,8 +42,9 @@ test('звук, маскот, вкладки: карточки, значки, м
   await go('mascot');
   await expect(page.locator('.group .cell .ticon').first()).toBeVisible();
   await page.reload(); await page.waitForTimeout(800);
-  await go('tabs');
-  expect(await page.locator('.tbprev .tbp').count()).toBeGreaterThan(2);
-  if (process.env.UPD_SHOTS) await page.screenshot({ path: process.env.UPD_SHOTS + '/tabs2.png' });
+  // порядок значков панели занятия — с 14.12.2026 на странице «Занятие» (страницы «Вкладки» в корне нет)
+  await go('sess');
+  expect(await page.locator('[data-dock-row]').count()).toBeGreaterThan(2);
+  if (process.env.UPD_SHOTS) await page.screenshot({ path: process.env.UPD_SHOTS + '/sess.png' });
   void errors;
 });
