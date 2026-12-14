@@ -1208,6 +1208,7 @@
   "rt.emptyErr": "At least one step is needed",
   "rt.pick": "Session",
   "rt.free": "Free practice",
+  "ses.how": "How shall we practice?",
   "rt.now": "scheduled",
   "rt.none": "No plan",
   "rt.bar": "Practice plan: list of steps",

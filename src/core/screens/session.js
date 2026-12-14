@@ -11,7 +11,7 @@ import { log } from '../log.js';
 import { esc, icb, sheet, snav, toast, leave, icons, sw } from '../../ui/index.js';
 import { songMaterials, songMedia } from '../materials.js';
 import { SESSION_HIDE } from '../groups.js';
-import { warmupOffer, warmEligible } from './warmup.js';
+import { warmEligible } from './warmup.js';
 import { warmPending } from '../warmplan.js';
 import { lastMaterial, rememberMaterial, addMaterialSheet } from './materials.js';
 import { isDesk } from '../../ui/desk.js';
@@ -38,7 +38,7 @@ import { dragSort, holdMenu, onHold } from '../../ui/hold.js';
 import { ribbonDrag as ribbonDragUi } from '../../ui/ribbon.js';
 import { spread, swipe, NOSPREAD, addPageSwipe, wideSwipe } from '../../ui/gestures.js';
 import { routinesOf, routineById, startRun, itemLeft, goTo, runRecord, slotRoutine } from '../routine.js';
-import { pickRoutine } from './routine.js';
+import { startChoice } from './routine.js';
 import { outBtnHTML, bindOutput, badgeHTML } from './outputsheet.js';
 import { askName } from './onboard.js';
 import { mountBeg } from './begsess.js';
@@ -161,14 +161,15 @@ export function createSessionScreen(app) {
       log('ses', 'начато другое занятие (' + type + '), прежнее (' + a.type + ') завершено само');
       if (st().toolsOnly) { if (audio.metro.running) audio.metro.stop(); end(); } else autoEnd(endFor(a), { quiet: true });
     }
-    // разминка перед занятием: предложение (слово автора 01.12.2026); пропуск — занятие как обычно
-    if (warmEligible(st(), type, opts)) {
-      const wl = warmPending(st()); st().warmSeen = wl.key; app.store.save(); // занятие отмечено сразу: пропуск или закрытие окна тоже считаются
-      warmupOffer(app, (k) => start(type, songId, tool, { ...opts, warm: k || null })); return;
-    }
-    // свободное занятие при планах — «Свободно» или план (план из расписания на это время — первым)
-    if (type === 'free' && opts.routine === undefined && !opts.beg && !st().toolsOnly && routinesOf(st()).length) {
-      pickRoutine(app, (id) => start(type, songId, tool, { routine: id || null }));
+    // перед свободным занятием — одна шторка «Как занимаемся?» (14.12.2026): «Свободно», разминка (слово автора 01.12.2026), планы
+    // (план из расписания на это время — первым); раньше разминка и план были двумя шторками подряд
+    const warm = warmEligible(st(), type, opts), plans = type === 'free' && opts.routine === undefined && !opts.beg && !st().toolsOnly && routinesOf(st()).length > 0;
+    if (warm || plans) {
+      if (warm) { const wl = warmPending(st()); st().warmSeen = wl.key; app.store.save(); } // занятие отмечено сразу: пропуск или закрытие окна тоже считаются
+      startChoice(app, { warm, plans }, (r) => {
+        log('warm', 'перед занятием: ' + (r.warm ? 'разминка ' + r.warm : r.routine ? 'план' : 'свободно'));
+        start(type, songId, tool, r.routine ? { routine: r.routine, warm: null } : { ...opts, warm: r.warm || null, routine: null });
+      });
       return;
     }
     const s = songId ? store.songById(songId) : null;
