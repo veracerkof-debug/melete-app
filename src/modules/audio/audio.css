@@ -177,3 +177,5 @@
 .mlopts b{position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;padding:0 4px;border-radius:var(--r-1);background:var(--fill);color:var(--ink);font-size:10px;line-height:16px;text-align:center;font-weight:600}
 /* тональность строки — значком справа (правило 12.12.2026) */
 .mlkey{flex:none;min-width:34px;height:26px;padding:0 8px;box-sizing:border-box;border-radius:var(--r-2);background:var(--fill);color:var(--ink);font-size:var(--fs-4);font-weight:800;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+/* шторка «Параметры воспроизведения» (разбор экранов 14.12.2026): четыре ступени скорости — крутилками в ряд */
+.knobs.prates{grid-template-columns:repeat(4,1fr)}
