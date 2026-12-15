@@ -135,5 +135,10 @@
   "steps": "Looper qadamlari",
   "step.rec": "Yozuv",
   "step.loop": "Sikl",
-  "step.layer": "Qatlam"
+  "step.layer": "Qatlam",
+  "tip.title": "Asosiy tugma",
+  "tip.1": "Bosish — yozish, yana bosish — halqa, keyin har bosish — yangi qatlam",
+  "tip.2": "Qatlam paytida ikki marta bosish — almashtirish; ijroda bosib turish — halqani ikki baravar qilish",
+  "tip.3": "Tugmani chapga surish — qatlamni bekor qilish, oʻngga — qaytarish",
+  "tip.ok": "Tushunarli"
 }

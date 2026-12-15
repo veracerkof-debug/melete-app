@@ -53,6 +53,11 @@ const reelsView = () => curView() === 'reels';
 const partsView = () => curView() === 'parts';
 const tracksView = () => false; // прежний вид «Дорожки» — теперь «Партии»
 let live = null, unswipe = null, frame = 0, followN = 0; // ведение слоя пальцем: { i, shift } — живой показ до отпускания
+// Однократная подсказка о главной кнопке (разбор экранов 14.12.2026: она делает шесть дел — запись, петля, слой, замена, удвоение,
+// отмена и возврат): при первом открытии в полном окне и половине; уходит по «Понятно» или первому нажатию главной кнопки
+let tipNow = false;
+const tipHTML = () => '<div class="lptip" role="note"><b>' + ctx.ui.esc(ctx.t('tip.title')) + '</b>' + ['tip.1', 'tip.2', 'tip.3'].map((k) => '<span>' + ctx.ui.esc(ctx.t(k)) + '</span>').join('') +
+  '<button type="button" class="link b" data-x="tipok">' + ctx.ui.esc(ctx.t('tip.ok')) + '</button></div>';
 const st = () => ctx.store.all();
 const metro = () => ctx.audio.metro;
 const barSec = () => { const m = metro().cfg; return (60 / m.bpm) * Math.max(1, m.num); };
@@ -212,6 +217,7 @@ function render() {
   const act = document.activeElement, keep = act && host.contains(act) && act.dataset.vol;
   host.innerHTML = view();
   ctx.ui.foldHints(host); // длинная подсказка — кружок «?» (слово автора 21.11.2026)
+  if (tipNow && (size === 'full' || size === 'half')) { const w = host.querySelector('.lpwrap'); if (w) w.insertAdjacentHTML('afterbegin', tipHTML()); } // вверху окна, на месте шагов; кнопку не закрывает
   if (keep) { const r = host.querySelector('[data-vol="' + keep + '"]'); if (r) r.focus(); }
   if (partsView()) drawAll(); // на паузе — один раз (ход рисует tick)
   tick();
@@ -411,7 +417,8 @@ async function save() {
 function act(x, el) {
   const i = el && el.dataset.i != null ? +el.dataset.i : -1;
   switch (x) {
-    case 'main': mainTap(); break;
+    case 'main': if (tipNow) { tipNow = false; render(); } mainTap(); break;
+    case 'tipok': tipNow = false; render(); break;
     case 'redo': ctx.ui.toast(ctx.t(lp.redo() ? 'redone' : 'noRedo')); render(); break;
     case 'multiply': if (lp.multiply(2)) { ctx.ui.toast(ctx.t('multiplied', { n: ctx.tn('bars', Math.max(1, Math.round(lp.state.len / barSec()))) })); render(); } break;
     case 'stop': stopAll(); break;
@@ -598,6 +605,8 @@ export default {
   status(c) { return c.t(c.store.get('metro') ? 'st.metro' : 'st.free'); },
   mount(el, c, sz = 'full') {
     host = el; ctx = c; size = sz;
+    tipNow = false;
+    if (!st().tipSeen && (sz === 'full' || sz === 'half')) { st().tipSeen = true; tipNow = true; c.store.save(); } // подсказка — один раз
     if (!lp) { lp = createLooper({ mixer: c.audio.mixer, onChange: () => { tick(); if (parts) parts.follow(); clickPan(); }, log: c.log }); lp.setAsk(c.mic.askTakeover); }
     if (!parts) parts = createParts(c, lp, { render: () => render(), barSec: () => barSec(), play: () => { if (lp.state.state === 'idle') main(); } });
     // присланное другим модулем (ctx.openIn('looper', { inbox })) — один раз
