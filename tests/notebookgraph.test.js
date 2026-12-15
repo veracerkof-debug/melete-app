@@ -61,7 +61,7 @@ describe('ссылки [[…]]: разбор', () => {
     expect(m.pages.find((p) => p.id === 'n1').blocks[0].text).toBe(tok);
     expect(JSON.parse(JSON.stringify(m))).toEqual(m);
   });
-  it('команда «/» для сет-листа', () => { expect(COMMANDS).toContain('set'); });
+  it('команда «/» для сет-листа — одна (живой, копия или ссылка — в её шторке)', () => { expect(COMMANDS).toContain('setlist'); expect(COMMANDS).not.toContain('set'); });
 });
 
 describe('обратные ссылки', () => {

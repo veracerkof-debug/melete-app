@@ -212,8 +212,6 @@
   "cal.done": "Kalendarga qoʻshildi",
   "cal.fail": "Kalendarga qoʻshib boʻlmadi",
   "tasks": "{total} dan {done}",
-  "cmd.set": "set-list",
-  "cmd.set.alias": "sl",
   "pick.set": "Set-list",
   "pick.noSets": "Set-listlar yoʻq",
   "pick.newPage": "Yangi sahifa «{name}»",

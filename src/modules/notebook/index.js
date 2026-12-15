@@ -696,7 +696,6 @@ function runCmd(c) {
   else if (c === 'rec') openPicker(['r'], { replace: 0, at: 0 });
   else if (c === 'page') openPicker(['p'], { replace: 0, at: 0 });
   else if (c === 'card') openPicker(['p', 's', 'l', 'r'], { replace: 0, at: 0, card: true });
-  else if (c === 'set') openPicker(['l'], { replace: 0, at: 0 });
   else if (c === 'date') insertText(todayText());
   else if (c === 'tpl') templateSheet('insert');
   else if (c === 'setlist') setlistPick();
@@ -919,10 +918,10 @@ function setlistPick() {
   let list = [];
   try { list = ctx.setlists ? ctx.setlists.list().filter((x) => x.n > 0) : []; } catch (e) { log('список сет-листов не прочитан (' + (e && e.message || e) + ')', 'w'); }
   if (!list.length) { ctx.ui.toast(T('setlist.none')); return; }
-  const at0 = anchorNow(), lang = ctx.lang();
+  const at0 = anchorNow(), lang = ctx.lang(), edId = ed && ed.id, ta0 = edId && areaOf(edId), caret = ta0 ? ta0.selectionStart : null;
   let mode = 'live';
   const when = (x) => { try { return x.start ? new Date(x.start).toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'long' }) : ''; } catch { return ''; } };
-  ctx.ui.sheet(() => ctx.ui.snav(T('ins.setlist')) + '<div class="nbpick">' + ctx.ui.seg('slmode', [['live', esc(T('sl.live'))], ['copy', esc(T('sl.copy'))]], mode, T('sl.mode')) +
+  ctx.ui.sheet(() => ctx.ui.snav(T('ins.setlist')) + '<div class="nbpick">' + ctx.ui.seg('slmode', [['live', esc(T('sl.live'))], ['copy', esc(T('sl.copy'))], ['link', esc(T('sl.link'))]], mode, T('sl.mode')) +
     '<div class="nbl">' + list.map((x) => '<div class="nbc" role="button" tabindex="0" data-m="' + esc(x.id) + '">' + I.setlist + '<div class="nbct"><b>' + esc(x.title || T('tpl.setlist')) + '</b><span>' + esc([when(x), ctx.tn('songsN', x.n)].filter(Boolean).join(' · ')) + '</span></div></div>').join('') + '</div></div>', (el, sh) => {
     el.addEventListener('click', (e) => {
       const v = e.target.closest('[data-seg="slmode"] [data-v]');
@@ -930,9 +929,19 @@ function setlistPick() {
       const m = e.target.closest('[data-m]');
       if (!m) return;
       sh.close();
-      insertSetlist(m.dataset.m, mode, at0);
+      if (mode === 'link') insertSetLink(m.dataset.m, edId, caret);
+      else insertSetlist(m.dataset.m, mode, at0);
     });
   });
+}
+// «Ссылка»: сет-лист чипом [[Название]] в строке (раньше — отдельная команда «/сет-лист», 15.12.2026 сведена в одну)
+function insertSetLink(id, edId, caret) {
+  const l = setById(id);
+  if (!l) { ctx.ui.toast(T('sl.gone')); return; }
+  const same = ed && ed.id === edId && blockOf(edId);
+  if (!same) { const pg = cur(); if (!pg) return; activate(edId && blockOf(edId) ? edId : pg.blocks.at(-1).id); }
+  pend = { replace: 0, at: same ? caret : null, card: false };
+  insertRef('l', id, l.title || T('untitled'));
 }
 function insertSetlist(id, mode, at0 = anchorNow()) {
   const sl = slGet(id);
