@@ -62,6 +62,7 @@ import { studentHTML, studentClick } from './studentpage.js';
 import { classHTML, classClick } from './classpage.js';
 import { normHTML, normClick, normChange } from './bibleread.js';
 import { aiHTML, aiClick, aiChange } from './aipage.js';
+import { sigSettingsHTML, sigMount, sigClick, sigChange } from './sigsettings.js';
 import { studentOn } from '../student.js';
 import { qrHTML } from './qrscan.js';
 import { cmix } from '../../ui/cmix.js';
@@ -292,6 +293,8 @@ function soundHTML(app) {
     '<button class="cell act" data-act="sndprof"><span class="grow">' + t('prof.title') + '</span><span class="val l2">' + t('prof.sub') + '</span></button></div>' +
     (app.audio.outputs && app.audio.outputs.supported() ? '' : '') +
     '<div class="group"><button class="cell act" data-act="sndscn"><span class="grow">' + t('scn.title') + '</span><span class="val l2">' + t('scn.sub') + '</span></button></div>' +
+    // сигнал без звука (вспышка, фонарик, вибрация) — общий для метронома и сцены (разбор экранов 14.12.2026; раньше — в ⚙ метронома)
+    sigSettingsHTML(app) +
     '';
 }
 
@@ -816,6 +819,7 @@ export function createPanel(app, onChange) {
     // инструкции к разделам: папка Melete — на «Данных», характер Мелеты — на «Уведомлениях»
     if (page === 'data') { fillStorage(layer); coreHelp(app, 'folder'); if (copies === null) loadCopies(app, () => { if (page === 'data') render(); }); if (snaps === null) loadSnaps(app, () => { if (page === 'data') render(); }); }
     if (page === 'mascot') coreHelp(app, 'melete');
+    if (page === 'sound' || shown === 'sound') sigMount(app, () => render());
     if (page === 'class') import('./classpage.js').then((m) => m.autoPull(app, () => { if (page === 'class') render(); }));
     if (page === 'notif') mountMelete(layer);
     if (page === 'week' || shown === 'week') mountPlan(layer, app);
@@ -882,6 +886,7 @@ export function createPanel(app, onChange) {
       if (studentClick(app, e.target, () => { render(); onChange(); })) return;
       if (classClick(app, e.target, () => { render(); onChange(); })) return;
       if (page === 'bible' && normClick(app, e.target, () => { render(); onChange(); })) return;
+      if ((page === 'sound' || isDesk()) && sigClick(app, e.target, () => render())) return;
       if (page === 'ai' && aiClick(app, e.target, () => { render(); onChange(); }, () => import('./aichat.js').then((m) => m.openChat(app, { onSettings: () => {} })))) return;
       if ((b = g('[data-dockup]'))) { const st = app.store.state.settings, l = dockGroups(st), i = l.indexOf(b.dataset.dockup); if (i > 0) { [l[i - 1], l[i]] = [l[i], l[i - 1]]; st.dockOrder = l; app.store.settingsChanged(); render(); } return; }
       if (g('[data-dockreset]')) { delete app.store.state.settings.dockOrder; app.store.settingsChanged(); render(); return; }
@@ -1034,6 +1039,7 @@ export function createPanel(app, onChange) {
     layer.addEventListener('change', (e) => {
       if (page === 'bible' && normChange(app, e, () => { render(); onChange(); })) return;
       if (page === 'ai' && aiChange(app, e, () => { render(); onChange(); })) return;
+      if (sigChange(app, e, () => render())) return;
       const d = e.target.dataset;
       if (d.feat) { setFeature(app.store, d.feat, e.target.checked); onChange(); if (d.feat === 'quote') render(); return; }
       // наборы слов Мелеты: хотя бы один остаётся
