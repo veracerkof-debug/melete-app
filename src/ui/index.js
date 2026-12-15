@@ -46,6 +46,11 @@ export const snav = (title, { left = '<span></span>', right = '<button class="li
 
 let layer = null;
 const stack = [];
+// Последняя строка шторки настроек инструмента — «Инструкция» (разбор экранов 14.12.2026: одна ⚙ в шапке окна, screens/tools.js).
+// ⚙ шапки ставит «хвост» и нажимает собственную кнопку настроек модуля; первая шторка, открытая в ближайшие 1,5 с, получает
+// внизу строку { label, icon, run }. Шторки модулей не меняются: строку добавляет сама шторка при каждой перерисовке
+let pendingTail = null;
+export function sheetTail(tail) { pendingTail = tail ? { ...tail, until: Date.now() + 1500 } : null; }
 
 // Открыть нижнюю шторку. render() → html; init(el, api) — один раз после открытия; onClose — после закрытия.
 // Возвращает api: { el, close(), update() } — update перерисовывает, сохраняя прокрутку
@@ -162,11 +167,14 @@ export function sheet(render, init, { onClose, hints } = {}) {
   scrim.style.zIndex = 46 + stack.length; // над сценой (45): шторки списка и состава открываются прямо на сцене
   scrim.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"></div>';
   const el = scrim.firstChild;
+  const tail = pendingTail && Date.now() < pendingTail.until ? pendingTail : null;
+  pendingTail = null;
+  const tailHTML = () => (tail ? '<div class="group sheettail"><button type="button" class="cell" data-sheet-tail>' + (tail.icon ? '<span class="stlic" aria-hidden="true">' + tail.icon + '</span>' : '') + '<span class="grow">' + esc(tail.label) + '</span>' + icons.chev + '</button></div>' : '');
   const api = {
     el,
     update() {
       const y = el.scrollTop;
-      el.innerHTML = '<div class="grab"></div>' + withText(render); // настройки — с текстом и в «Минимале» без текста
+      el.innerHTML = '<div class="grab"></div>' + withText(render) + tailHTML(); // настройки — с текстом и в «Минимале» без текста
       foldHints(el, hints === 'drop');
       el.scrollTop = y;
     },
@@ -184,6 +192,7 @@ export function sheet(render, init, { onClose, hints } = {}) {
   };
   scrim.addEventListener('click', (e) => {
     if (e.target === scrim || e.target.closest('[data-close]')) { api.close(); return; }
+    if (tail && e.target.closest('[data-sheet-tail]')) { api.close(); tail.run(); }
   });
   document.addEventListener('keydown', onKey);
   layer.appendChild(scrim);

@@ -169,6 +169,8 @@
   "hold.added": "In favorites — first in the fan",
   "hold.edit": "Whole panel",
   "hold.help": "Instructions",
+  "tv.settings": "Settings",
+  "tv.toolSettings": "Tool settings",
   "streak.title": "Streak",
   "streak.weeks": [
     "{n} week",
@@ -4131,6 +4133,8 @@
   "sl.noteAdded": "Note added after the song",
   "fan.more": "All tools",
   "fan.hint": "Pull “Tools” up for your favorites",
+  "fan.favs": "Favorite tools",
+  "fan.favsSub": "First in the fan and in the quick row",
   "fan.on": "Tools fan",
   "nav.settings": "Settings",
   "nav.train": "Trainers",

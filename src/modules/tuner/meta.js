@@ -15,4 +15,7 @@ export default {
   icon: ICON,
   color: '#866B9D',
   sizes: ['full', 'half', 'quarter', 'strip'],
+  // ⚙ в шапке окна (разбор экранов 14.12.2026): gear — своя кнопка настроек, её нажимает ⚙; gearHide — что в окне прятать (дубль ⚙)
+  gear: '[data-x="tset"]',
+  gearHide: '[data-x="tset"]',
 };
