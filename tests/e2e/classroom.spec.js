@@ -99,7 +99,10 @@ test('ученик: «Теория» всегда открыта и облегч
   expect((await tabs.allTextContents()).join(' ')).not.toMatch(/Круг|Транспон/);
   await page.locator('.pane .tswb').first().click(); await page.waitForTimeout(300);
   // виды гамм — только основные; прежний «дорийский» вернулся в мажор
-  const types = await page.locator('.pane [data-x="stype"]').allTextContents();
+  // гамма выбирается шторкой «C мажор ▾» (14.12.2026)
+  await page.locator('.pane [data-x="spick"]').first().click(); await page.waitForTimeout(500);
+  const types = await page.locator('.sheet [data-tp]').allTextContents();
+  expect(types.length).toBeGreaterThan(0);
   expect(types.length).toBeLessThanOrEqual(4);
   void errors;
 });
