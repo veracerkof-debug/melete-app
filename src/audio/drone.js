@@ -22,7 +22,7 @@ export const FACTORY = {
 };
 export const FACTORY_KEYS = ['bright', 'move', 'width', 'fade', 'rev', 'hall', 'shimmer', 'layerVol'];
 export const SOUNDS = Object.fromEntries(Object.entries(FACTORY).map(([k, f]) => [k, f.bright])); // яркость по умолчанию
-const AIRS = { warm: 'pwarm', glass: 'pglass', choir: 'pchoir', organ: 'porgan', worship: 'pworship' };
+export const AIRS = { warm: 'pwarm', glass: 'pglass', choir: 'pchoir', organ: 'porgan', worship: 'pworship' };
 // Прежние id (до 29.11.2026) → новые: сохранённые настройки, пресеты и сцены не ломаются
 export const SOUND_MIGRATE = { wair: 'warm', wlight: 'glass', wwarm: 'warm', wchoir: 'choir', soft: 'warm', bow: 'warm', pad: 'warm', tanpura: 'warm' };
 // Созвучия: интервалы от нажатой ноты
@@ -52,6 +52,8 @@ export const ROOM_DB = -2; // «Место под голос»: мягкий п�
 // параметр к значению за ~30 мс; запланированное раньше (нарастание при старте) снимается, текущее значение остаётся
 const smooth = (p, v, now) => { p.cancelScheduledValues(now); p.setValueAtTime(p.value, now); p.setTargetAtTime(v, now, 0.03); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Q для lowpass / highpass в Web Audio — в дБ: «обычная» добротность → значение параметра
+export const qdB = (q) => 20 * Math.log10(q);
 
 // Громкость слоя 0…1 (нет значения — как по умолчанию)
 export const layerVolOf = (d, o) => { const v = d.layerVol && d.layerVol[o]; return v >= 0 && v <= 1 ? +v : LAYER_VOL[o]; };
@@ -126,10 +128,10 @@ export function droneNotes(d) {
 // Расчёт уровня (проверка заводских наборов, tests/padlevels.test.js): оценка пика суммы всех нот слоёв, созвучия и шимера
 // при громкости пэдов vol. Голос — середина 0,8 и боковые пары (airsound.js), опора, мерцание; ноты складываются как
 // независимые (пик ≈ 3,2 среднеквадратичных); шимер — тоже. Это расчёт по схеме узлов, а не замер на слух или с устройства
-const SHIM_K = 0.05; // уровень одной составляющей шимера при шимере 1: на 10–15 дБ тише основы
+export const SHIM_K = 0.05; // уровень одной составляющей шимера при шимере 1: на 10–15 дБ тише основы
 // Нижний слой — тёмный и по центру, верхний — ярче и шире по сторонам стерео
-const LAYER_W = { 2: 0.45, 3: 1, 4: 1.25 }, LAYER_B = { 2: 0.8, 3: 1, 4: 1.1 };
-const NOTE_K = 0.14; // уровень одной ноты пэда (раньше 0,16; на 1,2 дБ тише: пэд под группой, пики суммы слоёв не выше −6 дБ)
+export const LAYER_W = { 2: 0.45, 3: 1, 4: 1.25 }, LAYER_B = { 2: 0.8, 3: 1, 4: 1.1 };
+export const NOTE_K = 0.14; // уровень одной ноты пэда (раньше 0,16; на 1,2 дБ тише: пэд под группой, пики суммы слоёв не выше −6 дБ)
 // Приёмы пэдов из курса Upperroom (11–12.12.2026): «второй тембр» поверх основного (у них пэды стопкой: тёплый + яркий + пульс на
 // октаву выше), «вдох» (реверс-нарастание с обрывом и хвостом зала), «мягкий переход» (дальняя тональность — дольше). Всё выключено
 // по умолчанию; поля d.s2 / d.s2vol / d.soft / d.swellLen / d.swellLoop читаются здесь, в normalizeDrone их нет (старые данные те же)
@@ -199,9 +201,12 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440, getBpm = ()
   function chainFor(c) {
     if (!chain || chain.c !== c) {
       const inG = c.createGain(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), lp2 = c.createBiquadFilter(), pk = c.createBiquadFilter();
-      hp.type = 'highpass'; hp.frequency.value = 10; hp.Q.value = 0.5;
-      lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = 0.54; // срез «Верх» — два звена подряд (24 дБ/окт., Баттерворт): одно звено (12 дБ/окт.) почти не гасило звон (слово автора 05.12.2026)
-      lp2.type = 'lowpass'; lp2.frequency.value = 20000; lp2.Q.value = 1.31;
+      // У lowpass и highpass Web Audio читает Q в дБ (как fx.js): до 15.12.2026 стояли «обычные» 0,5 / 0,54 / 1,31 — это
+      // 1,06 / 1,06 / 1,16 разами, и срезы поднимали полосу у своей частоты (у «Низа» 70 Гц — до +1,6 дБ на 75…110 Гц,
+      // корни нижнего слоя на 2…2,6 дБ громче задуманного; у «Верха» — горб до +3,5 дБ под срезом). Замер: tools/pad-spectrum.mjs
+      hp.type = 'highpass'; hp.frequency.value = 10; hp.Q.value = qdB(Math.SQRT1_2); // Баттерворт, 12 дБ/окт., без горба
+      lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = qdB(0.5412); // срез «Верх» — два звена подряд (24 дБ/окт., Баттерворт): одно звено (12 дБ/окт.) почти не гасило звон (слово автора 05.12.2026)
+      lp2.type = 'lowpass'; lp2.frequency.value = 20000; lp2.Q.value = qdB(1.3066);
       pk.type = 'peaking'; pk.frequency.value = 2000; pk.Q.value = 0.8; pk.gain.value = 0;
       inG.connect(hp).connect(lp).connect(lp2).connect(pk);
       chain = { c, inG, hp, lp, lp2, pk, dest: null };
@@ -255,7 +260,7 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440, getBpm = ()
     breath.start(t);
     os.push(breath);
     // медленный фильтр: ~0,05…0,15 Гц, глубина не больше 15 %; генератор есть всегда — «Движение» правит его параметры на ходу
-    tone.type = 'lowpass'; tone.Q.value = 0.3; tone.frequency.value = 9000;
+    tone.type = 'lowpass'; tone.Q.value = qdB(Math.SQRT1_2); tone.frequency.value = 9000; // ровно до ~5 кГц, без горба (было 0,3 — в дБ это 1,03 раза)
     tone.connect(amp);
     const l = c.createOscillator(), lg = c.createGain();
     l.frequency.value = 0.04 + d.move * 0.11;

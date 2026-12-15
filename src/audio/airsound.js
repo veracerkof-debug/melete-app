@@ -129,7 +129,7 @@ export function airVoice(c, dest, kind, f, t, { width = 1, bright = 1, fade = 2.
   const R = airOf(kind, mul), srcs = [], tr = [], tier = tierNow(); // tr — [параметр, множитель частоты, предел]
   const out = c.createGain(), lp = c.createBiquadFilter(), mix = c.createGain();
   lp.type = 'lowpass';
-  lp.Q.value = 0.3;
+  lp.Q.value = -10.46; // мягкий фильтр без горба, Q 0,3 (в Web Audio Q у lowpass — в дБ: 20·lg 0,3), как в ворклете
   out.gain.value = R.lvl || 1;
   lp.connect(out).connect(dest);
   // основа гаснет к floor за decay секунд, если задано (клавиши под пэдом)
