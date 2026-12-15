@@ -214,8 +214,6 @@
   "cal.done": "Added to calendar",
   "cal.fail": "Could not add to calendar",
   "tasks": "{done} of {total}",
-  "cmd.set": "setlist",
-  "cmd.set.alias": "sl",
   "pick.set": "Setlist",
   "pick.noSets": "No setlists",
   "pick.newPage": "New page “{name}”",
