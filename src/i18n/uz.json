@@ -168,6 +168,8 @@
   "hold.added": "Sevimlilarda — yelpigʻichda birinchi",
   "hold.edit": "Butun panel",
   "hold.help": "Yoʻriqnoma",
+  "tv.settings": "Sozlamalar",
+  "tv.toolSettings": "Asbob sozlamalari",
   "streak.title": "Zarbdor rejim",
   "streak.weeks": [
     "{n} hafta"
@@ -4094,6 +4096,8 @@
   "sl.noteAdded": "Eslatma qoʻshildi",
   "fan.more": "Barcha asboblar",
   "fan.hint": "«Asboblar»ni tepaga torting: sevimlilar",
+  "fan.favs": "Sevimli asboblar",
+  "fan.favsSub": "Yelpigʻichda va tezkor qatorda birinchi",
   "fan.on": "Asboblar yelpigʻichi",
   "nav.settings": "Sozlamalar",
   "nav.train": "Trenajyorlar",

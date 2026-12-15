@@ -138,5 +138,10 @@
   "steps": "Looper steps",
   "step.rec": "Record",
   "step.loop": "Loop",
-  "step.layer": "Layer"
+  "step.layer": "Layer",
+  "tip.title": "The main button",
+  "tip.1": "Tap — record, tap again — loop, then each tap — a new layer",
+  "tip.2": "Double-tap while layering — replace; hold while playing — double the loop",
+  "tip.3": "Swipe the button left — undo a layer, right — redo",
+  "tip.ok": "Got it"
 }

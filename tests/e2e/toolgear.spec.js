@@ -1,0 +1,92 @@
+// Одна ⚙ в шапке окна у всех инструментов (разбор экранов, 14.12.2026): ⚙ открывает шторку настроек инструмента,
+// последняя строка шторки — «Инструкция»; касание названия — тоже инструкция; разделы вокала — в названии «Вокал ▾»
+import { test, expect } from './melete.js';
+
+const HEAD_COG = '.tview .tvhd [data-tv="cog"]';
+
+for (const id of ['tuner', 'timer', 'piano']) {
+  test('⚙ в шапке: ' + id + ' — шторка настроек, внизу «Инструкция»', async ({ page, melete, errors }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await melete.open();
+    await melete.openTool(id);
+    await page.waitForSelector('.tview', { timeout: 15_000 });
+    await expect(page.locator(HEAD_COG)).toHaveCount(1);
+    await page.click(HEAD_COG); await page.waitForTimeout(600);
+    const tail = page.locator('.sheet [data-sheet-tail]');
+    await expect(tail).toHaveCount(1);
+    await expect(tail).toContainText('Инструкция');
+    await tail.click(); await page.waitForTimeout(700);
+    await expect(page.locator('.helpcard').first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
+test('⚙ в шапке: в самом окне второй ⚙ спрятан (тюнер, таймер)', async ({ page, melete, errors }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open();
+  await melete.openTool('tuner');
+  await page.waitForSelector('.tview', { timeout: 15_000 });
+  await expect(page.locator('.tview .tvhost [data-x="tset"]').first()).toBeHidden();
+  await page.locator('.tview [data-tv="close"]').first().click().catch(() => {}); await page.waitForTimeout(600);
+  await melete.openTool('timer');
+  await page.waitForSelector('.tview[data-tool="timer"]', { timeout: 15_000 });
+  await expect(page.locator('.tview .tvhost [data-x="psettings"]').first()).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('⚙ в шапке пэда открывает его прежнюю шторку', async ({ page, melete, errors }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open();
+  await melete.openTool('drone');
+  await page.waitForSelector('.tview', { timeout: 15_000 });
+  await page.click(HEAD_COG); await page.waitForTimeout(600);
+  await expect(page.locator('.sheet')).toHaveCount(1);
+  await expect(page.locator('.sheet [data-sheet-tail]')).toHaveCount(1);
+  await expect(page.locator('.dbar [data-x="dset"]')).toBeVisible(); // своя ⚙ пэда на месте
+  expect(errors).toEqual([]);
+});
+
+test('название окна — тоже инструкция (у инструмента без списка)', async ({ page, melete, errors }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open();
+  await melete.openTool('tuner');
+  await page.waitForSelector('.tview', { timeout: 15_000 });
+  await page.click('.tview .tvhd [data-tv="help"]'); await page.waitForTimeout(700);
+  await expect(page.locator('.helpcard').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('вокал: разделы — в списке под названием «Вокал ▾», второй строки нет', async ({ page, melete, errors }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open({ settings: { vocal: { range: { lo: 48, hi: 64 } } } });
+  await melete.openTool('vocal');
+  await page.waitForSelector('.tview .vc', { timeout: 15_000 });
+  await expect(page.locator('.tview .stitle2')).toContainText('Вокал');
+  await expect(page.locator('.tview .vc > .vchd').first()).toBeHidden();
+  await page.click('.tview [data-tv="grp"]'); await page.waitForTimeout(300);
+  await expect(page.locator('.tview .tvsecs [data-tv-sec]')).toHaveCount(3);
+  await page.click('.tview [data-tv-sec="improv"]'); await page.waitForTimeout(500);
+  await expect(page.locator('.tview .vc [data-x="scale"]').first()).toBeVisible(); // импровизация: выбор лада
+  await expect(page.locator('.tview .tvgrpmenu')).toBeHidden();                   // список закрылся
+  expect(errors).toEqual([]);
+});
+
+test('«Настройки → Главная и веер»: веер, чувствительность, любимые; со страницы, открытой с Главной, — только «Готово»', async ({ page, melete, errors }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open();
+  await melete.click('[data-act="panel"]'); await page.waitForTimeout(600);
+  await melete.click('#panelLayer [data-pp="fan"]'); await page.waitForTimeout(500);
+  await expect(page.locator('#panelLayer [data-psw="radial"]')).toHaveCount(1);
+  await expect(page.locator('#panelLayer [data-seg="fansens"]')).toHaveCount(1);
+  await expect(page.locator('#panelLayer [data-quickedit]')).toHaveCount(1);
+  // «‹» — назад в корень настроек
+  await page.click('#panelLayer [data-pback]'); await page.waitForTimeout(400);
+  await expect(page.locator('#panelLayer [data-pp="fan"]')).toBeVisible();
+  // страница, открытая прямо (не из корня): «‹» нет, «Готово» возвращает на Главную
+  await page.click('#panelLayer [data-act="pclose"]'); await page.waitForTimeout(600);
+  await page.evaluate(() => window.__melete.openPanel('sound')); await page.waitForTimeout(600);
+  await expect(page.locator('#panelLayer [data-pback]')).toHaveCount(0);
+  await page.click('#panelLayer [data-act="pclose"]'); await page.waitForTimeout(600);
+  await expect(page.locator('#panelLayer')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
