@@ -24,77 +24,36 @@ export function anglesFor(n, lo = -SPREAD / 2, hi = SPREAD / 2) {
   const step = (hi - lo) / (n - 1);
   return Array.from({ length: n }, (_, i) => lo + i * step);
 }
-// Раскладка лепестков по экрану (слово автора 13.12.2026: кружки налезали друг на друга, подписи обрезались). Одно правило масштаба u — от размера экрана
-// (узкий 320 → 0,82, планшет → 1,3); лепесток — значок и подпись в коробке bw × bh. Лепестки идут кольцами вокруг пальца: куда коробка помещается
-// в экран (у нижнего края — только вверх, посередине — полное кольцо), там и лежат, не задевая друг друга; не помещается — второе, третье кольцо
-// снаружи (первые в списке — ближе к пальцу и сверху). Возвращает точки (от пальца: x вправо, y вниз), u и v — «несвобода» (0 — всё свободно).
-const PETAL_TOP = 30; // коробка лепестка начинается на столько выше его точки (значок 48 u + подпись)
+// Раскладка (слово автора 15.12.2026: кольцо «разбросано» поверх главной, значки налезают на текст и карточки — нужно аккуратно,
+// минималистично, в духе быстрого меню старого iPhone). Вместо кольца — одна тёмная панель-сетка по центру экрана по ширине:
+// до девяти значков — 3 × 3, больше — по 4–5 в ряд; неполный последний ряд — по центру. Панель стоит над пальцем (у нижнего края — так
+// и выходит: прямо над большим пальцем), не помещается — под ним, иначе по середине экрана. Масштаб u — от размера экрана
+// (узкий 320 → 0,82, планшет → 1,3). Возвращает точки центров ячеек (от пальца: x вправо, y вниз; у каждой w, h — коробка ячейки),
+// panel — коробку панели от пальца, v — «несвобода» (0 — всё в экране).
+export const CELL_W = 86, CELL_H = 92, PAN_PAD = 12, PAN_GAP = 28;
 export function layoutFan(n, cx, cy, W = 390, H = 844) {
-  const u = Math.max(0.82, Math.min(1.3, Math.min(W, H * 0.55) / 390)), bw = 70 * u, bh = 66 * u, top = PETAL_TOP * u, gap = 2; // теснее (слово автора 14.12.2026)
-  // Чистое кольцо (слово автора 13.12.2026: «странно» — значки были разбросаны двумя рядами): до восьми лепестков стоят РОВНО по одной
-  // окружности, с равными углами, над точкой касания и целиком в экране; радиус — наименьший, при котором коробки не задевают друг друга
-  if (n >= 1 && n <= 10) {
-    for (let R = 78 * u; R <= 150 * u; R += 3 * u) {
-      const A = Array.from({ length: n }, (_, i) => (360 * i) / n), P = A.map((a) => ({ x: Math.sin((a * Math.PI) / 180) * R, y: -Math.cos((a * Math.PI) / 180) * R }));
-      if (!P.every((p, i) => P.every((q, j) => j <= i || Math.abs(p.x - q.x) >= bw + gap || Math.abs(p.y - q.y) >= bh + gap))) continue;
-      const loX = R + bw / 2 + 4, hiX = W - R - bw / 2 - 4, loY = R + top + 10, hiY = H - R - (bh - top) - 6;
-      if (loX > hiX || loY > hiY) break; // по высоте или ширине кольцо целиком не помещается — прежняя раскладка дугами
-      const near = cy - R - 46 * u, Cx = Math.max(loX, Math.min(hiX, W / 2)), Cy = Math.max(loY, Math.min(hiY, Math.max(near - 150 * u, Math.min(near, H / 2)))); // и по высоте к середине экрана, но не дальше 150 u от прежнего места над пальцем // по центру экрана по ширине (слово автора 14.12.2026), над точкой касания по высоте
-      return { u, lo: -180, hi: 180, full: true, v: 0, bw, bh, top, pts: P.map((p, i) => ({ a: A[i], x: Cx - cx + p.x, y: Cy - cy + p.y, ring: 0, i })) };
-    }
-  }
-  const pos = (r, a) => ({ x: Math.sin((a * Math.PI) / 180) * r, y: -Math.cos((a * Math.PI) / 180) * r });
-  const inside = (p) => cx + p.x - bw / 2 >= 4 && cx + p.x + bw / 2 <= W - 4 && cy + p.y - top >= 10 && cy + p.y - top + bh <= H - 6;
-  const bad = (pts) => {
-    const B = pts.map((p) => ({ l: cx + p.x - bw / 2, t: cy + p.y - top, r: cx + p.x + bw / 2, b: cy + p.y - top + bh }));
-    let v = 0;
-    B.forEach((a, i) => {
-      v += (Math.max(0, 4 - a.l) + Math.max(0, a.r - (W - 4)) + Math.max(0, 10 - a.t) + Math.max(0, a.b - (H - 6))) * 60;
-      for (let j = i + 1; j < B.length; j++) { const w = Math.min(a.r, B[j].r) - Math.max(a.l, B[j].l) + gap, h = Math.min(a.b, B[j].b) - Math.max(a.t, B[j].t) + gap; if (w > 0 && h > 0) v += w * h; }
-    });
-    return v;
-  };
-  const apart = (r, x, y) => { const p = pos(r, x), q = pos(r, y); return Math.abs(p.x - q.x) >= bw + gap + 2 || Math.abs(p.y - q.y) >= bh + gap + 2; };
-  // допустимый промежуток углов кольца радиуса r вокруг «вверх» (0°): пока коробка внутри экрана; весь круг — full
-  const span = (r) => {
-    let lo = 0, hi = 0;
-    if (!inside(pos(r, 0))) return { lo: 0, hi: 0, full: false };
-    while (hi < 180 && inside(pos(r, hi + 1))) hi++;
-    while (lo > -180 && inside(pos(r, lo - 1))) lo--;
-    return hi - lo >= 359 ? { lo: -180, hi: 180, full: true } : { lo, hi, full: false };
-  };
-  // c лепестков кольца: полное — через равные углы от «вверх» по часовой; дуга — с равным шагом симметрично; самый малый шаг, при котором соседи
-  // не задевают друг друга (чуть шире — для воздуха); null — не помещаются
-  const arrange = (r, g, c) => {
-    if (g.full) { if (c === 1) return [0]; const A = Array.from({ length: c }, (_, i) => (360 * i) / c); return A.every((a, i) => apart(r, A[(i + c - 1) % c], a)) ? A : null; }
-    const mid = (g.lo + g.hi) / 2;
-    if (c === 1) return [mid];
-    const make = (st) => Array.from({ length: c }, (_, i) => mid + (i - (c - 1) / 2) * st), free = (A) => A.every((a, i) => !i || apart(r, A[i - 1], a)), room = (g.hi - g.lo) / (c - 1);
-    for (let st = 2; st <= room + 1e-9; st += 0.5) if (free(make(st))) { const w = Math.min(room, st * 1.15); return make(free(make(w)) ? w : st); }
-    return null;
-  };
-  const build = (pitch) => {
-    const rings = [];
-    for (let k = 0; k < 6; k++) { const r = (100 + k * (pitch / u)) * u, g = span(r); let cap = g.hi === g.lo && !g.full ? 0 : 1; while (cap && cap < 14 && arrange(r, g, cap + 1)) cap++; rings.push({ r, g, cap }); }
-    // сколько колец нужно, и сколько лепестков на каждом (поровну, внутренние — не меньше внешних)
-    let m = 1, sum = rings[0].cap;
-    while (sum < n && m < rings.length) sum += rings[m++].cap;
-    const pts = [];
-    let left = n, idx = 0;
-    for (let k = 0; k < m && left > 0; k++) {
-      const R = rings[k], c = Math.max(1, Math.min(R.cap || 1, Math.ceil(left / (m - k)))), A = arrange(R.r, R.g, c) || Array.from({ length: c }, (_, i) => i * 20);
-      A.forEach((a) => pts.push({ a, ...pos(R.r, a), ring: k, i: idx++ }));
-      left -= c;
-    }
-    return { pts, g: rings[0].g };
-  };
-  let L = null, v = Infinity;
-  for (const pitch of [82, 92, 104, 118]) { const C = build(pitch * u), vc = bad(C.pts); if (vc < v) { L = C; v = vc; } if (v === 0) break; }
-  return { u, lo: L.g.lo, hi: L.g.hi, full: L.g.full, pts: L.pts, v, bw, bh, top };
+  n = Math.max(1, n);
+  let u = Math.max(0.82, Math.min(1.3, Math.min(W, H * 0.55) / 390));
+  const cols = n <= 9 ? Math.min(3, n) : W >= 600 ? 5 : 4, rows = Math.ceil(n / cols);
+  const width = () => cols * CELL_W * u + 2 * PAN_PAD * u;
+  if (width() > W - 24) u *= (W - 24) / width(); // узкий экран: панель целиком в ширину
+  const cw = CELL_W * u, ch = CELL_H * u, pad = PAN_PAD * u, gap = PAN_GAP * u, pw = cols * cw + 2 * pad, ph = rows * ch + 2 * pad, T = 10, B = H - 6;
+  let top, side;
+  if (cy - gap - ph >= T) { top = cy - gap - ph; side = 'above'; }
+  else if (cy + gap + ph <= B) { top = cy + gap; side = 'below'; }
+  else { top = Math.max(T, (H - ph) / 2); side = 'center'; }
+  const left = Math.max(12, (W - pw) / 2), v = Math.max(0, top + ph - B) + Math.max(0, left + pw - (W - 12));
+  const pts = Array.from({ length: n }, (_, i) => {
+    const r = Math.floor(i / cols), c = i % cols, inRow = r === rows - 1 ? n - r * cols : cols, off = ((cols - inRow) * cw) / 2;
+    return { i, ring: 0, a: 0, w: cw, h: ch, x: left + pad + off + c * cw + cw / 2 - cx, y: top + pad + r * ch + ch / 2 - cy };
+  });
+  return { u, lo: -180, hi: 180, full: true, v, bw: cw, bh: ch, top: ch / 2, cols, rows, side, pts, panel: { x: left - cx, y: top - cy, w: pw, h: ph } };
 }
-// Какой лепесток под пальцем по раскладке layoutFan (px, py — от точки, где палец лёг): ближайший значок; мёртвая зона у центра, далеко от всех — null
+// Какой лепесток под пальцем по раскладке layoutFan (px, py — от точки, где палец лёг): ячейка, в коробку которой попал палец;
+// мёртвая зона у точки касания (отпустить там — ничего) и мимо панели — null
 export function petalNear(px, py, pts, u = 1, dead = DEAD_PX) {
   if (!pts.length || Math.hypot(px, py) < dead * u) return null;
+  if (pts[0].w) { const k = pts.findIndex((p) => Math.abs(px - p.x) <= p.w / 2 && Math.abs(py - p.y) <= p.h / 2); return k < 0 ? null : k; }
   let best = -1, bd = 1e9;
   pts.forEach((p, i) => { const d = Math.hypot(px - p.x, py - (p.y - 6 * u)); if (d < bd) { bd = d; best = i; } });
   return bd <= 50 * u ? best : null;
@@ -125,10 +84,11 @@ export function bindFan(host, o) {
     if (!ov) return;
     const L = items(), Y = lay();
     ov.style.setProperty('--fu', Y.u.toFixed(3));
-    ov.innerHTML = '<div class="fn-cent">' + (level ? '‹' : '') + '</div>' + L.map((it, i) => {
-      const x = Y.pts[i].x, y = Y.pts[i].y;
+    const P = Y.panel;
+    ov.innerHTML = '<div class="fn-pan" style="left:' + P.x.toFixed(1) + 'px;top:' + P.y.toFixed(1) + 'px;width:' + P.w.toFixed(1) + 'px;height:' + P.h.toFixed(1) + 'px"></div><div class="fn-cent">' + (level ? '‹' : '') + '</div>' + L.map((it, i) => {
+      const p = Y.pts[i];
       const id = it.id, ico = it.more ? '<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></svg>' : o.icon(id), nm = it.more ? o.moreName : o.name(id);
-      return '<div class="fn-p' + (i === active ? ' on' : '') + '" data-i="' + i + '" style="left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px"><span class="fn-i" style="background:' + (it.more ? 'var(--fill)' : o.color(id)) + '">' + ico + '</span><span class="fn-n">' + nm + '</span></div>';
+      return '<div class="fn-p' + (i === active ? ' on' : '') + (it.more ? ' more' : '') + '" data-i="' + i + '" style="left:' + (p.x - p.w / 2).toFixed(1) + 'px;top:' + (p.y - p.h / 2).toFixed(1) + 'px;width:' + p.w.toFixed(1) + 'px;height:' + p.h.toFixed(1) + 'px"><span class="fn-i" style="background:' + (it.more ? 'rgba(255,255,255,.22)' : o.color(id)) + '">' + ico + '</span><span class="fn-n">' + nm + '</span></div>';
     }).join('');
   };
   const close = (why) => {

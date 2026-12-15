@@ -56,4 +56,23 @@ describe('веер инструментов', () => {
     L.pts.forEach((p, i) => expect(petalNear(p.x, p.y - 6 * L.u, L.pts, L.u), String(i)).toBe(i));
     expect(petalNear(0, -10, L.pts, L.u)).toBeNull(); expect(petalNear(0, 60, L.pts, L.u)).toBeNull(); expect(petalNear(0, -L.pts.length * 90, L.pts, L.u)).toBeNull();
   });
+  // 15.12.2026: кольцо «разбросано» поверх главной — вместо него панель-сетка, как быстрое меню старого iPhone
+  it('панель: ячейки ровной сеткой, внутри панели, панель в экране и над пальцем у нижнего края', () => {
+    for (const [W, H] of [[320, 640], [360, 740], [390, 844], [412, 915], [768, 1024]]) for (const n of [3, 5, 8, 9, 12]) {
+      const cy = H - 40, cx = W * 0.6, L = layoutFan(n, cx, cy, W, H), P = L.panel;
+      expect(L.v, W + 'x' + H + '/' + n).toBe(0);
+      expect(cx + P.x).toBeGreaterThanOrEqual(12); expect(cx + P.x + P.w).toBeLessThanOrEqual(W - 12 + 1e-6);
+      expect(P.y + P.h).toBeLessThan(0); // над пальцем
+      L.pts.forEach((p) => { expect(p.x - p.w / 2).toBeGreaterThanOrEqual(P.x - 1e-6); expect(p.x + p.w / 2).toBeLessThanOrEqual(P.x + P.w + 1e-6); expect(p.y + p.h / 2).toBeLessThanOrEqual(P.y + P.h + 1e-6); });
+      L.pts.forEach((p, i) => L.pts.forEach((q, j) => { if (j > i) expect(Math.abs(p.x - q.x) >= p.w - 1e-6 || Math.abs(p.y - q.y) >= p.h - 1e-6).toBe(true); }));
+    }
+    const nine = layoutFan(9, 195, 800, 390, 844); expect(nine.cols).toBe(3); expect(nine.rows).toBe(3);
+    expect(Math.abs(nine.panel.x + nine.panel.w / 2 - (195 - 195))).toBeLessThan(1); // по центру экрана по ширине
+    const high = layoutFan(9, 195, 120, 390, 844); expect(high.side).toBe('below'); expect(high.v).toBe(0);
+  });
+  it('панель: мимо ячеек — ничего', () => {
+    const L = layoutFan(9, 195, 800, 390, 844), P = L.panel;
+    expect(petalNear(P.x - 20, P.y + 40, L.pts, L.u)).toBeNull(); expect(petalNear(P.x + P.w / 2, P.y - 30, L.pts, L.u)).toBeNull();
+    expect(petalNear(L.pts[4].x, L.pts[4].y, L.pts, L.u)).toBe(4);
+  });
 });
