@@ -91,7 +91,7 @@ class AirVoice extends AudioWorkletProcessor {
     this.incF = (f * 3 * Math.pow(2, (this.fifthDet + vibCents) / 1200) / sr) * TBL; this.incS = (f * 0.5 / sr) * TBL; this.incP = (f * Math.pow(2, vibCents / 1200) / sr) * TBL;
     if (f !== this.fTuned) {
       this.fTuned = f;
-      coef(this.lpc, 'lp', Math.max(700, Math.min(18000, f * (R.cut || 7) * this.bright)), 0.3, sr);
+      coef(this.lpc, 'lp', Math.max(R.lpFloor ? R.lpFloor * this.bright : 700, Math.min(18000, f * (R.cut || 7) * this.bright)), 0.3, sr); // как lpCut в airsound.js
       const fc = Math.min(9000, f * 2); coef(this.bpc, 'bp', fc, 0.9, sr); this.useHp = fc < 1200; if (this.useHp) coef(this.hpc, 'hp', 350, 0.7, sr);
       if (R.thump) coef(this.thc, 'lp', Math.min(900, f * 2.5), 0.7, sr);
     }
