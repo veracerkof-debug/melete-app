@@ -108,13 +108,21 @@ function top() {
 }
 function listHTML() {
   const q = G.q.trim().toLowerCase(), match = (s) => !q || (s.title + ' ' + s.artist).toLowerCase().includes(q);
+  const attN = {}; // у песни в сет-листе есть вложения — значок ✎ с числом
+  if (G.set) G.set.items.forEach((x) => { if (x.att) attN[x.id] = x.att; });
   const row = (s, i) => '<button class="grow" data-song="' + esc(s.id) + '">' + (i != null ? '<span class="gnum">' + (i + 1) + '</span>' : '') + '<span class="gt"><b>' + esc(s.title) + '</b>' + (s.artist ? '<i>' + esc(s.artist) + '</i>' : '') + '</span>' +
-    '<span class="gmeta">' + esc([s.key, s.bpm ? t('bpm', { n: s.bpm }) : '', s.audio ? '♪' : ''].filter(Boolean).join(' · ')) + '</span></button>';
+    '<span class="gmeta">' + esc([s.key, s.bpm ? t('bpm', { n: s.bpm }) : '', s.audio ? '♪' : '', attN[s.id] ? '✎ ' + attN[s.id] : ''].filter(Boolean).join(' · ')) + '</span></button>';
   const setIds = G.set ? G.set.items.map((x) => x.id) : [];
   const setSongs = setIds.map((id) => G.songs.find((s) => s.id === id)).filter(Boolean);
   return top() + '<main class="gmain">' + (G.set ? '<h2>' + esc(G.set.title || t('set')) + '</h2><div class="glist">' + setSongs.map((s, i) => row(s, i)).join('') + '</div>' :
     '<input class="gsearch" data-k="q" type="search" placeholder="' + esc(t('search')) + '" value="' + esc(G.q) + '" aria-label="' + esc(t('search')) + '"><div class="glist">' +
     (G.songs.filter(match).map((s) => row(s)).join('') || '<p class="gempty">' + esc(t('empty')) + '</p>') + '</div>') + '</main>';
+}
+// Вложения к песне в сет-листе: места Писания и заметки — свёрнутыми строками над текстом песни
+function attHTML(list) {
+  if (!Array.isArray(list) || !list.length) return '';
+  const label = (a) => (a.kind === 'bible' ? a.ref : a.title || (String(a.text || '').split('\n').find((l) => l.trim()) || '').trim().slice(0, 40) || t('note'));
+  return '<div class="gatt">' + list.map((a) => '<details><summary>' + (a.kind === 'bible' ? '✝ ' : '✎ ') + esc(label(a)) + '</summary>' + (a.text ? '<p>' + esc(a.text) + '</p>' : '') + '</details>').join('') + '</div>';
 }
 function songHTML() {
   const s = G.song, n = shiftOf(), k = s.k ? shiftKey(s.k, n) : null;
@@ -126,6 +134,7 @@ function songHTML() {
     '<label>' + esc(t('capo')) + ' ' + step('capo', prefs.capo) + '</label><label>' + esc(t('size')) + ' ' + step('size', prefs.size) + '</label></div>' +
     (s.files && s.files.length ? '<div class="gaudio">' + (s.files.length > 1 ? '<select data-k="file">' + s.files.map((f) => '<option value="' + esc(f.id) + '">' + esc(f.name) + '</option>').join('') + '</select>' : '') +
       '<audio controls preload="none" data-file="' + esc(s.files[0].id) + '"></audio></div>' : '') +
+    attHTML(s.att) +
     (s.notes ? '<pre class="gtext">' + lyricsHTML(chordsAbove(s.notes), n, s.k) + '</pre>' : '<p class="gempty">' + esc(t('noText')) + '</p>') + '</main>';
 }
 function render() {
