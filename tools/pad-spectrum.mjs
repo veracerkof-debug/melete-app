@@ -1,9 +1,10 @@
-// Спектр пэда модуля «Дрон» без браузера: node tools/pad-spectrum.mjs [--old] [--json файл]
+// Спектр пэда модуля «Дрон» без браузера: node tools/pad-spectrum.mjs [--old] [--bright] [--json файл]
 // Голоса считает настоящий движок (src/audio/wl/airvoice.worklet.js — тот же код, что в AudioWorklet приложения),
 // дальше — путь сигнала drone.js: уровень ноты и слоя, медленный фильтр «Движения» (без качания), общая цепочка
 // пэдов (срез «Низ», два звена «Верх», «Место под голос»), шимер. Фильтры цепочки — по формулам спецификации Web Audio:
 // у lowpass и highpass Q задаётся в дБ, у peaking — обычным числом. Зал и эффекты шины не входят: это сухой звук пэда.
 // --old — цепочка, как была до 15.12.2026 (Q срезов «обычными» числами, а Web Audio читал их в дБ), для сравнения.
+// --bright — «Яркость» 0 / 0,5 / 1 на ступени «средне» (средний слой и все три), вместо таблицы ступеней.
 // Случайность голосов (фазы, плавание) — с постоянным зерном: два запуска дают одно и то же
 import { readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -11,7 +12,7 @@ import { normalizeDrone, stepped, layeredNotes, layerVolOf, toneTilt, subK, AIRS
 import { airOf } from '../src/audio/airsound.js';
 
 const SR = 48000, SEC = 9, TAIL = 3; // считаем 9 с, слушаем последние 3 (нарастание и мерцание уже вошли)
-const args = process.argv.slice(2), OLD = args.includes('--old'), jsonAt = args.indexOf('--json');
+const args = process.argv.slice(2), OLD = args.includes('--old'), BR = args.includes('--bright'), jsonAt = args.indexOf('--json');
 
 // ---- движок голоса из файла ворклета, в песочнице с глобалами AudioWorklet
 let seed = 12345;
@@ -112,6 +113,8 @@ export function padSpectrum(d0, Qs = OLD ? Q_OLD : Q_NOW) {
       if (type === 'sine') put(f, amp); else for (let h = 1; h * f < 20000; h += 2) put(f * h, amp * 8 / (Math.PI * Math.PI * h * h));
     }));
   }
+  const sg = ds.stepG || 1; // громкость ступени (тихо/громко) — общий множитель пэда
+  if (sg !== 1) for (let k = 0; k < P.length; k++) P[k] *= sg * sg;
   return P;
 }
 export function summary(P) {
@@ -130,7 +133,14 @@ if (process.argv[1] && process.argv[1].endsWith('pad-spectrum.mjs')) {
   console.log((OLD ? 'Цепочка до 15.12.2026 (горбы у срезов)' : 'Цепочка сейчас') + '; ля, квинта; срезы по умолчанию: Низ 70 Гц, Верх 7 кГц, «Место под голос»');
   console.log('полосы — доля энергии в дБ от всей (0 — вся энергия в полосе, −20 — сотая часть, −40 — десятитысячная)');
   console.log('тембр     ступень  слои       центр Гц  ' + BANDS.map(([, , n]) => pad(n, 9)).join('') + '   ср.кв. дБ');
-  Object.keys(FACTORY).forEach((sound) => [0, 1, 2].forEach((lvl) => Object.entries(SETS).forEach(([sn, layers]) => {
+  if (BR) { // «Яркость» от 0 до 1 на ступени «средне»: насколько сдвигается звук
+    Object.keys(FACTORY).forEach((sound) => ['средний', 'все три'].forEach((sn) => [0, 0.5, 1].forEach((bright) => {
+      seed = 12345;
+      const s = summary(padSpectrum({ sound, pc: 9, chord: 'fifth', layers: SETS[sn], lvl: 1, bright }));
+      rows.push({ sound, bright, layers: sn, ...s });
+      console.log(sound.padEnd(9) + ' ярк ' + String(bright).padEnd(4) + ' ' + sn.padEnd(10) + pad(s.centroid, 8) + '  ' + s.db.map((x) => pad(x, 9)).join('') + pad(s.rmsDb, 10));
+    })));
+  } else Object.keys(FACTORY).forEach((sound) => [0, 1, 2].forEach((lvl) => Object.entries(SETS).forEach(([sn, layers]) => {
     seed = 12345;
     const s = summary(padSpectrum({ sound, pc: 9, chord: 'fifth', layers, lvl }));
     rows.push({ sound, lvl, layers: sn, ...s });

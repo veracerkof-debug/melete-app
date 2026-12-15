@@ -28,6 +28,18 @@ describe('ступени пэда', () => {
     expect(m).toBeGreaterThan(a); expect(m).toBeLessThan(b);
     expect(stepped(d, NaN)).toBe(d);
   });
+  it('ступени меняют и громкость всего пэда: тихо −4 дБ, средне как есть, громко +2,5 дБ (15.12.2026)', () => {
+    const d = base('warm'), dB = (x) => 20 * Math.log10(x);
+    expect(dB(stepped(d, 0).stepG)).toBeCloseTo(-4, 5); expect(stepped(d, 1).stepG).toBeUndefined(); expect(dB(stepped(d, 2).stepG)).toBeCloseTo(2.5, 5);
+    const m = dB(stepped(d, 1.5).stepG); expect(m).toBeGreaterThan(0); expect(m).toBeLessThan(2.5);
+    expect(dB(padPeak(stepped(d, 2)) / padPeak(d))).toBeGreaterThan(2.5); // громко = +2,5 дБ и ещё ярче/полнее верх
+  });
+  it('громко со всеми слоями и шимером на максимуме всё ещё без перегруза (< 0 дБ)', () => {
+    for (const s of Object.keys(SOUNDS)) for (const ch of Object.keys(CHORDS)) {
+      const d = stepped({ ...base(s), chord: ch, shimmer: 1, layerVol: { 2: 1, 3: 1, 4: 1 } }, 2);
+      expect(20 * Math.log10(padPeak(d)), s + ' ' + ch).toBeLessThan(0);
+    }
+  });
   it('на самой громкой ступени пик пэда не перегружает (< 0 дБ)', () => {
     for (const s of Object.keys(SOUNDS)) for (const ch of Object.keys(CHORDS)) {
       const d = stepped({ ...base(s), chord: ch }, 2);
@@ -63,5 +75,19 @@ describe('приёмы Upperroom', () => {
   });
   it('далёкая тональность — не кварта, не квинта, не та же', () => {
     expect(isFar(7, 2)).toBe(false); expect(isFar(2, 9)).toBe(false); expect(isFar(4, 2)).toBe(true); expect(isFar(0, 6)).toBe(true); expect(isFar(3, 3)).toBe(false);
+  });
+});
+
+// «Яркость» и пол фильтра голоса (15.12.2026): у тёплого и органа пол 700 Гц съедал всю ручку на средних и низких нотах
+import { lpCut, AIR } from '../src/audio/airsound.js';
+describe('пол фильтра голоса', () => {
+  it('без lpFloor — как раньше: не ниже 700 Гц', () => {
+    expect(lpCut(AIR.pglass, 100, 0.5)).toBe(700); expect(lpCut(AIR.pglass, 1000, 1)).toBeCloseTo(5500);
+  });
+  it('тёплый и орган: при яркости по умолчанию пол те же ~700 Гц, а ручка двигает его вместе со срезом', () => {
+    for (const [k, b] of [['pwarm', 0.45 + 0.38 * 1.1], ['porgan', 0.45 + 0.45 * 1.1]]) {
+      expect(Math.abs(lpCut(AIR[k], 110, b) - 700), k).toBeLessThan(10); // низкая нота — срез упирается в пол
+      expect(lpCut(AIR[k], 110, 0.45), k).toBeLessThan(450); expect(lpCut(AIR[k], 110, 1.55), k).toBeGreaterThan(1100);
+    }
   });
 });

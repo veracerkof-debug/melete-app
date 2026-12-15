@@ -164,18 +164,20 @@ export function padPeak(d0, { vol = 0.7 } = {}) {
       sq += a * a;
     });
   }
-  return Math.sqrt(sq) * 3.2 * vol;
+  return Math.sqrt(sq) * 3.2 * vol * (d0.stepG || 1);
 }
 
 // Ступени пэда (из курса Upperroom: динамика песни — ступенями, а не качелями «громко–тихо»): тихо — верх закрыт, только
 // низкий и средний слои, шимер почти не слышен; средне — как настроено; громко — ярче, верхний слой и шимер полнее. Это
 // не новые узлы звука, а сдвиг уже существующих живых параметров (яркость, громкость слоёв, шимер): плавно, без щелчков
-export const STEP_FX = [{ b: -0.22, hi: 0.35, sh: 0.3 }, { b: 0, hi: 1, sh: 1 }, { b: 0.2, hi: 1.35, sh: 1.8 }];
+// db — громкость всего пэда (15.12.2026): одни яркость и верхний слой давали тихо→громко всего +0,4…1,2 дБ по замеру,
+// на слух ступени почти не различались. −4 / 0 / +2,5 дБ — заметная разница, но громко не перегружает (тест ниже)
+export const STEP_FX = [{ b: -0.22, hi: 0.35, sh: 0.3, db: -4 }, { b: 0, hi: 1, sh: 1, db: 0 }, { b: 0.2, hi: 1.35, sh: 1.8, db: 2.5 }];
 export function stepped(d, f = d.lvl) {
   f = clamp(+f, 0, 2); if (!(f >= 0) || Math.abs(f - 1) < 1e-6) return d;
   const i = Math.min(1, Math.floor(f)), k = f - i, A = STEP_FX[i], B = STEP_FX[i + 1], m = (x) => A[x] + (B[x] - A[x]) * k;
   const lv = { ...d.layerVol }; lv[4] = clamp(lv[4] * m('hi'), 0, 1);
-  return { ...d, bright: clamp(d.bright + m('b'), 0, 1), shimmer: clamp(d.shimmer * m('sh'), 0, 1), layerVol: lv };
+  return { ...d, bright: clamp(d.bright + m('b'), 0, 1), shimmer: clamp(d.shimmer * m('sh'), 0, 1), layerVol: lv, stepG: Math.pow(10, m('db') / 20) };
 }
 
 export function createDrone({ mixer, getSettings, getA4 = () => 440, getBpm = () => 84 }) {
@@ -188,7 +190,7 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440, getBpm = ()
   const mf = (m) => midiFreq(m, getA4());
   // Шина пэдов микшера: громкость и выключение шины, её эффекты (волна громкости, эквалайзер…). Посылы в пространства —
   // через пост-фейдерные точки шины: ползунок и выключение глушат и хвост
-  const level = () => getSettings().vol;
+  const level = () => getSettings().vol * (nd().stepG || 1); // громкость пэда с учётом ступени (тихо/громко)
   const out = () => mixer.bus('drone') || masterNode();
   const wet = (type) => (mixer.wet ? mixer.wet('drone', type) : null);
   const KEY_K = 0.7; // несколько клавиш сразу — каждая тише, сумма не перегружает
