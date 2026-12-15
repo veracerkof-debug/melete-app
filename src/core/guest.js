@@ -8,6 +8,7 @@
 import { liveEvents } from './calendar.js';
 import { songKey, trOf } from './stage.js';
 import { fileSongs } from './files.js';
+import { attOf } from './setatt.js';
 import { keyLabel } from '../music/transpose.js';
 import { log } from './log.js';
 
@@ -74,14 +75,17 @@ export async function handleGuest(ctx, req) {
   if (req.path === '/g/v1/songs') return { status: 200, json: { songs: songs.map((s) => songCard(s, app.files, cfg)) } };
   if (req.path === '/g/v1/set') {
     const ev = cfg.scope === 'set' ? liveEvents(st).find((e) => e.id === cfg.set) : null;
-    return { status: 200, json: ev ? { id: ev.id, title: ev.title || '', items: songs.map((s) => ({ id: s.id, tr: trOf(ev, s), capo: +(((ev.stage || {})[s.id] || {}).capo) || 0 })) } : null };
+    // att — сколько вложений (места Писания, заметки) у песни в этом сет-листе; поле только там, где они есть
+    return { status: 200, json: ev ? { id: ev.id, title: ev.title || '', items: songs.map((s) => { const n = attOf(ev, s.id).length; return { id: s.id, tr: trOf(ev, s), capo: +(((ev.stage || {})[s.id] || {}).capo) || 0, ...(n ? { att: n } : {}) }; }) } : null };
   }
   if (req.path === '/g/v1/song') {
     const s = songs.find((x) => x.id === q.id);
     if (!s) return { status: 404, json: {} };
     const k = songKey(s);
+    // вложения к песне в раздаваемом сет-листе (места Писания и заметки, core/setatt.js) — только чтение, без id
+    const ev = cfg.scope === 'set' ? liveEvents(st).find((e) => e.id === cfg.set) : null, att = ev ? attOf(ev, s.id).map(({ id, ...a }) => a) : [];
     return { status: 200, json: { ...songCard(s, app.files, cfg), notes: s.notes || '', capo: +s.capo || 0, k: k ? { pc: k.pc, minor: !!k.minor, sharp: k.sharp ?? null } : null,
-      files: cfg.audio ? audioOf(app.files, s.id).map((r) => ({ id: r.id, name: r.name || '', dur: r.dur || 0 })) : [] } };
+      files: cfg.audio ? audioOf(app.files, s.id).map((r) => ({ id: r.id, name: r.name || '', dur: r.dur || 0 })) : [], ...(att.length ? { att } : {}) } };
   }
   if (req.path === '/g/v1/audio') {
     // только запись раздаваемой песни; отдаётся целиком в кэш сервера, перемотку тот делает сам
