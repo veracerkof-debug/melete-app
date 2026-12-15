@@ -56,7 +56,6 @@ import { problemOf } from '../integrity.js';
 import { APP_VERSION } from '../report.js';
 import { PLAN_IDS, dayKeyOf } from '../reading.js';
 import { planSheet } from './bibleplan.js';
-import { devicesHTML, devicesClick, devicesMount } from './devices.js';
 import { setlistsOf } from '../guest.js';
 import { WEB, SHOWCASE } from '../platform.js';
 import { studentHTML, studentClick } from './studentpage.js';
@@ -578,8 +577,16 @@ function pcWorkHTML(app) {
     (app.jobs && app.jobs.lyricsSupported() ? '<div class="cell"><span class="grow">' + t('auto.lyr') + '<span class="bksub">' + t('auto.lyrHint') + '</span></span>' + psw('autoLyr', autoLyr(st), t('auto.lyr')) + '</div>' : '') + '</div>' ));
 }
 // Страница «Устройства» (screens/devices.js): список устройств, мастер подключения, «Другие способы» — старые блоки раздач и работы компьютера
+// Код страницы большой и нужен редко — грузится при первом открытии настроек, а не при запуске (размер старта, 15.12.2026)
+let DEVS = null, devsWait = null;
+function loadDevs(then) {
+  if (DEVS) return;
+  if (!devsWait) devsWait = import('./devices.js').then((m) => { DEVS = m; }).catch((e) => { devsWait = null; log('panel', 'страница «Устройства» не загрузилась: ' + ((e && e.message) || e), 'w'); });
+  if (then) devsWait.then(() => { if (DEVS) then(); });
+}
 function linkHTML(app) {
-  return devicesHTML(app, { sections: { guest: () => guestHTML(app), localSend: () => localSendHTML(app), pcWork: () => pcWorkHTML(app), deskBg: () => deskBgHTML(app) } });
+  if (!DEVS) return '<div class="large">' + t('page.link') + '</div>';
+  return DEVS.devicesHTML(app, { sections: { guest: () => guestHTML(app), localSend: () => localSendHTML(app), pcWork: () => pcWorkHTML(app), deskBg: () => deskBgHTML(app) } });
 }
 
 // Компьютер в фоне (DEV, deskbg.js): значок в области уведомлений, закрытие крестиком — в значок. По умолчанию выключено
@@ -807,7 +814,7 @@ export function createPanel(app, onChange) {
     if (page === 'notif') mountMelete(layer);
     if (page === 'week' || shown === 'week') mountPlan(layer, app);
     if (page === 'bweek') mountBegWeek(app, layer);
-    if (page === 'link' || shown === 'link') devicesMount(app, devCtx); // сеть («Нет Wi-Fi») и обновление времени
+    if (page === 'link' || shown === 'link') { if (DEVS) DEVS.devicesMount(app, devCtx); else loadDevs(() => { if (page === 'link' || shown === 'link') render(); }); } else loadDevs(); // сеть («Нет Wi-Fi») и обновление времени
     // работа в фоне: отметки ✓ у выданных разрешений — после ответа системы
     const bb = (page === 'feat' || page === 'mods') && layer.querySelector('[data-bgbox]');
     if (bb) {
@@ -864,7 +871,7 @@ export function createPanel(app, onChange) {
       let b;
       if ((b = g('[data-pp]'))) { page = b.dataset.pp; render(); layer.scrollTop = 0; return; }
       if (g('[data-act="pclose"]')) { panel.close(); return; }
-      if (devicesClick(app, e.target, devCtx)) return; // страница «Устройства»: карточки, мастер, «Другие способы»
+      if (DEVS && DEVS.devicesClick(app, e.target, devCtx)) return; // страница «Устройства»: карточки, мастер, «Другие способы»
       if (studentClick(app, e.target, () => { render(); onChange(); })) return;
       if (classClick(app, e.target, () => { render(); onChange(); })) return;
       if (page === 'bible' && normClick(app, e.target, () => { render(); onChange(); })) return;
