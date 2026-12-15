@@ -67,7 +67,7 @@ export function helpers(page) {
       // у новичка во вкладке «Инструменты» — пять плиток (.bggrid), учебник открывается своей плиткой напрямую
       if (await page.locator('.bggrid').count()) { await page.click('.bggrid [data-open-tool="' + id + '"]'); await page.waitForTimeout(900); return; }
       await page.click('.tgrid [data-open-tool="' + rep + '"]'); await page.waitForTimeout(700);
-      if (rep !== id) { await page.click('[data-tv="grp"]'); await page.click('[data-tv-grp="' + id + '"]'); await page.waitForTimeout(900); } // отдел — из «Название ▾» в шапке
+      if (rep !== id) { await page.click('.tview [data-tv="grp"]'); await page.waitForTimeout(250); await page.click('[data-tv-grp="' + id + '"]'); await page.waitForTimeout(900); }
     },
     // Свободная сессия с окнами: layout — F | HH | QQ | SS, panes — идентификаторы модулей
     async free(layout, panes) {

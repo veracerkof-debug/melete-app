@@ -3,6 +3,8 @@
 .vc{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;gap:6px} /* размеры — от окна (.pane — контейнер): свой контейнер сужала бы правая колонка кнопок */
 .vchd{flex:none;display:flex;justify-content:center;padding:0 4px}
 .vchd .seg{max-width:420px;width:100%}
+/* в окне инструмента разделы — в названии «Вокал ▾» (разбор экранов 14.12.2026); в окне занятия переключатель остаётся */
+.tview .vc > .vchd{display:none}
 .vcstaff{flex:none;display:flex;justify-content:center;align-items:center;min-height:0;overflow:hidden;padding:0 8px;pointer-events:none}
 .vcstaff .bkscore{flex:1 1 auto;min-width:0;width:100%;max-width:none!important;height:clamp(72px,19cqh,128px);max-height:none;margin:0;overflow:visible}
 .vcstaff .bkscore .smf{font-family:"Melete Bravura","Bravura";font-size:40px;fill:var(--ink)}

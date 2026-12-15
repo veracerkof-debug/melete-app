@@ -274,7 +274,7 @@ export function createShell(app, root) {
   function go(tab, song) {
     if (panel.page) panel.close();
     setHomeEdit(false); // правка главной заканчивается при уходе с неё
-    if (tab === 'settings') { panel.open('week'); return; }
+    if (tab === 'settings') { panel.open('week', 'root'); return; } // вкладка «Настройки»: «‹» — в корень настроек
     if (tab === 'stats') { panel.open('stats'); return; }
     // Вкладку можно открыть и убранную (ссылкой «Все песни» и т.п.) — она просто не подсвечена внизу
     const changed = view.tab !== tab || (view.song || null) !== (song || null);

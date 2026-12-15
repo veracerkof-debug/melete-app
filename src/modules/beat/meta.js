@@ -20,4 +20,7 @@ export default {
   minSize: 'quarter', // меньше этого окна инструмент не пускаем (слово автора 14.11.2026)
   multitouch: true, // удары двумя пальцами по площадке
   record: false,
+  // ⚙ в шапке окна (разбор экранов 14.12.2026): gear — своя кнопка настроек, её нажимает ⚙; gearHide — что в окне прятать (дубль ⚙)
+  gear: '.ic[data-x="set"], .ryconf',
+  gearHide: '.ic[data-x="set"]',
 };

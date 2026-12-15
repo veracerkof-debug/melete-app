@@ -73,6 +73,7 @@ const PAGES = {
   feat: ['graphite', '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="6"/><circle cx="15" cy="12" r="3.5"/></svg>'],
   homes: ['graphite', '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="5" rx="1.6"/><rect x="4" y="11" width="7" height="9" rx="1.6"/><rect x="13" y="11" width="7" height="9" rx="1.6"/></svg>'],
   tabs: ['graphite', '<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 15.5h17M9.2 15.5v4M14.8 15.5v4"/></svg>'],
+  fan: ['graphite', '<svg viewBox="0 0 24 24"><path d="M12 20V12M12 12 6.3 6.3M12 12h-8M12 12l5.7-5.7M12 12h8M12 12V4"/><circle cx="12" cy="12" r="1.6"/></svg>'],
   stats: ['orange', '<svg viewBox="0 0 24 24"><path d="M5 20v-6M10 20V9M15 20v-8M20 20V5"/></svg>'],
   week: ['orange', '<svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M9 3.5v4M15 3.5v4"/></svg>'],
   sess: ['orange', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.6v6.8l5.4-3.4z"/></svg>'],
@@ -761,6 +762,11 @@ export function createPanel(app, onChange) {
     const bar = document.querySelector('[data-sndbar]'); if (bar) { bar.style.width = Math.round(Math.min(1, m.value) * 100) + '%'; bar.dataset.lvl = m.level; }
   }, 1000);
   let page = null, layer = null, input = null, lastPage = null, lastHtml = '';
+  // откуда пришли (разбор экранов 14.12.2026): страницы, пройденные внутри настроек; «‹» возвращает на предыдущую, а со страницы,
+  // открытой прямо с главной (неделя, статистика, Библия…), — туда, откуда открыли, как «Готово» (раньше — в корень настроек)
+  let trail = [];
+  // куда ведёт «‹»: прошлая страница; открыли страницу прямо с Главной или из инструмента — «‹» нет, «Готово» возвращает туда (разбор экранов 14.12.2026)
+  const backTo = () => (trail.length ? trail[trail.length - 1] : trail.out ? '' : page === 'mods' ? 'feat' : 'root');
   // Смена языка или вида: строки и стили меняются на месте — настройки остаются открытыми на той же странице
   const relang = () => { const st = app.store.state.settings; loadLang(st.lang).then(() => { app.relang(); render(); onChange(); }); };
   const devCtx = { render: () => render(), onChange: () => onChange() };
@@ -792,7 +798,7 @@ export function createPanel(app, onChange) {
     layer.style.bottom = begP ? ((document.querySelector('.tabbar') || {}).offsetHeight || 0) + 'px' : '';
     const desk = isDesk(), shown = desk && page === 'root' ? 'me' : page;
     const body = desk ? '<div class="pdesk" data-shown="' + shown + '"><aside class="pdnav">' + rootHTML(app) + '</aside><section class="pdpage" data-shown="' + shown + '">' + PAGE_HTML[shown](app) + '</section></div>' : PAGE_HTML[page](app);
-    const html = '<div class="wrap" style="padding-bottom:40px"><div class="navrow">' + (sub && !desk ? '<button class="ic sm plain" data-pp="root" aria-label="' + esc(t('panel.back')) + '">' + icons.back + '</button>' : '<span></span>') +
+    const html = '<div class="wrap" style="padding-bottom:40px"><div class="navrow">' + (sub && !desk && backTo() ? '<button class="ic sm plain" data-pback data-pp="' + backTo() + '" aria-label="' + esc(t('panel.back')) + '">' + icons.back + '</button>' : '<span></span>') +
       '<button class="link b" data-act="pclose">' + t('ui.done') + '</button></div>' + body + '</div>';
     // Статус связи, папки и синхронизации приходит каждую секунду: если экран не изменился, его не трогаем — иначе прокрутка и ввод сбрасываются («бросает наверх»)
     if (lastPage === page && html === lastHtml && layer.firstChild) return;
@@ -869,7 +875,8 @@ export function createPanel(app, onChange) {
     layer.addEventListener('click', (e) => {
       const g = (s) => e.target.closest(s);
       let b;
-      if ((b = g('[data-pp]'))) { page = b.dataset.pp; render(); layer.scrollTop = 0; return; }
+      if (g('[data-pback]')) { if (trail.length) page = trail.pop(); else if (trail.out) { panel.close(); return; } else page = page === 'mods' ? 'feat' : 'root'; render(); layer.scrollTop = 0; return; }
+      if ((b = g('[data-pp]'))) { if (b.dataset.pp !== page && !isDesk()) trail.push(page); page = b.dataset.pp; render(); layer.scrollTop = 0; return; }
       if (g('[data-act="pclose"]')) { panel.close(); return; }
       if (DEVS && DEVS.devicesClick(app, e.target, devCtx)) return; // страница «Устройства»: карточки, мастер, «Другие способы»
       if (studentClick(app, e.target, () => { render(); onChange(); })) return;
@@ -1076,14 +1083,15 @@ export function createPanel(app, onChange) {
   const onKey = (e) => { if (e.key === 'Escape' && page && !document.querySelector('#sheetLayer .scrim:not(.leaving), .ask:not(.leaving)')) panel.close(); };
   document.addEventListener('keydown', onKey);
   const panel = {
-    open(p = 'root') { page = p; render(); if (layer) layer.scrollTop = 0; },
+    // back — куда ведёт «‹» с этой страницы: 'root' — в корень настроек (вкладка «Настройки»); по умолчанию — обратно, откуда открыли
+    open(p = 'root', back) { page = p; trail = back ? [back] : []; trail.out = !back; render(); if (layer) layer.scrollTop = 0; },
     close() { page = null; render(); },
     // после перезапуска приложения — вернуть открытую страницу (если она была запомнена)
     reopen() {
       let r = null;
       try { r = JSON.parse(sessionStorage.getItem('melete.reopen') || 'null'); sessionStorage.removeItem('melete.reopen'); } catch { r = null; }
       if (!r || !r.page) return false;
-      page = r.page; render();
+      page = r.page; trail = r.page === 'root' ? [] : ['root']; render();
       if (layer) layer.scrollTop = r.y || 0;
       return true;
     },
