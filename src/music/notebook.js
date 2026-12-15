@@ -562,7 +562,8 @@ export function setlistPage(ev, songs, tr, when = '', now = Date.now(), extra = 
 
 /* ---------- команды «/» и быстрый набор ---------- */
 
-export const COMMANDS = ['h', 'h2', 'h3', 'li', 'ol', 'todo', 'quote', 'callout', 'hr', 'code', 'toggle', 'table', 'sub', 'chords', 'page', 'card', 'song', 'set', 'rec', 'setlist', 'voice', 'camera', 'date', 'tpl'];
+// «сет-лист» — одна команда (15.12.2026): шторка «Живой / Копия / Ссылка»; прежняя команда 'set' (только ссылка) убрана
+export const COMMANDS = ['h', 'h2', 'h3', 'li', 'ol', 'todo', 'quote', 'callout', 'hr', 'code', 'toggle', 'table', 'sub', 'chords', 'page', 'card', 'song', 'rec', 'setlist', 'voice', 'camera', 'date', 'tpl'];
 // Строка вида «/зап» целиком в блоке → запрос команды (без «/»), иначе null
 export const commandQuery = (text) => { const m = /^\/(\S*)$/.exec(String(text || '')); return m ? m[1].toLowerCase() : null; };
 // Команды, подходящие запросу: tr(ключ) — слово команды; совпадение по началу слова или по латинскому коду

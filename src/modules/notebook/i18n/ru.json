@@ -216,8 +216,6 @@
   "cal.done": "Добавлено в календарь",
   "cal.fail": "Не удалось добавить в календарь",
   "tasks": "{done} из {total}",
-  "cmd.set": "сет-лист",
-  "cmd.set.alias": "sl",
   "pick.set": "Сет-лист",
   "pick.noSets": "Сет-листов нет",
   "pick.newPage": "Новая страница «{name}»",
