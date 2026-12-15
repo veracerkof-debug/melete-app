@@ -1,23 +1,7 @@
 // Тюнер и метроном (разбор экранов, 14.12.2026): подсказка про колки — один раз; в настройках тюнера нет дубля «Режим новичка»;
-// режимы метронома — одной плашкой под колесом, касание открывает их настройки
 import { test, expect } from './melete.js';
 
-test('метроном: включённый тренер — плашка «+N / M т.», касание — настройки', async ({ page, melete, errors }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await melete.open({});
-  await melete.openTool('metro');
-  await page.waitForSelector('.mv', { timeout: 10_000 });
-  await expect(page.locator('.mv .mchip')).toHaveCount(0); // ничего не включено — плашки нет
-  // включить тренер в настройках (⚙ среди плиток)
-  await page.click('.mv .mtile[data-s="more"]'); await page.waitForTimeout(400);
-  await page.click('.sheet label:has([data-sw="tr"])'); await page.waitForTimeout(300);
-  await page.keyboard.press('Escape'); await page.waitForTimeout(500);
-  await expect(page.locator('.mv .mchip')).toHaveCount(1);
-  await expect(page.locator('.mv .mchip')).toContainText(' т.');
-  await page.locator('.mv .mchip').click(); await page.waitForTimeout(400);
-  await expect(page.locator('#sheetLayer [data-sw="tr"]')).toHaveCount(1);
-  expect(errors).toEqual([]);
-});
+// плашка режимов метронома — на колесе (PR «Плеер и метроном», 15.12.2026 перенесён на новый main): проверка — playermetro.spec.js
 
 test('тюнер: подсказка про колки один раз, в настройках нет «Режим новичка»', async ({ page, melete, errors }) => {
   await page.setViewportSize({ width: 390, height: 844 });
