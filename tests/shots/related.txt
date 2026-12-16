@@ -8,6 +8,9 @@ tests/e2e/notebook.spec.js
 tests/e2e/nbbar.spec.js
 tests/e2e/notebookgraph.spec.js
 tests/e2e/notebookmedia.spec.js
+tests/e2e/five.spec.js
+tests/e2e/shell.spec.js
+tests/e2e/beginner.spec.js
 tests/e2e/livenotes.spec.js
 tests/e2e/livenotes2.spec.js
 tests/e2e/songs.spec.js

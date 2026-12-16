@@ -256,3 +256,125 @@ mark.hl{border-radius:var(--r-1);color:inherit;padding:0 1px}
 .nbpick .nbvstop{width:100%;display:flex;align-items:center;justify-content:center;gap:var(--sp-2);background:var(--red);color:var(--on-tint)}
 .nbvstop svg{width:18px;height:18px}
 .nbord.on{color:var(--tint)}
+
+/* ================= Новый вид (16.12.2026, слово автора «вид блокнота весь надо переделать») =================
+   Спокойнее и легче: поля по краям, значки без серых кругов, шапка «Блокнот N» как у списка песен, страницы —
+   скруглёнными группами со строками через тонкую линию; на странице значок над заголовком, без точек у абзацев,
+   аккуратные флажки задач, мягкие выноски и таблицы; боковое дерево — светлыми строками. Разметка и data-* прежние. */
+.nbmain{padding:0 16px;gap:0}
+.nb[data-sz="quarter"] .nbmain{padding:0 6px}
+.nb[data-wide="1"] .nbmain{padding:0 8px}
+.nb .nbhead .ic,.nb .nbtop .ic,.nb .nbsh .ic{background:transparent;box-shadow:none;color:var(--ink)}
+.nb .nbhead .ic:active,.nb .nbtop .ic:active,.nb .nbsh .ic:active{background:var(--fill)}
+.nb .nbhead .ic svg,.nb .nbtop .ic svg{width:22px;height:22px;stroke-width:1.8}
+
+/* главная: шапка */
+.nbhead{flex-direction:column;align-items:stretch;gap:var(--sp-2);padding:var(--sp-1) 0 var(--sp-3)}
+.nbhrow{display:flex;align-items:center;gap:2px;min-height:52px}
+.nbhrow .nbmenu{margin-left:-10px}
+.nbht{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;padding-left:2px}
+.nbht span{font-size:var(--fs-8);font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nbht b{font-size:var(--fs-5);font-weight:700;color:var(--l2)}
+.nb .nbhead .ic.nbplus{background:var(--tint);color:var(--on-tint);margin-left:6px}
+.nb .nbhead .ic.nbplus svg{stroke-width:2.4}
+.nb .nbhead .ic.nbord.on{color:var(--tint-text);background:color-mix(in srgb,var(--tint) 14%,transparent)}
+.nbsearch{align-items:center;gap:var(--sp-2);min-height:44px;padding:0 var(--sp-4);border-radius:var(--r-pill);background:var(--cell);color:var(--l2)}
+.nbsearch>svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.nbsearch input{min-height:44px;padding:0;background:transparent;border-radius:0}
+.nb[data-sz="quarter"] .nbht span{font-size:var(--fs-6)}
+
+/* главная: группы страниц */
+.nbl{gap:0;padding-bottom:var(--sp-5)}
+.nbl>.nbsec{padding:var(--sp-3) var(--sp-4) var(--sp-2)}
+.nbl>.nbsec:first-child{padding-top:0}
+.nbgrp,.nbsubs{display:flex;flex-direction:column;gap:0;border-radius:var(--r-4);background:var(--cell);overflow:hidden;flex:none}
+.nbgrp+.nbsec{margin-top:var(--sp-3)}
+.nbgrp>.nbc,.nbsubs>.nbc{border-radius:0;box-shadow:none;background:transparent;min-height:60px;padding:var(--sp-2) var(--sp-4);gap:var(--sp-3);position:relative}
+.nbgrp>.nbc+.nbc::before,.nbsubs>.nbc+.nbc::before,.nbsubs>.nbc+.nbadd::before{content:"";position:absolute;top:0;right:0;left:52px;height:1px;transform:scaleY(.5);transform-origin:0 0;background:var(--sep)}
+.nbgrp>.nbc:active,.nbsubs>.nbc:active{background:var(--fill)}
+.nbgrp>.nbc.held,.nbsubs>.nbc.held{outline:none;background:color-mix(in srgb,var(--tint) 12%,transparent)}
+.nbc>.nbem,.nbc>.nbpi{width:28px;height:28px;font-size:22px}
+.nbc>.nbpi svg{width:22px;height:22px;stroke:var(--l2)}
+.nbct{gap:3px}
+.nbct b{font-weight:650;font-size:var(--fs-6)}
+.nbct span{font-size:var(--fs-3)}
+.nbcr{font-size:var(--fs-2);font-weight:700;padding:3px var(--sp-2)}
+.nbpn{width:16px;height:16px;color:var(--l2)}
+.nbpn svg{width:16px;height:16px}
+.nbl>.nbc[data-tpl]{margin-bottom:var(--sp-2);box-shadow:none;border-radius:var(--r-4)}
+.nbnone{padding:var(--sp-6) var(--sp-4)}
+
+/* верх страницы: тонкая полоса без кругов */
+.nbtop{min-height:48px;margin:0 -10px}
+.nbtop .ic{width:40px;height:44px;border-radius:var(--r-3)}
+.nbcrumbs{font-size:var(--fs-3)}
+.nbcr0{min-height:36px;padding:0 var(--sp-1)}
+.nbcc{font-weight:600;font-size:var(--fs-4)}
+
+/* страница: значок над заголовком, ровная левая линия текста */
+.nbsc{padding:0 0 calc(var(--sp-6) * 2)}
+.nbhd{flex-direction:column;align-items:flex-start;gap:0;padding-top:var(--sp-3);padding-left:26px}
+.nbhd .nbic{width:auto;height:auto;min-width:36px;min-height:36px;justify-content:flex-start;margin-left:-4px;padding:0 4px;border-radius:var(--r-2)}
+.nbhd .nbic:active{background:var(--fill)}
+.nbhd.em .nbic .nbem{font-size:40px;width:auto;height:auto;line-height:1.15}
+.nbhd:not(.em) .nbic{opacity:.45;min-height:32px}
+.nbhd:not(.em) .nbic .nbpi svg{width:22px;height:22px}
+.nbtitle{width:100%;padding:0;min-height:44px;font-size:calc(26px * var(--nbfs));font-weight:800;letter-spacing:-.02em}
+.nbprog{margin:var(--sp-1) 0 var(--sp-3) 26px;height:auto;min-width:0;background:none;overflow:visible;gap:var(--sp-2);border-radius:0}
+.nbpt{position:relative;width:64px;height:4px;border-radius:2px;background:var(--fill2);overflow:hidden;flex:none}
+.nbprog .nbpt i{position:absolute;inset:0 auto 0 0;background:var(--tint);border-radius:2px}
+.nbprog.all .nbpt i{background:var(--ok)}
+.nbprog b{padding:0;font-size:var(--fs-3);font-weight:600;color:var(--l2)}
+
+/* блоки: точки у абзацев убраны (место для удержания и переноса осталось — полоса слева) */
+.nbb{min-height:30px;gap:0}
+.nbm{min-width:26px;width:26px;min-height:30px;justify-content:flex-start;color:var(--l2)}
+.nbb.p .nbm::before,.nbb.h .nbm::before,.nbb.quote .nbm::before,.nbb.callout .nbm::before,.nbb.code .nbm::before,.nbb.chords .nbm::before,.nbb.hr .nbm::before,.nbb.table .nbm::before,.nbb.sub .nbm::before,.nbb.link .nbm::before{opacity:0}
+.nbb.sel .nbm::before,.nbb.lifting .nbm::before{opacity:.6!important;width:4px;height:14px;border-radius:2px;margin-left:8px}
+.nbv,.nbt{font-size:calc(var(--fs-6) * var(--nbfs));line-height:1.5}
+.nbv,.nbt{padding:4px 0}
+.nbbul{font-size:var(--fs-6);line-height:1;width:18px;text-align:center;margin-top:1px}
+.nbb.li .nbm,.nbb.ol .nbm,.nbb.todo .nbm,.nbb.toggle .nbm{align-items:flex-start;padding-top:6px;min-height:0}
+.nbb.li .nbm{padding-top:4px}
+.nbnum{font-size:var(--fs-5);font-weight:600;padding:0;width:20px}
+.nbck{width:20px;height:20px;border-radius:var(--r-1);border-width:1.5px;border-color:var(--l2)}
+.nbck svg{width:13px;height:13px}
+.nbb.todo .nbm{padding-top:5px}
+.nbtgl{width:22px;height:22px;justify-content:flex-start}
+.nbb.h1 .nbv,.nbb.h1 .nbt{font-size:calc(22px * var(--nbfs));font-weight:750;padding-top:var(--sp-4)}
+.nbb.h2 .nbv,.nbb.h2 .nbt{font-size:calc(19px * var(--nbfs));font-weight:700;padding-top:var(--sp-3)}
+.nbb.h3 .nbv,.nbb.h3 .nbt{font-size:calc(var(--fs-6) * var(--nbfs));font-weight:700;padding-top:var(--sp-2)}
+.nbb.quote .nbx{border-left:3px solid color-mix(in srgb,var(--tint) 70%,transparent);padding-left:var(--sp-3);margin:2px 0}
+.nbb.quote .nbv,.nbb.quote .nbt{font-style:normal;color:var(--l2)}
+.nbb.callout .nbx{background:color-mix(in srgb,var(--tint) 13%,var(--cell));border-radius:var(--r-3);padding:var(--sp-2) var(--sp-3);margin:4px 0}
+.nbb.code .nbx,.nbb.chords .nbx{background:var(--cell);border-radius:var(--r-3);padding:var(--sp-2) var(--sp-3);margin:4px 0;box-shadow:inset 0 0 0 1px var(--sep)}
+.nbch{background:none;padding:0}
+.nbhr hr{margin:var(--sp-2) 0}
+.nbtbl{margin:4px 0}
+.nbtw{border-radius:var(--r-3);background:var(--cell);box-shadow:inset 0 0 0 1px var(--sep)}
+.nbtbl td{border-color:var(--sep);min-width:6em}
+.nbtbl input{min-height:38px;font-size:calc(var(--fs-4) * var(--nbfs))}
+.nbtbl tr.hd td{background:transparent;border-bottom-width:1.5px}
+.nbtbl tr.hd input{font-weight:700;color:var(--l2);font-size:calc(var(--fs-3) * var(--nbfs))}
+.nbchip{font-size:var(--fs-4);padding:1px var(--sp-2)}
+.nbtail{padding:var(--sp-5) 0 0 26px}
+.nbtail .nbsec,.nbl>.nbsec,.nbside .nbsec{text-transform:none;letter-spacing:0;font-size:var(--fs-3);font-weight:700;color:var(--l2)}
+.nbtail .nbsec{padding:var(--sp-3) var(--sp-1) var(--sp-2)}
+.nbsubs .nbadd{min-height:48px;padding:0 var(--sp-4);border-radius:0;position:relative;color:var(--tint-text);font-weight:600}
+.nbsubs .nbadd svg{width:20px;height:20px}
+.nbb.sub .nbsubs{margin:4px 0}
+.nbbar{border-radius:var(--r-4);background:var(--cell);box-shadow:0 -1px 0 var(--sep),0 4px 16px rgba(0,0,0,.08);margin:0 -8px var(--sp-1)}
+
+/* боковое дерево: светлые строки, текущая — цветом темы */
+.nb[data-wide="0"] .nbside{background:var(--bg);padding:var(--sp-3) var(--sp-2) var(--sp-3) var(--sp-3);box-shadow:8px 0 24px rgba(0,0,0,.12);border-right:0}
+.nbsq{border-radius:var(--r-pill);background:var(--cell);min-height:44px}
+.nb .nbsh .ic{color:var(--tint-text)}
+.nbside .nbsec{padding:var(--sp-4) var(--sp-2) var(--sp-1)}
+.nbtr{min-height:44px;border-radius:var(--r-3);gap:2px}
+.nbtr.cur{background:color-mix(in srgb,var(--tint) 13%,transparent)}
+.nbtr.cur .nbtt{color:var(--tint-text);font-weight:650}
+.nbtg,.nbtgs{width:24px}
+.nbtt{font-size:var(--fs-5)}
+.nbtn{background:none;padding:0 var(--sp-1);color:var(--l2);font-size:var(--fs-3)}
+.nbta{opacity:.4}
+.nb[data-wide="0"] .nbtr:not(.cur) .nbta{opacity:0}
