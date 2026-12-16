@@ -22,7 +22,8 @@ const BIG_KB = 400;
 let out = '', start = [];
 beforeAll(() => {
   out = mkdtempSync(join(tmpdir(), 'melete-bundle-'));
-  execFileSync('npx', ['vite', 'build', '--outDir', out, '--emptyOutDir', '--logLevel', 'error'], { env: { ...process.env, MELETE_CHANNEL: 'dev' }, stdio: 'pipe', timeout: 170_000 });
+  // vite запускается тем же node, без npx: на Windows npx — это npx.cmd, и execFileSync его не находит (spawnSync npx ENOENT)
+  execFileSync(process.execPath, [join('node_modules', 'vite', 'bin', 'vite.js'), 'build', '--outDir', out, '--emptyOutDir', '--logLevel', 'error'], { env: { ...process.env, MELETE_CHANNEL: 'dev' }, stdio: 'pipe', timeout: 170_000 });
   const html = readFileSync(join(out, 'index.html'), 'utf8');
   const entry = /<script[^>]*type="module"[^>]*src="\.\/(assets\/[^"]+)"/.exec(html);
   start = [entry && entry[1], ...[...html.matchAll(/rel="modulepreload"[^>]*href="\.\/(assets\/[^"]+)"/g)].map((m) => m[1])].filter(Boolean);
