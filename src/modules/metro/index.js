@@ -1,7 +1,8 @@
 // Метроном: колесо темпа, акценты по долям, дробления, тап, тренер ускорения, тихие такты.
 // Перенесено из legacy/practice.html (metroHTML, wheelHTML, drawBeats, meterSheet, moreSheet).
 import './metro.css';
-import { WEB } from '../../core/platform.js';
+import '../../ui/nview.css';
+import { knobHTML, bindKnobs } from '../../ui/knob.js';
 import ru from './i18n/ru.json';
 import uz from './i18n/uz.json';
 import en from './i18n/en.json';
@@ -54,21 +55,37 @@ let host = null, ctx = null, size = 'full', raf = 0, lit = -1;
 let rot = 0, wheelMovedAt = 0, taps = [];
 const offs = [];
 
-// Сигналы без звука (src/core/pulse.js): настройки на устройстве — ctx.store 'sig'
-const SIG_DEF = { flash: false, strong: '#A75750', other: '#FFFFFF', torch: false, vibe: false };
-const FLASH_COLORS = ['#FFFFFF', '#A75750', '#9C7242', '#AE934D', '#5F8568', '#567198', '#866B9D'];
+// Сигналы без звука (src/core/pulse.js): настройки на устройстве — ctx.store 'sig' (device.metro.sig). С 14.12.2026 (разбор экранов)
+// их правят в «Настройки → Звук» (core/screens/sigsettings.js) — общие для метронома и сцены; здесь — только значок «включено»
+const SIG_DEF = { flash: false, torch: false, vibe: false };
 const sig = () => ({ ...SIG_DEF, ...(ctx.store.get('sig', {}) || {}) });
+// Открыть «Настройки → Звук» (там сигналы без звука)
+const openSig = () => { if (ctx.openPanel) ctx.openPanel('sound'); };
 const SIG_IC = {
   flash: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 7v2M12 15v2M7.5 12h2M14.5 12h2"/></svg>',
   torch: '<svg viewBox="0 0 24 24"><path d="M8 3h8l-1 6H9zM9 9h6v11a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/><path d="M12 13v3"/></svg>',
   vibe: '<svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4.5 8v8M19.5 8v8M2 10v4M22 10v4"/></svg>',
 };
-// Включённые сигналы — значками под колесом; нажатие открывает настройки
-function sigHTML() {
+// Включённые сигналы — значками (в полосе — строкой, у колеса — плашкой); нажатие открывает «Настройки → Звук»
+function sigHTML(cls = 'msig') {
   const s = sig(), on = ['flash', 'torch', 'vibe'].filter((k) => s[k]);
   if (!on.length) return '';
-  return '<button class="msig" data-s="more" aria-label="' + ctx.ui.esc(ctx.t('sig.on', { list: on.map((k) => ctx.t('sig.' + k)).join(', ') })) + '">' +
+  return '<button class="' + cls + '" data-s="sig" aria-label="' + ctx.ui.esc(ctx.t('sig.on', { list: on.map((k) => ctx.t('sig.' + k)).join(', ') })) + '">' +
     on.map((k) => '<span class="msi" title="' + ctx.ui.esc(ctx.t('sig.' + k)) + '">' + SIG_IC[k] + '<i>' + ctx.t('sig.' + k + '.short') + '</i></span>').join('') + '</button>';
+}
+
+// Включённые режимы (свинг, тренер, тихие такты) — плашкой на колесе вместо отдельной строки меток (разбор экранов 14.12.2026);
+// касание плашки — настройка этого режима в ⚙. Пока метроном играет, в плашке — счёт тактов («Такт 3», «Такт 4, тишина»)
+function modeTags(c) {
+  const { t } = ctx;
+  return [c.sub === 2 && c.swing ? ['swing', t('tag.swing')] : null, c.trainer.on ? ['trainer', t('tag.trainer', { step: c.trainer.step, every: c.trainer.every })] : null,
+    c.gap.on ? ['gap', t('tag.gap', { play: c.gap.play, mute: c.gap.mute })] : null].filter(Boolean);
+}
+function chipsHTML() {
+  const c = cfg(), { ui, t } = ctx, tags = modeTags(c), run = M().running;
+  const mode = '<button class="mchip" id="barct" data-s="mode" data-k="' + (tags.length ? tags[0][0] : '') + '"' + (tags.length || run ? '' : ' hidden') + ' aria-live="off" aria-label="' +
+    ui.esc(tags.length ? tags.map((x) => x[1]).join(', ') : t('settings')) + '">' + ui.esc(tags.map((x) => x[1]).join(' · ')) + '</button>';
+  return '<div class="mchips">' + mode + sigHTML('mchip msigc') + '</div>';
 }
 
 const M = () => ctx.audio.metro;
@@ -109,30 +126,45 @@ function wheelHTML() {
     (mode === 'arrows' ? '' : '<g id="wticks" class="wticks" style="transform:rotate(' + rot + 'deg)">' + ticks + '</g>') + '<g id="wbeats"></g></svg>' +
     '<div class="wcenter">' + (arrows ? '<div class="wrow">' + ui.icb('data-hold="-1"', ui.icons.left, t('slower'), 'warr') + bpmButton(c) +
       ui.icb('data-hold="1"', ui.icons.right, t('faster'), 'warr') + '</div>' : bpmButton(c)) +
-    '<div class="bpmlbl" id="tname">' + tempoName(c.bpm) + '</div>' + playButton() + '</div></div>';
+    '<div class="bpmlbl" id="tname">' + tempoName(c.bpm) + '</div>' + playButton() + '</div>' + chipsHTML() + '</div>';
 }
 
 function view() {
   const c = cfg(), { t, ui } = ctx, meterTxt = c.num + '/' + c.den;
-  const tile = (attrs, inner, lab) => '<button class="mtile" ' + attrs + ' aria-label="' + ui.esc(lab) + '" title="' + ui.esc(lab) + '">' + inner + '</button>';
+  const tile = (attrs, inner, lab, cap) => '<button class="mtile" ' + attrs + ' aria-label="' + ui.esc(lab) + '" title="' + ui.esc(lab) + '">' + inner + (cap && size === 'full' ? '<span class="mcap">' + ui.esc(t(cap)) + '</span>' : '') + '</button>'; // подпись — только в полном окне (слово автора 27.11.2026)
   const gl = groupsLabel(c.accents); // 7/8 · 3+2+2
-  const meter = tile('data-s="meter"', '<b class="num">' + meterTxt + (gl ? '<small class="mgrp"> ' + gl + '</small>' : '') + '</b>', t('meterBtn', { meter: meterTxt + (gl ? ' ' + gl : '') }));
-  const sub = tile('data-x="msub"', SUBICON[c.sub], t('subBtn', { sub: t('sub.' + c.sub) }));
+  const meter = tile('data-s="meter"', '<b class="num">' + meterTxt + (gl ? '<small class="mgrp"> ' + gl + '</small>' : '') + '</b>', t('meterBtn', { meter: meterTxt + (gl ? ' ' + gl : '') }), 'cap.meter');
+  const sub = tile('data-x="msub"', SUBICON[c.sub], t('subBtn', { sub: t('sub.' + c.sub) }), 'cap.sub');
   if (size === 'strip') {
     return '<div class="vs"><div class="beats mini" id="beats"></div>' + sigHTML() + '<div class="srow2">' + meter + ui.icb('data-hold="-1"', ui.icons.left, t('slower'), 'round') +
       '<div class="bpmbox">' + bpmButton(c) + '<div class="bpmlbl" id="tname">' + tempoName(c.bpm) + '</div></div>' +
       ui.icb('data-hold="1"', ui.icons.right, t('faster'), 'round') + playButton() + '</div></div>';
   }
-  const tags = [c.sub === 2 && c.swing ? t('tag.swing') : '', c.trainer.on ? t('tag.trainer', { step: c.trainer.step, every: c.trainer.every }) : '',
-    c.gap.on ? t('tag.gap', { play: c.gap.play, mute: c.gap.mute }) : ''].filter(Boolean);
+  if (size === 'full' && isBeg()) return begView(c, meter);
   const ctl = size === 'quarter' ? [meter, sub]
-    : [meter, tile('data-s="sl" aria-pressed="' + !!(SL && SL.open) + '"', SL_ICON, t('sl.title')), tile('data-s="tap"', '<i class="bareic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" style="fill:currentColor"/><circle cx="12" cy="12" r="7.5" style="fill:none;stroke:currentColor;stroke-width:1.6"/></svg></i><b class="tapt bt">TAP</b>', t('tap')), sub, tile('data-s="more"', ui.icons.gear, t('settings'))];
+    : [meter, tile('data-s="sl" aria-pressed="' + !!(SL && SL.open) + '"', SL_ICON, t('sl.title'), 'cap.sl'), tile('data-s="tap"', '<i class="bareic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" style="fill:currentColor"/><circle cx="12" cy="12" r="7.5" style="fill:none;stroke:currentColor;stroke-width:1.6"/></svg></i><b class="tapt bt">TAP</b>', t('tap'), 'cap.tap'), sub, tile('data-s="more"', ui.icons.gear, t('settings'), 'cap.more')];
   // полное окно: ряд точной подстройки −5 −1 +1 +5 у большого пальца (колесо — жестом, кнопки — для точности; слово автора 22.11.2026)
   const steps = size === 'full' ? '<div class="mstep" role="group" aria-label="' + ui.esc(t('tempo')) + '">' + [-5, -1, 1, 5].map((d) => '<button class="mstb" data-hold="' + d + '" aria-label="' + ui.esc(t(d < 0 ? 'slower' : 'faster') + ' ' + (d > 0 ? '+' : '−') + Math.abs(d)) + '">' + (d > 0 ? '+' : '−') + Math.abs(d) + '</button>').join('') + '</div>' : '';
-  const mv = '<div class="mv ' + size + '">' + wheelHTML() + '<div class="mside">' + steps + '<div class="mctl n' + ctl.length + '">' + ctl.join('') +
-    '</div><div class="barct num" id="barct" aria-live="off">' + tags.join(' · ') + '</div>' + sigHTML() + '</div></div>';
+  const words = size === 'full' && ctx.store.get('tempoWords', false) ? '<div class="mpre" role="group" aria-label="' + ui.esc(t('tempo')) + '">' + PRESETS.map(([n, b]) => '<button class="mpb' + (tempoName(c.bpm) === n ? ' on' : '') + '" data-bpmpre="' + b + '" data-nm="' + n + '">' + n + ' <small class="num">' + b + '</small></button>').join('') + '</div>' : ''; // названия темпов — по желанию (слово автора 30.11.2026)
+  const pre = words + (size === 'full' && hintN() <= 3 ? '<div class="mhint">' + ui.esc(t('wheelHint')) + '</div>' : '');
+  // под колесом — два ряда: −5 −1 +1 +5 и плитки (разбор экранов 14.12.2026); метки режимов, счёт тактов и сигналы — плашками на колесе (chipsHTML)
+  const mv = '<div class="mv ' + size + '">' + wheelHTML() + '<div class="mside">' + pre + steps + '<div class="mctl n' + ctl.length + '">' + ctl.join('') + '</div></div></div>';
   const bar = size !== 'quarter' && SL ? SL.html() : '';
   return bar ? '<div class="mwrap sl">' + mv + bar + '</div>' : mv;
+}
+
+// Новичок (макет Н4): крупный темп, подпись, четыре доли, −5 −1 +1 +5, ползунок, «Тап»/«Размер», «Старт» — те же движок и жесты
+const isBeg = () => ((ctx && ctx.profile) || {}).level === 'beginner';
+function begView(c, meter) {
+  const { t, ui } = ctx, on = M().running;
+  const stp = (d) => '<button class="nbtn nstp" data-hold="' + d + '" aria-label="' + ui.esc(t(d < 0 ? 'slower' : 'faster') + ' ' + Math.abs(d)) + '">' + (d < 0 ? '− ' : '+ ') + Math.abs(d) + '</button>';
+  return '<div class="nmv">' +
+    '<div class="ncard nhero"><button class="num nbpm bpm bpmb" data-x="bpmin" id="bpm" aria-label="' + ui.esc(t('tempoBtn', { bpm: c.bpm })) + '">' + c.bpm + '</button>' +
+    '<div class="nmut">' + t('nb.unit') + ' · <span id="tname">' + tempoName(c.bpm) + '</span></div><div class="beats nbeats" id="beats"></div></div>' +
+    '<div class="nrow">' + stp(-5) + stp(-1) + '<span class="ngrow"></span>' + stp(1) + stp(5) + '</div>' +
+    '<input type="range" class="nsl" id="nsl" min="20" max="300" step="1" value="' + c.bpm + '" aria-label="' + ui.esc(t('tempo')) + '" style="--p:' + ((c.bpm - 20) / 2.8).toFixed(1) + '%">' +
+    '<div class="nrow"><button class="nbtn ngrow" data-s="tap">' + t('nb.tap') + '</button><button class="nbtn ngrow" data-s="meter" aria-label="' + ui.esc(t('meterBtn', { meter: c.num + '/' + c.den })) + '">' + t('nb.meter', { meter: c.num + '/' + c.den }) + '</button></div>' +
+    '<button class="nstart' + (on ? ' on' : '') + '" data-s="metro" id="mbtn" aria-label="' + t(on ? 'stop' : 'start') + '">' + t(on ? 'stop' : 'start') + '</button></div>';
 }
 
 function drawBeats() {
@@ -164,6 +196,7 @@ function drawBeats() {
   const g = groupsOf(c);
   // в полоске доли только показываются: точки 12 px — не цель для пальца; акценты — в окне побольше
   if (size === 'strip') { b.setAttribute('aria-hidden', 'true'); b.innerHTML = c.accents.map((a, i) => '<span class="beat' + (g.has(i) && c.num > 4 ? ' grp' : '') + '" data-beat="' + i + '" data-l="' + a + '"><i></i></span>').join(''); return; }
+  if (b.classList.contains('nbeats')) { b.innerHTML = c.accents.map((a, i) => '<button class="beat" data-beat="' + i + '" data-l="' + a + '" aria-label="' + t('beatLevel', { n: i + 1, level: t('level.' + a) }) + '">' + (i + 1) + '</button>').join(''); return; }
   b.innerHTML = c.accents.map((a, i) => '<button class="beat' + (g.has(i) && c.num > 4 ? ' grp' : '') + '" data-beat="' + i + '" data-l="' + a +
     '" aria-label="' + t('beatLevel', { n: i + 1, level: t('level.' + a) }) + '"><i></i></button>').join('');
 }
@@ -176,14 +209,20 @@ function render() {
 }
 
 // Обновить только число темпа (без перерисовки — не сбивать жест)
+const PRESETS = [['Largo', 50], ['Adagio', 70], ['Andante', 92], ['Moderato', 112], ['Allegro', 140], ['Presto', 184]];
+let shown = 0;
+const hintN = () => shown; // подсказка «крутите кольцо» — первые три открытия метронома
 function updBpm() {
   const c = cfg(), q = (s) => host && host.querySelector(s);
+  host && host.querySelectorAll('[data-bpmpre]').forEach((b) => b.classList.toggle('on', b.dataset.nm === tempoName(c.bpm)));
   const e = q('#bpm');
   if (e) { e.textContent = c.bpm; e.setAttribute('aria-label', ctx.t('tempoBtn', { bpm: c.bpm })); }
   const tn = q('#tname');
   if (tn) tn.textContent = tempoName(c.bpm);
   const w = q('#mwsl');
   if (w) w.setAttribute('aria-valuenow', c.bpm);
+  const ns = q('#nsl');
+  if (ns) { ns.value = c.bpm; ns.style.setProperty('--p', ((c.bpm - 20) / 2.8).toFixed(1) + '%'); }
 }
 
 function setBpm(v) {
@@ -204,7 +243,7 @@ function loop() {
       host.querySelectorAll('#beats .beat, #wbeats .wseg').forEach((d) => d.classList.toggle('lit', +d.dataset.beat === q.b));
       lit = q.b;
       const bc = host.querySelector('#barct');
-      if (bc) bc.textContent = ctx.t(q.silent ? 'barSilent' : 'bar', { n: q.bar + 1 });
+      if (bc) { bc.textContent = ctx.t(q.silent ? 'barSilent' : 'bar', { n: q.bar + 1 }); bc.hidden = false; }
     }
     // тренер поднял темп
     const bp = host.querySelector('#bpm');
@@ -222,7 +261,8 @@ function toggle(btn) {
   const m = M(), { t, ui } = ctx;
   if (m.running) m.stop();
   else if (!m.start()) { ui.toast(t('noAudio')); return; }
-  btn.innerHTML = m.running ? ui.icons.stop : ui.icons.play;
+  if (btn.classList.contains('nstart')) { btn.textContent = t(m.running ? 'stop' : 'start'); btn.classList.toggle('on', m.running); }
+  else btn.innerHTML = m.running ? ui.icons.stop : ui.icons.play;
   btn.setAttribute('aria-label', t(m.running ? 'stop' : 'start'));
   if (!m.running) render(); // вернуть подписи вместо «Такт N»
 }
@@ -308,49 +348,41 @@ function meterSheet() {
   });
 }
 
-async function moreSheet() {
+// ⚙ метронома — только то, чего нет на экране (разбор экранов 14.12.2026): управление темпом, названия темпов, звук, свинг, полиритм,
+// тренер (три крутилки, правило 12.12), тихие такты, сброс акцентов. Дробление — только плиткой на экране; сигналы без звука —
+// в «Настройки → Звук» (здесь — строка-переход). focus — режим, плашку которого коснулись на колесе: шторка открывается на нём
+const TR_DEF = { tstep: 2, tevery: 4, tmax: 140 };
+function moreSheet(focus = '') {
   const { t, tn, ui } = ctx, c = cfg();
-  const caps = ctx.pulse ? await ctx.pulse.info() : { vibrate: false, torch: false };
-  const sw = (k, s, extra = '') => '<div class="cell"><span class="grow">' + t('sig.' + k) + extra + '</span>' + ui.sw('sig_' + k, s[k], t('sig.' + k)) + '</div>';
-  const colors = (k, cur) => '<div class="cellcol"><div style="margin-bottom:8px">' + t('sig.' + k) + '</div><div class="sigcols">' +
-    FLASH_COLORS.map((col) => '<button type="button" class="sigc' + (cur === col ? ' on' : '') + '" data-sigc="' + k + '" data-col="' + col + '" style="background:' + col + '" aria-pressed="' + (cur === col) + '" aria-label="' + ui.esc(t('sig.color', { c: col })) + '"></button>').join('') + '</div></div>';
-  const sigGroup = () => {
-    const s = sig();
-    return '<div class="hdr">' + t('sig.title') + '</div><div class="group">' + sw('flash', s) +
-      (s.flash ? colors('strong', s.strong) + colors('other', s.other) : '') +
-      (caps.torch ? sw('torch', s) : '') + (caps.vibrate ? sw('vibe', s) : '') + '</div>' +
-      '<p class="ftr">' + t('sig.ftr') + (caps.torch && caps.vibrate || WEB ? '' : ' ' + t('sig.android')) + '</p>';
-  };
   const val = (s) => '<span class="val num" style="color:var(--ink);margin-right:6px">' + s + '</span>';
+  const trTxt = (k, v) => (k === 'tstep' ? t('tr.stepVal', { n: v }) : k === 'tevery' ? tn('tr.everyVal', v) : t('tr.maxVal', { n: v }));
+  const kn = (k, lab) => { const [lo, hi, o, f, step] = LIM[k], v = c[o][f]; return knobHTML({ attr: 'data-mk', k, label: ui.esc(t(lab)), v, min: lo, max: hi, step, text: ui.esc(trTxt(k, v)), def: TR_DEF[k], id: 'mk-' + k }); };
+  const swingOn = c.sub === 2 && !!c.swing;
   const body = () => ui.snav(t('more.title')) +
     '<div class="hdr" style="margin-top:4px">' + t('adj') + '</div><div class="group"><div class="cellcol">' +
-    (ctx.mono ? t('monoFixed', { v: t('adj.both') }) : ui.seg('adj', [['wheel', t('adj.wheel')], ['arrows', t('adj.arrows')], ['both', t('adj.both')]], adj(), t('adj'))) + '</div></div><p class="ftr">' + t('adj.ftr') + '</p>' +
+    (ctx.mono ? t('monoFixed', { v: t('adj.both') }) : ui.seg('adj', [['wheel', t('adj.wheel')], ['arrows', t('adj.arrows')], ['both', t('adj.both')]], adj(), t('adj'))) + '</div></div>' +
+    '<div class="group"><div class="cell"><span class="grow">' + t('tempoWords') + '</span>' + ui.sw('tw', !!ctx.store.get('tempoWords', false), t('tempoWords')) + '</div></div>' +
     '<div class="hdr">' + t('sound') + '</div><div class="group"><div class="cellcol">' +
-    ui.seg('sound', [['click', t('sound.click')], ['wood', t('sound.wood')], ['beep', t('sound.beep')]], c.sound, t('sound')) + '</div></div>' +
-    sigGroup() +
-    '<div class="hdr">' + t('subdiv') + '</div><div class="group"><div class="cellcol">' +
-    ui.seg('sub2', [1, 2, 3, 4].map((n) => [n, t('subdiv.' + n)]), c.sub, t('subdiv')) + '</div>' +
-    (c.sub === 2 ? '<div class="cell"><span class="grow">' + t('swing') + '</span>' + ui.sw('swing', c.swing, t('swing')) + '</div>' : '') + '</div>' +
+    ui.seg('sound', [['click', t('sound.click')], ['wood', t('sound.wood')], ['beep', t('sound.beep')]], c.sound, t('sound')) + '</div>' +
+    (ctx.openPanel ? '<button class="cell act" data-sigopen><span class="grow">' + t('sig.title') + '</span><span class="val l2">' + t('sig.where') + '</span></button>' : '') + '</div>' +
+    // свинг — восьмыми: включение ставит дробление «восьмые» (дробление правится плиткой на экране)
+    '<div class="group" data-grp="swing" style="margin-top:12px"><div class="cell"><span class="grow">' + t('swing') + '</span>' + ui.sw('swing', swingOn, t('swing')) + '</div></div>' +
     '<div class="hdr">' + t('poly') + '</div><div class="group"><div class="cellcol">' +
     ui.seg('poly', [[0, t('poly.off')], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [7, '7']], c.poly || 0, t('poly')) + '</div>' +
     (c.poly >= 2 ? '<div class="cellcol">' + ui.seg('polyper', [['bar', t('poly.bar')], ['beat', t('poly.beat')]], c.polyPer === 'beat' ? 'beat' : 'bar', t('poly')) + '</div>' : '') + '</div>' +
     '<p class="ftr">' + (c.polyPer === 'beat' && c.poly >= 2 ? t('poly.ftrBeat', { n: c.poly }) : t('poly.ftr', { n: c.poly || 3, num: c.num })) + '</p>' +
-    '<div class="hdr">' + t('trainer') + '</div><div class="group"><div class="cell"><span class="grow">' + t('on') + '</span>' + ui.sw('tr', c.trainer.on, t('trainer')) + '</div>' +
-    (c.trainer.on ? '<div class="cell"><span class="grow">' + t('tr.step') + '</span>' + val(t('tr.stepVal', { n: c.trainer.step })) + ui.stepper('tstep', t('tr.stepLbl')) + '</div>' +
-      '<div class="cell"><span class="grow">' + t('tr.every') + '</span>' + val(tn('tr.everyVal', c.trainer.every)) + ui.stepper('tevery', t('tr.everyLbl')) + '</div>' +
-      '<div class="cell"><span class="grow">' + t('tr.max') + '</span>' + val(t('tr.maxVal', { n: c.trainer.max })) + ui.stepper('tmax', t('tr.maxLbl')) + '</div>' : '') + '</div>' +
-    '<p class="ftr">' + t('tr.ftr') + '</p>' +
-    '<div class="hdr">' + t('gap') + '</div><div class="group"><div class="cell"><span class="grow">' + t('on') + '</span>' + ui.sw('gap', c.gap.on, t('gap')) + '</div>' +
+    '<div class="hdr" data-grp="trainer">' + t('trainer') + '</div><div class="group"><div class="cell"><span class="grow">' + t('on') + '</span>' + ui.sw('tr', c.trainer.on, t('trainer')) + '</div></div>' +
+    (c.trainer.on ? '<div class="knobs mtrk">' + kn('tstep', 'tr.step') + kn('tevery', 'tr.every') + kn('tmax', 'tr.max') + '</div>' : '') +
+    '<div class="hdr" data-grp="gap">' + t('gap') + '</div><div class="group"><div class="cell"><span class="grow">' + t('on') + '</span>' + ui.sw('gap', c.gap.on, t('gap')) + '</div>' +
     (c.gap.on ? '<div class="cell"><span class="grow">' + t('gap.play') + '</span>' + val(c.gap.play) + ui.stepper('gplay', t('gap.playLbl')) + '</div>' +
       '<div class="cell"><span class="grow">' + t('gap.mute') + '</span>' + val(c.gap.mute) + ui.stepper('gmute', t('gap.muteLbl')) + '</div>' : '') + '</div>' +
-    '<p class="ftr">' + t('gap.ftr') + '</p>' +
     '<div class="group" style="margin-top:24px"><button class="cell act center" id="rst">' + t('resetAcc') + '</button></div>';
   ui.sheet(body, (el, sh) => {
     const changed = () => { M().save(); sh.update(); render(); };
-    const setSig = (k, v) => { ctx.store.set('sig', { ...sig(), [k]: v }); sh.update(); render(); };
+    bindKnobs(el);
+    if (focus) setTimeout(() => { const g = el.querySelector('[data-grp="' + focus + '"]'); if (g && g.scrollIntoView) g.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120);
     el.addEventListener('click', (e) => {
-      const sc = e.target.closest('[data-sigc]');
-      if (sc) { setSig(sc.dataset.sigc, sc.dataset.col); return; }
+      if (e.target.closest('[data-sigopen]')) { sh.close(); openSig(); return; }
       const sg = e.target.closest('[data-seg] [data-v]');
       if (sg) {
         const k = sg.closest('[data-seg]').dataset.seg, v = sg.dataset.v;
@@ -358,7 +390,6 @@ async function moreSheet() {
         if (k === 'sound') c.sound = v;
         else if (k === 'poly') c.poly = +v;
         else if (k === 'polyper') c.polyPer = v === 'beat' ? 'beat' : 'bar';
-        else { c.sub = +v; M().restartBeat(); }
         changed();
         return;
       }
@@ -376,11 +407,22 @@ async function moreSheet() {
         ui.toast(t('resetAccDone'));
       }
     });
+    // крутилки тренера: на ходу — значение в настройках и подпись; отпустили — сохранить и обновить плашку на колесе
+    el.addEventListener('input', (e) => {
+      const k = e.target.dataset && e.target.dataset.mk;
+      if (!k) return;
+      const [, , o, f] = LIM[k], v = Math.round(+e.target.value);
+      c[o][f] = v;
+      const b = el.querySelector('#mk-' + k);
+      if (b) b.textContent = trTxt(k, v);
+      e.target.setAttribute('aria-valuetext', trTxt(k, v));
+    });
     el.addEventListener('change', (e) => {
+      if (e.target.dataset && e.target.dataset.mk) { M().save(); render(); return; }
       const k = e.target.dataset.sw;
       if (!k) return;
-      if (k.startsWith('sig_')) { setSig(k.slice(4), e.target.checked); return; }
-      if (k === 'swing') c.swing = e.target.checked;
+      if (k === 'tw') { ctx.store.set('tempoWords', e.target.checked); sh.update(); render(); return; }
+      if (k === 'swing') { c.swing = e.target.checked; if (c.swing && c.sub !== 2) { c.sub = 2; M().restartBeat(); } }
       if (k === 'tr') { c.trainer.on = e.target.checked; if (c.trainer.max <= c.bpm) c.trainer.max = Math.min(300, c.bpm + 20); }
       if (k === 'gap') c.gap.on = e.target.checked;
       changed();
@@ -393,6 +435,8 @@ async function moreSheet() {
 function bind() {
   const on = (el, ev, fn, opts) => { el.addEventListener(ev, fn, opts); offs.push(() => el.removeEventListener(ev, fn, opts)); };
 
+  // сигналы без звука поменяли в «Настройки → Звук» (core/screens/sigsettings.js) — перерисовать значок на колесе
+  on(document, 'melete:sig', () => render());
   on(host, 'pointerdown', (e) => SL.onDown(e));
   on(host, 'pointermove', (e) => SL.onMove(e));
   on(host, 'pointerup', () => SL.onUp());
@@ -414,6 +458,8 @@ function bind() {
       if (x.dataset.x === 'msub') { const c = cfg(); c.sub = (c.sub % 4) + 1; M().restartBeat(); M().save(); render(); }
       return;
     }
+    const pb = e.target.closest('[data-bpmpre]');
+    if (pb) { setBpm(+pb.dataset.bpmpre); M().save(); return; }
     const s = e.target.closest('[data-s]');
     if (!s) return;
     const a = s.dataset.s;
@@ -422,13 +468,19 @@ function bind() {
     else if (a === 'meter') meterSheet();
     else if (a === 'sl') SL.toggle();
     else if (a === 'more') moreSheet();
+    else if (a === 'mode') moreSheet(s.dataset.k || '');
+    else if (a === 'sig') openSig();
   });
+
+  // Ползунок новичка: тянуть — темп, отпустить — сохранить
+  on(host, 'input', (e) => { if (e.target.id === 'nsl') setBpm(+e.target.value); });
+  on(host, 'change', (e) => { if (e.target.id === 'nsl') M().save(); });
 
   // Колесо: поворот на 4° — 1 bpm
   let wh = null;
   on(host, 'pointerdown', (e) => {
     const w = e.target.closest('.mwheel');
-    if (!w || e.target.closest('.bigplay,.bpmb,.warr') || adj() === 'arrows') return;
+    if (!w || e.target.closest('.bigplay,.bpmb,.warr,.mchips') || adj() === 'arrows') return;
     const r = w.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy;
     if (Math.hypot(dx, dy) < r.width * 0.3) return;
     wh = { pid: e.pointerId, cx, cy, a: Math.atan2(dy, dx), acc: 0, moved: 0 };
@@ -481,6 +533,7 @@ export default {
   status: (c) => c.t('status', { bpm: c.audio.metro.cfg.bpm, meter: c.audio.metro.cfg.num + '/' + c.audio.metro.cfg.den }) + (c.audio.metro.cfg.poly >= 2 ? ' · ' + c.audio.metro.cfg.poly + ':' + c.audio.metro.cfg.num : ''),
   mount(el, c, sz = 'full') {
     host = el; ctx = c; size = sz;
+    { const n = (ctx.store.get('hintN', 0) || 0) + 1; shown = n; if (n <= 99) ctx.store.set('hintN', n); }
     SL = createSetlistBar(c, { M, cfg, apply: applySong, rerender: () => render() });
     // пульт и часы: «вперёд/назад» — соседняя песня сет-листа (если полоса открыта), название — песня
     if (c.remote) c.remote({ title: () => (SL && SL.open ? SL.now() : ''), next: () => SL && SL.open && SL.step(1), prev: () => SL && SL.open && SL.step(-1) });

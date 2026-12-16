@@ -6,7 +6,7 @@ test('правка главной: камень — в плитке недели
   await melete.open();
   await page.waitForSelector('.hblk[data-hb="week"]');
   await expect(page.locator('.hblk[data-hb="week"] .hgstone')).toHaveCount(1);
-  await melete.hold('.hblk[data-hb="week"]', 800); // удержание — режим правки
+  await melete.click('[data-act="homemore"]'); await page.locator('.hmenu button', { hasText: 'Правка экрана' }).click(); await page.waitForTimeout(400); // «⋯» в шапке → «Правка экрана» (14.12.2026; удержание открывает кольцо)
   await expect(page.locator('.hbedit')).toHaveCount(1);
   await expect(page.locator('.hblk[data-hb="league"]')).toHaveCount(0); // отдельного блока нет
   await expect(page.locator('.hblk[data-hb="week"] .hgstone')).toHaveCount(1); // камень на месте
@@ -20,25 +20,26 @@ test('правка главной: камень — в плитке недели
   void errors;
 });
 
-// Ручка размера блока (слово автора 25.11.2026): тянуть вниз — блок растёт под пальцем, значение — числом в данных
-test('правка главной: ручка размера — блок растёт и уменьшается, число в данных', async ({ page, melete, errors }) => {
-  await melete.open();
+// «Поднять блок» (слово автора 30.11.2026): нажать блок — он поднимается, внизу панель «Убрать / размер / Готово»; блоки ничем не закрыты
+test('правка главной: нажать блок — панель внизу; размер — числом в данных; «Как было» возвращает', async ({ page, melete, errors }) => {
+  await melete.open({ settings: { firstHide: true } });
   await page.waitForSelector('.hblk[data-hb="week"]');
-  await melete.hold('.hblk[data-hb="week"]', 800);
+  await melete.click('.hedit'); await page.waitForTimeout(400);
   await expect(page.locator('.hbedit')).toHaveCount(1);
+  await expect(page.locator('.hbctl, .hbgrip')).toHaveCount(0); // поверх блоков ничего нет
+  await page.locator('.hblk[data-hb="week"]').click({ position: { x: 20, y: 8 } });
+  await expect(page.locator('.hblk[data-hb="week"].hb-up')).toHaveCount(1);
+  await expect(page.locator('.hbsheet')).toBeVisible();
   const h = () => page.locator('.hblk[data-hb="week"]').evaluate((e) => Math.round(e.getBoundingClientRect().height));
   const h0 = await h();
-  const g = await page.locator('.hblk[data-hb="week"] .hbgrip').boundingBox();
-  const x = g.x + g.width / 2, y = g.y + g.height / 2;
-  await page.mouse.move(x, y); await page.mouse.down();
-  for (let i = 1; i <= 6; i++) await page.mouse.move(x, y + i * 12); // живой показ: блок растёт, пока палец идёт
-  expect(await h()).toBeGreaterThan(h0 + 20);
-  await page.mouse.up(); await page.waitForTimeout(300);
-  const z = await page.evaluate(() => window.__melete.store.state.settings.home.size.week);
-  expect(typeof z).toBe('number'); expect(z).toBeGreaterThan(1.05); expect(z).toBeLessThanOrEqual(1.4);
-  expect(await h()).toBeGreaterThan(h0 + 15);
-  // «Как было» возвращает
+  await page.locator('.hbsheet [data-hbe^="size-l"]').click(); await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__melete.store.state.settings.home.size.week)).toBeGreaterThan(1.1);
+  expect(await h()).toBeGreaterThan(h0 + 5);
   await page.locator('.hbedit [data-hbe="reset"]').click(); await page.waitForTimeout(300);
   expect(await page.evaluate(() => (window.__melete.store.state.settings.home || {}).size || null)).toBeNull();
+  // «Убрать» кладёт блок в «Убрано»
+  await page.locator('.hblk[data-hb="start"]').dispatchEvent('click');
+  await page.locator('.hbsheet [data-hbe^="hide:"]').dispatchEvent('click'); await page.waitForTimeout(300);
+  await expect(page.locator('.hbtray [data-hbe="show:start"]')).toHaveCount(1);
   void errors;
 });

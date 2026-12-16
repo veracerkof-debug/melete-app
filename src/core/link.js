@@ -33,7 +33,7 @@ export function createLink(cfg = {}) {
   const subs = new Set(), frameSubs = new Set(), eventSubs = new Set();
   let state = 'idle', err = '', peer = null, want = false, attempts = 0, nextAt = 0;
   let sid = 0, tr = null, hsT = 0, pingT = 0, retryT = 0, lastRx = 0, seq = 0;
-  let pend = new Map(), waits = new Map(), stat = { sent: 0, got: 0, rtt: 0, last: 0 };
+  let pend = new Map(), waits = new Map(), stat = { sent: 0, got: 0, rtt: 0, last: 0, drops: 0, why: '' };
 
   const emit = () => subs.forEach((fn) => safe(fn, state));
   const set = (s, e = '') => { state = s; err = e; emit(); };
@@ -42,6 +42,7 @@ export function createLink(cfg = {}) {
   function drop(id, reason, fatal = false) {
     if (id !== sid) return;
     sid++;
+    if (reason !== 'closed') { stat.drops++; stat.why = reason; } // обрывы — в отчёт о проблеме
     clearAll();
     const t = tr; tr = null;
     if (t) safe(() => t.close());
@@ -199,7 +200,7 @@ export function createLink(cfg = {}) {
     // Сведения для экрана и отладки
     info() {
       const c = clock.estimate();
-      return { state, error: err, peer, rtt: stat.rtt, lastRtt: stat.last, offset: c.offset, clockSpread: clock.spread(), clockReady: clock.ready(), sent: stat.sent, got: stat.got, lost: Math.max(0, stat.sent - stat.got - pend.size), jitter: jit.stats(), attempts, retryIn: state === 'retry' ? Math.max(0, nextAt - now()) : 0 };
+      return { state, error: err, peer, rtt: stat.rtt, lastRtt: stat.last, offset: c.offset, clockSpread: clock.spread(), clockReady: clock.ready(), sent: stat.sent, got: stat.got, lost: Math.max(0, stat.sent - stat.got - pend.size), jitter: jit.stats(), drops: stat.drops, why: stat.why, attempts, retryIn: state === 'retry' ? Math.max(0, nextAt - now()) : 0 };
     },
     // Событие, пришедшее с меткой ts (часы другого устройства) → когда играть у себя (мс, свои часы)
     playAt(ts) { return (clock.ready() ? clock.toLocal(ts) : now()) + jit.ahead(); },

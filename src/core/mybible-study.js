@@ -5,6 +5,9 @@
 import { sqlite } from './songimport.js';
 import { CODE_OF, NUM_OF, cleanVerse } from './mybible.js';
 import { bookOf } from './bible.js';
+import { numberingTable, numberingOf, bookNamesOf, planTable } from './mybible-ref.js';
+import { stdOf, variants } from './wordforms.js';
+import { splitFootInner, pickNoteSchema, noteSQL, noteArgs, NOTE_TABLES } from './mybible-foot.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const unesc = (s) => String(s).replace(/&nbsp;/g, '\u00a0').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -17,7 +20,9 @@ export const strongPrefix = (code, fixed = '') => fixed || (bookOf(code) && book
 // <S>n</S> — номер Стронга после слова; <m> — морфология; <f>[1]</f> — метка сноски; <n> — примечание; <h> — подзаголовок
 // внутри стиха; <J> — слова Христа (и Бога в Ветхом Завете); <i> — добавленные слова; <e> — выделение; <t> — цитата
 // с отступом; <br/>, <pb/> — переносы. Всё прочее — текст (экранируется).
-export function renderVerse(raw, { prefix = 'H', strong = true } = {}) {
+// Стих начинается с абзаца (<pb/> до первого текста): разрыв нужен перед номером стиха
+export const leadBreak = (raw) => /^(?:\s|<\/?(?:J|i|e|t)>|<(?:S|m|f|n)>[\s\S]*?<\/(?:S|m|f|n)>)*<pb\s*\/?>/i.test(String(raw || ''));
+export function renderVerse(raw, { prefix = 'H', strong = true, footLabel = '' } = {}) {
   let out = '';
   const re = /<(S|m|f|n|h)>([\s\S]*?)<\/\1>|<(\/?)(J|i|e|t)>|<(br|pb)\s*\/?>|<[^>]*>|([^<]+)/gi;
   let m;
@@ -28,13 +33,22 @@ export function renderVerse(raw, { prefix = 'H', strong = true } = {}) {
         const sm = /^([GH]?)(\d{1,5}[a-z]?)$/i.exec(body);
         if (strong && sm) out += '<sup class="bs" data-s="' + (sm[1] ? sm[1].toUpperCase() : prefix) + sm[2] + '">' + sm[2] + '</sup>';
       } else if (tag === 'm') { if (strong) out += '<sup class="bmo" data-m="' + esc(body) + '">' + esc(body) + '</sup>'; }
-      else if (tag === 'f') out += '<sup class="bfn" data-fn="' + esc(body) + '">' + esc(body) + '</sup>';
+      else if (tag === 'f') {
+        // <f>[1]</f> — метка (текст — в модуле сносок или ниже в стихе); <f>[1] текст</f> — сноска с текстом внутри стиха
+        const fb = splitFootInner(m[2]), mk = fb.marker || '*';
+        out += '<sup class="bfn" data-fn="' + esc(mk) + '"' + (fb.text ? ' data-ft="' + esc(fb.text) + '"' : '') +
+          (footLabel ? ' role="button" tabindex="0" aria-label="' + esc(footLabel + ' ' + mk) + '"' : '') + '>' + esc(mk) + '</sup>';
+      }
       else if (tag === 'n') out += ' <span class="bnote">' + esc(body) + '</span>';
       else if (tag === 'h') out += '<span class="bhd">' + esc(body) + '</span>';
     } else if (m[4]) {
       const t = m[4].toLowerCase(), cls = { j: 'bj', i: 'bins', e: 'bem', t: 'bq' }[t];
       out += m[3] ? '</span>' : '<span class="' + cls + '">';
-    } else if (m[5]) out += m[5].toLowerCase() === 'pb' ? '<span class="bpbrk"></span>' : '<br>';
+    } else if (m[5]) {
+      // абзац в самом начале стиха уходит ДО номера стиха (leadBreak): иначе номер «1» остаётся один на строке, а текст — ниже, с пустым промежутком
+      const bare = !out.replace(/<[^>]*>/g, '').trim();
+      if (m[5].toLowerCase() === 'pb') { if (!bare) out += '<span class="bpbrk"></span>'; } else out += '<br>';
+    }
     else if (m[6] != null) out += esc(unesc(m[6]));
   }
   // незакрытые <J>/<i>/<e>/<t> закрываются
@@ -101,13 +115,17 @@ export function strongAlt(t) {
 const infoOf = (db, tables) => (tables.includes('info') ? Object.fromEntries(all(db, 'SELECT name, value FROM info').map((r) => [String(r.name).toLowerCase(), r.value])) : {});
 const truthy = (v) => String(v || '').toLowerCase() === 'true';
 
-// Тип по таблицам (как MyBible по суффиксу имени файла): bible | dictionary | commentaries | crossreferences | subheadings
-export function typeOf(tables) {
+// Тип по таблицам (как MyBible по суффиксу имени файла): bible | dictionary | wordforms | commentaries | crossreferences |
+// subheadings | plan | reference (ReferenceData: нумерация стихов, названия книг). Неизвестное — null («не поддерживается»)
+export function typeOf(tables, info = {}) {
   if (tables.includes('verses')) return 'bible';
   if (tables.includes('dictionary')) return 'dictionary';
+  if (tables.includes('words') && (truthy(info.is_word_forms) || tables.length <= 3)) return 'wordforms';
   if (tables.includes('commentaries')) return 'commentaries';
   if (tables.includes('cross_references')) return 'crossreferences';
   if (tables.includes('subheadings')) return 'subheadings';
+  if (tables.includes('reading_plan')) return 'plan';
+  if (tables.includes('en_ru_numbering') || tables.includes('book_names')) return 'reference';
   return null;
 }
 // Сокращение модуля — имя файла без «.SQLite3» и суффикса типа (по нему сноски находят свой перевод)
@@ -117,13 +135,43 @@ export const abbrOf = (fileName) => String(fileName || '').split(/[\\/]/).pop().
 export async function openModule(u8, fileName = '') {
   const db = await sqlite(u8);
   const tables = all(db, "SELECT name FROM sqlite_master WHERE type IN ('table','view')").map((r) => String(r.name).toLowerCase());
-  const type = typeOf(tables), info = infoOf(db, tables);
+  const info = infoOf(db, tables), type = typeOf(tables, info);
   if (!type) { db.close(); throw Object.assign(new Error('not a MyBible module'), { reason: 'unknown' }); }
   const title = String(info.description || info.name || abbrOf(fileName) || 'MyBible').trim();
-  const base = { type, title, info, abbr: abbrOf(fileName), close: () => db.close() };
+  const base = { type, title, info, abbr: abbrOf(fileName), lang: String(info.language || '').toLowerCase(), numbering: numberingOf(info), close: () => db.close() };
 
+  if (type === 'wordforms') {
+    // словарь словоформ: слово → стандартная форма (звёздочка в начале — служебная), форма → все её формы.
+    // Таблица без индекса: поиск — перебор (111 тыс. строк — десятки миллисекунд); регистр и ё/е — вариантами слова
+    const std = (w) => {
+      const vs = variants(w);
+      if (!vs.length) return [];
+      const ph = vs.map(() => '?').join(','), out = new Set();
+      all(db, 'SELECT DISTINCT standard_form AS s FROM words WHERE variation IN (' + ph + ') OR REPLACE(variation, \'ё\', \'е\') IN (' + ph + ') LIMIT 12', [...vs, ...vs.map((x) => x.replace(/ё/g, 'е'))]).forEach((r) => out.add(stdOf(r.s)));
+      return [...out].filter(Boolean);
+    };
+    return { ...base, standard: std,
+      variations(s) { return all(db, 'SELECT variation AS v FROM words WHERE standard_form IN (?, ?) LIMIT 400', [String(s), '*' + s]).map((r) => String(r.v)); } };
+  }
+  if (type === 'plan') {
+    return { ...base,
+      // дни плана: [['MAT.1', 'MAT.2'], …]; название — на языке интерфейса (description_ru…), иначе description
+      table() { return planTable(all(db, 'SELECT day, evening, item, book_number, start_chapter, start_verse, end_chapter, end_verse FROM reading_plan')); },
+      titleIn(lang) { return String(info['description_' + lang] || info.description || title).trim(); } };
+  }
+  if (type === 'reference') {
+    return { ...base,
+      hasNumbering: tables.includes('en_ru_numbering'),
+      numberingTable() { return tables.includes('en_ru_numbering') ? numberingTable(all(db, 'SELECT book_number, direction, chapter, verse, source_chapter, source_verse FROM en_ru_numbering')) : null; },
+      bookNames(lang) { return tables.includes('book_names') ? bookNamesOf(all(db, 'SELECT language, book_number, book_name FROM book_names WHERE language = ?', [lang]), lang) : {}; } };
+  }
   if (type === 'dictionary') {
-    const t = String(info.type || '').toLowerCase(), strong = t ? t === 'strong lexicon' : info.is_strong == null ? true : truthy(info.is_strong);
+    // Лексикон Стронга: по info.type, иначе по is_strong, а если и его нет — по темам (G976, H7225, 976 — большинство)
+    const t = String(info.type || '').toLowerCase();
+    let strong = t ? t === 'strong lexicon' : info.is_strong != null ? truthy(info.is_strong) : false;
+    if (!t && info.is_strong == null) {
+      try { const tp = all(db, 'SELECT topic FROM dictionary LIMIT 6').map((r) => String(r.topic)); strong = tp.length > 0 && tp.filter((x) => /^[GH]?\s*0*\d{1,5}[a-z]?$/i.test(x.trim())).length >= Math.ceil(tp.length / 2); } catch { strong = false; }
+    }
     const morphRows = tables.includes('morphology_indications') ? all(db, 'SELECT indication AS i, applicable_to AS a, meaning AS m FROM morphology_indications') : null;
     const morphTopics = tables.includes('morphology_topics') ? new Map(all(db, 'SELECT indication AS i, topic AS t FROM morphology_topics').map((r) => [String(r.i), String(r.t)])) : null;
     return { ...base, strong,
@@ -197,25 +245,36 @@ export async function openModule(u8, fileName = '') {
   }
   // перевод: сырые стихи (с тегами), подзаголовки из таблицы stories, названия книг модуля
   const books = {}, names = {}, shorts = {};
+  let noteSchemas = null;
   all(db, 'SELECT book_number AS b, MAX(chapter) AS n FROM verses GROUP BY book_number').forEach((r) => { if (CODE_OF[r.b]) books[CODE_OF[r.b]] = r.n; });
   const btab = tables.includes('books') ? 'books' : tables.includes('books_all') ? 'books_all' : null;
   if (btab) all(db, 'SELECT * FROM ' + btab).forEach((r) => { const c = CODE_OF[r.book_number]; if (!c) return; if (r.long_name || r.short_name) names[c] = String(r.long_name || r.short_name).trim(); if (r.short_name) shorts[c] = String(r.short_name).trim(); });
-  return { ...base, books, names, shorts, strong: truthy(info.strong_numbers), prefix: String(info.strong_numbers_prefix || '').toUpperCase(),
+  return { ...base, books, names, shorts, strong: truthy(info.strong_numbers), orig: base.lang === 'original', prefix: String(info.strong_numbers_prefix || '').toUpperCase(),
     raw(code, ch) { return all(db, 'SELECT verse AS v, text AS t FROM verses WHERE book_number = ? AND chapter = ? ORDER BY verse', [NUM_OF[code], ch]); },
+    // стихи книги, где может быть номер Стронга (грубый отбор по «n</S>», точная проверка — в strong.js); тексты с тегами
+    strongHits(code, n) { return all(db, 'SELECT chapter AS c, verse AS v, text AS t FROM verses WHERE book_number = ? AND text LIKE ? ORDER BY chapter, verse', [NUM_OF[code], '%' + n + '</S>%']); },
     stories(code, ch) {
       const map = new Map();
       if (tables.includes('stories')) all(db, 'SELECT verse AS v, title AS s FROM stories WHERE book_number = ? AND chapter = ? ORDER BY verse, order_if_several', [NUM_OF[code], ch]).forEach((r) => (map.get(r.v) || map.set(r.v, []).get(r.v)).push(String(r.s || '')));
       return map;
     },
+    // заметки и сноски, лежащие в самом модуле (таблицы footnotes / notes / commentaries — по тем колонкам, что нашлись); ошибка — исключением
+    notes(code, ch, v) {
+      if (!noteSchemas) noteSchemas = NOTE_TABLES.filter((n) => tables.includes(n)).map((n) => ({ n, s: pickNoteSchema(all(db, 'PRAGMA table_info("' + n + '")').map((r) => r.name)) })).filter((x) => x.s);
+      const out = [];
+      noteSchemas.forEach(({ n, s }) => all(db, noteSQL(n, s), noteArgs(s, NUM_OF[code], ch, v)).forEach((r) => out.push({ marker: String(r.mk ?? '').trim(), text: String(r.tx ?? '') })));
+      return out;
+    },
     plain: (t) => cleanVerse(t) };
 }
 
-// Подзаголовок с <x>480 3:5</x> → текст и ссылки «Мк 3:5»
+// Подзаголовок с <x>480 3:5</x>, <x>490 3:23-38</x>, <x>490 3:23-4:2</x> → текст и ссылки «Мк 3:5», «Лк 3:23–38»
 export function subheadingHTML(s) {
   return String(s || '').split(/(<x>[^<]*<\/x>)/).map((part) => {
-    const m = /^<x>(\d+)\s+(\d+)(?::(\d+))?[^<]*<\/x>$/.exec(part);
+    const m = /^<x>(\d+)\s+(\d+)(?::(\d+))?(?:\s*[-–]\s*(\d+)(?::(\d+))?)?[^<]*<\/x>$/.exec(part);
     if (!m) return esc(part.replace(/<[^>]+>/g, ''));
     const code = CODE_OF[+m[1]];
-    return code ? '<a class="blink" data-href="B:' + m[1] + ' ' + m[2] + (m[3] ? ':' + m[3] : '') + '">' + esc(bookOf(code).abbr + ' ' + m[2] + (m[3] ? ':' + m[3] : '')) + '</a>' : '';
+    const to = m[4] ? '–' + m[4] + (m[5] ? ':' + m[5] : '') : '';
+    return code ? '<a class="blink" data-href="B:' + m[1] + ' ' + m[2] + (m[3] ? ':' + m[3] : '') + '">' + esc(bookOf(code).abbr + ' ' + m[2] + (m[3] ? ':' + m[3] : '') + to) + '</a>' : '';
   }).join('');
 }

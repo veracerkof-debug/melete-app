@@ -1,5 +1,6 @@
 // Обмен с командой: «Отправить» (песни, их табы и ноты, по желанию записи; сет-лист репетиции) и «Принять» файл .melete.
 // Логика и формат — src/core/share.js; отправка — системное «Поделиться» (Android) или «Поделиться»/сохранение (веб).
+import { keysText } from '../songkeys.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { t, tn, getLang } from '../../i18n/index.js';
 import { esc, sheet, snav, toast, seg } from '../../ui/index.js';
@@ -8,6 +9,8 @@ import { log, logErr } from '../log.js';
 import { weekdays } from './common.js';
 import { coreHelp } from '../help.js';
 import { isDesktop, saveFile } from '../desktop.js';
+import { DEV } from '../variants.js';
+import { WEB, SHOWCASE } from '../platform.js';
 
 const Share = Capacitor.isNativePlatform() ? registerPlugin('Share') : null;
 export const SHARE_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 7.5 12 3.5l4 4M6 11H5v9h14v-9h-1"/></svg>';
@@ -27,7 +30,24 @@ export async function sendText(text, title = 'Melete') {
 }
 
 // Отправить готовый файл: Android — выбор приложения; компьютер — «Сохранить как»; веб — «Поделиться» браузера или скачивание
-export async function sendFile(u8, name, title, type = 'application/octet-stream') {
+const logSend = (name, size, type, err, ms) => { try { log('share', (err ? 'отправка не удалась: ' + (err.message || err) : ms != null ? 'отправлено за ' + ms + ' мс' : 'отправка') + ' · ' + name + ' · ' + (size / 1048576).toFixed(1) + ' МБ · ' + type, err ? 'w' : undefined); } catch { /* журнал недоступен */ } };
+// u8 — Uint8Array или Blob. Запись на сотни мегабайт передают Blob: на Android она уходит кусками прямо из него и целиком в память не читается
+// (отчёт 06.12.2026: час записи, 387 МБ, при отправке телефон с 4 ГБ зависал на минуты, приложение выгружалось и ничего не уходило)
+export async function sendFile(u8, name, title, type = 'application/octet-stream', onStep = () => {}) {
+  if (Share && typeof Blob !== 'undefined' && u8 instanceof Blob) {
+    const CH = 3 << 20, blob = u8, t0 = Date.now();
+    logSend(name, blob.size, type);
+    try {
+      if (blob.size <= CH) await Share.send({ name, data: b64(new Uint8Array(await blob.arrayBuffer())), title, text: title, mime: type });
+      else {
+        for (let o = 0; o < blob.size; o += CH) { await Share.put({ name, data: b64(new Uint8Array(await blob.slice(o, o + CH).arrayBuffer())), append: o > 0 }); onStep(Math.min(1, (o + CH) / blob.size)); }
+        await Share.send({ name, ready: true, title, text: title, mime: type });
+      }
+    } catch (e) { logSend(name, blob.size, type, e, Date.now() - t0); throw e; }
+    logSend(name, blob.size, type, null, Date.now() - t0);
+    return 'shared';
+  }
+  if (typeof Blob !== 'undefined' && u8 instanceof Blob) u8 = new Uint8Array(await u8.arrayBuffer()); // веб и компьютер: файл берётся целиком
   if (Share) {
     // большой файл (запись, видео) — частями по 3 МБ: одна строка base64 на десятки мегабайт не пролезает через мост
     const CH = 3 << 20;
@@ -93,6 +113,8 @@ export async function sendFiles(list, title = 'Melete', onStep = () => {}) {
   return 'saved';
 }
 
+// Есть ли сопряжённое устройство Melete, куда можно прямо отправить пакет (Melete DEV; точная проверка роли — в шторке отправки)
+const xferHere = () => { if (!DEV || WEB || SHOWCASE) return false; try { const m = JSON.parse(localStorage.getItem('melete.sync')) || {}; return !!(m.pc || Object.keys(m.devs || {}).length); } catch { return false; } };
 // Шторка «Отправить команде». songIds — отмеченные сразу; ev — событие календаря (сет-лист) или null;
 // all — показать все песни для выбора (из списка песен)
 export function shareSheet(app, { songIds = [], ev = null, all = false } = {}) {
@@ -111,11 +133,12 @@ export function shareSheet(app, { songIds = [], ev = null, all = false } = {}) {
     (ev ? '<div class="hdr">' + t('share.setlist') + '</div><div class="group"><label class="cell">' + chk('data-sho="set"', o.set) + '<span class="grow"><span>' + esc(ev.title || t('cal.kind.rehearsal')) + '</span><span class="st l2" style="display:block;font-size:12.5px">' + esc(when(ev.start) + (ev.place ? ' · ' + ev.place : '')) + '</span></span></label></div>' : '') +
     '<div class="hdr">' + tn('share.songs', on.size) + (all && list.length > 1 ? ' · <button class="link" data-sh="allsel" style="min-height:0;font-size:inherit">' + t(on.size === list.length ? 'share.none' : 'share.all') + '</button>' : '') + '</div>' +
     (list.length ? '<div class="group">' + list.map((s, i) => '<label class="cell">' + chk('data-shs="' + s.id + '"', on.has(s.id)) + '<span class="grow"><span>' + (ev ? (i + 1) + '. ' : '') + esc(s.title) + '</span><span class="st l2" style="display:block;font-size:12.5px">' +
-      esc([s.artist, s.key, s.targetBpm ? s.targetBpm + ' BPM' : '', s.notes ? t('share.hasText') : ''].filter(Boolean).join(' · ')) + '</span></span></label>').join('') + '</div>' : '<p class="ftr">' + t('share.empty') + '</p>') +
+      esc([s.artist, keysText(s), s.targetBpm ? s.targetBpm + ' BPM' : '', s.notes ? t('share.hasText') : ''].filter(Boolean).join(' · ')) + '</span></span></label>').join('') + '</div>' : '<p class="ftr">' + t('share.empty') + '</p>') +
     '<div class="hdr">' + t('share.with') + '</div><div class="group"><label class="cell">' + chk('data-sho="tabs"', o.tabs) + '<span class="grow">' + t('share.tabs') + '</span></label>' +
     '<label class="cell">' + chk('data-sho="audio"', o.audio) + '<span class="grow">' + t('share.audio') + '</span></label>' +
     '<div class="cell"><span class="grow l2" data-shsize>…</span></div></div>' +
-    '<p class="ftr">' + t('share.hint') + '</p>', (el) => {
+    '<p class="ftr">' + t('share.hint') + '</p>' +
+    (xferHere() ? '<div class="group"><button class="cell act center" data-sh="dev"' + (on.size ? '' : ' disabled') + '>' + t('xf.toDev') + '</button></div>' : ''), (el) => {
     el.addEventListener('change', (e) => {
       const d = e.target.dataset;
       if (d.shs) { e.target.checked ? on.add(d.shs) : on.delete(d.shs); api.update(); upd(); }
@@ -132,8 +155,11 @@ export function shareSheet(app, { songIds = [], ev = null, all = false } = {}) {
         const songs = list.filter((s) => on.has(s.id)), files = await fl();
         const set = ev && o.set ? ev : null, title = set ? set.title || t('cal.kind.rehearsal') : songs.length === 1 ? songs[0].title : '';
         const u8 = await pack({ songs, files, set, title });
-        log('share', 'отправка: песен ' + songs.length + ', файлов ' + files.length + ', ' + mb(u8.length) + (set ? ', с сет-листом' : ''));
-        const r = await sendFile(u8, shareName(set ? set.title || 'setlist' : songs.length === 1 ? songs[0].title : 'songs'), title || tn('share.songs', songs.length));
+        const dev = b.dataset.sh === 'dev', name = shareName(set ? set.title || 'setlist' : songs.length === 1 ? songs[0].title : 'songs');
+        log('share', (dev ? 'на устройство Melete' : 'отправка') + ': песен ' + songs.length + ', файлов ' + files.length + ', ' + mb(u8.length) + (set ? ', с сет-листом' : ''));
+        // сопряжённое устройство Melete: тот же пакет — прямо туда, с «Принять?» на том устройстве (screens/sendto.js)
+        if (dev) { api.close(); (await import('./sendto.js')).sendPack(app, u8, name); busy = false; return; }
+        const r = await sendFile(u8, name, title || tn('share.songs', songs.length));
         if (r !== 'cancel') { api.close(); if (r === 'saved') toast(t('share.saved')); }
       } catch (err) { logErr('share', err); toast(t('share.fail')); }
       busy = false;
@@ -172,7 +198,7 @@ export async function receive(app, u8, name = '', onDone = null) {
         (p.match ? '<span class="st" style="display:block;font-size:12.5px;color:var(--tint)">' + t(p.same ? 'share.same' : 'share.exists') + '</span>' : '') + '</div>' +
         seg('rc' + i, opts(p), p.action, p.x.title) + '</div>';
     }).join('') + '</div>' : '') +
-    '<p class="ftr">' + t('share.inHint') + '</p>', (el) => {
+    '', (el) => {
     el.addEventListener('change', (e) => {
       if (e.target.hasAttribute('data-rcset')) withSet = e.target.checked;
       if (e.target.hasAttribute('data-rcq')) withQuotes = e.target.checked;
@@ -233,7 +259,7 @@ export async function aiDocSheet(app, onDone = null) {
 export function shareMenu(app) {
   coreHelp(app, 'share');
   const api = sheet(() => snav(t('share.team')) + '<div class="group"><button class="cell act" data-sm="send">' + t('share.sendSongs') + '</button>' +
-    '<button class="cell act" data-sm="get">' + t('share.get') + '</button></div><p class="ftr">' + t('share.about') + '</p>', (el) => {
+    '<button class="cell act" data-sm="get">' + t('share.get') + '</button></div>', (el) => {
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-sm]');
       if (!b) return;

@@ -88,7 +88,7 @@ function pickFiles() {
 }
 function libSheet() {
   const { ui } = ctx, picked = new Set();
-  const list = () => ctx.files.list('audio').filter((r) => r.blob && !S.q.some((x) => x.id === r.id)).sort((a, b) => (b.created || 0) - (a.created || 0));
+  const list = () => ctx.files.list('audio').filter((r) => r.blob && !r.show && !S.q.some((x) => x.id === r.id)).sort((a, b) => (b.created || 0) - (a.created || 0));
   ui.sheet(() => {
     const L = list();
     return ui.snav(t('libTitle'), { right: '<button class="link b r" data-lpick' + (picked.size ? '' : ' disabled') + '>' + t('libPick', { n: picked.size }) + '</button>' }) +
@@ -175,7 +175,7 @@ async function run({ share = false } = {}) {
 }
 async function shareFiles(list) {
   for (const r of list) {
-    try { await ctx.sendFile(new Uint8Array(await r.blob.arrayBuffer()), r.name, r.name, r.blob.type || 'application/octet-stream'); } catch (e) { if (ctx.logErr) ctx.logErr(e); ctx.ui.toast(ctx.t('shareFail')); }
+    try { await ctx.sendFile(r.blob, r.name, r.name, r.blob.type || 'application/octet-stream'); } catch (e) { if (ctx.logErr) ctx.logErr(e); ctx.ui.toast(ctx.t('shareFail')); }
   }
 }
 // Нужен FFmpeg: на телефоне — предложить скачать пакет; где пакета не бывает (веб) — сказать
@@ -219,9 +219,9 @@ function procSheet(k) {
     if (k === 'trim') return '<div class="group"><div class="cell cvtrim"><label><span class="l2">' + t('p.from') + '</span>' + tin('t0', p.trim ? p.trim[0] : 0, '0:00') + '</label><label><span class="l2">' + t('p.to') + '</span>' + tin('t1', p.trim && p.trim[1] != null ? p.trim[1] : 0, t('p.end')) + '</label></div></div><p class="ftr">' + t('p.trimHint') + '</p>';
     if (k === 'vol') return pick('vol', [['keep', t('p.keep'), t('p.keepVol')], ['peak', t('p.peak'), t('p.peakSub')], ['-14', '−14 LUFS', t('p.l14')], ['-16', '−16 LUFS', t('p.l16')], ['-23', '−23 LUFS', t('p.l23')], ['gain', t('p.gain'), t('p.gainSub')]], String(p.vol.mode)) +
       (p.vol.mode === 'gain' ? '<div class="group">' + range('gain', -24, 24, 0.5, p.vol.db, (p.vol.db > 0 ? '+' : '') + dash(p.vol.db) + ' ' + t('db')) + '</div>' : '') + '<p class="ftr">' + t('p.volHint') + '</p>';
-    if (k === 'speed') return '<div class="group">' + range('tempo', 0.5, 2, 0.05, p.speed, '×' + dash(p.speed)) + range('semi', -12, 12, 1, p.semi, (p.semi > 0 ? '+' : '') + dash(p.semi)) + '</div><p class="ftr">' + t('p.speedHint') + '</p>';
+    if (k === 'speed') return '<div class="group">' + range('tempo', 0.5, 2, 0.05, p.speed, '×' + dash(p.speed)) + range('semi', -12, 12, 1, p.semi, (p.semi > 0 ? '+' : '') + dash(p.semi)) + '</div>';
     if (k === 'chan') return pick('chan', [['keep', t('p.keep'), ''], ['mono', t('p.mono'), t('p.monoSub')], ['stereo', t('p.stereo'), t('p.stereoSub')], ['left', t('p.left'), t('p.leftSub')], ['right', t('p.right'), t('p.rightSub')]], p.chan);
-    if (k === 'rate') return '<div class="group"><div class="cellcol">' + ui.seg('rate', [['0', t('p.keep')], ['44100', '44,1'], ['48000', '48'], ['96000', '96']], String(p.rate), t('p.rate')) + '</div></div><p class="ftr">' + t('p.rateHint') + '</p>';
+    if (k === 'rate') return '<div class="group"><div class="cellcol">' + ui.seg('rate', [['0', t('p.keep')], ['44100', '44,1'], ['48000', '48'], ['96000', '96']], String(p.rate), t('p.rate')) + '</div></div>';
     if (k === 'join') return '<div class="group"><div class="cell"><span class="grow"><span>' + t('p.joinOn') + '</span><span class="st l2">' + t('p.joinHint') + '</span></span>' + ui.sw('join', p.join, t('p.join')) + '</div>' + (p.join ? '<label class="cell"><span class="grow">' + t('p.gap') + '</span>' + num('gap', p.gap || '', '0') + '</label>' : '') + '</div>';
     if (k === 'fade') return '<div class="group"><div class="cell"><span class="grow"><span>' + t('p.fade') + '</span><span class="st l2">' + t('p.fadeHint') + '</span></span>' + ui.sw('fade', !!p.fadeMs, t('p.fade')) + '</div></div>';
     return '';

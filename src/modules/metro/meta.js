@@ -16,5 +16,7 @@ export default {
   color: '#9C7242',
   sizes: ['full', 'half', 'quarter', 'strip'],
   // инструкция с подсветкой: [селектор, ключ текста tour.<ключ>] (src/core/help.js, src/ui/tour.js)
-  tour: [['.bigplay', 'play'], ['.bpmb', 'bpm'], ['[data-s="tap"]', 'tap'], ['[data-s="sl"]', 'sl']],
+  tour: [['.bigplay, .nstart', 'play'], ['.bpmb', 'bpm'], ['[data-s="tap"]', 'tap'], ['[data-s="sl"], .nsl', 'sl']],
+  // ⚙ в шапке окна (разбор экранов 14.12.2026): gear — своя кнопка настроек, её нажимает ⚙ (сама кнопка остаётся: часть полосы)
+  gear: '[data-s="more"]',
 };

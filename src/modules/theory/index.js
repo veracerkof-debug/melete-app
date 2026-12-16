@@ -6,7 +6,7 @@ import uz from './i18n/uz.json';
 import en from './i18n/en.json';
 import el from './i18n/el.json';
 import { SH, FL, MAJ_NAMES, MIN_NAMES, enh } from '../../music/notes.js';
-import { CIRC, keyInfo, circleStep, SCALES, SCALE_TYPES, scaleInfo, CHORDS, chordLabel, chordInfo, INTERVALS, intervalNote, intervalBase } from '../../music/theory.js';
+import { CIRC, keyInfo, circleStep, SCALES, SCALE_TYPES, scaleInfo, CHORDS, chordInfo, INTERVALS, intervalNote, intervalBase } from '../../music/theory.js';
 import { curTuning } from '../../music/tuning.js';
 import { kbHTML } from '../../ui/keyboard.js';
 import { chordsOf, familiesOf, ladderOf, degreesOf, colorNote, familyOfType, parentOf, rotateMode, modeChords, onFifths, FIFTHS, FAMILIES, LADDER } from '../../music/identify.js';
@@ -16,6 +16,7 @@ import { tonicName, keyLabel } from '../../music/transpose.js';
 import { chromaSVG, chordSteps } from '../../ui/chroma.js';
 
 import meta, { ICON } from './meta.js';
+import { cmix } from '../../ui/cmix.js';
 const SECS = ['circle', 'scales', 'chords', 'keys', 'intervals'];
 // Определитель — выключен по умолчанию везде, включается в «Модулях и функциях» (слово автора 06.11.2026: вкладка
 // портит вид; settings.theory.find)
@@ -101,7 +102,7 @@ function circleSVG(k) {
     const a = ((i * 30 - 90) * Math.PI) / 180, a0 = a - Math.PI / 12 + 0.008, a1 = a + Math.PI / 12 - 0.008, near = i === (sp + 1) % 12 || i === (sp + 11) % 12;
     [[false, 156, 108, mp, i === 6 ? 'F♯/G♭' : MAJ_NAMES[mp], 17], [true, 106, 66, (mp + 9) % 12, MIN_NAMES[(mp + 9) % 12] + 'm', 13]].forEach(([mn, r1, r2, pc, lab, fs]) => {
       const isSel = i === sp && mn === th.minor, rel = i === sp && mn !== th.minor;
-      const fill = isSel ? 'var(--tint)' : near || rel ? 'color-mix(in srgb,var(--tint) 24%,var(--cell))' : mn ? 'var(--fill)' : 'var(--cell)';
+      const fill = isSel ? 'var(--tint)' : near || rel ? cmix('var(--tint)', 24, 'var(--cell)') : mn ? 'var(--fill)' : 'var(--cell)';
       const [tx, ty] = P((r1 + r2) / 2, a), aria = t(mn ? 'key.min' : 'key.maj', { root: mn ? lab.slice(0, -1) : lab });
       s += '<g class="sec" data-x="key" data-pc="' + pc + '" data-minor="' + (mn ? 1 : 0) + '" role="button" tabindex="0" aria-pressed="' + isSel + '" aria-label="' + aria +
         '"><path d="' + arc(r1, r2, a0, a1) + '" fill="' + fill + '"/><text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) +
@@ -173,25 +174,23 @@ function circleHTML() {
 function scalesHTML() {
   const th = TH(), sc = th.scale, k = scaleInfo(sc.pc, sc.type), { t, ui } = ctx;
   const notes = '<div class="scnotes">' + k.notes.map((n, i) => '<div><b>' + n + '</b><span>' + k.degs[i] + '</span></div>').join('') + '</div>';
-  const root = '<div class="vrow tight">' + icb('data-x="srootp"', '‹', t('rootDown'), 'sm txt') + '<b class="sroot">' + k.root + '</b>' + icb('data-x="srootn"', '›', t('rootUp'), 'sm txt') + '</div>';
-  const type = '<button class="ic txt sm stype" data-x="stypenext" aria-label="' + t('nextScale') + '">' + scaleName(sc.type) + '</button>';
-  const play = icb('data-x="splay"', I.play, t('play'));
-  if (size === 'quarter') return '<div class="vq">' + root + type + notes + play + '</div>';
-  if (size === 'strip') return '<div class="vs"><div class="srow2" style="flex:none">' + root + type + '<span class="sgrow"></span>' + play + '</div>' + notes + '</div>';
   const vw = th.view || 'fret', title = k.root + ' ' + scaleName(sc.type);
+  // тоника и лад — одной кнопкой «C мажор ▾» во всех размерах окна (разбор экранов 14.12.2026): шторка — 12 тоник кругом и список ладов
+  // (раньше — две полосы чипов в полном окне, «‹ C › мажор ▾» в половине, «‹ C › мажор» с перебором в четверти и полосе)
+  const pick = '<button class="tpbtn tpick" data-x="spick" aria-haspopup="dialog" aria-label="' + ui.esc(t('pickScale') + ': ' + title) + '"><b>' + ui.esc(title) + '</b> <span>▾</span></button>';
+  const play = icb('data-x="splay"', I.play, t('play'));
+  if (size === 'quarter') return '<div class="vq">' + pick + notes + play + '</div>';
+  if (size === 'strip') return '<div class="vs"><div class="srow2" style="flex:none">' + pick + '<span class="sgrow"></span>' + play + '</div>' + notes + '</div>';
+  // вид — значком текущего вида (гриф или клавиши), касание — другой вид (разбор: значок показывает то, что сейчас)
+  const vb = (cls) => '<button class="tpbtn tvw' + cls + '" data-x="tview" data-v="' + (vw === 'fret' ? 'keys' : 'fret') + '" aria-label="' + ui.esc(t(vw === 'fret' ? 'fret' : 'keys') + ' · ' + t(vw === 'fret' ? 'showKeys' : 'showFret')) + '">' + (vw === 'fret' ? I.fret : I.piano) + '<span>' + ui.esc(t(vw === 'fret' ? 'fret' : 'keys')) + '</span></button>';
   if (size === 'half') {
-    const vb = icb('data-x="tview" data-v="' + (vw === 'fret' ? 'keys' : 'fret') + '"', vw === 'fret' ? I.piano : I.fret, t(vw === 'fret' ? 'showKeys' : 'showFret'), 'sm');
-    return '<div class="swrap h2"><div class="shead2">' + root + '<button class="tpbtn" data-x="stypesheet" aria-label="' + t('pickScale') + '">' + ui.esc(scaleName(sc.type)) +
-      ' <span>▾</span></button>' + vb + icb('data-x="splay"', I.play, t('play'), 'sm') + '</div>' + notes + '<div class="sviz">' +
+    return '<div class="swrap h2"><div class="shead2">' + pick + vb(' ic') + icb('data-x="splay"', I.play, t('play'), 'sm') + '</div>' + notes + '<div class="sviz">' +
       (vw === 'fret' ? fretHTML(new Set(k.pcs), k.rootPc, 12) : kbHTML(60, 15, new Set(k.pcs), k.rootPc)) + '</div></div>';
   }
-  const head = '<div class="hscroll">' + SH.map((n, i) => '<button class="pill" data-x="sroot" data-v="' + i + '" aria-pressed="' + (sc.pc === i) + '">' + enh(i) + '</button>').join('') +
-    '</div><div class="hscroll">' + scaleTypes().map((x) => '<button class="pill" data-x="stype" data-v="' + x + '" aria-pressed="' + (sc.type === x) + '">' + scaleName(x) + '</button>').join('') + '</div>';
   const acts = '<div class="ctrl4">' + play + icb('data-x="sdrone"', I.drone, t('droneTonic')) + icb('data-x="spiano"', I.piano, t('onPiano')) +
     '<button class="ic txt' + (th.scMore ? ' act' : '') + '" data-x="smore" aria-pressed="' + !!th.scMore + '" aria-label="' + t('schemeTitle') + '">' + t('schemeBtn') + '</button></div>';
-  const tog = '<div class="vtog"><div class="seg" style="width:auto"><button data-x="tview" data-v="fret" aria-pressed="' + (vw === 'fret') + '">' + t('fret') +
-    '</button><button data-x="tview" data-v="keys" aria-pressed="' + (vw === 'keys') + '">' + t('keys') + '</button></div></div>';
-  return '<div class="swrap">' + head + '<div class="ch2"><b>' + ui.esc(title) + '</b><span class="num l2">' + k.steps.map(stepTxt).join(' ') + '</span></div>' + notes + tog +
+  // над грифом две строки (разбор экранов 14.12.2026): разделы и «C мажор ▾ · шаги · Гриф»; ноты гаммы со ступенями — под ними
+  return '<div class="swrap"><div class="shead2 sfull">' + pick + '<span class="num l2 ssteps">' + k.steps.map(stepTxt).join(' ') + '</span>' + vb('') + '</div>' + notes +
     (vw === 'fret' ? fretHTML(new Set(k.pcs), k.rootPc, 15) : '<div style="margin-top:8px">' + kbHTML(60, 15, new Set(k.pcs), k.rootPc) + '</div>') + acts + (th.scMore ? schemeHTML(sc) + bookLink('scales') : '') + '</div>'; // схема, лестница лада и текст — по кнопке (первый экран без прокрутки)
 }
 
@@ -272,20 +271,18 @@ function modesCircleHTML() {
 /* ---------- аккорды ---------- */
 
 function chordsHTML() {
-  const th = TH(), k = chordInfo(th.croot || 0, th.ctype), { t, ui } = ctx, lab = chordLabel(k.id), desc = t('chord.' + k.id);
+  const th = TH(), k = chordInfo(th.croot || 0, th.ctype), { t, ui } = ctx, desc = t('chord.' + k.id);
   const notes = '<div class="scnotes">' + k.notes.map((n, i) => '<div><b>' + n + '</b><span>' + k.form[i] + '</span></div>').join('') + '</div>';
-  const root = '<div class="vrow tight">' + icb('data-x="crootp"', '‹', t('rootDown'), 'sm txt') + '<b class="sroot">' + k.root + '</b>' + icb('data-x="crootn"', '›', t('rootUp'), 'sm txt') + '</div>';
-  const type = '<button class="ic txt sm stype" data-x="ctypenext" aria-label="' + t('nextChord') + '">' + lab + '</button>';
+  // корень и тип — одной кнопкой «Cm ▾» во всех размерах окна (разбор экранов 14.12.2026), как «C мажор ▾» у гамм
+  const pick = '<button class="tpbtn tpick" data-x="cpick" aria-haspopup="dialog" aria-label="' + ui.esc(t('pickChord') + ': ' + k.name + ', ' + desc) + '"><b class="cname sm">' + k.name + '</b> <span>▾</span></button>';
   const play = icb('data-x="cplay"', I.play, t('playChord'));
-  if (size === 'quarter') return '<div class="vq"><div class="cname">' + k.name + '</div>' + root + type + notes + play + '</div>';
-  if (size === 'strip') return '<div class="vs"><div class="srow2" style="flex:none">' + root + type + '<b class="cname sm">' + k.name + '</b><span class="sgrow"></span>' + play + '</div>' + notes + '</div>';
+  if (size === 'quarter') return '<div class="vq">' + pick + notes + play + '</div>';
+  if (size === 'strip') return '<div class="vs"><div class="srow2" style="flex:none">' + pick + '<span class="sgrow"></span>' + play + '</div>' + notes + '</div>';
   if (size === 'half') {
-    return '<div class="swrap h2"><div class="shead2">' + root + '<button class="tpbtn" data-x="ctypesheet" aria-label="' + t('pickChord') + '"><b>' + ui.esc(k.name) + '</b> <span>▾</span></button>' +
+    return '<div class="swrap h2"><div class="shead2">' + pick +
       icb('data-x="carp"', I.wave, t('arp'), 'sm') + icb('data-x="cplay"', I.play, t('playChord'), 'sm') + '</div>' + notes + '<div class="sviz">' + fretHTML(new Set(k.pcs), k.pc, 12) + '</div></div>';
   }
-  return '<div class="swrap"><div class="hscroll">' + SH.map((n, i) => '<button class="pill" data-x="croot" data-v="' + i + '" aria-pressed="' + (k.pc === i) + '">' + enh(i) + '</button>').join('') + '</div>' +
-    '<div class="hscroll">' + chordTypes().map((c) => '<button class="pill" data-x="ctype" data-v="' + c[0] + '" aria-pressed="' + (c[0] === k.id) + '" aria-label="' + ui.esc(t('chord.' + c[0])) + '">' + (c[1] || 'maj') + '</button>').join('') + '</div>' +
-    '<div class="ch2"><b class="cname">' + k.name + '</b><span class="l2">' + ui.esc(desc) + '</span></div>' + notes + chordCircle(k, desc) + (TH().chMore ? fretHTML(new Set(k.pcs), k.pc, 15) : '') +
+  return '<div class="swrap"><div class="shead2 sfull">' + pick + '<span class="l2 ssteps">' + ui.esc(desc) + '</span></div>' + notes + chordCircle(k, desc) + (TH().chMore ? fretHTML(new Set(k.pcs), k.pc, 15) : '') +
     '<div class="ctrl4" style="margin-top:10px">' + play + icb('data-x="carp"', I.wave, t('arp')) + icb('data-x="cpiano"', I.piano, t('onPiano')) + icb('data-x="cdrone"', I.drone, t('droneTonic')) +
     '<button class="ic txt' + (TH().chMore ? ' act' : '') + '" data-x="cmore" aria-pressed="' + !!TH().chMore + '" aria-label="' + t('fretTitle') + '">' + t('fretBtn') + '</button></div>' + (TH().chMore ? bookLink('chords') : '') + '</div>'; // гриф и ссылка — по кнопке (без прокрутки)
 }
@@ -394,7 +391,8 @@ function view() {
   const s = curSec(), big = size === 'full' || size === 'half', { t } = ctx;
   // «Определитель» — не отдельная вкладка, а переключатель внутри «Гамм» (слово автора 21.11.2026: все разделы должны помещаться на экране)
   const on = (k) => k === s || (k === 'scales' && s === 'find');
-  const sub = !learner() && findOn() && (s === 'scales' || s === 'find') ? '<div class="tsw tsub" role="tablist">' + ['scales', 'find'].map((k) => '<button class="tswb' + (k === s ? ' on' : '') + '" data-x="tsec" data-v="' + k + '" role="tab" aria-selected="' + (k === s) + '">' + t('sec.' + k) + '</button>').join('') + '</div>' : '';
+  // «Определитель» — строка в шторке «C мажор ▾» (разбор экранов 14.12.2026: раньше — второй ряд вкладок под разделами); назад — раздел «Гаммы»
+  const sub = '';
   const sw = big ? '<div class="tswrow"><div class="tsw" role="tablist">' + (learner() ? L_SECS : SECS).map((k) => '<button class="tswb' + (on(k) ? ' on' : '') + '" data-x="tsec" data-v="' + k + '" role="tab" aria-selected="' + on(k) + '">' +
     t('sec.' + k) + '</button>').join('') + '</div></div>'
     : '<div class="csw"><button class="cswb on txt" data-x="tsecnext" aria-label="' + t('secNext') + '">' + t('sec.' + s) + ' ›</button></div>';
@@ -427,18 +425,29 @@ function render() {
   if (bar && on.offsetLeft + on.offsetWidth > bar.clientWidth) bar.scrollLeft = on.offsetLeft + on.offsetWidth - bar.clientWidth + 4;
 }
 
-// Шторка выбора гаммы или аккорда
+// Шторка выбора гаммы или аккорда: 12 тоник кругом и список ладов или типов (кнопка «C мажор ▾», разбор экранов 14.12.2026).
+// Касание тоники — сразу видно в окне, шторка остаётся; касание лада — выбрать и закрыть. У гамм внизу — «Определитель» (если включён)
 function typeSheet(kind) {
-  const { t, ui } = ctx, th = TH();
-  const list = kind === 'sc' ? scaleTypes().map((k) => [k, scaleName(k).replace(/^./, (c) => c.toUpperCase()), ''])
-    : chordTypes().map((c) => [c[0], c[1] || 'maj', t('chord.' + c[0])]);
-  const cur = kind === 'sc' ? th.scale.type : th.ctype || 'maj';
-  ui.sheet(() => ui.snav(t(kind === 'sc' ? 'sheet.scale' : 'sheet.chord')) + '<div class="group">' + list.map(([v, n, d]) => '<button class="cell" data-tp="' + v + '" aria-pressed="' + (v === cur) +
-    '"><span class="grow"><b style="font-weight:600">' + ui.esc(n) + '</b>' + (d ? ' <span class="l2" style="font-size:14px">' + ui.esc(d) + '</span>' : '') + '</span>' + (v === cur ? ui.icons.check : '') + '</button>').join('') + '</div>',
-  (el, sh) => el.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-tp]');
+  const { t, ui } = ctx, th = TH(), isSc = kind === 'sc';
+  const body = () => {
+    const pc = isSc ? th.scale.pc : th.croot || 0, cur = isSc ? th.scale.type : th.ctype || 'maj';
+    const list = isSc ? scaleTypes().map((k) => [k, scaleName(k).replace(/^./, (c) => c.toUpperCase()), ''])
+      : chordTypes().map((c) => [c[0], c[1] || 'maj', t('chord.' + c[0])]);
+    const title = isSc ? scaleInfo(pc, cur).root + ' ' + scaleName(cur) : chordInfo(pc, cur).name;
+    const ring = '<div class="tpring" role="group" aria-label="' + ui.esc(t('find.tonic')) + '">' + SH.map((n, i) => { const a = ((i * 30 - 90) * Math.PI) / 180;
+      return '<button class="pill" data-tpc="' + i + '" aria-pressed="' + (pc === i) + '" style="left:' + (50 + 39 * Math.cos(a)).toFixed(1) + '%;top:' + (50 + 39 * Math.sin(a)).toFixed(1) + '%">' + enh(i) + '</button>'; }).join('') +
+      '<b class="tpcur">' + ui.esc(title) + '</b></div>';
+    return ui.snav(t(isSc ? 'sheet.scale' : 'sheet.chord')) + '<div class="hdr">' + ui.esc(t('find.tonic')) + '</div>' + ring +
+      '<div class="group">' + list.map(([v, n, d]) => '<button class="cell" data-tp="' + v + '" aria-pressed="' + (v === cur) +
+      '"><span class="grow"><b style="font-weight:600">' + ui.esc(n) + '</b>' + (d ? ' <span class="l2" style="font-size:14px">' + ui.esc(d) + '</span>' : '') + '</span>' + (v === cur ? ui.icons.check : '') + '</button>').join('') + '</div>' +
+      (isSc && findOn() && !learner() ? '<div class="group"><button class="cell act" data-tfind>' + ui.esc(t('sec.find')) + '</button></div>' : '');
+  };
+  ui.sheet(body, (el, sh) => el.addEventListener('click', (e) => {
+    const r = e.target.closest('[data-tpc]'), b = e.target.closest('[data-tp]');
+    if (r) { if (isSc) th.scale.pc = +r.dataset.tpc; else th.croot = +r.dataset.tpc; ctx.store.save(); sh.update(); render(); return; }
+    if (e.target.closest('[data-tfind]')) { th.sec = 'find'; ctx.store.save(); sh.close(); render(); return; }
     if (!b) return;
-    if (kind === 'sc') th.scale.type = b.dataset.tp;
+    if (isSc) th.scale.type = b.dataset.tp;
     else th.ctype = b.dataset.tp;
     ctx.store.save();
     sh.close();
@@ -512,8 +521,8 @@ function act(a, el) {
     case 'kdrone': { const k = keyInfo(th.pc, th.minor); droneOn(k.rootPc, k.root); break; }
     case 'kpiano': { const k = keyInfo(th.pc, th.minor); highlight(k.pcs, k.rootPc, keyTitle(k)); break; }
     case 'kscales': th.scale = { pc: th.pc, type: th.minor ? 'minor' : 'major' }; th.sec = 'scales'; save(); break;
-    case 'stypesheet': typeSheet('sc'); break;
-    case 'ctypesheet': typeSheet('ch'); break;
+    case 'stypesheet': case 'spick': typeSheet('sc'); break;
+    case 'ctypesheet': case 'cpick': typeSheet('ch'); break;
     case 'sroot': th.scale.pc = +el.dataset.v; save(); break;
     case 'srootp': case 'srootn': th.scale.pc = (th.scale.pc + (a === 'srootn' ? 1 : 11)) % 12; save(); break;
     case 'stype': th.scale.type = el.dataset.v; save(); break;

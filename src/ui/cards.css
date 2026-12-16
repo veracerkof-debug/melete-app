@@ -2,17 +2,17 @@
    Кольцо в прототипе — .ring; здесь .gring, чтобы не путать с превью «Кольцо» в настройках тюнера и помодоро. */
 .gring{width:96px;height:96px;flex:none}
 .gring circle{fill:none;stroke-width:12;stroke-linecap:round}
-.card{background:var(--cell);border-radius:12px;padding:14px 16px 16px;margin-top:12px}
+.card{background:var(--cell);border-radius:var(--r-3);padding:14px 16px 16px;margin-top:12px}
 .card .ch{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:600;color:var(--tint-text)}
 .card .ch span:last-child{color:var(--l2);font-weight:400;font-size:14px}
 .card .cv{font-size:28px;font-weight:600;letter-spacing:-.02em;margin-top:6px}
 .card .cv small{font-size:15px;color:var(--l2);font-weight:500;letter-spacing:0}
 .hrow{display:grid;grid-template-columns:minmax(0,1fr) 1.6fr auto;gap:12px;align-items:center;padding:7px 0;font-size:15px}
-.hrow .hb{height:7px;background:var(--fill);border-radius:4px;overflow:hidden}
-.hrow .hb i{display:block;height:100%;background:var(--tint);border-radius:4px}
+.hrow .hb{height:7px;background:var(--fill);border-radius:var(--r-1);overflow:hidden}
+.hrow .hb i{display:block;height:100%;background:var(--tint);border-radius:var(--r-1)}
 .hrow .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.tile{background:var(--cell);border-radius:12px;padding:12px 14px}
+.tile{background:var(--cell);border-radius:var(--r-3);padding:12px 14px}
 .tile b{display:block;font-size:20px;font-weight:600;letter-spacing:-.02em}
 .tile span{font-size:13px;color:var(--l2)}
 .card{padding:12px 14px 14px;margin-top:10px}
@@ -41,3 +41,13 @@
 .hgring .gem3d{position:absolute;left:19px;top:19px}
 .hgring .hgname{font-size:12px;font-weight:600;color:var(--l2);max-width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .hgring .hgleft{font-size:12px;color:var(--l2);white-space:nowrap;line-height:1.2}
+
+/* Общая карточка списка (слово автора 12.12.2026: «почему не соблюдается расстояние и вид панелей?»): строки списков — отдельные скруглённые
+   непрозрачные карточки с одним промежутком; список песен, сет-лист и далее по экранам берут эти два класса, а не свои радиусы и отступы */
+.rowlist{display:grid;gap:var(--sp-2)}
+.rowcard{background:var(--cell);border-radius:var(--r-3);min-height:var(--hit);overflow:hidden}
+.rowcard.lifting{opacity:1}
+
+/* строка на главной (Библия): значок и название, одна строка */
+.brow{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:var(--hit);padding:0 var(--sp-4);border-radius:var(--r-3);background:var(--cell);font-weight:600;text-align:left}
+.brow svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--tint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

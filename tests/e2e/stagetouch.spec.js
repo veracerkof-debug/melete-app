@@ -39,11 +39,11 @@ test('сцена: настоящие касания — влево-вправо 
   const lb = await page.locator('.sgsongs').boundingBox();
   await swipe(page, { x: lb.x + lb.width - 10, y: lb.y + 60 }, { x: lb.x + 10, y: lb.y + 60 }); await page.waitForTimeout(500);
   expect(await cur()).toBe('Вторая');
-  // вверх по свободному месту (под строкой темпа, правее «Далее») — программа включилась
-  const nb = await page.locator('.sgnext').boundingBox();
-  await swipe(page, { x: nb.x + nb.width / 2, y: nb.y + nb.height / 2 }, { x: nb.x + nb.width / 2, y: nb.y - 160 }, 4); await page.waitForTimeout(500);
+  // вверх по свободному месту (текст песни не прокручивается) — программа включилась
+  const nb = await page.locator('.sgmain > .sgtext').boundingBox();
+  await swipe(page, { x: nb.x + nb.width / 2, y: nb.y + nb.height / 2 }, { x: nb.x + nb.width / 2, y: nb.y + nb.height / 2 - 160 }, 4); await page.waitForTimeout(500);
   await expect(page.locator('.sgbpm.on, .sgkey.on')).not.toHaveCount(0); // у песни прописан пэд в её тональности — он и включился
-  await swipe(page, { x: nb.x + nb.width / 2, y: nb.y + nb.height / 2 }, { x: nb.x + nb.width / 2, y: nb.y + 200 }, 4); await page.waitForTimeout(500);
+  await swipe(page, { x: nb.x + nb.width / 2, y: nb.y + nb.height / 2 }, { x: nb.x + nb.width / 2, y: nb.y + nb.height / 2 + 160 }, 4); await page.waitForTimeout(500);
   await expect(page.locator('.sgbpm.on, .sgkey.on')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

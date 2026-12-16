@@ -35,7 +35,7 @@ export function remoteSheet(app, dev, H = http) {
     h += '</div>';
     const B = X.buses.slice().sort((a, b) => (b.active - a.active));
     if (B.length) h += '<div class="hdr">' + esc(t('rc.mix')) + '</div><div class="group">' + B.map((b) => '<label class="cell rcstem' + (b.active ? '' : ' idle') + '"><span class="rcpart">' + esc(b.name) + '</span><input type="range" min="0" max="1.5" step="0.05" value="' + b.vol + '" data-rcv="vol" data-bus="' + esc(b.id) + '" aria-label="' + esc(b.name) + '"><span class="num rcpct">' + Math.round(b.vol * 100) + '</span>' + sw('mute:' + b.id, b.on, b.name) + '</label>').join('') + '</div>';
-    if (X.tools.length) h += '<div class="hdr">' + esc(t('rc.tools')) + '</div><div class="rcchips">' + X.tools.map((m) => '<button class="rcchip" data-rctool="' + esc(m.id) + '">' + esc(m.name) + '</button>').join('') + '</div><p class="ftr">' + esc(t('rc.toolsHint')) + '</p>';
+    if (X.tools.length) h += '<div class="hdr">' + esc(t('rc.tools')) + '</div><div class="rcchips">' + X.tools.map((m) => '<button class="rcchip" data-rctool="' + esc(m.id) + '">' + esc(m.name) + '</button>').join('') + '</div>';
     return h;
   }
   const body = () => {

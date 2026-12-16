@@ -75,6 +75,27 @@ public class PlayerPlugin extends Plugin {
         call.resolve();
     }
 
+    // Поворот окна: landscape — горизонтально по датчику (видео во весь экран), иначе — как задано системой
+    @PluginMethod
+    public void orient(PluginCall call) {
+        final boolean land = "landscape".equals(call.getString("mode", "auto"));
+        try {
+            getActivity().runOnUiThread(() -> {
+                getActivity().setRequestedOrientation(land
+                    ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                if (Build.VERSION.SDK_INT >= 30) {
+                    android.view.WindowInsetsController c = getActivity().getWindow().getInsetsController();
+                    if (c != null) {
+                        if (land) { c.hide(android.view.WindowInsets.Type.systemBars()); c.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); }
+                        else c.show(android.view.WindowInsets.Type.systemBars());
+                    }
+                }
+            });
+            call.resolve();
+        } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
     @PluginMethod
     public void canOverlay(PluginCall call) {
         JSObject r = new JSObject();

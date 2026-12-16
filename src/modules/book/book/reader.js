@@ -30,11 +30,12 @@ export const PARTS = [
   ['play'],
   Array.from({ length: 24 }, (_, i) => 'f' + (i + 1)),
   PATHS.guitar, // «Гитара с нуля» — в порядке курса (классическая гитара, 25.11.2026)
+  PATHS.worship, // «Воршип» — только в церковном режиме (11.12.2026)
 ];
 // Два раздела учебника (решение автора 30.10.2026): академическая теория (программа музыкальной школы) и джазовая;
 // «Практика и справка» — общая, в конце обоих
 // «Первые шаги» (first) — книга новичка: короткие главы-уроки простым языком (решение автора 31.10.2026)
-export const SECTIONS = { first: [8, 9], school: [0, 1, 7, 5], jazz: [6, 2, 3, 4, 5] };
+export const SECTIONS = { first: [8, 9], school: [0, 1, 7, 5], jazz: [6, 2, 3, 4, 5], worship: [10] };
 const SECS = Object.keys(SECTIONS);
 // Главы в порядке частей (все разделы)
 export const ordered = (L) => PARTS.flat().map((id) => L.CH.find((c) => c.id === id)).filter(Boolean);
@@ -73,9 +74,9 @@ export function createBook(ctx, L, { save }) {
   // Уровень учебника: свой (переключатель вверху) или из профиля; новичку — «Первые шаги», остальным — оба раздела
   const lvl = () => { const b = ctx.store.all().book || {}, pr = ctx.profile; return LEVELS.includes(b.lvl) ? b.lvl : pr && LEVELS.includes(pr.level) ? pr.level : 'amateur'; };
   const lvlI = () => LEVELS.indexOf(lvl());
-  const secsShown = () => (lvl() === 'beginner' ? ['first'] : ['school', 'jazz']);
+  const secsShown = () => (lvl() === 'beginner' ? ['first'] : ['school', 'jazz']).concat(ctx.church ? ['worship'] : []); // «Воршип» — церковный режим
   const curSec = () => { const b = ctx.store.all().book || {}, sh = secsShown(), sec = sh.includes(b.sec) ? b.sec : sh[0]; return b.ch ? sectionOf(b.ch, sec) : sec; };
-  const PATH_LVL = { first: 0, guitar: 0, start: 1, mid: 1, jazz: 2, pro: 3 };
+  const PATH_LVL = { first: 0, guitar: 0, worship: 0, start: 1, mid: 1, jazz: 2, pro: 3 };
   // пути раздела по уровню: свои — первыми, выше уровня больше чем на ступень — не показываются
   const pathsFor = (sec) => { const own = LEVEL_PATHS[lvl()] || []; return SEC_PATHS[sec].filter((x) => PATH_LVL[x] <= lvlI() + 1).sort((a, b) => (own.includes(b) ? 1 : 0) - (own.includes(a) ? 1 : 0)); };
   const lvlSeg = () => '<div class="bklvl" role="group" aria-label="' + T('bk.lvl') + '"><span>' + T('bk.lvl') + '</span>' + LEVELS.map((k) => '<button data-blvl="' + k + '" aria-pressed="' + (k === lvl()) + '"' + (k === lvl() ? ' class="on"' : '') + '>' + T('bk.lvl.' + k) + '</button>').join('') + '</div>';
@@ -107,6 +108,17 @@ export function createBook(ctx, L, { save }) {
       modeSeg() + (lesMode() ? '<div class="bpaths">' + pathsFor(sec).map(pathCard).join('') + '</div>' : '') +
       SECTIONS[sec].map((p, i) => { const ids = PARTS[p]; return !ids.some(byId) ? '' : '<section class="bpart"><h3><span>' + (i + 1) + '</span>' + T('bk.part' + p) + '</h3><div class="bcards">' +
         ids.map((id) => { const c = byId(id); return c ? '<button class="bcard p' + p + '" data-bch="' + id + '"><i class="num">' + num(id) + '</i><b>' + c.t + '</b><span>' + c.s + '</span></button>' : ''; }).join('') + '</div></section>'; }).join('');
+  }
+  // Новичок (макет Н8): «Пройдено N из M» с полосой и список уроков пути с галочками и текущим; весь учебник — одной кнопкой
+  const begOn = () => !!ctx.profile && ctx.profile.level === 'beginner';
+  const begPath = () => (curInst() === 'g' && PATHS.guitar ? 'guitar' : 'first');
+  function begHTML() {
+    const id = begPath(), P = PATHS[id], d = pathDone(id), next = pathNext(id);
+    return '<div class="bgwrap"><div class="ncard"><div class="nlbl">' + T('nb.done') + ' · ' + T('lp.' + id + '.title') + '</div><div class="bgnum num">' + d + ' ' + T('bk.of', { n: P.length }) + '</div>' +
+      '<div class="nbar" role="progressbar" aria-valuemin="0" aria-valuemax="' + P.length + '" aria-valuenow="' + d + '" style="margin-top:10px"><i style="width:' + Math.round((d / P.length) * 100) + '%"></i></div></div>' +
+      '<div class="nlist">' + P.map((x, i) => { const l = lessonById(x), ok = !!doneMap()[x], cur = x === next && d < P.length; return !l || !byId(l.ch) ? '' :
+        '<button class="nli' + (cur ? ' now' : '') + '" data-lgo="' + x + '"><span class="nstep' + (ok ? ' d' : cur ? ' n' : '') + '">' + (ok ? '✓' : i + 1) + '</span><span class="ngrow"><b>' + lsTitle(x) + '</b></span>' + (cur ? '<span class="nchip ac">' + T('nb.now') + '</span>' : '') + '</button>'; }).join('') + '</div>' +
+      '<button class="nbtn" data-bfull="1">' + T('nb.full') + '</button></div>';
   }
   function readerHTML(id) {
     const sec = curSec(), list = secChs(sec), c = byId(id), i = num(id), prev = list[i - 2], next = list[i];
@@ -177,7 +189,12 @@ export function createBook(ctx, L, { save }) {
 
   return {
     T,
-    html(th) { const b = th.book || {}; return '<div class="swrap bkwrap"><div class="book">' + (b.ch && byId(b.ch) ? readerHTML(b.ch) : b.view === 'path' ? pathHTML(PATHS[b.path] ? b.path : 'start') : tocHTML()) + '</div></div>'; },
+    html(th) {
+      const b = th.book || {}, beg = begOn();
+      const body = b.ch && byId(b.ch) ? readerHTML(b.ch) : b.view === 'path' ? pathHTML(PATHS[b.path] ? b.path : 'start')
+        : beg && !b.bfull ? begHTML() : (beg ? '<button class="nbtn bgback" data-bfull="0">' + T('nb.lessons') + '</button>' : '') + tocHTML();
+      return '<div class="swrap bkwrap"><div class="book">' + body + '</div></div>';
+    },
     // после вставки в окно: схемы и события
     mount(root) {
       const box = root.querySelector('.book'); if (!box) return;
@@ -194,6 +211,7 @@ export function createBook(ctx, L, { save }) {
         const bp = t.closest('[data-bpath]'); if (bp) { openPath(PATHS[bp.dataset.bpath] ? bp.dataset.bpath : 'start'); return; }
         const lg = t.closest('[data-lgo]'); if (lg) { goLesson(lg.dataset.lgo); return; }
         const lj = t.closest('[data-ljump]'); if (lj) { const x = box.querySelector('#les-' + lj.dataset.ljump); if (x) x.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+        const bf = t.closest('[data-bfull]'); if (bf) { BS().bfull = bf.dataset.bfull === '1'; save(); return; }
         const bl = t.closest('[data-blvl]'); if (bl) { Object.assign(BS(), { lvl: bl.dataset.blvl, ch: null, view: null, sec: null }); snd.stop(); stopSing(); save(); return; }
         const lo = t.closest('[data-lopen]'); if (lo) { (BS().opened ||= {})[lo.dataset.lopen] = 1; save(); return; }
         const bm = t.closest('[data-bmode]'); if (bm) { BS().mode = bm.dataset.bmode; snd.stop(); stopSing(); save(); return; }

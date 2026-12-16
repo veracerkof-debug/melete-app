@@ -21,6 +21,15 @@ export const BGCTL_DEF = { notify: true, float: true, pip: false };
 // 26.11.2026: кнопки в уведомлении — всегда; всплывающее окно (миниатюра) убрано: на телефонах работало плохо и не нажималось
 export const bgCtl = (st) => ({ ...BGCTL_DEF, ...(st.bgCtl || {}), notify: true, pip: false });
 export const canOverlay = () => (P ? P.canOverlay().then((r) => !!(r && r.ok)).catch(() => false) : Promise.resolve(false));
+// Поворот экрана: 'landscape' — горизонтально (видео во весь экран), 'auto' — как было. Без плагина (веб) — через screen.orientation
+export function orient(mode) {
+  if (P) { P.orient({ mode }).catch((e) => log('экран', 'поворот: ' + mode + ' — ' + (e && e.message || e), 'w')); return; }
+  try {
+    const so = screen.orientation;
+    if (mode === 'landscape' && so && so.lock) so.lock('landscape').catch(() => {});
+    else if (so && so.unlock) so.unlock();
+  } catch { /* браузер не даёт */ }
+}
 export const askOverlay = () => P && P.askOverlay().catch(() => {});
 
 export function initPlayer(app) {

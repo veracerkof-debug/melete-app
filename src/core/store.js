@@ -1,6 +1,8 @@
 // Хранение состояния: песни, сессии, события календаря, настройки. Local-first, формат совместим с прототипом (version: 1).
+import { log } from './log.js';
 import { seal, splitVerified, profileSeal } from './integrity.js';
 import { stripDemo } from './demo.js';
+import { stampSettings } from './settingssync.js';
 export const LS = 'practice.v1';
 
 export const METRO_DEF = {
@@ -21,7 +23,7 @@ export function blank() {
       goalMin: 300,                 // цель недели, минуты
       days: [1, 1, 1, 1, 1, 0, 0],  // дни практики, Пн…Вс
       theme: 'system',
-      scale: '5',                   // шкала выученности: '5' | '10' | '100'
+      scale: '10',                  // шкала выученности: '5' | '10' | '100'; по умолчанию 1–10
       configured: false,
       updatedAt: 0,
       metro: clone(METRO_DEF),
@@ -90,23 +92,25 @@ export function createStore({ storage = safeStorage(), now = Date.now, clockBad 
   if (raw) {
     try { const p = JSON.parse(raw); if (p && p.version === 1 && typeof p === 'object') state = p; else broken = true; }
     catch { broken = true; }
-    if (broken) { try { storage.setItem(LS + '.broken', raw); storage.setItem(LS + '.brokenAt', String(now())); } catch { /* места нет — хотя бы не затираем молча ниже */ } }
+    if (broken) { try { storage.setItem(LS + '.broken', raw); storage.setItem(LS + '.brokenAt', String(now())); } catch (e) { log('store', 'нечитаемые данные не отложены в .broken (места нет?) — ' + (e && (e.name || e.message) || e), 'e'); } }
   }
   state = normalize(state);
+  const stamp = () => { try { stampSettings(state.settings, now()); } catch { /* время правок — не повод ронять запись */ } };
+  stamp(); // первый раз у прежних данных: всё получает время последней правки настроек (settingssync.js)
   const runMigrate = () => {
     if (!migrate) return false;
     const r = migrate(state) || {};
     if (r.changed) state.settings.updatedAt = now();
     return !!(r.changed || r.bumped);
   };
-  if (!broken && runMigrate()) { try { storage && storage.setItem(LS, JSON.stringify(state)); } catch { /* запишется со следующим сохранением */ } }
+  if (!broken && runMigrate()) { try { storage && storage.setItem(LS, JSON.stringify(state)); } catch (e) { log('store', 'запись после миграции данных не прошла (запишется со следующим сохранением) — ' + (e && (e.name || e.message) || e), 'w'); } }
   // Переход на печати: всё, что записано до них, — подтверждено (один раз; позже записи без печати — нет)
   if (!state.settings.sealed) {
     state.sessions.forEach((r) => { if (!r.sig) seal(r); });
     const pr = state.settings.profile;
     if (pr && !pr.sig) pr.sig = profileSeal(pr);
     state.settings.sealed = 1;
-    try { storage && storage.setItem(LS, JSON.stringify(state)); } catch { /* */ }
+    try { storage && storage.setItem(LS, JSON.stringify(state)); } catch (e) { log('store', 'запись печатей занятий не прошла — ' + (e && (e.name || e.message) || e), 'w'); }
   }
   // Подтверждённые и нет — считаются один раз на каждое изменение списка
   let vKey = '', vCache = { ok: [], bad: [] };
@@ -147,7 +151,7 @@ export function createStore({ storage = safeStorage(), now = Date.now, clockBad 
       storage && storage.setItem(LS, body);
     } catch (e) { onWriteFail(e); }
   };
-  const write = () => { writeLS(); toSide(); };
+  const write = () => { stamp(); writeLS(); toSide(); }; // время правки каждого ключа настроек — для слияния между устройствами
   const emit = () => subs.forEach((fn) => fn(state));
   // Чтение базы при запуске; затем проекты из practice.v1 (прежний формат или правки откатанной сборки) переезжают
   // в базу и только после записи убираются из practice.v1
@@ -195,6 +199,9 @@ export function createStore({ storage = safeStorage(), now = Date.now, clockBad 
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
 
     songs: () => liveSongs(state),
+    // Архив (01.12.2026): песня скрыта из списка, подборок и помощника, но занятия, статистика и сет-листы целы; вернуть — в любой момент
+    activeSongs: () => state.songs.filter((s) => !s.deleted && !s.archived),
+    archivedSongs: () => state.songs.filter((s) => !s.deleted && s.archived),
     // Для статистики, недели, камня и звания — только подтверждённые записи
     sessions: () => verified().ok,
     // Неподтверждённые: видны только в истории

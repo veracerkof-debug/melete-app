@@ -861,7 +861,7 @@ function setSheet() {
       '<div class="group"><div class="cellcol"><span>' + esc(t('set.grow')) + '</span><div style="margin-top:8px">' + ui.seg('vcgrow', GROW.map((g) => [g, t('grow.' + g)]), s.grow, t('set.grow')) + '</div></div></div><p class="ftr">' + esc(t('ftr.grow')) + '</p>' +
       '<div class="hdr">' + esc(t('set.sound')) + '</div><div class="group">' + SOUNDS.map((k) => '<button class="cell" data-snd="' + k + '"><span class="grow">' + esc(t('pre.' + k)) + '</span>' + (s.sound === k ? ui.icons.check : '') + '</button>').join('') + '</div>' +
       '<div class="group"><div class="cell"><span class="grow">' + esc(t('set.bass')) + '</span>' + ui.sw('vcbass', s.bass, t('set.bass')) + '</div></div>' +
-      '<div class="group"><div class="cellcol"><span>' + esc(t('set.guide')) + '</span><div style="margin-top:8px">' + ui.seg('vcguide', [['off', t('guide.off')], ['soft', t('guide.soft')], ['full', t('guide.full')]], s.guide, t('set.guide')) + '</div></div></div><p class="ftr">' + esc(t('ftr.guide')) + '</p>' +
+      '<div class="group"><div class="cellcol"><span>' + esc(t('set.guide')) + '</span><div style="margin-top:8px">' + ui.seg('vcguide', [['off', t('guide.off')], ['soft', t('guide.soft')], ['full', t('guide.full')]], s.guide, t('set.guide')) + '</div></div></div>' +
       '<div class="group"><div class="cell"><span class="grow">' + esc(t('set.tempo')) + ' · <b class="num">' + Math.round(s.tempo * 100) + ' %</b></span>' + ui.stepper('vctempo', t('set.tempo')) + '</div>' +
       '<div class="cellcol"><span>' + esc(t('set.step')) + '</span><div style="margin-top:8px">' + ui.seg('vcstep', [[1, t('step.1')], [2, t('step.2')]], s.step, t('set.step')) + '</div></div>' +
       '<div class="cellcol"><span>' + esc(t('set.dir')) + '</span><div style="margin-top:8px">' + ui.seg('vcdir', [['updown', t('dir.updown')], ['up', t('dir.up')]], s.dir, t('set.dir')) + '</div></div></div>' +
@@ -994,6 +994,16 @@ export default {
     render();
   },
   resize(sz) { size = sz; render(); },
+  // разделы — в названии окна инструмента «Вокал ▾» (manifest.headSections, screens/tools.js; разбор экранов 14.12.2026):
+  // те же три, что в переключателе .vchd; пока диапазона нет — разделов нет (сначала диапазон)
+  sections() {
+    if (!ctx || !hasRange()) return null;
+    return { list: [['warm', ctx.t('sec.warm')], ['improv', ctx.t('sec.improv')], ['voice', ctx.t('sec.voice')]], cur: secNow() };
+  },
+  setSection(c, v) {
+    if (!ctx || !['warm', 'improv', 'voice'].includes(v) || v === S().sec) return;
+    stopPlay(true); quietOthers(); S().sec = v; ctx.store.save(); render();
+  },
   unmount() {
     stopPlay(true);
     improvStop();

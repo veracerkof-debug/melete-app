@@ -81,7 +81,7 @@ export function createActivity(app, { soundingAudio }) {
   const onAct = () => {
     act.touch = Date.now();
     const a = app.active;
-    if (a) { touch(a, act.touch); saveActive(a); }
+    if (a && !(app.session && app.session.detached && app.session.detached())) { touch(a, act.touch); saveActive(a); } // свёрнутое занятие касаниями в других местах не продлевается
   };
   addEventListener('pointerdown', onAct, { capture: true, passive: true });
   addEventListener('keydown', onAct, { capture: true });
@@ -176,11 +176,12 @@ export function createActivity(app, { soundingAudio }) {
     const a = app.active;
     if (!a || a.ending || off()) { closeAsk('session'); return; }
     const sounding = soundingAudio();
-    const r = idleAction(a, { sounding, mic: act.listening, ask: asks() }, now);
+    const away = !!(app.session && app.session.detached && app.session.detached()); // с экрана занятия ушли: вопросов нет, кончается тихо
+    const r = idleAction(a, { sounding, mic: act.listening, ask: asks() && !away }, now);
     // после перезагрузки вопрос без ответа показывается снова
     if (!r && a.askedAt && asks()) askDialog('session', a.askWhy, 'session', goSession, endSession);
     if (!r) return;
-    if (r.end) { closeAsk('session'); app.session.autoEnd(r.endAt); return; }
+    if (r.end) { closeAsk('session'); app.session.autoEnd(r.endAt, { quiet: away }); return; }
     markAsked(a, r.endAt, now);
     a.askWhy = !sounding && now - Math.max(a.last || 0, a.heard || 0) > QUIET_MS ? 'quiet' : 'touch';
     saveActive(a);

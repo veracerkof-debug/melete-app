@@ -53,6 +53,11 @@ const reelsView = () => curView() === 'reels';
 const partsView = () => curView() === 'parts';
 const tracksView = () => false; // прежний вид «Дорожки» — теперь «Партии»
 let live = null, unswipe = null, frame = 0, followN = 0; // ведение слоя пальцем: { i, shift } — живой показ до отпускания
+// Однократная подсказка о главной кнопке (разбор экранов 14.12.2026: она делает шесть дел — запись, петля, слой, замена, удвоение,
+// отмена и возврат): при первом открытии в полном окне и половине; уходит по «Понятно» или первому нажатию главной кнопки
+let tipNow = false;
+const tipHTML = () => '<div class="lptip" role="note"><b>' + ctx.ui.esc(ctx.t('tip.title')) + '</b>' + ['tip.1', 'tip.2', 'tip.3'].map((k) => '<span>' + ctx.ui.esc(ctx.t(k)) + '</span>').join('') +
+  '<button type="button" class="link b" data-x="tipok">' + ctx.ui.esc(ctx.t('tip.ok')) + '</button></div>';
 const st = () => ctx.store.all();
 const metro = () => ctx.audio.metro;
 const barSec = () => { const m = metro().cfg; return (60 / m.bpm) * Math.max(1, m.num); };
@@ -76,12 +81,13 @@ function view() {
     : '<div class="lphint l2">' + ui.esc(t(small ? 'hintShort' : s === 'idle' ? 'hint' : 'hintMore')) + '</div>';
   const slots = '<div class="lpslots" role="group" aria-label="' + ui.esc(t('loops')) + '">' + Array.from({ length: SLOTS }, (_, i) => '<button class="lpslot' + (i === S.slot ? ' on' : '') + (S.slots[i] ? ' has' : '') + '" data-x="slot" data-i="' + i + '" aria-pressed="' + (i === S.slot) + '" aria-label="' + ui.esc(t('loopN', { n: i + 1 })) + '">' + (i + 1) + '</button>').join('') + '</div>';
   const bar = '<div class="lpbar">' +
-    ui.icb('data-x="view"', reelsView() ? I.parts : partsView() ? I.ring : I.reels, t(reelsView() ? 'viewParts' : partsView() ? 'viewRing' : 'viewReels')) +
-    ui.icb('data-x="metro"', I.metro, t('metro'), ''+ (withMetro() ? ' on' : '')) +
-    ui.icb('data-x="mon"', I.ear, t('mon'), ''+ (S.mon ? ' on' : '')) +
-    ui.icb('data-x="undo"', I.undo, t('undo')) +
-    ui.icb('data-x="stop"', I.stop, t('stop')) +
-    ui.icb('data-x="save"', I.save, t('save')) + '</div>';
+    // значок — текущий вид, не следующий (разбор экранов 14.12.2026); касание по-прежнему листает кольцо → катушки → партии
+    ui.icb('data-x="view"', I[curView()], t({ ring: 'viewRing', reels: 'viewReels', parts: 'viewParts' }[curView()]), '', t('cap.view')) +
+    ui.icb('data-x="metro"', I.metro, t('metro'), ''+ (withMetro() ? ' on' : ''), t('cap.metro')) +
+    ui.icb('data-x="mon"', I.ear, t('mon'), ''+ (S.mon ? ' on' : ''), t('cap.mon')) +
+    ui.icb('data-x="undo"', I.undo, t('undo'), '', t('cap.undo')) +
+    ui.icb('data-x="stop"', I.stop, t('stop'), '', t('cap.stop')) +
+    ui.icb('data-x="save"', I.save, t('save'), '', t('cap.save')) + '</div>';
   // точная донастройка: ‹ ±1 мс › с автоповтором при удержании; число — сдвиг, касание — в ноль
   const nudge = (L, i, cls = '') => '<span class="lpnudge' + cls + '">' + ui.icb('data-nd="-' + NUDGE + '" data-i="' + i + '"', I.left, t('earlier1'), 'sm plain') +
     '<button class="lpshv num" data-nd="0" data-i="' + i + '" aria-label="' + ui.esc(t('shiftReset')) + '">' + (L.shift > 0 ? '+' : '') + L.shift + '</button>' + ui.icb('data-nd="' + NUDGE + '" data-i="' + i + '"', I.right, t('later1'), 'sm plain') + '</span>';
@@ -98,7 +104,10 @@ function view() {
       (S.layers.length ? '' : '<div class="lphint l2">' + ui.esc(t(s === 'idle' ? 'hint' : 'hintMore')) + '</div>') + '</div>';
     return '<div class="lpwrap tracks ' + size + '">' + lanes + '<div class="lpmain row">' + main + time + slots + '</div>' + bar + '</div>';
   }
-  return '<div class="lpwrap ' + size + '"><div class="lpmain">' + main + time + '</div>' + layers + slots + bar + '</div>';
+  // шаги «запись → петля → слой» (разбор 27.11.2026): видно, где человек сейчас и что дальше
+  const cur = s === 'rec' ? 0 : s === 'play' ? 1 : s === 'dub' ? 2 : S.len ? 1 : -1;
+  const steps = small ? '' : '<div class="lpsteps" role="list" aria-label="' + ui.esc(t('steps')) + '">' + ['rec', 'loop', 'layer'].map((k, i) => '<span role="listitem" class="' + (i === cur ? 'on' : i < cur ? 'done' : '') + '"' + (i === cur ? ' aria-current="step"' : '') + '><i class="num">' + (i + 1) + '</i>' + ui.esc(t('step.' + k)) + '</span>').join('') + '</div>';
+  return '<div class="lpwrap ' + size + '">' + steps + '<div class="lpmain">' + main + time + '</div>' + layers + slots + bar + '</div>';
 }
 
 /* ---------- вид «Партии»: партии студии и слои одной петли ---------- */
@@ -208,6 +217,7 @@ function render() {
   const act = document.activeElement, keep = act && host.contains(act) && act.dataset.vol;
   host.innerHTML = view();
   ctx.ui.foldHints(host); // длинная подсказка — кружок «?» (слово автора 21.11.2026)
+  if (tipNow && (size === 'full' || size === 'half')) { const w = host.querySelector('.lpwrap'); if (w) w.insertAdjacentHTML('afterbegin', tipHTML()); } // вверху окна, на месте шагов; кнопку не закрывает
   if (keep) { const r = host.querySelector('[data-vol="' + keep + '"]'); if (r) r.focus(); }
   if (partsView()) drawAll(); // на паузе — один раз (ход рисует tick)
   tick();
@@ -407,7 +417,8 @@ async function save() {
 function act(x, el) {
   const i = el && el.dataset.i != null ? +el.dataset.i : -1;
   switch (x) {
-    case 'main': mainTap(); break;
+    case 'main': if (tipNow) { tipNow = false; render(); } mainTap(); break;
+    case 'tipok': tipNow = false; render(); break;
     case 'redo': ctx.ui.toast(ctx.t(lp.redo() ? 'redone' : 'noRedo')); render(); break;
     case 'multiply': if (lp.multiply(2)) { ctx.ui.toast(ctx.t('multiplied', { n: ctx.tn('bars', Math.max(1, Math.round(lp.state.len / barSec()))) })); render(); } break;
     case 'stop': stopAll(); break;
@@ -522,7 +533,7 @@ async function takeInbox(box) {
 
 // Запись из медиатеки: выбрать файл → кусок (длиной в петлю, такт, долю или весь звук), откуда, повтор или один раз
 function filePicker() {
-  const { t, ui } = ctx, L = ctx.files.list('audio').filter((r) => r.blob || r.size).sort((a, b) => (b.created || 0) - (a.created || 0));
+  const { t, ui } = ctx, L = ctx.files.list('audio').filter((r) => !r.show && (r.blob || r.size)).sort((a, b) => (b.created || 0) - (a.created || 0));
   if (!L.length) { ui.toast(t('noFiles')); return; }
   ui.sheet(() => ui.snav(t('part.file')) + '<div class="group">' + L.slice(0, 200).map((r) => '<button class="cell" data-fid="' + r.id + '"><span class="grow">' + ui.esc(r.name || '') + '<span class="bksub">' + (r.dur ? fmt(r.dur) : '') + '</span></span>' + ui.icons.chev + '</button>').join('') + '</div>',
     (el, sh) => el.addEventListener('click', (e) => { const b = e.target.closest('[data-fid]'); if (!b) return; sh.close(); setTimeout(() => pieceSheet(ctx.files.get(b.dataset.fid)), 200); }));
@@ -594,6 +605,8 @@ export default {
   status(c) { return c.t(c.store.get('metro') ? 'st.metro' : 'st.free'); },
   mount(el, c, sz = 'full') {
     host = el; ctx = c; size = sz;
+    tipNow = false;
+    if (!st().tipSeen && (sz === 'full' || sz === 'half')) { st().tipSeen = true; tipNow = true; c.store.save(); } // подсказка — один раз
     if (!lp) { lp = createLooper({ mixer: c.audio.mixer, onChange: () => { tick(); if (parts) parts.follow(); clickPan(); }, log: c.log }); lp.setAsk(c.mic.askTakeover); }
     if (!parts) parts = createParts(c, lp, { render: () => render(), barSec: () => barSec(), play: () => { if (lp.state.state === 'idle') main(); } });
     // присланное другим модулем (ctx.openIn('looper', { inbox })) — один раз

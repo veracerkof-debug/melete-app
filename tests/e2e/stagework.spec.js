@@ -39,24 +39,29 @@ test('рабочая сцена: без события, список песен,
   // пространство и эхо — не на экране: удержать драм-пэд (слово автора 26.11.2026); по умолчанию эхо выключено
   await expect(page.locator('[data-fx="space"]')).toHaveCount(0);
   await melete.hold('.sgpad.p-kickw', 700); await page.waitForTimeout(400);
-  await page.locator('.sheet [data-pf="space"]').fill('90'); await page.locator('.sheet [data-pf="echo"]').fill('70');
+  for (const [k, v] of [['space', 90], ['echo', 70]]) await page.locator('.sheet [data-pf="' + k + '"]').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, v);
   expect(await page.evaluate(() => sessionStorage.getItem('melete.stage.space'))).toBe('0.9');
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   const shot = process.env.ED_SHOTS; if (shot) await page.screenshot({ path: shot + '/stage.png' });
   // инструменты постоянные: панель звуков всегда на экране
   await expect(page.locator('.sgpad[data-pad]').first()).toBeVisible();
   // замок: касания игнорируются, снимается удержанием
-  await page.click('[data-sg="lock"]'); await page.waitForTimeout(200);
+  await page.click('.stage [data-sg="more"]'); await page.waitForTimeout(300); await page.locator('.hmenu button', { hasText: 'Заблокировать экран' }).click(); await page.waitForTimeout(200);
   await expect(page.locator('.sglock')).toHaveCount(1);
   await page.click('.sglock', { force: true, position: { x: 20, y: 20 } }); // игнорируется
   expect(await melete.text('.sgsong.cur b')).toBe('Вторая');
   await melete.hold('[data-sgunlock]', 900); await page.waitForTimeout(300);
   await expect(page.locator('.sglock')).toHaveCount(0);
   // старт и «стоп всё» удержанием ■
+  await page.keyboard.press('Space'); await page.waitForTimeout(800); // старт песни — пробел
+  await expect(page.locator('.sgbtn.main.on')).toHaveCount(1); // красная кнопка «стоп» на сцене одна и выглядит всегда одинаково
+  await page.click('[data-sg="panic"]'); await page.waitForTimeout(1600); // стоп всё
+  await expect(page.locator('.sgbpm.on')).toHaveCount(0);
+  // тихо — на месте ■ кнопка ▶ (14.12.2026: раньше запуска кнопкой не было); касание снова запускает песню
+  await expect(page.locator('.sgbtn.main[data-sg="play"]')).toHaveCount(1);
   await page.click('[data-sg="play"]'); await page.waitForTimeout(800);
   await expect(page.locator('.sgbtn.main.on')).toHaveCount(1);
-  await melete.hold('.sgbtn.main.on', 1000); await page.waitForTimeout(400);
-  await expect(page.locator('.sgbtn.main.on')).toHaveCount(0);
+  await page.click('[data-sg="panic"]'); await page.waitForTimeout(600);
   // состав рабочего сет-листа сохранён в настройках
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('practice.v1')).settings.stageWork.songs)).toEqual(['s1', 's2']);
   expect(errors).toEqual([]);
@@ -131,7 +136,7 @@ test('сцена: крутилки громкости по источникам 
   const before = +(await all.inputValue());
   await all.fill('40'); expect(+(await all.inputValue())).toBe(40);
   await page.click('[data-sg="mix"]'); await page.waitForTimeout(300);
-  await expect(page.locator('[data-sgmix]')).toHaveCount(5);
+  await expect(page.locator('[data-sgmix]')).toHaveCount(4);
   await page.keyboard.press('Escape'); await page.mouse.click(195, 60); await page.waitForTimeout(300);
   // два пальца медленно вверх — общая громкость выше, вниз — ниже
   const two = (dy) => page.evaluate((d) => {
@@ -193,6 +198,37 @@ test('сцена: плеер запоминает запись и всегда �
   expect(errors).toEqual([]);
 });
 
+// слово автора 08.12.2026: сдвиг тональности записи на сцене — шагами в шторке тональности, запись играет на движке медиатеки, темп прежний
+test('сцена: сдвиг тональности записи — подпись показывает сдвиг, запись играет и после сдвига на ходу', async ({ page, melete, errors }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open({ songs: [] });
+  await page.evaluate(async (bytes) => {
+    const app = window.__melete; await app.files.ready;
+    await app.files.add({ id: 'plx', name: 'Фоновое пианино.wav', type: 'audio/wav', kind: 'audio', blob: new Blob([new Uint8Array(bytes)], { type: 'audio/wav' }), dur: 8, ukey: 'C', keyTried: true, created: Date.now() });
+    localStorage.setItem('melete.stage.player', 'plx');
+  }, wavBytes());
+  await page.locator('.hstage').scrollIntoViewIfNeeded();
+  await page.locator('.hstage').click(); await page.waitForTimeout(600);
+  if (await page.locator('[data-sgwgo]').count()) await page.click('[data-sgwgo]');
+  await page.waitForTimeout(800);
+  await expect(page.locator('[data-sgpl="key"]')).toHaveText('C');
+  await page.click('[data-sgpl="key"]'); await page.waitForTimeout(400);
+  await page.click('[data-ukto="D"]'); await page.waitForTimeout(500); // «играть в тональности» вместо счёта полутонов (12.12.2026)
+  await page.click('[data-close]'); await page.waitForTimeout(500);
+  await expect(page.locator('[data-sgpl="key"]')).toHaveText('D (+2)');
+  expect(await page.evaluate(() => window.__melete.files.get('plx').stageShift)).toBe(2);
+  await page.click('[data-sgpl="pp"]'); await page.waitForTimeout(2500);
+  await expect(page.locator('[data-sgpl="pp"]')).toHaveAttribute('aria-pressed', 'true');
+  // сдвиг на ходу — без остановки
+  await page.click('[data-sgpl="key"]'); await page.waitForTimeout(400);
+  await page.click('[data-ukto="C♯"]'); await page.waitForTimeout(400);
+  await page.click('[data-close]'); await page.waitForTimeout(400);
+  await expect(page.locator('[data-sgpl="key"]')).toHaveText('D♭ (+1)');
+  await expect(page.locator('[data-sgpl="pp"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
+
 // слово автора 26.11.2026: арпеджиатор и глайдер пэдов — кнопками рядом с метрономом (метроном правее)
 test('сцена: кнопки арпеджиатора и глайдера у метронома', async ({ page, melete, errors }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -204,12 +240,66 @@ test('сцена: кнопки арпеджиатора и глайдера у �
   const ap = await page.locator('[data-sgap="arp"]').boundingBox(), bpm = await page.locator('.sgbpm').boundingBox();
   expect(ap.x).toBeLessThan(bpm.x); // слева от метронома
   await page.click('[data-sgap="arp"]'); await page.waitForTimeout(200);
-  await expect(page.locator('[data-sgap="arp"].on')).toHaveCount(1);
+  await expect(page.locator('[data-sgap="arp"].armed')).toHaveCount(1);
   await page.click('[data-sgap="glide"]'); await page.waitForTimeout(200);
-  await expect(page.locator('[data-sgap="glide"].on')).toHaveCount(1);
+  await expect(page.locator('[data-sgap="glide"].armed')).toHaveCount(1);
   const a = await page.evaluate(() => window.__melete.device.drone.arp);
   expect(a.on).toBe(true); expect(a.glide.on).toBe(true);
   await page.click('[data-sgap="arp"]'); await page.waitForTimeout(200);
   await expect(page.locator('[data-sgap="arp"].on')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+// Верхний ряд, ступени пэда и ударные (слово автора 14.12.2026): наверху «Готово» (выход удержанием), выход звука и «⋯»
+test('сцена: «Готово» выходит только удержанием, «⋯» — редкое, ступени пэда, ударные под пэдами фона', async ({ page, melete, errors }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open({ songs: [] });
+  await page.locator('.hstage').scrollIntoViewIfNeeded();
+  await page.locator('.hstage').click(); await page.waitForTimeout(600);
+  if (await page.locator('[data-sgwgo]').count()) await page.click('[data-sgwgo]');
+  await page.waitForTimeout(3000); // плашка веб-версии уходит
+  await expect(page.locator('.sgtop [data-sg="lock"], .sgtop [data-sgfs], .sgtop [data-sg="sets"], .sgtop [data-sg="edit"]')).toHaveCount(0);
+  const dn = await page.locator('.sgdone').boundingBox(); expect(dn.width).toBeGreaterThanOrEqual(44); expect(dn.height).toBeGreaterThanOrEqual(40);
+  // касание «Готово» — только подсказка, сцена на месте
+  await page.click('.sgdone'); await page.waitForTimeout(400);
+  await expect(page.locator('.stage')).toHaveCount(1);
+  // «⋯»: текст крупнее и мельче, замок, сет-листы, состав, правка экрана, выход
+  await page.click('[data-sg="more"]'); await page.waitForTimeout(300);
+  await expect(page.locator('.hmenu button')).toHaveCount(7);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  // ступени пэда: тихо / средне / громко; выбранная подсвечена и сохраняется
+  await expect(page.locator('[data-sgstep]')).toHaveCount(3);
+  await page.click('[data-sgstep="2"]'); await page.waitForTimeout(200);
+  await expect(page.locator('[data-sgstep="2"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => window.__melete.device.drone.lvl)).toBe(2);
+  await page.click('[data-sgstep="0"]'); await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.__melete.device.drone.lvl)).toBe(0);
+  // ударные: пока «Драм-пэды и звуки» показывают набор ударных — строка не дублирует; блок скрыт — четыре плитки под пэдами фона
+  await expect(page.locator('.sgdrums')).toHaveCount(0);
+  await page.evaluate(() => { window.__melete.store.state.settings.layout.stage.hidden.push('pads'); });
+  await page.click('[data-sgstep="1"]'); await page.waitForTimeout(300); // перерисовка
+  await expect(page.locator('.sgdrums .sgpad[data-pad]')).toHaveCount(4);
+  await page.locator('.sgdrums .sgpad.p-kick').dispatchEvent('pointerdown', { pointerId: 9, isPrimary: true }); await page.waitForTimeout(150);
+  await expect(page.locator('.sgdrums .sgpad.p-kick.hit')).toHaveCount(1);
+  // удержание «Готово» — выход
+  await melete.hold('.sgdone', 900); await page.waitForTimeout(600);
+  await expect(page.locator('.stage')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('сцена: удержание строки песни открывает одно меню, а не два (14.12.2026)', async ({ page, melete, errors }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const songs = [{ id: 's1', title: 'Первая', key: 'C', targetBpm: 96, notes: 'C   G\nСлова раз', created: Date.now() }, { id: 's2', title: 'Вторая', key: 'G', targetBpm: 120, notes: 'G   D\nСлова два', created: Date.now() }];
+  await melete.open({ songs });
+  await page.locator('.hstage').scrollIntoViewIfNeeded();
+  await page.locator('.hstage').click(); await page.waitForTimeout(600);
+  await page.click('[data-sgw="s1"]'); await page.click('[data-sgw="s2"]'); await page.waitForTimeout(200);
+  await page.click('[data-sgwgo]'); await page.waitForTimeout(3500);
+  await expect(page.locator('.sgbtn.main[data-sg="play"]')).toHaveCount(1); // тихо — ▶, не ■
+  await page.evaluate(() => { const b = document.createElement('button'); b.dataset.sgt = 'view'; document.querySelector('.stage').appendChild(b); b.click(); b.remove(); }); // вид «список»
+  await page.waitForTimeout(400);
+  await melete.hold('.sgrow[data-sgrow="0"]', 800); await page.waitForTimeout(300);
+  await expect(page.locator('.hmenu')).toHaveCount(1);
   expect(errors).toEqual([]);
 });

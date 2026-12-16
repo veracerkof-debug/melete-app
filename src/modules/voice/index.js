@@ -15,8 +15,11 @@ import uz from './i18n/uz.json';
 import en from './i18n/en.json';
 import el from './i18n/el.json';
 import './voice.css';
+import '../../ui/nview.css';
 import { engine, isLav, KIND, devKind } from '../../audio/voiceengine.js';
 import { setStopper } from '../../audio/micowner.js';
+import { wavToMp3, MP3_BEST } from '../../audio/wavmp3.js';
+import { analyzeSpectrum } from '../../music/spectrum.js';
 import { decodeWav, encodeWav, processVoice, peaks, spectrumDb, migrateVoiceFx, withCue } from '../../audio/voicefx.js';
 import { BUILTIN, isUser, isDirty, applyPreset, saveAs, overwrite, rename, remove as removePreset, migratePresets, normalizePresets } from '../../audio/voicepresets.js';
 import { MODE_IDS, LEVELS, normalizeVoiceSet, editVoiceSet, modeParams, modeLevel } from '../../audio/vocal.js';
@@ -68,7 +71,7 @@ const st = () => {
   if (!s.voice) { s.voice = migrateVoice(s.fx); ctx.store.save(); } // режимы обработки (2026-11) — из прежних настроек один раз
   s.voice = normalizeVoiceSet(s.voice);
   s.meter = { ...METER_DEF, ...(s.meter || {}) }; s.in ??= null; s.out ??= null; if (!Array.isArray(s.outs)) s.outs = s.out ? [s.out] : []; /* выходы — несколько сразу (07.11.2026) */ s.stereo ??= false; s.raw ??= true; s.live ??= true; s.hear ??= false;
-  s.bits ??= 24; s.keepRaw ??= false; s.autoSave ??= true; /* остановка = сразу в папку диктофона (21.11.2026) */ s.pick ??= 'mix'; if (!Array.isArray(s.savedRaw)) s.savedRaw = [];
+  s.bits ??= 24; s.fmt ??= 'mp3'; s.keepRaw ??= false; s.autoSave ??= true; /* остановка = сразу в папку диктофона (21.11.2026) */ s.pick ??= 'mix'; if (!Array.isArray(s.savedRaw)) s.savedRaw = [];
   // пресеты (02.11.2026): свой режим или настроенные эффекты становятся своим пресетом «Мой» — звук не меняется
   if (migratePresets(s, t('preset.mine'))) ctx.store.save();
   s.presets = normalizePresets(s.presets);
@@ -196,7 +199,7 @@ async function startRec0() {
   const s = st(), dev = curIn();
   try {
     setStopper('voice', () => stopRec());
-    const r = await engine().start({ deviceId: dev ? dev.id : -1, stereo: s.stereo || s.pick !== 'mix', raw: s.raw, who: 'voice', ask: ctx.mic.askTakeover });
+    const r = await engine().start({ deviceId: dev ? dev.id : -1, stereo: s.stereo || s.pick !== 'mix', raw: s.raw, mp3: s.autoSave && s.fmt !== 'wav', who: 'voice', ask: ctx.mic.askTakeover });
     Object.assign(S, { phase: 'rec', silAt: null, silent: false, sec: 0, peak: 0, rms: 0, paused: false, clip: 0, err: null, rate: r.rate, recCh: r.channels, bt: r.bt, marks: [], t0: Date.now(), inWarn: '', warned: {}, recDev: r.dev ? { ...r.dev, rate: r.dev.rate || r.rate } : null });
     s.liveMarks = { t0: S.t0, marks: [] }; ctx.store.save();
     resetMeter(r.rate || 48000);
@@ -204,9 +207,24 @@ async function startRec0() {
   } catch (e) {
     const m = String(e && e.message);
     S.err = m === 'denied' || m === 'space' || m === 'noaudio' || m === 'nomic' || m === 'busy' ? m : 'unavailable';
-    ctx.log('запись не началась: ' + S.err, 'w');
+    ctx.log('запись не началась: ' + S.err, 'w'); S.analysis = false;
   }
   render();
+}
+// Анализ звука (слово автора 12.12.2026): тот же надёжный захват, что и запись, но файл не сохраняется — по «Стоп» считается спектр по полосам,
+// показывается отчёт, а исходный файл удаляется. Так можно разобрать звук других приложений (пэды, плееры) и микрофона, не копя записи.
+async function analyseTake(r) {
+  const t0 = performance.now();
+  try {
+    const u8 = await engine().read(r.path), w = u8 && decodeWav(u8);
+    if (!w || !w.ch[0].length) throw new Error('empty');
+    const x = w.ch.length === 2 ? w.ch[0].map((v, i) => (v + w.ch[1][i]) / 2) : w.ch[0];
+    const rep = analyzeSpectrum(x, w.sr);
+    ctx.log('анализ звука: ' + (r.sec || 0).toFixed(1) + ' с · ' + w.sr + ' Гц · вход ' + ((curIn() && curIn().type) || 'авто') + ' · ' + Math.round(performance.now() - t0) + ' мс');
+    const { reportSheet } = await import('../audio/specsheet.js');
+    reportSheet(ctx, t('sp.live'), rep);
+  } catch (e) { ctx.log('анализ звука не удался: ' + ((e && e.message) || e), 'w'); ctx.ui.toast(t('sp.failed')); }
+  finally { try { engine().remove(r.path); } catch { /* файл уже убран */ } }
 }
 async function stopRec() {
   if (stopping || S.phase !== 'rec') return; // двойное нажатие при тормозящем экране не должно давать «idle»
@@ -214,6 +232,7 @@ async function stopRec() {
   try {
     const r = await engine().stop();
     const s = st();
+    if (S.analysis) { S.analysis = false; delete s.liveMarks; ctx.store.save(); Object.assign(S, { phase: 'idle', marks: [], inWarn: '' }); await analyseTake(r); return; }
     if (S.marks.length) s.marksBy[r.path] = S.marks.slice(); // метки — к исходнику (до чтения: чтение может не удаться)
     delete s.liveMarks; ctx.store.save();
     ctx.log('записано ' + (r.sec || 0).toFixed(1) + ' с' + (r.reason ? ' (остановлено: ' + r.reason + ')' : ''));
@@ -289,33 +308,59 @@ async function saveRecorded(r) {
   S.saving++; refreshRecs();
   try {
     const marks = st().marksBy[r.path] || [], sr = r.rate || 48000, eng = engine();
-    // длинная запись (оценка: больше 150 МБ — это от получаса стерео в 24 бита): порциями в Blob, без трёх копий в памяти;
-    // метки у такой — в записи медиатеки (marks), блок cue в сам WAV не вшивается (для этого нужна копия всего файла)
-    const big = !!eng.readBlob && (r.sec || 0) * sr * (r.channels || 2) * 3 > 40 * 1048576;
-    let wav, sec = r.sec || 0;
-    if (big) { wav = await eng.readBlob(r.path); if (!wav || wav.size <= 44) throw new Error('empty'); }
-    else {
-      const u8 = await eng.read(r.path);
-      if (!u8 || u8.length <= 44) throw new Error('empty');
-      sec = sec || wavSec(u8, sr, r.channels || 1);
-      wav = marks.length ? withCue(u8, marks, sr) : u8;
+    let sec = r.sec || 0, out = null, ext = '.wav', mime = 'audio/wav';
+    // MP3 лучшего качества (320 кбит/с) вместо WAV (слово автора 06.12.2026): слабому телефону тяжело хранить и отправлять сотни мегабайт.
+    // 1) готовый MP3 от плагина — он писался параллельно с WAV, ждать нечего; 2) нет — WAV читается и кодируется после стопа; 3) не вышло — WAV
+    if (st().fmt !== 'wav' && r.mp3Path && eng.readBlob) {
+      try {
+        const b = await eng.readBlob(r.mp3Path);
+        if (b && b.size > 0) { out = new Blob([b], { type: 'audio/mpeg' }); ext = '.mp3'; mime = 'audio/mpeg'; ctx.log('диктофон: MP3 записан сразу, ' + (b.size / 1048576).toFixed(1) + ' МБ'); }
+      } catch (e) { ctx.logErr(e); }
+    } else if (r.mp3Fail) ctx.log('диктофон: кодировщик MP3 не успевал — берём WAV и кодируем после стопа', 'w');
+    if (!out) {
+      // длинная запись (оценка: больше 150 МБ — это от получаса стерео в 24 бита): порциями в Blob, без трёх копий в памяти;
+      // метки у такой — в записи медиатеки (marks), блок cue в сам WAV не вшивается (для этого нужна копия всего файла)
+      const big = !!eng.readBlob && (r.sec || 0) * sr * (r.channels || 2) * 3 > 40 * 1048576;
+      let wav;
+      if (big) { wav = await eng.readBlob(r.path); if (!wav || wav.size <= 44) throw new Error('empty'); }
+      else {
+        const u8 = await eng.read(r.path);
+        if (!u8 || u8.length <= 44) throw new Error('empty');
+        sec = sec || wavSec(u8, sr, r.channels || 1);
+        wav = marks.length ? withCue(u8, marks, sr) : u8;
+      }
+      out = wav;
+      if (st().fmt !== 'wav') {
+        const t0 = performance.now();
+        try {
+          const src = eng.readBlob ? await eng.readBlob(r.path) : new Blob([await eng.read(r.path)]);
+          const m = src && src.size > 44 ? await wavToMp3(src, { kbps: MP3_BEST }) : null;
+          if (m && m.blob.size > 0) { out = m.blob; ext = '.mp3'; mime = 'audio/mpeg'; sec = sec || m.sec; ctx.log('диктофон: MP3 ' + MP3_BEST + ' кбит/с после стопа: ' + (src.size / 1048576).toFixed(1) + ' МБ WAV → ' + (m.blob.size / 1048576).toFixed(1) + ' МБ за ' + Math.round(performance.now() - t0) + ' мс'); }
+          else ctx.log('диктофон: формат не для MP3 (каналы или частота) — сохранён WAV', 'w');
+        } catch (e) { ctx.logErr(e); ctx.log('диктофон: MP3 не получился, сохранён WAV', 'w'); }
+      }
     }
-    const ok = await addFile(t('fileName', stamp()) + '.wav', wav, sec, marks, DICT);
+    const ok = await addFile(t('fileName', stamp()) + ext, out, sec, marks, { ...DICT, type: mime });
     if (ok === false) throw new Error('add');
     const s = st();
-    if (!s.savedRaw.some((x) => x.path === r.path)) { s.savedRaw.push({ path: r.path, at: Date.now() }); ctx.store.save(); }
+    if (ext === '.mp3') {
+      // MP3 лёг в медиатеку — исходник WAV (сотни мегабайт) телефону не нужен: стирается вместе с MP3-копией плагина (слово автора 06.12.2026)
+      try { await eng.remove(r.path); } catch (e) { ctx.logErr(e); }
+      delete s.marksBy[r.path]; ctx.store.save();
+    } else if (!s.savedRaw.some((x) => x.path === r.path)) { s.savedRaw.push({ path: r.path, at: Date.now() }); ctx.store.save(); }
     ctx.ui.toast(t('saved.dict'));
     ctx.log('записано в папку диктофона: ' + sec.toFixed(1) + ' с, меток ' + marks.length);
   } catch (e) { ctx.logErr(e); ctx.ui.toast(t('saveFail')); } // исходник остаётся в памяти диктофона («Ещё» → «Записи в памяти»)
   finally { S.saving--; refreshRecs(); loadKept(); }
 }
 function refreshRecs() {
+  if (host && host.querySelector('.vbeg') && S.phase === 'idle') { render(); return; }
   if (listSh && listSh.el.isConnected) listSh.update();
   const b = host && host.querySelector('[data-x="recs"]');
   if (b) { const n = dictList().length; let c = b.querySelector('.vc-mn'); if (n || S.saving) { if (!c) { b.insertAdjacentHTML('beforeend', '<span class="vc-mn num"></span>'); c = b.querySelector('.vc-mn'); } c.textContent = S.saving ? '…' : n; } else if (c) c.remove(); }
 }
 // Воспроизведение из списка: прямо из файла (HTMLAudio), без разбора и обработки — мгновенно и без нагрузки
-function stopItem() { if (!PL) return; const p = PL; PL = null; try { p.a.pause(); p.a.src = ''; } catch { /* уже */ } URL.revokeObjectURL(p.url); if (listSh && listSh.el.isConnected) listSh.update(); }
+function stopItem() { if (!PL) return; const p = PL; PL = null; try { p.a.pause(); p.a.src = ''; } catch { /* уже */ } URL.revokeObjectURL(p.url); if (listSh && listSh.el.isConnected) listSh.update(); begList(); }
 function playItem(id) {
   if (PL && PL.id === id) { stopItem(); return; }
   stopItem();
@@ -331,7 +376,7 @@ function playItem(id) {
     const bar = listSh.el.querySelector('[data-pbar="' + id + '"]'); if (bar && !bar.dataset.drag) bar.value = String(Math.round((a.currentTime / (a.duration || f.dur || 1)) * 1000));
     const tm = listSh.el.querySelector('[data-ptm="' + id + '"]'); if (tm) tm.textContent = fmt(a.currentTime);
   });
-  a.play().then(() => listSh && listSh.update()).catch((e) => { ctx.logErr(e); ctx.ui.toast(t('playFail')); stopItem(); });
+  a.play().then(() => { if (listSh) listSh.update(); begList(); }).catch((e) => { ctx.logErr(e); ctx.ui.toast(t('playFail')); stopItem(); });
 }
 const dstamp = (ms) => { const x = new Date(ms), p = (n) => String(n).padStart(2, '0'); return p(x.getDate()) + '.' + p(x.getMonth() + 1) + ' ' + p(x.getHours()) + ':' + p(x.getMinutes()); };
 function recsHTML() {
@@ -375,7 +420,7 @@ function recMenu(id) {
     sh.close();
     if (k === 'edit') editRec(id);
     else if (k === 'rename') renameRec(id);
-    else if (k === 'send') { try { await ctx.sendFile(new Uint8Array(await x.blob.arrayBuffer()), x.name, x.name, 'audio/wav'); } catch (er) { ctx.logErr(er); } }
+    else if (k === 'send') { ctx.ui.toast(t('recs.sending')); try { await ctx.sendFile(x.blob, x.name, x.name, /\.mp3$/i.test(x.name) ? 'audio/mpeg' : 'audio/wav'); } catch (er) { ctx.logErr(er); ctx.ui.toast(t('recs.sendFail')); } } // Blob, не массив: большая запись целиком в память не читается
     else if (k === 'lib') { delete x.dict; await ctx.files.save(x); ctx.ui.toast(t('recs.moved')); refreshRecs(); }
     else if (k === 'del') { if (await ctx.ui.confirm(t('recs.delTitle'), t('recs.delText'), t('discardYes'))) { if (PL && PL.id === id) stopItem(); await ctx.files.remove(id); refreshRecs(); } }
   }));
@@ -384,11 +429,11 @@ function renameRec(id) {
   const x = ctx.files.get(id);
   if (!x) return;
   ctx.ui.sheet(() => ctx.ui.snav(t('recs.rename'), { left: '<button class="link l" data-close>' + esc(ctx.t('ui.cancel')) + '</button>', right: '<button class="link b r" id="rnok">' + esc(t('recs.ok')) + '</button>' }) +
-    '<div class="group"><label class="cell"><input class="inp left" id="rnv" maxlength="80" aria-label="' + esc(t('recs.rename')) + '" value="' + esc(x.name.replace(/\.wav$/i, '')) + '"></label></div>',
+    '<div class="group"><label class="cell"><input class="inp left" id="rnv" maxlength="80" aria-label="' + esc(t('recs.rename')) + '" value="' + esc(x.name.replace(/\.(wav|mp3)$/i, '')) + '"></label></div>',
   (el, sh) => {
     const i = el.querySelector('#rnv');
     setTimeout(() => { i.focus(); i.select(); }, 80);
-    const ok = async () => { const v = i.value.trim(); if (!v) { i.focus(); return; } sh.close(); x.name = v + '.wav'; await ctx.files.save(x); refreshRecs(); };
+    const ok = async () => { const v = i.value.trim(); if (!v) { i.focus(); return; } sh.close(); x.name = v + (/\.mp3$/i.test(x.name) ? '.mp3' : '.wav'); await ctx.files.save(x); refreshRecs(); };
     el.querySelector('#rnok').addEventListener('click', ok);
     i.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok(); });
   });
@@ -402,7 +447,12 @@ async function editRec(id) {
   try {
     await liveStop();
     const path = 'proc-edit-' + Date.now() + '.wav';
-    await engine().write(path, new Uint8Array(await x.blob.arrayBuffer()));
+    let src = new Uint8Array(await x.blob.arrayBuffer());
+    if (!/\.wav$/i.test(x.name)) { // MP3 из папки диктофона: для правки разворачивается в WAV (временный файл движка)
+      const buf = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(src.buffer.slice(0));
+      src = encodeWav(Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i)), buf.sampleRate, 16);
+    }
+    await engine().write(path, src);
     if (x.marks && x.marks.length) st().marksBy[path] = x.marks.map((m) => ({ ...m }));
     S.take = await loadTake(path);
     S.take.edit = { id, name: x.name, back: true };
@@ -438,13 +488,13 @@ async function play() {
   } catch (e) { ctx.logErr(e); S.busy = false; ctx.ui.toast(t('playFail')); }
   render();
 }
-async function stopPlay() { if (S.playing) { S.playing = false; try { await engine().stopPlay(); } catch { /* уже */ } } }
+async function stopPlay() { if (S.playing) { S.playing = false; try { await engine().stopPlay(); } catch (e) { ctx.log('остановка воспроизведения не прошла — ' + (e && (e.name || e.message) || e), 'w'); } } }
 
 const stamp = () => { const d = new Date(), pad = (n) => String(n).padStart(2, '0'); return { d: pad(d.getDate()) + '.' + pad(d.getMonth() + 1), t: pad(d.getHours()) + '-' + pad(d.getMinutes()) }; };
 // Метки — и в запись медиатеки (плеер показывает их на волне), и в сам WAV (cue: видят Reaper, Audition, Audacity)
 async function addFile(name, wav, dur, marks = [], extra = {}) {
   const song = ctx.session && ctx.session.songId;
-  return ctx.files.add({ ...extra, id: 'vc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, size: wav.size != null ? wav.size : wav.length, type: 'audio/wav', kind: 'audio', songs: song ? [song] : [], created: Date.now(), blob: wav instanceof Blob ? wav : new Blob([wav], { type: 'audio/wav' }), dur, ...(marks.length ? { marks } : {}) });
+  return ctx.files.add({ ...extra, id: 'vc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, size: wav.size != null ? wav.size : wav.length, type: extra.type || 'audio/wav', kind: 'audio', songs: song ? [song] : [], created: Date.now(), blob: wav instanceof Blob ? wav : new Blob([wav], { type: extra.type || 'audio/wav' }), dur, ...(marks.length ? { marks } : {}) });
 }
 // Исходник в медиатеку как есть (звук байт в байт; метки — блоком после звука, только у целого файла)
 async function saveRaw() {
@@ -470,7 +520,9 @@ async function save() {
     const [a, b] = selSec(), marks = marksIn(S.take.marks, a, b);
     const wav = withCue(encodeWav(p.ch, S.take.sr, st().bits), marks, S.take.sr), ed = S.take.edit;
     // правка записи из папки диктофона — новый файл рядом с прежним (прежний не перезаписывается)
-    const ok = await addFile(ed ? ed.name.replace(/\.wav$/i, '') + ' · ' + t('editSfx') + '.wav' : t('fileName', stamp()) + '.wav', wav, p.sec, marks, ed ? DICT : {});
+    let out = wav, ext = '.wav', mime = 'audio/wav';
+    if (st().fmt !== 'wav') { try { const m = await wavToMp3(new Blob([wav]), { kbps: MP3_BEST }); if (m && m.blob.size > 0) { out = m.blob; ext = '.mp3'; mime = 'audio/mpeg'; } } catch (e) { ctx.logErr(e); } } // не вышло — WAV
+    const ok = await addFile(ed ? ed.name.replace(/\.(wav|mp3)$/i, '') + ' · ' + t('editSfx') + ext : t('fileName', stamp()) + ext, out, p.sec, marks, { ...(ed ? DICT : {}), type: mime });
     if (ok === false) throw new Error('add');
     if (ed) { ctx.ui.toast(t('saved.dict')); await dropTake(); S.take = null; render(); if (ed.back) recsSheet(); return; }
     if (st().keepRaw) await saveRaw();
@@ -513,6 +565,7 @@ function meterUpdate(e) {
   const r = q('#vc-barr'); if (r) r.style.clipPath = cut(pctOf(rm));
   const p = q('#vc-barp'); if (p) p.style.clipPath = cut(pctOf(pk));
   const h = q('#vc-hold'); if (h) h.style.left = pctOf(M.hold) + '%';
+  vuUpdate(pk);
   const lamp = lampOf(now);
   if (lamp !== M.lamp) {
     M.lamp = lamp; const l = q('#vc-lamp'); if (l) { l.className = 'vc-lamp ' + lamp; l.querySelector('em').textContent = t('lamp.' + lamp); }
@@ -770,6 +823,7 @@ function presetSheet() {
     const f = st().fx, s = st();
     return '<div class="group"><label class="cellcol vc-fx"><span class="vc-fxh"><span>' + t('fx.gain') + '</span><b class="num" id="vfx-gain">' + fxTxt('gain', f.gain) + '</b></span><input type="range" min="-12" max="18" step="1" value="' + f.gain + '" data-fx="gain" aria-label="' + esc(t('fx.gain')) + '"></label>' +
       '<div class="cellcol"><span class="vc-lbl">' + t('bits') + '</span>' + ui.seg('vbits', [['16', '16 ' + t('bit')], ['24', '24 ' + t('bit')], ['32', '32 float']], String(s.bits), t('bits')) + '</div>' +
+      '<div class="cellcol"><span class="vc-lbl">' + t('fmtMp3') + '</span>' + ui.seg('vfmt', [['mp3', 'MP3 320'], ['wav', 'WAV']], s.fmt === 'wav' ? 'wav' : 'mp3', t('fmtMp3')) + '<span class="st l2">' + t('fmtMp3Hint') + '</span></div>' +
       '<div class="cell"><span class="grow"><span>' + t('autoSave') + '</span><span class="st l2">' + t('autoSaveHint') + '</span></span>' + sw('autoSave', s.autoSave) + '</div>' +
       '<div class="cell"><span class="grow"><span>' + t('keepRaw') + '</span><span class="st l2">' + t('keepRawHint') + '</span></span>' + sw('keepRaw', s.keepRaw) + '</div></div><p class="ftr">' + t('fxHint') + '</p>';
   };
@@ -818,6 +872,7 @@ function presetSheet() {
       if (k === 'ptab') { ptab = b.dataset.v; naming = null; full(); }
       else if (k === 'vslope') apply('hpSlope', +b.dataset.v, true);
       else if (k === 'vlevel') apply('level', b.dataset.v === 'off' || b.dataset.v === 'peak' ? b.dataset.v : +b.dataset.v, true);
+      else if (k === 'vfmt') { st().fmt = b.dataset.v === 'wav' ? 'wav' : 'mp3'; ctx.store.save(); full(); }
       else if (k === 'vbits') { st().bits = +b.dataset.v; ctx.store.save(); full(); }
     });
     sh = api;
@@ -875,6 +930,7 @@ function moreSheet() {
     (S.phase === 'take' ? '<button class="cell act" data-m="preset">' + t('preset.title') + '</button>' : '') +
     '<button class="cell act" data-m="det">' + t('det.title') + '</button>' +
     '<button class="cell act" data-m="spec">' + t('det.full') + '</button>' +
+    (S.phase === 'idle' ? '<button class="cell act" data-m="anal">' + t('sp.btn') + '</button><button class="cell act" data-m="anapp">' + t('sp.appBtn') + '</button>' : '') +
     '<button class="cell act" data-m="mset">' + t('m.set') + '</button>' +
     (S.phase === 'take' ? '<button class="cell act danger" data-m="drop">' + t('drop') + '</button>' : '') + '</div>' +
     (S.phase === 'idle' ? keptHTML() : ''),
@@ -886,6 +942,8 @@ function moreSheet() {
     if (!b) return;
     const k = b.dataset.m;
     if (k === 'spec') { sh.close(); stopPlay(); ctx.openTool('spectrum'); }
+    else if (k === 'anal') { sh.close(); S.analysis = true; startRec(); } // анализ звука: тот же захват, но запись не хранится — после «Стоп» отчёт по частотам
+    else if (k === 'anapp') { sh.close(); import('../audio/specsheet.js').then((M) => M.appSoundSheet(ctx)).catch((e) => { ctx.log('анализ звука приложения не открылся: ' + (e && e.message), 'w'); ctx.ui.toast(t('sp.failed')); }); }
     else if (k === 'mset') meterSheet();
     else if (k === 'det') { sh.close(); detailSheet(); }
     else if (k === 'preset') { sh.close(); presetSheet(); }
@@ -895,6 +953,40 @@ function moreSheet() {
 
 /* ---------- разметка ---------- */
 
+// Новичок (макет Н7): уровень, таймер, большая красная кнопка записи, список записей с ▶; запись и воспроизведение — те же
+const isBegV = () => ((ctx && ctx.profile) || {}).level === 'beginner' && size === 'full' && big();
+const clock = (sec) => { sec = Math.max(0, Math.floor(sec || 0)); const m = Math.floor(sec / 60), s = sec % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; };
+const mmss = (sec) => { sec = Math.max(0, Math.round(sec || 0)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+const dayWord = (ms) => { const d = new Date(ms), n = new Date(), day = (x) => Math.floor(new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime() / 864e5), k = day(n) - day(d); return k === 0 ? t('nb.today') : k === 1 ? t('nb.yest') : String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0'); };
+const VU_N = 16;
+let vuAt = 0; const vuBuf = new Array(VU_N).fill(0);
+function vuUpdate(pk) {
+  const now = performance.now(), el = host && host.querySelector('#vbvu');
+  if (!el || now - vuAt < 70) return;
+  vuAt = now; vuBuf.shift(); vuBuf.push(pctOf(pk));
+  const bars = el.children;
+  for (let i = 0; i < bars.length; i++) bars[i].style.height = Math.max(6, vuBuf[i]) + '%';
+}
+function begRows() {
+  const L = dictList().slice(0, 6);
+  if (!L.length) return '<p class="nmut" style="text-align:center;margin:14px 0">' + t('nb.vEmpty') + '</p>';
+  return L.map((x) => {
+    const on = PL && PL.id === x.id;
+    return '<div class="nli"><span class="ngrow"><b>' + esc(x.name.replace(/\.(wav|mp3)$/i, '')) + '</b><small class="num">' + dayWord(x.created) + ' · ' + mmss(x.dur || 0) + '</small></span>' +
+      '<button class="nbtn" data-rplay="' + esc(x.id) + '" aria-label="' + esc(t(on ? 'stop' : 'play')) + '" style="min-height:40px">' + (on ? '■' : '▶') + '</button></div>';
+  }).join('');
+}
+function begList() { const l = host && host.querySelector('#vblist'); if (l) l.innerHTML = begRows(); }
+function begHTML() {
+  const rec = S.phase === 'rec', n = dictList().length;
+  const err = S.err ? '<p class="ftr vc-err">' + t(S.err === 'denied' && curIn() && curIn().type === 'display' && engine().native ? 'err.capture' : { denied: 'micDenied', space: 'noSpace', noaudio: 'noAudio', nomic: 'micMissing', busy: 'micBusy' }[S.err] || 'micNone') + '</p>' : '';
+  return '<div class="vbeg">' + err + '<div class="ncard nhero vbhero">' + bt('more', I.more, t('more'), 'vbmore') +
+    '<div class="vbvu" id="vbvu" aria-hidden="true">' + '<i></i>'.repeat(VU_N) + '</div><div class="num vbt" id="vc-time" data-clk="1">' + clock(rec ? S.sec : 0) + '</div>' +
+    '<button class="vbrec' + (rec ? ' on' : '') + '" data-x="' + (rec ? 'stop' : 'rec') + '" aria-label="' + esc(t(rec ? 'stop' : 'record')) + '"><i></i></button>' +
+    '<div class="nmut">' + t(rec ? 'nb.vRec' : S.saving ? 'nb.vSaving' : 'nb.vTap') + '</div></div>' +
+    '<div class="nlbl">' + t('nb.recs') + '</div><div class="nlist" id="vblist">' + begRows() + '</div>' +
+    (n > 6 ? '<button class="nbtn" data-x="recs">' + t('nb.all', { n }) + '</button>' : '') + '</div>';
+}
 const bottom = (inner) => '<div class="vc-bot">' + inner + '</div>';
 const bt = (x, icon, label, cls = '', extra = '') => '<button class="vc-btn sec' + (cls ? ' ' + cls : '') + '" data-x="' + x + '" aria-label="' + esc(label) + '"' + extra + '>' + icon + '</button>';
 const recsBtn = () => { const n = dictList().length; return '<button class="vc-btn sec vc-mk" data-x="recs" aria-label="' + esc(t('recs.title')) + '">' + I.list + (S.saving ? '<span class="vc-mn num">…</span>' : n ? '<span class="vc-mn num">' + n + '</span>' : '') + '</button>'; };
@@ -907,9 +999,11 @@ function stageHTML() {
     (off ? '<p class="vc-off l2">' + t('live.off') + '</p>' : '') +
     '<div class="vc-time num' + (S.phase === 'rec' ? '' : ' dim') + '" id="vc-time">' + fmt(S.phase === 'rec' ? S.sec : 0) + '</div>' +
     (S.phase === 'rec' && S.paused ? '<p class="vc-state l2">' + t('paused') + '</p>' : '') +
+    (S.phase === 'rec' && S.analysis ? '<p class="vc-state l2">' + t('sp.title') + '</p>' : '') +
     '<div class="vc-bar vcled" aria-hidden="true"><i id="vc-barr"></i><i id="vc-barp"></i><b id="vc-hold"></b></div></div>';
 }
 function html() {
+  if (isBegV() && S.phase !== 'take') return begHTML();
   const err = S.err ? '<p class="ftr vc-err">' + t(S.err === 'denied' && curIn() && curIn().type === 'display' && engine().native ? 'err.capture' : { denied: 'micDenied', space: 'noSpace', noaudio: 'noAudio', nomic: 'micMissing', busy: 'micBusy' }[S.err] || 'micNone') + '</p>' : '';
   if (S.phase === 'rec') {
     if (!big()) return '<div class="vc-rec ' + size + '"><div class="vc-time num" id="vc-time">' + fmt(S.sec) + '</div><div class="vc-bar vcled mini" aria-hidden="true"><i id="vc-barr"></i><i id="vc-barp"></i><b id="vc-hold"></b></div>' +
@@ -984,13 +1078,22 @@ function drawWave() {
 }
 
 // Обновление без перерисовки: время и уровень при записи, позиция при воспроизведении
+// События уровня копятся, пока экран погашен (час записи при заблокированном телефоне — десятки тысяч): после разблокировки они приходят
+// пачкой, и прежде таймер и спектр минуту «догоняли» в десять раз быстрее (отчёт автора 06.12.2026). Экран обновляется не чаще раза в 50 мс
+// и не в фоне; пик между обновлениями не теряется (перегруз и тишина видны по максимуму), время — всегда последнее.
+let lvAt = 0, lvPk = 0;
 function onLevel(e) {
   if (e.rate) M.rate = e.rate;
   if (S.phase !== 'rec' || !host) return;
-  meterUpdate(e);
   S.sec = e.sec; S.paused = !!e.paused;
-  const tm = host.querySelector('#vc-time'); if (tm) tm.textContent = fmt(e.sec);
-  silenceWatch(e);
+  silenceWatch(e); // сторож тишины — по каждому событию, он дешёвый и работает и при погашенном экране
+  lvPk = Math.max(lvPk, e.peak || 0);
+  const now = performance.now();
+  if (document.hidden || now - lvAt < 50) return;
+  lvAt = now;
+  const ev = { ...e, peak: lvPk }; lvPk = 0;
+  meterUpdate(ev);
+  const tm = host.querySelector('#vc-time'); if (tm) tm.textContent = tm.dataset.clk ? clock(e.sec) : fmt(e.sec);
 }
 // Сторож тишины: вход молчит до цифрового нуля дольше SIL_SEC (звонок, другое приложение взяло микрофон, вынули
 // микрофон) — запись НЕ останавливается (звук вернётся сам, когда система отпустит вход), но на таймлайне ставится метка,
@@ -1069,6 +1172,8 @@ export default {
         if (k === 'vmode') { stopPlay(); S.mode = sg.dataset.v; ctx.store.set('vmode', S.mode); render(); } // как слушать — помнится
         return;
       }
+      const rp = e.target.closest('[data-rplay]');
+      if (rp) { playItem(rp.dataset.rplay); return; }
       const pr = e.target.closest('[data-preset]');
       if (pr) { pickPreset(pr.dataset.preset); return; }
       const x = e.target.closest('[data-x]');

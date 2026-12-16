@@ -35,7 +35,7 @@ export function helpers(page) {
       await page.evaluate(({ ver, mono, songs, settings, tools }) => {
         const s = JSON.parse(localStorage.getItem('practice.v1') || '{"settings":{}}');
         s.settings = s.settings || {};
-        Object.assign(s.settings, { configured: true, tosOk: ver, lang: 'ru', helpOff: true, calmView: false, uiScale: 1, profile: { name: 'A', instruments: ['guitar'], level: 'amateur', priorHours: 0, createdAt: 1760000000000 } }, mono ? { uiStyle: 'mono' } : {}, settings);
+        Object.assign(s.settings, { sesDefV: 2, warmUp: false, toolsTab: { order: [], off: [] }, configured: true, tosOk: ver, lang: 'ru', helpOff: true, calmView: false, uiScale: 1, profile: { name: 'A', instruments: ['guitar'], level: 'amateur', priorHours: 0, createdAt: 1760000000000 } }, mono ? { uiStyle: 'mono' } : {}, settings);
         s.songs = songs;
         localStorage.setItem('practice.v1', JSON.stringify(s));
         if (tools) { const d = JSON.parse(localStorage.getItem('practice.v1.tools') || '{}'); localStorage.setItem('practice.v1.tools', JSON.stringify(Object.assign(d, tools))); }
@@ -52,16 +52,44 @@ export function helpers(page) {
     // Открыть инструмент из вкладки «Инструменты»; отдел объединённого инструмента (beat, vocal, looper, book, theremin) — через плитку группы и переключатель
     async openTool(id) {
       const REP = { beat: 'ear', vocal: 'ear', looper: 'studio', book: 'theory', theremin: 'glider' };
+      // у новичка вкладки «Инструменты» нет (10.12.2026): плитки на «Сегодня», остальное — открывается самим приложением
+      if (await page.locator('.tabbar .bgtab').count()) { await page.evaluate(async (x) => (await import('/src/core/screens/tools.js')).openToolView(window.__melete, x, () => {}), id); await page.waitForTimeout(1200); return; }
+      // тренажёры (слух, ритм, вокал, аккорды, гаммы) — своя вкладка «Тренажёры» (12.12.2026): открываются плиткой оттуда, отдел — через переключатель
+      // «Блокнот» — самая левая вкладка (12.12.2026), не плитка «Инструментов»
+      if (id === 'notebook') { await h.tab('notebook'); await page.waitForTimeout(700); return; }
+      if (['ear', 'beat', 'vocal', 'chords', 'scales'].includes(id)) {
+        await h.tab('train');
+        await page.click('#main [data-open-tool="' + id + '"]'); await page.waitForTimeout(700);
+        return;
+      }
       await h.tab('tools');
       const rep = REP[id] || id;
+      // у новичка во вкладке «Инструменты» — пять плиток (.bggrid), учебник открывается своей плиткой напрямую
+      if (await page.locator('.bggrid').count()) { await page.click('.bggrid [data-open-tool="' + id + '"]'); await page.waitForTimeout(900); return; }
       await page.click('.tgrid [data-open-tool="' + rep + '"]'); await page.waitForTimeout(700);
-      if (rep !== id) { await page.click('[data-tv-grp="' + id + '"]'); await page.waitForTimeout(900); }
+      if (rep !== id) { await page.click('.tview [data-tv="grp"]'); await page.waitForTimeout(250); await page.click('[data-tv-grp="' + id + '"]'); await page.waitForTimeout(900); }
     },
     // Свободная сессия с окнами: layout — F | HH | QQ | SS, panes — идентификаторы модулей
     async free(layout, panes) {
+      // тренажёры (слух, ритм, вокал) в свободной сессии не нужны (29.11.2026) — для них занятие с песней-заглушкой
+      if (panes.some((p) => ['ear', 'beat', 'vocal'].includes(p))) return h.withSong(layout, panes);
       await h.tools({ wsMap: { free: { layout, panes, focus: 0, sub: {}, ratio: 0.5 } } });
       await page.waitForSelector('[data-act="free"]', { timeout: 10_000 });
       await page.evaluate(() => document.querySelector('[data-act="free"]')?.click());
+      await page.waitForSelector('.session .pane', { timeout: 10_000 });
+      await page.waitForTimeout(1200);
+    },
+    // Занятие с песней-заглушкой и нужными окнами (там есть и тренажёры)
+    async withSong(layout, panes) {
+      await page.evaluate(() => {
+        const s = JSON.parse(localStorage.getItem('practice.v1') || '{"settings":{}}');
+        s.songs = s.songs || [];
+        if (!s.songs.some((x) => x.id === 'zz-train')) s.songs.push({ id: 'zz-train', title: 'Занятие', artist: '', created: Date.now(), createdAt: Date.now(), difficulty: 3 });
+        localStorage.setItem('practice.v1', JSON.stringify(s));
+        localStorage.removeItem('melete.active'); localStorage.removeItem('practice.v1.active');
+      });
+      await h.tools({ wsMap: { 'song:zz-train': { layout, panes, focus: 0, sub: {}, ratio: 0.5 } } });
+      await page.evaluate(() => window.__melete.startSession('song', 'zz-train'));
       await page.waitForSelector('.session .pane', { timeout: 10_000 });
       await page.waitForTimeout(1200);
     },

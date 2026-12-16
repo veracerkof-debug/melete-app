@@ -12,7 +12,7 @@ import { loadActive, saveActive, recoverToolView, addBpmTime } from './session.j
 import { loadDevice, saveDevice, onDeviceWriteFail } from './device.js';
 import { createAudio } from '../audio/index.js';
 import { ensureLib } from './library.js';
-import { applyTheme, mascotOf } from './settings.js';
+import { applyTheme, mascotOf, dropMono } from './settings.js';
 import { registerTools } from './palettes.js';
 import { dropTestMode } from './cleanup.js';
 import { removeDemoFiles, cleanDemoCopies } from './demo.js';
@@ -30,7 +30,9 @@ import { initNoSound } from './nosound.js';
 import { createPulse } from './pulse.js';
 import { initBackground } from './background.js';
 import { initPlayer } from './player.js';
+import { initNowPlaying } from './nowplaying.js';
 import { initGuard } from './guard.js';
+import { initDisplay } from './display.js';
 import { initDrop } from './drop.js';
 import { initWebMemory } from './webmemory.js';
 import { initScreenOn } from './screenon.js';
@@ -42,6 +44,7 @@ import { startEdgeFade } from '../ui/edgefade.js';
 import { initBridge } from './bridge.js';
 import { initNotifyTap } from './notifytap.js';
 import { startLog, log } from './log.js';
+import { createDevMode } from './devmode.js';
 import { startDiag, provide as dProvide, count as dCount, gauge as dGauge, time as dTime, event as dEvent } from './diag.js';
 import { createBible, readingFor } from './reading.js';
 import { refText } from './bible.js';
@@ -56,12 +59,14 @@ import { packsReady } from './packs.js';
 import { packsApi } from './screens/packs.js';
 import { createAutoStems } from './autostems.js';
 import { createMidi } from './midi.js';
-import { createSyncServer, createSyncClient } from './sync.js';
+import { createSyncServer, createSyncClient, pcOf, devsOf } from './sync.js';
+import { createPrefetch } from './prefetch.js';
+import { installRemotePlayer } from './remoteplayer.js';
 import { createDriveClient } from './gdrive.js';
 import { SHOWCASE } from './platform.js';
 import { createGuestServer } from './guest.js';
 import { isDesktop } from './desktop.js';
-import { reschedule, rescheduleEvents, rescheduleBible, rescheduleBibleNotes, notifyNow } from './reminders.js';
+import { reschedule, remindSig, rescheduleEvents, rescheduleBible, rescheduleBibleNotes, notifyNow } from './reminders.js';
 import { planNotes, normStatus } from './readnorm.js';
 import { createAi } from './ai/index.js';
 import { createTogether } from './together/index.js';
@@ -76,9 +81,8 @@ import { createSnapshots } from './snapshots.js';
 import { applyVariants, DEV } from './variants.js';
 import { extendOutput } from './outputstub.js'; // дополнения над output.js для шторки «Вывод»
 import { createOutput, linkTransport } from './output.js';
-import { linkNow, acceptedLinks, subscribeLink } from './linkhub.js';
+import { linkNow, acceptedLinks, subscribeLink, openLink, linkCanOpen } from './linkhub.js';
 import { mountUpdateBar } from './screens/update.js';
-import { initWhatsNew } from './screens/whatsnew.js';
 import { createDeskBg } from './deskbg.js';
 
 export function boot(root) {
@@ -109,6 +113,7 @@ export function boot(root) {
   });
   // Язык из настроек (выбран в «Оформлении»), иначе — язык системы
   const st0 = store.state.settings;
+  dropMono(st0);
   initI18n(st0.uiStyle === 'mono' && st0.monoLang !== false ? 'el' : st0.lang);
   ensureLib(store.state, t);
   registerTools(modules); // цвет инструментов — от палитры
@@ -130,6 +135,8 @@ export function boot(root) {
   device.notes ??= { ...device.tab };
   device.audio ??= { last: device.lastAudio || {}, style: device.ui?.audio === 'vinyl' ? 'vinyl' : 'wave' };
 
+  // Режим устройства (devmode.js) — до звука: на слабом устройстве микшер создаётся уже в экономном режиме
+  const devmode = createDevMode(device, { log, save: () => saveDevice(device) });
   // Звук создаётся сразу, но AudioContext — только на первом жесте пользователя
   const audio = createAudio({
     device,
@@ -186,7 +193,7 @@ export function boot(root) {
   document.addEventListener('visibilitychange', () => awayCheck());
   // Всё, что меняли в инструментах (пресеты, звуки, ручки), — на диск при уходе в фон и закрытии, даже если модуль
   // правил настройки напрямую и сам не сохранил (решение автора 28.10.2026: вернулся через неделю — всё как было)
-  const persistAll = () => { try { audio.metro.flush(); } catch { /* */ } saveDevice(device, undefined, { soft: true }); };
+  const persistAll = () => { try { audio.metro.flush(); } catch (e) { log('store', 'настройки метронома не сброшены на диск — ' + (e && (e.name || e.message) || e), 'w'); } saveDevice(device, undefined, { soft: true }); };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') persistAll(); });
   addEventListener('pagehide', persistAll);
   setInterval(awayCheck, 15000);
@@ -239,7 +246,7 @@ export function boot(root) {
     if (st.over === 2) dEvent('overload', { load: Math.round(m.load * 100) });
   };
   const app = {
-    store, device, audio, modules, pomodoro, stopwatch, sounding: soundingAudio, soundingAudio, files, confirmUpload,
+    store, device, devmode, audio, modules, pomodoro, stopwatch, sounding: soundingAudio, soundingAudio, files, confirmUpload,
     shared: createShared(),
     rec: null, // запись в инструментах (recorder.js) — ниже, когда app уже есть
     saveDevice: () => saveDevice(device),
@@ -251,7 +258,7 @@ export function boot(root) {
   app.output = createOutput({ device, audio, save: () => saveDevice(device), enabled: DEV });
   app.rec = createRecorder(app, { onDiskFail: () => toast(t('rec.diskFail')) });
   // запись, оборванная сбоем или выгрузкой приложения, — склеить из кусков на диске и вернуть в медиатеку
-  setTimeout(() => app.rec.recover().then((l) => l.forEach((r) => toast(t('rec.recoveredToast', { name: r.name })))).catch(() => {}), 2500);
+  setTimeout(() => app.rec.recover().then((l) => l.forEach((r) => toast(t('rec.recoveredToast', { name: r.name })))).catch((e) => log('rec', 'восстановление оборванных записей при запуске не прошло — ' + (e && (e.name || e.message) || e), 'e')), 2500);
   app.jobs = createJobs(files); // долгие обработки записей: дорожки, ноты (jobs.js)
   app.packs = packsApi; packsReady(); // пакеты моделей: что скачано (packs.js)
   app.auto = createAutoStems(app); // дорожки и тональность с темпом — сами, в тишине (autostems.js)
@@ -261,7 +268,18 @@ export function boot(root) {
   app.midi.qwerty.onBase = (b) => { toast(t('qw.octave', { n: 'C' + (Math.floor(b / 12) - 1) })); window.dispatchEvent(new Event('melete:qwerty')); };
   // напоминания о практике: расписание на неделю — при запуске, смене настроек и после занятий (с задержкой)
   let remT = 0;
-  const remSync = () => { clearTimeout(remT); remT = setTimeout(() => reschedule(store.state, (x) => remindText(x, remindCtx(store.state.settings))), 1500); };
+  // пересчёт — только если расписание или тексты изменились (remindSig); не прошёл (0 запланировано при непустом плане) — подпись сбрасывается
+  let remSig = '';
+  const remSync = () => {
+    clearTimeout(remT);
+    remT = setTimeout(() => {
+      let sig = '', empty = true;
+      try { const ps = remindSig(store.state); empty = ps === '[]'; sig = ps + '|' + JSON.stringify(remindCtx(store.state.settings)); } catch { sig = ''; }
+      if (sig && sig === remSig) return;
+      remSig = sig;
+      reschedule(store.state, (x) => remindText(x, remindCtx(store.state.settings))).then((n) => { if (!n && !empty) remSig = ''; }).catch(() => { remSig = ''; });
+    }, 1500);
+  };
   store.subscribe(remSync);
   remSync();
   // напоминания о событиях календаря (у события — «Напомнить»): ближайшие две недели, пересчёт при изменениях
@@ -328,12 +346,37 @@ export function boot(root) {
   app.session = session;
   if (DEV) {
     // канал событий (linkhub) → слой вывода: телефон — свой исходящий канал, компьютер — первый принятый
+    const CATS_OUT = ['sound', 'click', 'media', 'control'];
     const curLink = () => linkNow() || acceptedLinks().find((l) => l.state === 'open') || null;
+    // сводка по каналу для отчёта о проблеме (report.js): задержка, буфер, опоздавшие события, обрывы
+    app.linkInfo = () => { const l = curLink(); if (!l) return null; const i = l.info(), j = i.jitter || {}; return { state: i.state, rtt: i.rtt, jitter: j.jitter, buffer: j.buffer, late: j.late, total: j.total, lost: i.lost, sent: i.sent, drops: i.drops, why: i.why, clockSpread: i.clockSpread }; };
     let attached = null;
     const sync = () => { const l = curLink(); if (l === attached) return; attached = l; app.output.attach(l ? linkTransport(l) : null); };
     subscribeLink(sync);
+    // Выбрали «Компьютер»/«Оба» — канал открывается сам (раньше только кнопкой «Проверить связь», и звук молча оставался на телефоне)
+    let lastMiss = '';
+    const ensureLink = () => {
+      try {
+        if (!linkCanOpen() || !CATS_OUT.some((c) => app.output.get(c) !== 'local')) return;
+        const tg = app.output.target; if (!tg || !tg.key) return;
+        const addr = String(tg.key).replace(/^(pc|dev):/, '');
+        const all = [pcOf(), ...devsOf()].filter(Boolean);
+        // адрес мог смениться (DHCP, другая сеть) — тогда то же устройство находим по имени
+        const dev = all.find((d) => d.addr === addr) || (tg.name ? all.find((d) => d.name === tg.name) : null);
+        if (!dev) { if (lastMiss !== addr) { lastMiss = addr; log('link', 'вывод: устройство «' + (tg.name || addr) + '» не найдено среди сопряжённых — звук остаётся у себя', 'w'); } return; }
+        lastMiss = '';
+        const l = linkNow();
+        if (l && l.state !== 'failed' && l.state !== 'idle') return;
+        log('link', 'вывод: выбрано «' + (tg.name || addr) + '», открываю канал событий (способ: выбор цели)');
+        if (!openLink(dev)) log('link', 'вывод: канал не открыт — нет возможности на этой платформе', 'w');
+      } catch (e) { log('link', 'вывод: не удалось открыть канал: ' + ((e && e.message) || e), 'w'); }
+    };
+    app.output.subscribe(ensureLink);
+    setTimeout(ensureLink, 2000);
+    setInterval(ensureLink, 20000); // канал оборвался или устройство появилось позже — открывается снова сам (тихо: журнал только при смене причины)
     app.output.ping = async () => { const l = curLink(); if (!l) return { ok: false, rtt: null }; try { return { ok: true, rtt: await l.ping() }; } catch { return { ok: false, rtt: null }; } };
   }
+  if (DEV) app.remoteDeck = installRemotePlayer(app); // плеер медиатеки на другом устройстве: команды, а не звук (remoteplayer.js)
   if (DEV) extendOutput(app.output, app); // кандидаты, выбор устройства, «всё на…», проверка связи для шторки (слой — core/output.js)
   // Признаки занятия: касания, звук, микрофон — и проверки бездействия сессии и секундомера
   activity = app.activity = createActivity(app, { soundingAudio });
@@ -346,7 +389,7 @@ export function boot(root) {
   const sti = store.state.settings, wantIcon = ICON_BY_MASCOT[mascotOf(sti)];
   if (!sti.appIconOwn && (sti.appIcon !== wantIcon || sti.iconSync !== 1)) { sti.iconSync = 1; setAppIcon(sti, wantIcon).then(() => store.settingsChanged()); }
   webIcon(iconOf(sti));
-  app.startSession = (type, songId, tool, opts) => session.start(type, songId, tool, opts);
+  app.startSession = (type, songId, tool, opts) => { if (songId && app.prefetch) app.prefetch.request([songId], { reason: 'start', urgent: true }); return session.start(type, songId, tool, opts); };
   // Язык и вид поменялись (Оформление, доступ к «Минимал»): строки и стили — на месте, без перезапуска и без ухода с экрана
   // Новое задание от учителя (classroom.js): плашка в приложении и уведомление; касание ведёт на главную с «Домашкой»
   app.notifyNew = (n, text) => {
@@ -355,6 +398,7 @@ export function boot(root) {
   };
   app.relang = () => {
     const st = store.state.settings;
+    dropMono(st);
     initI18n(st.uiStyle === 'mono' && st.monoLang !== false ? 'el' : st.lang);
     applyTheme(st);
     if (app.render) app.render();
@@ -363,6 +407,7 @@ export function boot(root) {
   // Работа в фоне на Android: пока что-то идёт — служба с уведомлением, приложение не замораживается
   initBackground(app);
   app.auto.start();
+  initNowPlaying(app); // полоска плеера внизу, пока звучит запись
   initPlayer(app); // шторка, плавающая кнопка, всплывающее окно (Android)
   initNotifyTap(app); // касание уведомления открывает поставленное (песню, план, инструмент)
   initBridge(app); // мост с главным экраном Ἐλάχιστον (Android): состояние, переходы, ▶/❚❚
@@ -382,17 +427,21 @@ export function boot(root) {
   initVolumeGesture(app); // общая громкость: два пальца вверх/вниз по экрану (volgesture.js)
   initWebMemory(app); // веб-версия: постоянное хранилище и работа без сети (service worker)
   initScreenOn(app); // экран не гаснет, пока приложение открыто
+  initDisplay(app); // 120 Гц на поддерживаемых экранах Android (после первого кадра; display.js)
   // после возврата из копии — файлы демо-набора, которые добавила проверка, убрать (если набора не было)
   if (restored && !store.state.settings.demo) removeDemoFiles(app).catch(() => {});
   // копии демо, вернувшиеся из папки или с другого устройства, — убрать (и из папки)
-  app.files.ready.then(() => loadAllLangs()).then(() => cleanDemoCopies(app, CORE_DICTS)).then((n) => { if (n) { log('demo', 'убраны копии демо: ' + n); if (app.render) app.render(); } }).catch(() => {});
+  app.files.ready.then(() => app.files.purge({ maxAge: 7 * 86400e3 })).then((n) => { if (n) log('files', 'корзина: насовсем убрано (старше недели) — ' + n); }).catch(() => {}); // корзина хранит неделю
+  // не на пути запуска: словари всех языков (~120 КБ в сжатом виде) и обход файлов — через 2,5 с, когда главный поток свободен (замер: docs/tech/performance.md)
+  const idle = () => new Promise((ok) => setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(() => ok(), { timeout: 5000 }) : ok()), 2500)); // 2,5 с после запуска, затем простой
+  app.files.ready.then(() => idle()).then(() => loadAllLangs()).then(() => cleanDemoCopies(app, CORE_DICTS)).then((n) => { if (n) { log('demo', 'убраны копии демо: ' + n); if (app.render) app.render(); } }).catch(() => {});
   createMixerDrawer(app);
   // Играет, но не слышно (микшер, громкость устройства) — уведомление внизу
   initNoSound(app);
   // Сессия, начатая до перезагрузки страницы, продолжается
   session.resume();
   // Сцена, открытая до сбоя или перезапуска, — снова на той же песне (файлы минусовок читаются из базы)
-  if (localStorage.getItem('melete.stage')) files.ready.then(() => import('./screens/stage.js')).then((m) => m.resumeStage(app)).catch(() => {});
+  if (localStorage.getItem('melete.stage')) files.ready.then(() => import('./screens/stage.js')).then((m) => m.resumeStage(app)).catch((e) => log('stage', 'возврат на сцену при запуске не удался — ' + (e && (e.name || e.message) || e), 'w'));
   // «Назад» на Android закрывает открытое по очереди, а не всё приложение
   initBack(app);
   // Статус медиатеки и табов зависит от файлов, которые читаются из базы асинхронно
@@ -401,8 +450,14 @@ export function boot(root) {
   initShareIn(app);
   // папка Melete на устройстве: данные, медиа, табы, PDF, тексты — синхронизация в обе стороны
   app.folder = initFolder(app);
+  // источники песен (папки Holyrics и др., только чтение): тихое обновление после запуска
+  import('./screens/songsource.js').then((m) => m.initSongSources(app)).catch(() => {});
+  // профили вывода: уровни и эквалайзер под устройство (Bluetooth, наушники…) включаются сами
+  import('./screens/profiles.js').then((m) => m.initProfiles(app)).catch(() => {});
   // компьютер (Tauri): файлы, открытые двойным щелчком, F11
   initDesktop(app);
+  // Компьютер: поиск Ctrl K и клавиши (screens/palette.js)
+  import('./screens/palette.js').then((m) => m.initPalette(app)).catch(() => {});
   // Клавиатура: элемент-«кнопка» (role="button" с tabindex) нажимается Enter и пробелом, как настоящая кнопка
   document.addEventListener('keydown', (e) => {
     if ((e.key !== 'Enter' && e.key !== ' ') || e.repeat || e.defaultPrevented) return;
@@ -415,7 +470,7 @@ export function boot(root) {
   app.localSend = initLocalSend(app);
   // связь с телефоном (sync.js): на компьютере — сервер в своей сети по переключателю; был включён — включается снова
   app.syncSrv = createSyncServer(app, { isDesktop });
-  if (app.syncSrv.avail && app.syncSrv.wasOn()) app.syncSrv.start().catch(() => {});
+  if (app.syncSrv.avail && app.syncSrv.wasOn()) app.syncSrv.start().catch((e) => log('sync', 'сервер синхронизации не поднялся при запуске (авто) — ' + (e && (e.name || e.message) || e), 'w'));
   // компьютер в фоне (DEV, по настройке): значок в tray, закрытие крестиком — в tray (deskbg.js, src-tauri/src/bg.rs)
   app.deskBg = createDeskBg(app);
   if (app.deskBg.avail && store.state.settings.deskBg) app.deskBg.apply().catch(() => {});
@@ -423,10 +478,17 @@ export function boot(root) {
   app.mesh = createSyncServer(app, { isDesktop, transport: 'mesh' });
   // сервер разработки (vite dev, проверки в браузере): доступ к приложению для пульта и связи; в сборки не попадает
   if (import.meta.env && import.meta.env.DEV && typeof window !== 'undefined') window.__melete = app;
-  if (app.mesh.avail && app.mesh.wasOn()) app.mesh.start().catch(() => {});
+  if (app.mesh.avail && app.mesh.wasOn()) app.mesh.start().catch((e) => log('sync', 'сеть устройств не поднялась при запуске (авто) — ' + (e && (e.name || e.message) || e), 'w'));
   // телефон: фоновая синхронизация и «Считать на компьютере» (sync.js); компьютер сам — сервер
   app.syncCli = createSyncClient(app);
-  if (!app.syncSrv.avail) app.syncCli.start();
+  // приоритетная отправка файлов песни на компьютер: начато занятие, открыта песня, скоро (prefetch.js)
+  app.prefetch = createPrefetch(app);
+  setInterval(() => { try { app.prefetch.soon(); } catch { /* необязательно */ } }, 3 * 60e3);
+  setTimeout(() => { try { app.prefetch.soon(); } catch { /* необязательно */ } }, 45e3);
+  import('./screens/rolesheets.js').then((m) => { app.roleWatch = m.watchRoles(app, { render: () => { try { app.render && app.render(); } catch { /* */ } } }); }).catch(() => {}); // окна ролей после подключения (выбор прав, предложение)
+  // команда устройств (13.12.2026, только dev и не веб): что делится, кому и когда — teamsync.js; без команды ничего не делает
+  import('./teamsync.js').then((m) => { if (m.teamAvail()) { app.team = m.createTeamSync(app); app.team.start(); return import('./bandsync.js').then((b) => { if (!app.band) app.band = b.createBand(app); }); } }).catch((e) => log('team', 'команда не запущена: ' + ((e && e.message) || e), 'w'));
+  app.syncCli.start(); // и на компьютере: у него могут быть «Мои устройства» (фон идёт по всем, кому разрешена синхронизация)
   // синхронизация своих устройств через Google Диск (gdrive.js): автоматически, без блокировки; без входа и без сети ничего не делает
   app.gdrive = createDriveClient(app);
   if (!SHOWCASE) app.gdrive.start();
@@ -441,7 +503,7 @@ export function boot(root) {
   };
   // раздача в своей сети: гости открывают песни в браузере (guest.js, только Windows)
   app.guest = createGuestServer(app, { isDesktop });
-  if (app.guest.avail && app.guest.wasOn()) app.guest.start().catch(() => {});
+  if (app.guest.avail && app.guest.wasOn()) app.guest.start().catch((e) => log('guest', 'гостевой доступ не поднялся при запуске (авто) — ' + (e && (e.name || e.message) || e), 'w'));
   // закрытая раздача: гость просится — спросить хозяина, где бы он ни был (отказ — кнопкой в списке гостей)
   app.guest.onJoin((id) => { const g = app.guest.guests().find((x) => x.id === id); if (g) confirm(t('gs.askTitle'), t('gs.askText', { name: g.name }), t('gs.allow')).then((ok) => { if (ok) app.guest.approve(id, true); }); });
   app.localSend.init();
@@ -454,7 +516,8 @@ export function boot(root) {
   app.updater = createUpdater(app);
   mountUpdateBar(app);
   app.updater.auto();
-  initWhatsNew(app); // после обновления — «Что нового» один раз
+  // после обновления — «Что нового» один раз; записи новостей (~70 КБ, три языка) грузятся отдельным файлом, не при запуске
+  idle().then(() => import('./screens/whatsnew.js')).then((m) => m.initWhatsNew(app)).catch((e) => log('news', 'не загрузилось окно «Что нового» — ' + (e && (e.name || e.message) || e), 'w'));
   // прошлый запуск закрылся неожиданно — предложить отправить отчёт
   crashOffer(app);
   // касание названия раздела — его стих (в обоих видах)

@@ -10,6 +10,9 @@ import { uid } from './time.js';
 import { isDemoFile, isDemoName, isDemoSong, isDemoText } from './demo.js';
 import { CORE_DICTS, loadAllLangs } from '../i18n/index.js';
 import { log, logErr } from './log.js';
+import { junkCopies } from './brokencopies.js';
+import { toast } from '../ui/index.js';
+import { t } from '../i18n/index.js';
 
 const KEY = 'practice.v1.folder';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
@@ -17,7 +20,7 @@ const keep = (m) => { try { localStorage.setItem(KEY, JSON.stringify(m)); } catc
 
 export function initFolder(app) {
   const avail = folderAvailable();
-  let busy = false, timer = 0, state = { ok: false, name: '' }, last = 0;
+  let busy = false, stuck = 0, timer = 0, state = { ok: false, name: '' }, last = 0;
   const subs = new Set(), emit = () => subs.forEach((fn) => fn());
   const st = () => app.store.state.settings;
 
@@ -26,6 +29,7 @@ export function initFolder(app) {
     addFile: async (r) => { r.id = 'fd' + uid(); await app.files.add(r); return r.id; },
     // зеркало: файл удалили в папке — и из медиатеки (с её дорожками и форматами — они тоже в папке и уйдут следом)
     removeFile: (id) => app.files.remove(id),
+    persist: keep,
     songs: () => app.store.songs(),
     // Файл песни из папки, у которой уже есть такая же песня (название и исполнитель), новой песни не создаёт — привязывается к имеющейся: от дублей при повторном чтении папки
     addSong: (p) => { const nm = (x) => String(x || '').trim().toLowerCase(), same = app.store.songs().find((x) => nm(x.title) === nm(p.title || 'Melete') && (nm(x.artist) === nm(p.artist) || !nm(p.artist) || !nm(x.artist))); if (same) return same.id; return saveSong(app.store, null, { ...emptySong(st()), title: p.title || 'Melete', artist: p.artist || '', key: normKey(p.key), targetBpm: p.bpm || '', notes: p.notes || '' }); }, // исполнитель в файле мог не сохраниться — тогда совпадения по названию достаточно
@@ -50,12 +54,24 @@ export function initFolder(app) {
   async function sync() {
     await loadAllLangs(); // демо-файлы на любом языке — мимо папки
     if (!avail || busy) return null;
-    if (!state.ok && !(await status()).ok) return null;
-    busy = true; emit();
+    busy = true; // занято сразу, до первого await: иначе две синхронизации (запуск + возврат в приложение) шли бы разом и писали один файл вдвоём
+    if (!state.ok && !(await status()).ok) { busy = false; emit(); return null; }
+    emit();
     try {
       const mem = load(), r = await syncFolder(nativeDriver, mem, app.files.noDb ? { ...api, removeFile: null } : api); // без базы — без удалений
       keep(mem); last = Date.now();
+      // Остатки прежних сборок (обрезки 768 КБ и копии-двойники со счётчиком) — насовсем и без вопросов, одной пачкой (слово автора 03.12.2026)
+      try { const bad = junkCopies(app.files.list('audio')); if (bad.length) { await app.files.removeMany(bad.map((x) => x.id)); log('folder', 'остатки прежних сборок убраны из медиатеки: ' + bad.length + ' (обрезки и копии-двойники)'); } } catch (e) { logErr('folder', e); }
+      if (r.stubs || r.dups || r.rmFail) log('folder', 'папка: обрезков убрано ' + (r.stubs || 0) + ', двойников не принято ' + (r.dups || 0) + (r.rmFail ? ', не удалилось из папки ' + r.rmFail : ''), r.rmFail ? 'w' : 'i');
       if (r.wrote || r.read || r.songs || r.texts || r.sorted || r.cleaned || r.removedDir || r.removedApp) log('folder', 'синхронизация: выгружено ' + r.wrote + ', принято файлов ' + r.read + ', песен ' + r.songs + ', текстов ' + r.texts + ', разложено ' + r.sorted + ', убрано демо ' + r.cleaned + ', удалено из папки ' + r.removedDir + ', из медиатеки ' + r.removedApp);
+      if (r.healed) log('folder', 'перезаписано обрезанных копий файлов: ' + r.healed + ' (остались от прежней сборки)', 'w');
+      if (r.failedFiles) {
+        r.failedFiles.forEach((f) => log('folder', 'файл не записан в папку: ' + f.id + ' · ' + f.size + ' байт · попыток подряд ' + f.n + ' · следующая через ' + Math.round(f.next / 60e3) + ' мин · ' + f.why, 'w'));
+        stuck = r.failedFiles.length;
+        if (r.failedFiles.some((f) => f.first)) { try { toast(t('folder.stuck', { n: r.failedFiles.length })); } catch { /* без плашки */ } } // один раз на файл, не на каждый повтор
+      } else if (r.waiting) stuck = r.waiting; else stuck = 0;
+      if (r.waiting) log('folder', 'в папку ждут повтора: ' + r.waiting + ' файл(ов) (пауза после сбоя записи)');
+      if (r.failed) log('folder', 'текст песни не записан в папку, повтор через 30 минут: ' + r.failed[0], 'w');
       if (r.held) log('folder', 'зеркало придержано — пропало сразу много или все файлы (' + r.held + '): ничего не удалено; если так и задумано — удалить вручную', 'w');
       if ((r.read || r.songs || r.texts || r.removedApp) && app.render && !app.openTool) app.render();
       return r;
@@ -68,6 +84,7 @@ export function initFolder(app) {
     available: avail,
     get state() { return state; },
     get busy() { return busy; },
+    get stuck() { return stuck; }, // файлов, что не записались в папку и ждут повтора (состояние «ждёт»)
     get last() { return last; },
     subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
     status, sync, schedule,

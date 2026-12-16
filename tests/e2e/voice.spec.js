@@ -80,7 +80,7 @@ test('запись → метки → дубль → в медиатеку с м
   await page.waitForSelector('.voice #vc-wave', { timeout: 8_000 });
   await melete.click('.voice .vc-bot [data-x="save"]');
   await expect(page.locator('.voice .vc-bot [data-x="save"].done')).toHaveCount(1, { timeout: 15_000 });
-  // в медиатеке — запись с двумя метками, и в самом WAV — блок cue
+  // в медиатеке — запись с двумя метками; по умолчанию это MP3 (06.12.2026), блока cue в нём нет — метки хранятся в записи
   const rec = await page.evaluate(async () => {
     const r = await new Promise((res) => { const o = indexedDB.open('practice-audio'); o.onsuccess = () => res(o.result); o.onerror = () => res(null); });
     if (!r) return null;
@@ -92,7 +92,7 @@ test('запись → метки → дубль → в медиатеку с м
     }
     return null;
   });
-  expect(rec).toEqual({ n: 2, cue: true });
+  expect(rec).toEqual({ n: 2, cue: false });
   // новая запись → дубль уходит, исходник сохранённого — в «Записях в памяти» (кнопка «Ещё»)
   await melete.click('.voice .vc-bot [data-x="rec"]');
   await page.waitForSelector('.voice [data-x="stop"]', { timeout: 8_000 });
@@ -141,4 +141,30 @@ test('диктофон: в альбомной ориентации кнопки 
   expect(r.moreRight).toBeLessThan(r.vw * 0.6); // кнопки — кучкой слева
   await melete.click('.voice [data-x="stop"]');
   void errors;
+});
+
+// Анализ звука в диктофоне (слово автора 12.12.2026): «Ещё» → «Анализ звука» → идёт захват → «Стоп» → отчёт по полосам; запись не сохраняется
+test('диктофон: анализ звука — отчёт по полосам, записи не остаётся', async ({ page, melete, errors }) => {
+  test.setTimeout(60_000);
+  await open(page, melete);
+  const before = (await vs(page)) || {};
+  await melete.click('.voice [data-x="more"]');
+  await melete.click('.sheet [data-m="anal"]');
+  await page.waitForSelector('.voice [data-x="stop"]', { timeout: 8_000 });
+  await page.waitForTimeout(2500);
+  await melete.click('.voice [data-x="stop"]');
+  await expect(page.locator('.sheet .spbars .spb')).toHaveCount(7, { timeout: 15_000 });
+  await page.screenshot({ path: 'test-results/voice-analysis.png' });
+  expect(errors).toEqual([]);
+  void before;
+});
+
+// Анализ звука приложения (слово автора 12.12.2026): десять секунд отводом с общего выхода; ничего не звучит — понятное сообщение, без ошибок
+test('диктофон: анализ звука приложения — тишина даёт сообщение, а не ошибку', async ({ page, melete, errors }) => {
+  test.setTimeout(60_000);
+  await open(page, melete);
+  await melete.click('.voice [data-x="more"]');
+  await melete.click('.sheet [data-m="anapp"]');
+  await expect(page.locator('.sheet').last()).toContainText('Ничего не звучит', { timeout: 25_000 });
+  expect(errors).toEqual([]);
 });

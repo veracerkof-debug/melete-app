@@ -3,7 +3,7 @@
 import { sha256 } from './integrity.js';
 
 // Базовый набор ученика: метроном, тюнер, пианино, ноты/табы/аккорды, диктофон, справочник новичка (учебник)
-export const STUDENT_BASE = ['metro', 'tuner', 'piano', 'notes', 'voice', 'book', 'theory']; // «Теория» — облегчённая (modules/theory: learner)
+export const STUDENT_BASE = ['metro', 'tuner', 'piano', 'notes', 'voice', 'book', 'theory', 'chords', 'scales']; // «Теория» — облегчённая (modules/theory: learner)
 // Что учитель может открыть дополнительно (тренажёры, теория, вокал и т. д.); остальное закрыто всегда
 export const STUDENT_OPENABLE = ['beat', 'ear', 'vocal', 'drone', 'audio', 'timer', 'glider', 'theremin', 'looper', 'studio', 'spectrum', 'convert'];
 

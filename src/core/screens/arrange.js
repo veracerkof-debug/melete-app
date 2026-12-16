@@ -28,9 +28,9 @@ export function createArrange(app, { root, bar, main, render, cardMenu }) {
   };
   // что под пальцем: вкладка на полосе или карточка в сетке «Инструментов»
   const itemOf = (e) => {
-    const tab = e.target.closest && e.target.closest('.tab');
-    if (tab && bar.contains(tab)) return { el: tab, kind: 'tab', id: tab.dataset.tab };
-    const card = e.target.closest && e.target.closest('.tgrid [data-open-tool]');
+    // нижняя панель закреплена (разбор экранов, 14.12.2026): удержание вкладки больше не включает правку — на ней остались
+    // только касание и веер. Правка «Инструментов» (порядок карточек, «−») — удержанием карточки, как было
+    const card = e.target.closest && e.target.closest('.tgrid [data-open-tool]:not([data-mg])'); // карточки с data-mg переносятся на ленту (ui/ribbon.js)
     if (card && main.contains(card)) return { el: card, kind: 'card', id: card.dataset.openTool };
     return null;
   };
@@ -109,7 +109,7 @@ export function createArrange(app, { root, bar, main, render, cardMenu }) {
     g.style.transform = 'translate(' + (x - x0) + 'px,' + (y - y0) + 'px) scale(1.06)';
     clearMarks();
     const br = bar.getBoundingClientRect(), vert = br.height > br.width;
-    if (x >= br.left - 12 && x <= br.right + 12 && y >= br.top - 12 && y <= br.bottom + 12) {
+    if (D.kind === 'tab' && x >= br.left - 12 && x <= br.right + 12 && y >= br.top - 12 && y <= br.bottom + 12) {
       const items = [...bar.querySelectorAll('.tab')].filter((b) => b !== D.el);
       const idx = items.filter((b) => { const r = b.getBoundingClientRect(); return vert ? r.top + r.height / 2 < y : r.left + r.width / 2 < x; }).length;
       D.zone = 'bar'; D.idx = idx;
@@ -162,7 +162,7 @@ export function createArrange(app, { root, bar, main, render, cardMenu }) {
   return {
     on, set,
     // значок на вкладке и карточке в режиме правки
-    tabBadge: (id) => (on() && enabled() && !FIXED_TABS.includes(id) ? '<i class="arrb out" data-arr="out:' + id + '" role="button" tabindex="0" aria-label="' + esc(t('tabs.toTools')) + '">−</i>' : ''),
+    tabBadge: () => '', // панель закреплена: значка «−» на вкладках нет
     barHTML: () => '<div class="arrbar" role="toolbar"><span>' + esc(t('arr.hint')) + '</span><button class="btn sm fill" data-arr="done">' + esc(t('hb.done')) + '</button></div>',
   };
 }

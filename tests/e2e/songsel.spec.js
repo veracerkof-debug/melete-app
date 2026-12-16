@@ -11,6 +11,7 @@ test('песни: выбор нескольких — отметить, выбр
   await expect(page.locator('button.stile3')).toHaveCount(4);
   const b = await page.locator('button.stile3').first().boundingBox();
   await page.mouse.move(b.x + 40, b.y + 20); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up();
+  // удержание — одно меню (14.12.2026): «Выбрать несколько» прямо в нём
   await page.locator('.hmenu button', { hasText: 'Выбрать несколько' }).click(); await page.waitForTimeout(300);
   await expect(page.locator('.selbar .selt')).toContainText('1');
   await page.locator('button.stile3').nth(1).click(); await page.waitForTimeout(200);
@@ -34,13 +35,13 @@ test('песни: дубли — фильтр, «Выбрать лишние» �
   await page.evaluate(() => { const b = [...document.querySelectorAll('[data-tab="library"], [data-go="library"]')][0]; b && b.click(); });
   await page.waitForTimeout(600);
   await expect(page.locator('button.stile3')).toHaveCount(4);
-  await page.selectOption('[data-input="flt"]', 'x:dup'); await page.waitForTimeout(300);
+  await page.click('[data-act="songview"]'); await page.click('#sheetLayer [data-sv="filter"]'); await page.waitForTimeout(500); await page.click('[data-sf="flt:x:dup"]'); await page.waitForTimeout(300);
   await expect(page.locator('button.stile3')).toHaveCount(3); // три «Альфы»
   await page.click('[data-act="dupsel"]'); await page.waitForTimeout(300);
   await expect(page.locator('.selbar .selt')).toContainText('2'); // лишних две
   await page.click('[data-act="seldel"]'); await page.waitForTimeout(300);
   await page.click('.ask [data-k="yes"]'); await page.waitForTimeout(500);
-  await page.selectOption('[data-input="flt"]', ''); await page.waitForTimeout(300);
+  await page.click('[data-act="songview"]'); await page.click('#sheetLayer [data-sv="filter"]'); await page.waitForTimeout(500); await page.click('[data-sf="flt:"]'); await page.waitForTimeout(300);
   await expect(page.locator('button.stile3')).toHaveCount(2);
   expect(errors).toEqual([]);
 });

@@ -23,6 +23,22 @@ export function weekData(sessions, now = Date.now()) {
   return { per, total, ws };
 }
 
+// Время по дням недели и видам занятий (слово автора 30.11.2026, кольца на главной): s — песни, t — техника и прочее,
+// e — слух, ритм, вокал, r — чтение (Библия). Секунды
+export const CAT_KEYS = ['s', 't', 'e', 'r'];
+export function sessionCat(x) {
+  if (x.songId) return 's';
+  const tl = x.tool === 'train' ? 'ear' : x.tool;
+  if (['ear', 'beat', 'vocal'].includes(tl)) return 'e';
+  if (tl === 'bible') return 'r';
+  return 't';
+}
+export function weekCats(sessions, now = Date.now()) {
+  const ws = weekStart(now), we = ws + 7 * DAY, per = Array.from({ length: 7 }, () => ({}));
+  sessions.forEach((x) => { if (x.start >= ws && x.start < we) { const c = sessionCat(x), o = per[weekday(x.start)]; o[c] = (o[c] || 0) + x.dur; } });
+  return per;
+}
+
 export function songStats(sessions, songId) {
   const ss = sessions.filter((x) => x.songId === songId).sort((a, b) => a.start - b.start);
   return {

@@ -9,16 +9,22 @@ import { createShowDeck } from '../../audio/showdeck.js';
 import { createShowBed } from '../../audio/showbed.js';
 import { measureBlob, normGainDb } from '../../audio/loudness.js';
 import { swipe } from '../../ui/gestures.js';
+import { pickField } from '../../ui/datepick.js';
 import { sortable, dragSort, buzz, onHold } from '../../ui/hold.js';
-import { arrange, bindLayout } from '../../ui/layout.js';
+import { arrange, bindLayout, scaleOf, tierOf } from '../../ui/layout.js';
+import { effTier, envNow } from '../../ui/bigview.js';
+import * as BIG from './big.js';
 import * as M from '../../music/show.js';
 import { stemsOf } from '../../core/jobs.js';
 import { holdScreen } from '../../core/screenon.js';
+import { closeAllSheets as closeSheets } from '../../ui/index.js';
 
 const I = {
   gear: '<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',
   pen: '<svg viewBox="0 0 24 24"><path d="M5 19l1-4 9.5-9.5a2 2 0 0 1 3 3L9 18z"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  list: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>',
   trash: '<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12"/></svg>',
 };
 const NOTE_M = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'], NOTE_m = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
@@ -156,7 +162,7 @@ const noiseRec = (id) => S.noises.find((x) => x.id === id) || null;
 const nPadLevel = (n) => (n && n.bed && n.bed.padLevel != null ? n.bed.padLevel : S.bed.pad.level);
 const nNoiseLevel = (n) => (n && n.bed && n.bed.noiseLevel != null ? n.bed.noiseLevel : S.bed.noise.level);
 const noiseVol = (r, n = M.currentNumber(S)) => Math.round((r ? r.level : 100) * nNoiseLevel(n) / 100);
-function padStart(n) { const b = ensureBed(); if (b) b.padOn({ pc: bedTonic(n), level: nPadLevel(n), sound: S.bed.pad.sound }); }
+function padStart(n) { const b = ensureBed(); if (b) b.padOn({ pc: bedTonic(n), level: nPadLevel(n), sound: S.bed.pad.sound, chord: S.bed.pad.chord }); }
 async function noiseTo(id, n = M.currentNumber(S)) {
   const b = ensureBed(); if (!b) return;
   const r = noiseRec(id);
@@ -185,8 +191,20 @@ function paint() {
     const pl = eng ? eng.playing(el.dataset.pad) : null, p = M.padById(S, el.dataset.pad);
     el.classList.toggle('play', !!pl);
     el.classList.toggle('err', !!(p && p.file && eng && eng.failed(p.file)));
-    if (pl) { const x = (eng.now() - pl.t0) / pl.len; el.style.setProperty('--p', Math.max(0, Math.min(1, pl.loop ? x % 1 : x)) * 100 + '%'); }
+    if (pl) { const x = (eng.now() - pl.t0) / pl.len; el.style.setProperty('--p', (pl.loop ? 100 : Math.max(0, Math.min(1, x)) * 100) + '%'); }
   });
+  nowPaint();
+}
+// «Сейчас звучат»: по плашке на звук — название, сколько осталось (петля — ∞), ✕ гасит один звук
+function nowPaint() {
+  const box = host && host.querySelector('#shnowp'); if (!box) return;
+  const list = eng ? allPads().map((p) => [p, eng.playing(p.id)]).filter(([, pl]) => pl) : [];
+  const key = list.map(([p]) => p.id).join(',');
+  if (box.dataset.k !== key) {
+    box.dataset.k = key; box.hidden = !list.length;
+    box.innerHTML = list.map(([p, pl]) => '<span class="shnp pc-' + p.color + '"><b>' + esc(p.name || (fileOf(p.file) || {}).name || t('synth.' + p.synth)) + '</b><i data-left="' + p.id + '"></i><button data-stop="' + p.id + '" aria-label="' + esc(t('now.stop')) + '">✕</button></span>').join('');
+  }
+  list.forEach(([p, pl]) => { const i = box.querySelector('[data-left="' + p.id + '"]'); if (i) i.textContent = pl.loop ? '∞' : M.mmss(Math.max(0, pl.len - (eng.now() - pl.t0))); });
 }
 function kick() { paint(); if (!raf && eng && eng.active) raf = requestAnimationFrame(loop); }
 function loop() { paint(); raf = eng && eng.active ? requestAnimationFrame(loop) : 0; }
@@ -203,11 +221,12 @@ function padHTML(p, dock) {
 // Фон — часть экрана «Звуки»: вкл/выкл, тональность, шум одной полосой; подробности — «⋯»
 function bedBarHTML() {
   const b = S.bed, n = M.currentNumber(S), ton = bedTonic(n), tn = M.TONIC_NAMES, man = b.pad.tonic;
-  const key = (v, l, on, cur) => '<button class="shdk' + (on ? ' on' : '') + (cur ? ' cur' : '') + '" data-tonic="' + v + '" aria-pressed="' + on + '">' + esc(l) + '</button>';
+  const nb = [(ton + 7) % 12, (ton + 5) % 12, (ton + 9) % 12, (ton + 3) % 12]; // квинта вверх и вниз, параллельные — подходящие соседи
+  const key = (v, l, on, cur) => '<button class="shdk' + (on ? ' on' : '') + (cur ? ' cur' : '') + (nb.includes(+v) ? ' sg' : '') + '" data-tonic="' + v + '" aria-pressed="' + on + '">' + esc(l + (on || cur ? M.PAD_CHORD_SUF[b.pad.chord] || '' : '')) + '</button>';
   // подпись у группы — маленькая: «Фон F♯» (вкл/выкл), «Авто», «⋯»; сами клавиши — крупные
-  return '<div class="shbedbar"><div class="shbedrow"><button class="shcap' + (b.pad.on ? ' on' : '') + '" data-x="bedtoggle" aria-pressed="' + b.pad.on + '">' + esc(t('page.bed') + ' ' + tn[ton]) + '</button>' +
+  return '<div class="shbedbar"><div class="shbedrow"><button class="shcap' + (b.pad.on ? ' on' : '') + '" data-x="bedtoggle" aria-pressed="' + b.pad.on + '">' + esc(t('page.bed') + ' ' + tn[ton] + (M.PAD_CHORD_SUF[b.pad.chord] || '')) + '</button>' +
     '<button class="shcap' + (man == null ? ' on' : '') + '" data-tonic="" aria-pressed="' + (man == null) + '">' + esc(t('bed.tonicAuto')) + '</button>' +
-    '<span class="grow"></span><button class="shcap" data-x="bedsheet" aria-label="' + esc(t('bed.more')) + '">⋯</button></div>' +
+    '<span class="grow"></span><button class="shcap ico" data-x="bedsheet" aria-label="' + esc(t('bed.more')) + '" title="' + esc(t('bed.more')) + '">' + I.gear + '</button></div>' +
     '<div class="shbedkeys" role="group" aria-label="' + esc(t('bed.tonic')) + '">' + tn.map((x, i) => key(String(i), x, man === i, b.pad.on && ton === i)).join('') + '</div>' +
     (S.noises.length ? '<div class="shnoises hscroll">' + S.noises.map((r) => '<button class="shnoise' + (b.noise.cur === r.id ? ' on' : '') + '" data-noise="' + r.id + '" aria-pressed="' + (b.noise.cur === r.id) + '">' + esc(r.name || (fileOf(r.file) || {}).name || '') + '</button>').join('') + '</div>' : '') + '</div>';
 }
@@ -215,23 +234,30 @@ function bedBarHTML() {
 const padCell = (p, i, dock) => (p ? padHTML(p, dock) : '<button class="shpad empty" data-cell="' + i + '"' + (dock ? ' data-dock="1"' : '') + ' aria-label="' + esc(t('emptyPad')) + '"><b>+</b></button>');
 // Пустые ячейки не рисуются (слово автора 26.11.2026): только занятые и одна «+» следом; в правке видны все
 const filled = (p) => !!(p && (p.file || p.synth));
-const shownCells = (pads) => { if (edit) return pads.map((p, i) => [p, i]); let L = -1; pads.forEach((p, i) => { if (filled(p)) L = i; }); return pads.slice(0, Math.min(pads.length, L + 2)).map((p, i) => [p, i]); };
+// «+» следом — только если он ложится в неполный ряд; иначе сетка заполняет всё место, а «+» уходит в полосу банков (слово автора 27.11.2026)
+const shownCells = (pads, cols) => { if (edit) return { cells: pads.map((p, i) => [p, i]), addAt: -1 }; let L = -1; pads.forEach((p, i) => { if (filled(p)) L = i; }); const nx = L + 1, lone = nx < pads.length && nx % cols === 0 && L >= 0; return { cells: pads.slice(0, lone ? nx : Math.min(pads.length, L + 2)).map((p, i) => [p, i]), addAt: lone ? nx : -1 }; };
+// Большой вид (слово автора 29.11.2026): ступень блока (на компьютере в широком и высоком окне — на шаг выше) решает, что он показывает — src/ui/bigview.js
+const bigD = { t: (k, p) => t(k, p), esc, get S() { return S; }, M, tier: (page, id) => effTier(tierOf(scaleOf(layOf(page), id)), envNow()), volOf: (k) => volOf(k), lvTxt: (v) => lvTxt(v), secTxt: (v) => secTxt(v), spdTxt: (v) => spdTxt(v),
+  get KNOBS() { return KNOBS; }, partSet: (f) => partSet(f), nextNumber: () => M.nextNumber(S), tcOf: (n) => tcOf(n) };
 function padsBlocks() {
   const banks = S.banks.filter((x) => !x.pinned), drum = banks.find((x) => x.preset === 'drums'), sound = banks.filter((x) => x !== drum), d = S.ui.dock ? M.dockOf(S) : null;
   let b = M.bankOf(S); if (drum && b && b.id === drum.id) b = sound[0] || null;
   if (!b) b = sound[0] || drum || null;
-  const blocks = [{ id: 'bed', html: bedBarHTML() }];
-  if (drum && S.ui.drums) blocks.push({ id: 'drums', html: '<div class="shlbl">' + esc(t('pads.drums')) + '</div><div class="shpads drm" style="--c:' + drum.cols + ';--r:' + drum.rows + '">' + drum.pads.map((p, i) => padCell(p, i)).join('') + '</div>' });
+  const blocks = [{ id: 'bed', html: bedBarHTML() + BIG.bedBig(bigD) }];
+  if (drum && S.ui.drums) blocks.push({ id: 'drums', html: '<div class="shlbl">' + esc(t('pads.drums')) + '</div><div class="shpads drm" style="--c:' + drum.cols + ';--r:' + drum.rows + '">' + drum.pads.map((p, i) => padCell(p, i)).join('') + '</div>' + BIG.bankBig(bigD, 'drums', drum) });
+  const addAt = b && b !== drum ? shownCells(b.pads, b.cols).addAt : -1;
   blocks.push({ id: 'sounds', html: '<div class="shbanks" role="tablist" aria-label="' + esc(t('bank.title')) + '">' + sound.map((x, i) => '<button role="tab" class="' + (b && x.id === b.id ? 'on' : '') + '" data-bank="' + x.id + '" aria-selected="' + (!!b && x.id === b.id) + '">' + esc(x.name || t('bank.untitled', { n: banks.indexOf(x) + 1 })) + ' <small>' + x.pads.filter(filled).length + '</small></button>').join('') +
-    '<button class="add" data-x="bankadd" aria-label="' + esc(t('bank.new')) + '">' + I.plus + '</button></div>' +
-    (b && b !== drum ? (() => { const cs = shownCells(b.pads); return '<div class="shpads" style="--c:' + b.cols + ';--r:' + Math.max(1, Math.ceil(cs.length / b.cols)) + '">' + cs.map(([p, i]) => padCell(p, i)).join('') + '</div>'; })() : '') });
+    (addAt >= 0 ? '<button class="addsnd" data-x="soundadd" data-cell="' + addAt + '" aria-label="' + esc(t('emptyPad')) + '">' + esc(t('addSnd')) + '</button>' : '') + '<button class="add" data-x="bankadd" aria-label="' + esc(t('bank.new')) + '">' + I.plus + '</button></div>' +
+    (b && b !== drum ? (() => { const cs = shownCells(b.pads, b.cols).cells; return '<div class="shpads" style="--c:' + b.cols + ';--r:' + Math.max(1, Math.ceil(cs.length / b.cols)) + '">' + cs.map(([p, i]) => padCell(p, i)).join('') + '</div>'; })() : '') + BIG.bankBig(bigD, 'sounds', b && b !== drum ? b : null) });
   const foot = (h) => '<div class="shfoot">' + h + barHTML() + '</div>'; // закреплённые пэды и громкости всегда внизу, даже когда страница прокручивается
   // закреплённые пэды — только занятые (в правке — все); под ними «Ведущий» (пока держат, всё тише на 10 дБ) и «Стоп звуки»
   const dockCells = d ? (edit ? d.pads.map((p, i) => [p, i]) : d.pads.map((p, i) => [p, i]).filter(([p]) => filled(p))) : [];
-  const duckRow = '<div class="shduckrow"><button class="shduck" data-duck aria-label="' + esc(t('duck.aria')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>' + esc(t('duck.btn')) + '</span></button><button class="shstop" data-x="stopall">' + esc(t('stopAll')) + '</button></div>';
-  blocks.push({ id: 'dock', html: foot((dockCells.length ? '<div class="shdock" style="--c:' + Math.max(1, Math.min(d.cols, dockCells.length)) + '">' + dockCells.map(([p, i]) => padCell(p, i, true)).join('') + '</div>' : '') + duckRow) });
+  const duckRow = '<div class="shduckrow">' + duckBtn() + '<button class="shstop" data-x="stopall">' + esc(t('stopAll')) + '</button></div>';
+  blocks.push({ id: 'dock', html: foot(BIG.mixBig(bigD, 'pads', 'dock') + '<div class="shnowp" id="shnowp" hidden></div>' + (dockCells.length ? '<div class="shdock" style="--c:' + Math.max(1, Math.min(d.cols, dockCells.length)) + '">' + dockCells.map(([p, i]) => padCell(p, i, true)).join('') + '</div>' : '') + duckRow) });
   return blocks;
 }
+// «Ведущий»: пока держат — всё тише (S.leadDb); есть и на «Эфире», и на «Звуках»
+const duckBtn = () => '<button class="shduck" data-duck aria-label="' + esc(t('duck.aria')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>' + esc(t('duck.btn')) + '</span></button>';
 const layOf = (page) => { const L = (S.layout ||= {}); return (L[page] ||= { order: [], hidden: [], size: {} }); };
 const padsHTML = () => arrange(padsBlocks(), layOf('pads'), { t, name: (id) => t('lay.b.' + id), grow: ['sounds'] });
 function numHTML(n, i) {
@@ -261,14 +287,14 @@ function progHTML() {
 function bedHTML() {
   const b = S.bed, n = M.currentNumber(S), ton = bedTonic(n), tn = M.TONIC_NAMES;
   return '<div class="shprog shbedp"><div class="hdr">' + esc(t('bed.pad')) + '</div>' +
-    '<div class="group"><div class="cell"><span class="grow"><b class="shbk">' + esc(t('bed.keyNow', { k: tn[ton] })) + '</b><span class="st l2" style="display:block;font-size:13px">' + esc(t('bed.padOn')) + '</span></span>' + ctx.ui.sw('bpad', b.pad.on, t('bed.padOn')) + '</div></div><p class="ftr">' + esc(t('bed.padHint')) + '</p>' +
+    '<div class="group"><div class="cell"><span class="grow"><b class="shbk">' + esc(t('bed.keyNow', { k: tn[ton] })) + '</b><span class="st l2" style="display:block;font-size:13px">' + esc(t('bed.padOn')) + '</span></span>' + ctx.ui.sw('bpad', b.pad.on, t('bed.padOn')) + '</div></div>' +
     '<div class="hdr">' + esc(t('bed.tonic')) + '</div><div class="shchips tight">' + [['', t('bed.tonicAuto')], ...tn.map((x, i) => [String(i), x])].map(([v, l]) => { const on = (b.pad.tonic == null ? '' : String(b.pad.tonic)) === v; return '<button class="shchip' + (on ? ' on' : '') + '" data-tonic="' + v + '" aria-pressed="' + on + '">' + esc(l) + '</button>'; }).join('') + '</div>' +
     '<div class="hdr">' + esc(t('bed.sound')) + '</div><div class="shchips">' + M.PAD_SOUNDS.map((k) => '<button class="shchip' + (b.pad.sound === k ? ' on' : '') + '" data-bsnd="' + k + '" aria-pressed="' + (b.pad.sound === k) + '">' + esc(t('bed.snd.' + k)) + '</button>').join('') + '</div>' +
     '<div class="group sgroup" style="margin-top:12px">' + slider('padlvl', t('bed.level'), b.pad.level, 0, 100, 1, lvTxt(b.pad.level)) + '</div>' +
     '<div class="hdr">' + esc(t('bed.noise')) + '</div>' +
     (S.noises.length ? '<div class="shnoises">' + S.noises.map((r) => '<button class="shnoise' + (b.noise.cur === r.id ? ' on' : '') + '" data-noise="' + r.id + '" aria-pressed="' + (b.noise.cur === r.id) + '">' + esc(r.name || (fileOf(r.file) || {}).name || '') + '</button>').join('') + '</div>' : '<p class="ftr">' + esc(t('bed.noiseEmpty')) + '</p>') +
     '<div class="group" style="margin-top:8px"><button class="cell act" data-x="noiseadd"><span class="grow">' + esc(t('bed.noiseAdd')) + '</span></button></div>' +
-    '<div class="group sgroup" style="margin-top:12px">' + slider('noiselvl', t('bed.noiseLevel'), b.noise.level, 0, 100, 1, lvTxt(b.noise.level)) + slider('xfade', t('bed.xfade'), b.noise.xfade, 0.2, 20, 0.2, secTxt(b.noise.xfade)) + '</div><p class="ftr">' + esc(t('bed.noiseHint')) + '</p>' +
+    '<div class="group sgroup" style="margin-top:12px">' + slider('noiselvl', t('bed.noiseLevel'), b.noise.level, 0, 100, 1, lvTxt(b.noise.level)) + slider('xfade', t('bed.xfade'), b.noise.xfade, 0.2, 20, 0.2, secTxt(b.noise.xfade)) + '</div>' +
     '<div class="group" style="margin-top:12px"><button class="cell" data-x="bedoff" style="color:var(--red)"><span class="grow">' + esc(t('bed.off')) + '</span></button></div></div>';
 }
 const KNOBS = [['master', 'desk.master'], ['deck', 'desk.track'], ['bed', 'desk.bed'], ['pads', 'desk.sounds']];
@@ -279,7 +305,7 @@ function knobHTML(k, lb) {
 }
 // Нижняя полоса «Эфира»: одна кнопка пауза/играть и общие крутилки рядом («ГО» и «Дальше» убраны — переход смахиванием по номеру)
 // Аварийный стоп: первое касание «заряжает» (кнопка меняется), второе в течение 1,5 с гасит всё — трек, звуки, фон. Одно касание ничего не делает
-let panicAt = 0, panicT = 0;
+let panicAt = 0, panicT = 0, stopHeld = false, locked = false, autoFor = '';
 function panic() {
   if (!panicAt) {
     panicAt = Date.now(); if (S.ui.buzz) buzz();
@@ -306,9 +332,21 @@ function barHTML() {
 // Шторка «Звук» (слово автора 26.11.2026): на экране только общая громкость, остальные уровни — здесь; нажал, подправил, закрыл
 function levelsSheet() {
   const row = ([k, lb]) => '<div class="sslider"><div class="ssl"><span>' + esc(t(lb)) + '</span><b class="num" data-vols="' + k + '">' + volOf(k) + '</b></div><input type="range" class="range" data-vol="' + k + '" min="0" max="100" value="' + volOf(k) + '" aria-label="' + esc(t(lb)) + '"></div>';
-  ctx.ui.sheet(() => '<div class="shprog"><div class="hdr">' + esc(t('desk.levels')) + '</div><div class="group sgroup" style="margin-top:6px">' + KNOBS.slice(1).map(row).join('') + '</div></div>', (el) => {
+  const chips = (attr, vals, cur, fmt) => '<div class="shchips">' + vals.map((v) => '<button class="shchip' + (v === cur ? ' on' : '') + '" ' + attr + '="' + v + '" aria-pressed="' + (v === cur) + '">' + esc(fmt(v)) + '</button>').join('') + '</div>';
+  ctx.ui.sheet(() => '<div class="shprog"><div class="hdr">' + esc(t('desk.levels')) + '</div><div class="group sgroup" style="margin-top:6px">' + KNOBS.slice(1).map(row).join('') + '</div>' +
+    '<div class="hdr">' + esc(t('lv.stop')) + '</div>' + chips('data-sf', [1, 2, 4, 8], S.stopFade, (v) => t('lv.sec', { n: v })) +
+    '<div class="hdr">' + esc(t('lv.lead')) + '</div>' + chips('data-ld', [6, 10, 15], S.leadDb, (v) => '−' + v + ' ' + t('db')) +
+    '<div class="hdr">' + esc(t('lv.next')) + '</div>' + chips('data-auto', [0, 1], S.auto ? 1 : 0, (v) => t(v ? 'lv.nextAuto' : 'lv.nextWait')) + '</div>', (el, sh) => {
     el.addEventListener('input', onInput);
     el.addEventListener('change', onChange);
+    el.addEventListener('click', (e) => {
+      const g = (s) => e.target.closest(s); let b;
+      if ((b = g('[data-sf]'))) S.stopFade = +b.dataset.sf;
+      else if ((b = g('[data-ld]'))) S.leadDb = +b.dataset.ld;
+      else if ((b = g('[data-auto]'))) S.auto = b.dataset.auto === '1';
+      else return;
+      save(); sh.update();
+    });
   });
 }
 function stripHTML() {
@@ -378,9 +416,9 @@ function deskHTML() {
     { id: 'event', html: evl },
     { id: 'picks', html: '<div class="shsplit">' + pickHTML() + favsHTML() + '</div>' },
     { id: 'wave', html: n && n.kind === 'track' ? '<canvas class="shwave" id="shwave" role="slider" tabindex="0" aria-label="' + esc(t('desk.wave')) + '"></canvas><div class="shtime" id="shtime"></div>' : '<div class="shnote" id="shnote">' + esc(n ? (n.note || t('desk.noTrack')) : t('desk.none')) + '</div>' },
-    { id: 'cues', html: '<div class="shcueln" id="shcueln" aria-live="polite"></div>' + tcHTML(n) },
-    { id: 'ctl', html: n && n.kind === 'track' ? '<div class="shctl"><button class="shbtn" data-x="fadeout">' + esc(t('desk.fade', { n: ctx.num(S.goFade, 1) })) + '</button><button class="shbtn" data-x="mark">+ ' + esc(t('desk.mark')) + '</button></div>' : '' },
-    { id: 'knobs', html: barHTML() },
+    { id: 'cues', html: '<div class="shcueln" id="shcueln" aria-live="polite"></div>' + tcHTML(n) + BIG.cuesBig(bigD, n) },
+    { id: 'ctl', html: n && n.kind === 'track' ? BIG.numBig(bigD, n) + '<div class="shctl"><button class="shbtn" data-x="fadeout">' + esc(t('desk.fade', { n: ctx.num(S.goFade, 1) })) + '</button><button class="shbtn" data-x="mark">+ ' + esc(t('desk.mark')) + '</button></div>' : '' },
+    { id: 'knobs', html: BIG.mixBig(bigD, 'desk', 'knobs') + '<div class="shduckrow">' + duckBtn() + '</div>' + barHTML() },
   ];
   return '<div class="shdesk">' + arrange(blocks, layOf('desk'), { t, name: (id) => t('lay.b.' + id), grow: ['picks'] }) + '</div>';
 }
@@ -395,14 +433,16 @@ function meterPaint() {
   for (let i = 0; i < cells.length; i++) { const c = i < lvl ? (i < 16 ? 'g' : i < 21 ? 'a' : 'r') : ''; if (cells[i].className !== c) cells[i].className = c; }
 }
 // «Ведущий» (слово автора 26.11.2026): пока кнопку держат, всё приглушено на 10 дБ; отпустили — плавно вернулось
-function duckStart() { if (duckOn || !master) return; duckOn = true; master.gain.setTargetAtTime(M.faderGain(S.master) * 0.316, master.context.currentTime, 0.08); if (S.ui.buzz) buzz(); }
+function duckStart() { if (duckOn || !master) return; duckOn = true; master.gain.setTargetAtTime(M.faderGain(S.master) * Math.pow(10, -S.leadDb / 20), master.context.currentTime, 0.08); if (S.ui.buzz) buzz(); }
 function duckEnd() { if (!duckOn) return; duckOn = false; if (master) master.gain.setTargetAtTime(M.faderGain(S.master), master.context.currentTime, 0.2); }
 function deskPaint(force) {
   if (!host || S.page !== 'desk') return;
   const n = M.currentNumber(S), e = cur();
   if (deck) deck.tick();
   const st = deck ? deck.state : null;
-  if (force && st && n && n.kind === 'track' && st.ended && !st.playing) { /* дошёл до конца: ничего не делаем, номер остаётся перед глазами */ }
+  // дошёл до конца: по умолчанию номер остаётся перед глазами (ждёт ▶); «Сам» — следующий запускается сам, один раз на запись
+  if (force && S.auto && st && n && n.kind === 'track' && st.ended && !st.playing && autoFor !== n.id) { autoFor = n.id; if (M.nextNumber(S)) goNext().catch((er) => ctx.logErr(er)); }
+  if (n && n.id !== autoFor && st && st.playing) autoFor = '';
   const tm = host.querySelector('#shtime'), cn = host.querySelector('#shcueln'), pp = host.querySelector('#shpp');
   const crow = host.querySelector('.shpick.cur');
   if (crow) { const on = !!(deck && deck.state.playing && n && n.kind === 'track' && deck.state.file === n.file); if (crow.classList.contains('playing') !== on) { crow.classList.toggle('playing', on); crow.setAttribute('aria-pressed', String(on)); const i = crow.querySelector('i'); if (i) i.textContent = on ? '■' : String(e.numbers.indexOf(n) + 1); } }
@@ -448,13 +488,14 @@ function render() {
   const oldPk = host.querySelector('.shpicks'), pkTop = oldPk ? oldPk.scrollTop : 0, pkCur = S.pickCur; S.pickCur = S.cur;
   host.innerHTML = '<div class="shw' + (edit ? ' editing' : '') + '"><div class="shtop"><div class="shtabs" role="tablist">' +
     PAGES.map((k) => '<button role="tab" data-page="' + k + '" class="' + (S.page === k ? 'on' : '') + '" aria-selected="' + (S.page === k) + '">' + esc(t('page.' + k)) + '</button>').join('') + '</div>' +
-    (S.page === 'pads' ? '' : '<button class="shchip" data-x="progsheet">' + esc(t('page.prog')) + '</button>') +
-    (ctx.output ? ctx.output.btn('shout') : '') + ctx.ui.icb('data-x="set"', I.gear, t('settings'), 'plain') + '</div>' + (tm.s ? '<div class="shtmrow"><span class="shtimer' + (tm.over ? ' over' : '') + '" id="shtm">' + esc(tm.s) + '</span></div>' : '') + '<div class="shbody">' + (S.page === 'pads' ? padsHTML() : deskHTML()) + '</div></div>';
+    (S.page === 'pads' ? '' : '<button class="shchip shprogb" data-x="progsheet" aria-label="' + esc(t('page.prog')) + '">' + I.list + '<span>' + esc(t('page.prog')) + '</span></button>') +
+    (ctx.outputUi ? ctx.outputUi.btn('shout') : '') + ctx.ui.icb('data-x="layedit"', I.pen, t('lay.edit'), 'plain') + ctx.ui.icb('data-lock', I.lock, t('lock.aria'), 'plain') + ctx.ui.icb('data-x="set"', I.gear, t('settings'), 'plain') + '</div>' + (tm.s ? '<div class="shtmrow"><span class="shtimer' + (tm.over ? ' over' : '') + '" id="shtm">' + esc(tm.s) + '</span></div>' : '') + '<div class="shbody">' + (S.page === 'pads' ? padsHTML() : deskHTML()) + '</div>' +
+    (locked ? '<div class="shlock" role="dialog" aria-label="' + esc(t('lock.aria')) + '"><button data-unlock><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>' + esc(t('lock.hold')) + '</span></button></div>' : '') + '</div>';
   const list = host.querySelector('.shlist');
   if (list) sortable(list, '.shnum', 'data-num', (ids) => { const e = cur(); if (!e) return; const by = new Map(e.numbers.map((n) => [n.id, n])); e.numbers = ids.map((i) => by.get(i)).filter(Boolean); e.updatedAt = Date.now(); save(); render(); });
   const pk = host.querySelector('.shpicks');
   if (pk) { const cu = pk.querySelector('.cur'); pk.scrollTop = cu && pkCur !== S.cur ? cu.offsetTop - (pk.clientHeight - cu.offsetHeight) / 2 : pkTop; }
-  if (ctx.output) ctx.output.refresh(host);
+  if (ctx.outputUi) ctx.outputUi.refresh(host);
   if (vsheet) vsheet.api.update(); // открытая шторка «Программа» / «Фон» — в ногу со страницей
   paint();
   clearInterval(meterT); meterT = setInterval(meterPaint, 100);
@@ -477,7 +518,28 @@ function go(page) { if (S.page === page) return; S.page = page; save(); render()
 
 /* ---------- разбор касаний ---------- */
 
+// Жест по клавише фона: влево — мажор, вправо — минор, вверх — sus, вниз — ♭6 (как на «Сцене»; слово автора 27.11.2026)
+let keyG = null, keyEat = false;
+const KEY_MIN = 22;
+function keyMove(e) {
+  const g = keyG; if (!g || e.pointerId !== g.id) return;
+  const dx = e.clientX - g.x, dy = e.clientY - g.y; if (Math.hypot(dx, dy) < KEY_MIN) return;
+  const ch = M.PAD_DIRS[Math.abs(dy) >= Math.abs(dx) ? (dy < 0 ? 'up' : 'down') : dx < 0 ? 'left' : 'right'];
+  g.moved = true;
+  if (ch === g.ch) return;
+  g.ch = ch; S.bed.pad.tonic = g.pc; S.bed.pad.chord = ch;
+  if (S.ui.buzz) buzz();
+  if (bed && bed.state.pad) bed.padTonic(g.pc, 0.5, ch);
+  host.querySelectorAll('.shdk[data-tonic]').forEach((k) => { const on = +k.dataset.tonic === g.pc; k.classList.toggle('on', on && S.bed.pad.on); k.textContent = M.TONIC_NAMES[+k.dataset.tonic] + (on ? M.PAD_CHORD_SUF[ch] || '' : ''); });
+}
+function keyUp(e) {
+  const g = keyG; if (!g || e.pointerId !== g.id) return;
+  keyG = null;
+  if (g.moved) { keyEat = true; setTimeout(() => { keyEat = false; }, 400); save(); render(); }
+}
 function onDown(e) {
+  const kk = e.target.closest && e.target.closest('.shdk[data-tonic]');
+  if (kk && kk.dataset.tonic !== '' && !locked) { keyG = { id: e.pointerId, pc: +kk.dataset.tonic, x: e.clientX, y: e.clientY, moved: false, ch: null }; try { kk.setPointerCapture(e.pointerId); } catch { /* */ } }
   if (e.target.closest && e.target.closest('[data-duck]')) { try { e.target.closest('[data-duck]').setPointerCapture(e.pointerId); } catch { /* */ } duckStart(); return; }
   if (e.target.closest && e.target.closest('[data-fader]')) { onFaderDown(e); return; }
   if (e.target.closest && e.target.closest('[data-knob]')) { onKnobDown(e); return; }
@@ -494,6 +556,7 @@ function onDown(e) {
   kick();
 }
 function onUp(e) {
+  keyUp(e);
   if (duckOn && e.target.closest && e.target.closest('[data-duck]')) duckEnd();
   const p = held.get(e.pointerId);
   if (p && eng) { held.delete(e.pointerId); eng.release(p); }
@@ -501,10 +564,19 @@ function onUp(e) {
 function onClick(e) {
   const g = (s) => e.target.closest(s);
   let b;
+  if (locked && !g('[data-unlock]')) return;
+  if ((b = g('[data-stop]'))) { if (eng) eng.stop(b.dataset.stop, 0.25); kick(); return; }
+  if (g('[data-lock]')) { locked = true; closeSheets(); render(); return; }
   if ((b = g('[data-page]'))) { go(b.dataset.page); return; }
   if ((b = g('[data-bank]'))) { if (S.bank === b.dataset.bank && edit) { bankSheet(M.bankOf(S)); return; } S.bank = b.dataset.bank; save(); render(); preload(); return; }
   if ((b = g('.shpad[data-pad]'))) { const p = M.padById(S, b.dataset.pad); if (p && (edit || !(p.file || p.synth))) padSheet(p); return; }
-  if ((b = g('[data-tonic]'))) { S.bed.pad.tonic = b.dataset.tonic === '' ? null : +b.dataset.tonic; save(); if (bed && bed.state.pad) bed.padTonic(bedTonic(M.currentNumber(S))); render(); return; }
+  if (keyEat && g('.shdk[data-tonic]')) { keyEat = false; return; } // жест уже выбрал созвучие — касание не повторяем
+  if ((b = g('[data-tonic]'))) { S.bed.pad.tonic = b.dataset.tonic === '' ? null : +b.dataset.tonic; if (b.dataset.tonic === '') S.bed.pad.chord = 'fifth'; save(); if (bed && bed.state.pad) bed.padTonic(bedTonic(M.currentNumber(S)), 0.7, S.bed.pad.chord); render(); return; }
+  if ((b = g('[data-bchord]'))) { const ch = b.dataset.bchord; if (M.PAD_CHORDS[ch]) { S.bed.pad.chord = ch; save(); if (bed && bed.state.pad) bed.padTonic(bedTonic(M.currentNumber(S)), 0.5, ch); render(); } return; }
+  if ((b = g('[data-bneq]'))) { const n = M.currentNumber(S), ev = cur(); if (n && M.EQ_IDS.includes(b.dataset.bneq)) { n.eq = b.dataset.bneq; if (ev) ev.updatedAt = Date.now(); save(); if (deck && deck.state.file === n.file) deck.setEq(n.eq); render(); } return; }
+  if ((b = g('[data-bsf]'))) { S.stopFade = +b.dataset.bsf; save(); render(); return; }
+  if ((b = g('[data-bld]'))) { S.leadDb = +b.dataset.bld; save(); render(); return; }
+  if ((b = g('[data-bbank]'))) { const bk = S.banks.find((x) => x.id === b.dataset.bbank); if (bk) bankSheet(bk); return; }
   if ((b = g('[data-bsnd]'))) { S.bed.pad.sound = b.dataset.bsnd; save(); if (bed) bed.padSound(S.bed.pad.sound); render(); return; }
   if ((b = g('[data-noise]'))) { const r = noiseRec(b.dataset.noise); if (!r) return; if (edit) noiseSheet(r); else noiseTo(S.bed.noise.cur === r.id ? null : r.id); return; }
   if ((b = g('.shpad[data-cell]'))) { newPadAt(+b.dataset.cell, !!b.dataset.dock); return; }
@@ -519,13 +591,15 @@ function onClick(e) {
   if ((b = g('[data-num]'))) { const n = cur() && cur().numbers.find((x) => x.id === b.dataset.num); if (n) numSheet(n); return; }
   const x = g('[data-x]'); if (!x) return;
   switch (x.dataset.x) {
+    case 'layedit': if (S.layCtl) S.layCtl.toggle(); break;
     case 'edit': edit = !edit; render(); break;
     case 'progsheet': viewSheet('prog'); break;
     case 'bedsheet': viewSheet('bed'); break;
     case 'bedtoggle': S.bed.pad.on = !S.bed.pad.on; save(); if (S.bed.pad.on) padStart(M.currentNumber(S)); else if (bed) bed.padOff(S.goFade); render(); break;
     case 'set': settingsSheet(); break;
     case 'bankadd': addBank(); break;
-    case 'stopall': stopAll(); break;
+    case 'soundadd': newPadAt(+x.dataset.cell); break;
+    case 'stopall': if (stopHeld) { stopHeld = false; break; } stopAll(); break;
     case 'evpick': eventsSheet(); break;
     case 'evedit': eventSheet(cur()); break;
     case 'evnew': newEvent(); break;
@@ -541,8 +615,9 @@ function onClick(e) {
     default: break;
   }
 }
-function stopAll() {
-  const run = () => { if (eng) eng.stopAll(0.2); };
+// Касание — плавно (S.stopFade, по умолчанию 2 с), удержание — сразу (stopNow)
+function stopAll(now) {
+  const run = () => { if (eng) eng.stopAll(now ? 0.08 : Math.max(0.2, S.stopFade)); };
   if (S.ui.confirmStop) ctx.ui.confirm(t('stopAllAsk'), '', t('stopAll')).then((ok) => { if (ok) run(); }); else run();
 }
 function onChange(e) {
@@ -552,7 +627,24 @@ function onChange(e) {
     if (S.bed.pad.on) padStart(M.currentNumber(S)); else if (bed) bed.padOff(S.goFade);
   }
 }
+// ползунок номера на блоке «Эфира» (большой вид): те же поля и те же вызовы звука, что в шторке номера
+function bigNumInput(e) {
+  const k = e.target.dataset && e.target.dataset.bn; if (!k) return false;
+  const n = M.currentNumber(S), ev = cur(); if (!n) return true;
+  const v = +e.target.value; let txt;
+  if (k.startsWith('mix_')) { n.mix = M.normalizeMix({ ...n.mix, [k.slice(4)]: v / 100 }); if (S.cur === n.id && deck && deck.state.file === n.file && deck.setMix) deck.setMix(n.mix); txt = Math.round(v) + '%'; }
+  else if (['shift', 'tempo', 'fadeIn', 'fadeOut'].includes(k)) {
+    n[k] = v;
+    if (k === 'shift') { txt = (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v); if (S.cur === n.id) { if (deck) deck.setShift(v); if (bed && bed.state.pad && S.bed.pad.tonic == null) bed.padTonic(bedTonic(n)); } }
+    else if (k === 'tempo') { txt = spdTxt(v); if (S.cur === n.id && deck && !(n.prog && n.prog.length)) deck.setTempo(v); }
+    else txt = secTxt(v);
+  } else return true;
+  const o = e.target.parentElement && e.target.parentElement.querySelector('[data-bo]'); if (o) o.textContent = txt;
+  if (ev) ev.updatedAt = Date.now(); save();
+  return true;
+}
 function onInput(e) {
+  if (bigNumInput(e)) return;
   const vk = e.target.dataset && e.target.dataset.vol;
   if (vk) { fdSet(vk === 'deck' && songKnob() ? 'nlevel' : vk, +e.target.value); return; }
   const sk = e.target.dataset && e.target.dataset.s;
@@ -681,6 +773,28 @@ function applyNorm() {
 
 /* ---------- создание ---------- */
 
+// Готовые звуки (слово автора 26.11.2026: «добавь бесплатные без авторских прав»): девять CC0-файлов из public/sounds/ один раз
+// превращаются в обычные записи пульта (rec.show) и банк «Готовые»; дальше — как свои: можно заменить и удалить. Нет файла — попробуем при следующем входе
+const BUILTIN = [['applause', 'green', 'shot'], ['laugh', 'green', 'shot'], ['fanfare', 'amber', 'shot'], ['triumph', 'amber', 'shot'], ['win', 'amber', 'shot'], ['bell', 'blue', 'shot'], ['whoosh', 'blue', 'shot'], ['sting', 'violet', 'shot'], ['rain', 'teal', 'loop']];
+async function seedSounds() {
+  if (!S || S.soundsSeeded || !ctx.files || !ctx.files.add) return;
+  S.soundsSeeded = true; save();
+  const pads = [];
+  for (const [id, color, mode] of BUILTIN) {
+    try {
+      const r = await fetch(new URL('sounds/' + id + '.mp3', document.baseURI)); if (!r.ok) throw new Error('sound ' + r.status);
+      const blob = await r.blob(), name = t('snd.' + id), rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      const rec = { id: rid, name, size: blob.size, type: 'audio/mpeg', songs: [], created: Date.now(), blob, video: false, show: true };
+      const dur = await probeDur(blob); if (dur) rec.dur = dur;
+      if (await ctx.files.add(rec)) pads.push(M.newPad({ file: rid, name, color, mode, fadeOut: mode === 'loop' ? 1.5 : 0.3 }));
+    } catch (e) { ctx.logErr(e); }
+  }
+  if (!S || !pads.length) { if (S) { S.soundsSeeded = false; save(); } return; } // нет файлов (офлайн-кеш не готов) — в следующий раз
+  S.banks = S.banks.filter((b) => b.pinned || b.preset === 'drums' || b.pads.some(Boolean)); // пустой «Банк 1» не нужен
+  const b = M.newBank(t('snd.bank'), { cols: 3, rows: Math.ceil((pads.length + 1) / 3), pads });
+  S.banks.push(b); S.bank = b.id; save();
+  if (host) { render(); if (eng) preload(); }
+}
 function newPadAt(i, dock) {
   const b = dock ? M.dockOf(S) : M.bankOf(S);
   if (!b || b.pads[i]) return;
@@ -713,16 +827,16 @@ function padSheet(p) {
     '<div class="group"><div class="cellcol"><span>' + esc(t('pad.name')) + '</span><input class="shfield" data-f="name" maxlength="40" value="' + esc(p.name) + '" aria-label="' + esc(t('pad.name')) + '" placeholder="' + esc(f() ? f().name : '') + '"></div></div>' +
     '<div class="group"><button class="cell" data-x="pick"><span class="grow">' + esc(t('pad.sound')) + '<span class="st l2" style="display:block;font-size:13px">' + esc(f() ? f().name : t('pad.none')) + '</span></span><span class="val">' + esc(t('pad.pick')) + '</span></button>' +
       (p.file ? '<button class="cell" data-x="test"><span class="grow">' + esc(t('pad.test')) + '</span></button>' : '') + '</div>' +
-    '<div class="hdr">' + esc(t('pad.color')) + '</div>' + '<div class="shchips">' + M.PAD_COLORS.map((c) => '<button class="shchip pc-' + c + (p.color === c ? ' on' : '') + '" data-color="' + c + '" aria-pressed="' + (p.color === c) + '"><i></i>' + esc(t('pad.color.' + c)) + '</button>').join('') + '</div>' +
+    '<div class="hdr">' + esc(t('pad.color')) + '</div>' + '<div class="shswatches" role="group" aria-label="' + esc(t('pad.color')) + '">' + M.PAD_COLORS.map((c) => '<button class="shsw pc-' + c + (p.color === c ? ' on' : '') + '" data-color="' + c + '" aria-pressed="' + (p.color === c) + '" aria-label="' + esc(t('pad.color.' + c)) + '"></button>').join('') + '</div>' +
     '<div class="hdr">' + esc(t('pad.mode')) + '</div>' + chips('data-mode', M.PAD_MODES, p.mode, (v) => esc(t('pad.mode.' + v))) +
     (p.mode === 'shot' ? '<div class="hdr">' + esc(t('pad.again')) + '</div>' + chips('data-again', M.PAD_AGAIN, p.again, (v) => esc(t('pad.again.' + v))) : '') +
     '<div class="group sgroup" style="margin-top:12px">' + slider('level', t('pad.level'), p.level, 0, 100, 1, lvTxt(p.level)) + slider('fadeIn', t('pad.fadeIn'), p.fadeIn, 0, 10, 0.1, secTxt(p.fadeIn)) + slider('fadeOut', t('pad.fadeOut'), p.fadeOut, 0, 10, 0.1, secTxt(p.fadeOut)) + '</div>' +
-    '<div class="hdr">' + esc(t('pad.tone')) + '</div><div class="group sgroup">' + slider('speed', t('pad.speed'), p.speed, 0.5, 2, 0.05, spdTxt(p.speed)) + slider('shift', t('pad.shift'), p.shift, -12, 12, 1, semiTxt(p.shift)) + '</div><p class="ftr">' + esc(t('pad.toneHint')) + '</p>' +
+    '<div class="hdr">' + esc(t('pad.tone')) + '</div><div class="group sgroup">' + slider('speed', t('pad.speed'), p.speed, 0.5, 2, 0.05, spdTxt(p.speed)) + slider('shift', t('pad.shift'), p.shift, -12, 12, 1, semiTxt(p.shift)) + '</div>' +
     '<div class="hdr">' + esc(t('pad.eq')) + '</div>' + chips('data-eq', M.EQ_IDS, p.eq, (v) => esc(t('eq.' + (v || 'flat')))) +
-    '<div class="hdr">' + esc(t('pad.group')) + '</div>' + chips('data-group', [0, 1, 2, 3, 4], p.group, (v) => v ? String(v) : esc(t('pad.group.0'))) + '<p class="ftr">' + esc(t('pad.groupHint')) + '</p>' +
+    '<div class="hdr">' + esc(t('pad.group')) + '</div>' + chips('data-group', [0, 1, 2, 3, 4], p.group, (v) => v ? String(v) : esc(t('pad.group.0'))) + '' +
     '<div class="group" style="margin-top:12px"><div class="cell"><span class="grow">' + esc(t('pad.duck')) + '</span>' + ctx.ui.sw('pduck', p.duck, t('pad.duck')) + '</div></div>' +
     '<div class="hdr">' + esc(t('pad.range')) + '</div><div class="group shtwo"><div class="cellcol"><span>' + esc(t('pad.from')) + '</span><input class="shfield" data-t="from" inputmode="decimal" value="' + (p.from ? M.mmss(p.from) : '') + '" placeholder="0:00" aria-label="' + esc(t('pad.from')) + '"></div>' +
-      '<div class="cellcol"><span>' + esc(t('pad.to')) + '</span><input class="shfield" data-t="to" inputmode="decimal" value="' + (p.to ? M.mmss(p.to) : '') + '" placeholder="—" aria-label="' + esc(t('pad.to')) + '"></div></div><p class="ftr">' + esc(t('pad.rangeHint')) + '</p>' +
+      '<div class="cellcol"><span>' + esc(t('pad.to')) + '</span><input class="shfield" data-t="to" inputmode="decimal" value="' + (p.to ? M.mmss(p.to) : '') + '" placeholder="—" aria-label="' + esc(t('pad.to')) + '"></div></div>' +
     '<div class="group" style="margin-top:16px"><button class="cell" data-x="clear" style="color:var(--red)"><span class="grow">' + esc(t('pad.clear')) + '</span></button></div>';
   ctx.ui.sheet(body, (el, sh) => {
     const done = () => { save(); if (eng && p.file) eng.preload([p]); };
@@ -777,7 +891,7 @@ function bankSheet(b) {
     '<div class="group"><div class="cellcol"><span>' + esc(t('bank.name')) + '</span><input class="shfield" data-f="name" maxlength="24" value="' + esc(b.name) + '" aria-label="' + esc(t('bank.name')) + '"></div></div>' +
     '<div class="group" style="margin-top:12px">' + row(t('bank.cols'), ctx.ui.seg('bcols', [2, 3, 4, 5].map((v) => [String(v), String(v)]), String(b.cols), t('bank.cols'))) +
     (b.pinned ? '' : row(t('bank.rows'), ctx.ui.seg('brows', [1, 2, 3, 4, 5, 6].map((v) => [String(v), String(v)]), String(b.rows), t('bank.rows')))) + '</div>' +
-    (b.pinned ? '<p class="ftr">' + esc(t('bank.dockHint')) + '</p>' : '<div class="group" style="margin-top:16px"><button class="cell" data-x="del" style="color:var(--red)"><span class="grow">' + esc(t('bank.del')) + '</span></button></div>');
+    (b.pinned ? '' : '<div class="group" style="margin-top:16px"><button class="cell" data-x="del" style="color:var(--red)"><span class="grow">' + esc(t('bank.del')) + '</span></button></div>');
   ctx.ui.sheet(body, (el, sh) => {
     el.addEventListener('click', async (e) => {
       const g = (s) => e.target.closest(s); let v;
@@ -812,7 +926,7 @@ function settingsSheet() {
     '<div class="hdr">' + esc(t('view.g.level')) + '</div><div class="group"><div class="cell"><span class="grow">' + esc(t('view.norm')) + '<span class="st l2" style="display:block;font-size:13px">' + esc(t('view.normShort')) + '</span></span>' + ctx.ui.sw('v-normon', S.norm.on, t('view.norm')) + '</div>' +
       (S.norm.on ? row(t('view.normTarget'), ctx.ui.seg('ntarget', [-14, -16, -19, -23].map((v) => [String(v), String(v)]), String(S.norm.target), t('view.normTarget'))) + '<div class="cell"><span class="grow">' + esc(t('view.normPads')) + '</span>' + ctx.ui.sw('v-normpads', S.norm.pads, t('view.normPads')) + '</div>' : '') + '</div>' +
     '<div class="hdr">' + esc(t('view.duck')) + '</div><div class="group sgroup"><div class="shduckw" id="shduckw">' + duckSvg(S.duckAmount, S.duckTime) + '<span>' + esc(t('view.duckPic')) + '</span></div>' + slider('duckAmount', t('view.duckAmount'), S.duckAmount, 0, 100, 5, S.duckAmount + '%') + slider('duckTime', t('view.duckTime'), S.duckTime, 0.05, 3, 0.05, secTxt(S.duckTime)) + '</div>' +
-    '<div class="hdr">' + esc(t('view.fade')) + '</div><div class="group sgroup">' + slider('goFade', t('view.fadeLen'), S.goFade, 0, 10, 0.5, secTxt(S.goFade)) + '</div><p class="ftr">' + esc(t('view.goFadeHint')) + '</p>';
+    '<div class="hdr">' + esc(t('view.fade')) + '</div><div class="group sgroup">' + slider('goFade', t('view.fadeLen'), S.goFade, 0, 10, 0.5, secTxt(S.goFade)) + '</div>';
   ctx.ui.sheet(body, (el, sh) => {
     el.addEventListener('change', (e) => {
       const k = e.target.dataset.sw; if (!k || !k.startsWith('v-')) return;
@@ -859,10 +973,10 @@ function noiseSheet(r) {
 
 // opts.pad — файл добавляется как звук (в списке медиатеки не показывается); cur — выбранный сейчас
 function pickFile(opts, done) {
-  let q = '', cat = 'all'; // cat — папка медиатеки (core/mediafolders.js): разное аудио не перемешивается
+  let q = '', cat = opts.pad ? 'pads' : 'all'; // cat — папка медиатеки (core/mediafolders.js): разное аудио не перемешивается
   const pool = () => ctx.files.list('audio').filter((x) => !x.stem);
   const catsHTML = () => { const cs = ctx.folders.cats(pool()); if (!cs.some((c) => c.id === cat)) cat = 'all'; return '<div class="shchips tight hscroll" style="margin-top:8px">' + cs.map((c) => '<button class="shchip' + (cat === c.id ? ' on' : '') + '" data-cat="' + c.id + '" aria-pressed="' + (cat === c.id) + '">' + esc(c.id === 'all' || c.auto ? t('cat.' + c.id) : c.name) + ' ' + c.n + '</button>').join('') + '</div>'; };
-  const list = () => pool().filter((x) => (cat === 'all' ? !x.dict || ctx.folders.catOf(x) !== 'dict' : ctx.folders.inCat(x, cat))).sort((a, b) => (b.created || 0) - (a.created || 0)).filter((x) => !q || x.name.toLowerCase().includes(q.toLowerCase()));
+  const list = () => pool().filter((x) => (cat === 'all' ? !x.show && (!x.dict || ctx.folders.catOf(x) !== 'dict') : ctx.folders.inCat(x, cat))).sort((a, b) => (b.created || 0) - (a.created || 0)).filter((x) => !q || x.name.toLowerCase().includes(q.toLowerCase()));
   const body = () => ctx.ui.snav(t('pick.title'), { right: '<button class="link b r" data-close>' + esc(t('ui.cancel')) + '</button>' }) +
     '<div class="group"><input class="shfield" type="search" data-q placeholder="' + esc(t('pick.search')) + '" value="' + esc(q) + '" aria-label="' + esc(t('pick.search')) + '"><button class="cell act" data-x="addfile"><span class="grow">' + esc(t('pick.add')) + '</span></button></div>' +
     catsHTML() + '<div class="group shpick" style="margin-top:12px">' + (list().length ? list().map((x) => '<button class="row" data-file="' + x.id + '"><span>' + esc(x.name) + '</span><small>' + (x.dur ? M.mmss(x.dur) : '') + '</small></button>').join('') : '<p class="ftr" style="padding:14px">' + esc(t(q ? 'pick.noRes' : 'pick.empty')) + '</p>') + '</div>' +
@@ -919,10 +1033,10 @@ function eventSheet(ev) {
   const touch = () => { ev.updatedAt = Date.now(); save(); };
   const body = () => ctx.ui.snav(t('event'), { right: '<button class="link b r" data-close>' + esc(t('editDone')) + '</button>' }) +
     '<div class="group"><div class="cellcol"><span>' + esc(t('event.title')) + '</span><input class="shfield" data-f="title" maxlength="80" value="' + esc(ev.title) + '" aria-label="' + esc(t('event.title')) + '"></div>' +
-    '<div class="cellcol"><span>' + esc(t('event.start')) + '</span><input class="shfield" type="datetime-local" data-f="start" value="' + dtLocal(ev.start) + '" aria-label="' + esc(t('event.start')) + '"></div></div><p class="ftr">' + esc(t('event.startHint')) + '</p>' +
+    '<div class="cellcol"><span>' + esc(t('event.start')) + '</span>' + pickField('datetime', { value: dtLocal(ev.start), aria: t('event.start'), attrs: 'data-f="start"', nat: 'shfield', cls: 'shplate', step: 5 }) + '</div></div>' +
     '<div class="group">' + row(t('event.timer'), ctx.ui.seg('etimer', ['none', 'start', 'length'].map((v) => [v, t('event.timer.' + v)]), ev.timer, t('event.timer'))) +
     (ev.timer === 'length' ? '<div class="cellcol"><span>' + esc(t('event.length')) + '</span><input class="shfield" data-f="length" inputmode="numeric" value="' + (ev.length ? Math.round(ev.length / 60) : '') + '" aria-label="' + esc(t('event.length')) + '"></div>' : '') + '</div>' +
-    (ev.timer === 'length' ? '<p class="ftr">' + esc(t('event.lengthHint')) + '</p>' : '') +
+    (ev.timer === 'length' ? '' : '') +
     '<div class="group" style="margin-top:12px"><div class="cellcol"><span>' + esc(t('event.note')) + '</span><textarea class="shfield area" data-f="note" maxlength="4000" aria-label="' + esc(t('event.note')) + '">' + esc(ev.note) + '</textarea></div></div>' +
     '<div class="group" style="margin-top:16px"><button class="cell" data-x="del" style="color:var(--red)"><span class="grow">' + esc(t('event.del')) + '</span></button></div>';
   ctx.ui.sheet(body, (el, sh) => {
@@ -975,7 +1089,7 @@ function numSheet(n) {
         '<div class="cellcol"><span>' + esc(t('num.bed.noise')) + '</span><div class="shchips" style="margin-top:8px"><button class="shchip' + (!n.bed.noise ? ' on' : '') + '" data-nnoise="">' + esc(t('num.bed.none')) + '</button>' + S.noises.map((r) => '<button class="shchip' + (n.bed.noise === r.id ? ' on' : '') + '" data-nnoise="' + r.id + '">' + esc(r.name || (fileOf(r.file) || {}).name || '') + '</button>').join('') + '</div></div>' : '') + '</div>' +
     '<div class="hdr">' + esc(t('num.note')) + '</div><div class="group"><textarea class="shfield area" data-f="note" maxlength="4000" placeholder="' + esc(t('num.noteHint')) + '" aria-label="' + esc(t('num.note')) + '">' + esc(n.note) + '</textarea></div>' +
     '<div class="hdr">' + esc(t('num.cues')) + '</div><div class="group">' + n.cues.map((c) => '<div class="shcue" data-cue="' + c.id + '"><input class="tt" data-ct inputmode="decimal" value="' + M.mmss(c.t) + '" aria-label="' + esc(t('num.cueTime')) + '"><input data-cx maxlength="200" value="' + esc(c.text) + '" placeholder="' + esc(t('num.cueText')) + '" aria-label="' + esc(t('num.cueText')) + '"><button data-x="cuedel" aria-label="' + esc(t('num.del')) + '">' + I.trash + '</button></div>').join('') +
-      '<button class="cell act" data-x="cueadd"><span class="grow">' + esc(t('num.cueAdd')) + '</span></button></div><p class="ftr">' + esc(t('num.cuesHint')) + '</p>' +
+      '<button class="cell act" data-x="cueadd"><span class="grow">' + esc(t('num.cueAdd')) + '</span></button></div>' +
     '<div class="group" style="margin-top:12px"><div class="cell"><span class="grow">' + esc(t('num.done')) + '</span>' + ctx.ui.sw('ndone', n.done, t('num.done')) + '</div></div>' +
     '<div class="group" style="margin-top:16px"><button class="cell act" data-x="run"><span class="grow">' + esc(t('num.run')) + '</span></button><button class="cell" data-x="del" style="color:var(--red)"><span class="grow">' + esc(t('num.del')) + '</span></button></div>';
   ctx.ui.sheet(body, (el, sh) => {
@@ -1053,30 +1167,36 @@ export default {
     host.addEventListener('click', onClick);
     host.addEventListener('pointerdown', onDown);
     host.addEventListener('pointerup', onUp);
+    host.addEventListener('pointermove', keyMove);
     host.addEventListener('pointercancel', onUp);
     host.addEventListener('input', onInput);
     host.addEventListener('change', onChange);
     host.addEventListener('keydown', onKey);
-    if (ctx.output) offs.push(ctx.output.bind(host, { cat: 'media' })); // вывод на другое устройство — та же шторка, что в сессии
+    host.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('[data-duck]')) e.preventDefault(); }); // «Ведущий» держат — системное меню не нужно
+    if (ctx.outputUi) offs.push(ctx.outputUi.bind(host, { cat: 'media' })); // вывод на другое устройство — та же шторка, что в сессии
     // раскладка: удержать блок — выше / ниже, мельче / крупнее, скрыть (src/ui/layout.js)
-    bindLayout(host, () => ({ lay: layOf(S.page), ids: S.page === 'pads' ? ['bed', 'drums', 'sounds', 'dock'] : ['event', 'picks', 'wave', 'cues', 'ctl', 'knobs'], name: (id) => t('lay.b.' + id), save, render, t, busy: () => !!(ctx.sounding && ctx.sounding()) }), '.shpad, [data-knob], [data-fader], #shwave, [data-pick], [data-tc], input, textarea, [role="slider"]');
+    S.layCtl = bindLayout(host, () => ({ lay: layOf(S.page), ids: S.page === 'pads' ? ['bed', 'drums', 'sounds', 'dock'] : ['event', 'picks', 'wave', 'cues', 'ctl', 'knobs'], name: (id) => t('lay.b.' + id), save, render, t, busy: () => !!(ctx.sounding && ctx.sounding()) }), '.shpad, [data-duck], [data-knob], [data-fader], #shwave, [data-pick], [data-tc], .shbx, input, textarea, [role="slider"]', { gesture: false }); // правка вида — кнопкой «Правка экрана» сверху
     // список выступления: влево — плавно перейти к номеру, вправо по проигранному — вернуть; удержать — настройки номера
     offs.push(swipe(host, { min: 50, ok: (e) => { const r = e.target.closest && e.target.closest('[data-pick]'); pickRow = r ? r.dataset.pick : null; return !!r; },
       left: () => { const n = pickRow && pickById(pickRow); if (n) glideTo(n).catch((er) => ctx.logErr(er)); },
       right: () => { const n = pickRow && pickById(pickRow); if (n && n.done) { n.done = false; const e = cur(); if (e) e.updatedAt = Date.now(); save(); ctx.ui.toast(t('pick.restored')); render(); } } }));
+    offs.push(onHold(host, '[data-x="stopall"]', () => { stopHeld = true; stopAll(true); if (S.ui.buzz) buzz(); }) || (() => {}));
+    offs.push(onHold(host, '.shpad[data-pad]', (el) => { if (edit) return; const p = M.padById(S, el.dataset.pad); if (p && (p.file || p.synth)) { if (eng) eng.stop(p.id, 0.15); padSheet(p); } }) || (() => {}));
+    offs.push(onHold(host, '[data-unlock]', () => { locked = false; render(); }) || (() => {}));
     offs.push(onHold(host, '[data-bank]', (el) => { const b = S.banks.find((x) => x.id === el.dataset.bank); if (b) bankSheet(b); }) || (() => {}));
     // удержать обложку (значок слева) — вести номер по списку; удержать в другом месте строки — настройки номера
     offs.push(onHold(host, '[data-pick]', (el, e) => { if (e && e.target && e.target.closest && e.target.closest('.shpick > i')) return; const n = pickById(el.dataset.pick); if (n) numSheet(n); }) || (() => {}));
     offs.push(dragSort(host, '[data-pick]', 'data-pick', { skip: (e) => !(e.target && e.target.closest && e.target.closest('.shpick > i')), onDrop: (ids) => { const e = cur(); if (!e) return; const by = new Map(e.numbers.map((n) => [n.id, n])); const ord = ids.map((i) => by.get(i)).filter(Boolean); if (ord.length !== e.numbers.length) { render(); return; } e.numbers = ord; e.updatedAt = Date.now(); save(); render(); } }) || (() => {}));
     const bankStep = (d) => { const bs = S.banks.filter((x) => !x.pinned && x.preset !== 'drums'); const i = bs.findIndex((x) => x.id === S.bank); const nb = bs[i + d]; if (nb) { S.bank = nb.id; save(); render(); preload(); } };
     offs.push(swipe(host, { min: 40, ok: (e) => !!(e.target.closest && e.target.closest('.shbanks')), left: () => bankStep(1), right: () => bankStep(-1) }));
-    offs.push(swipe(host, { ok: (e) => !(e.target.closest && e.target.closest('[data-pick], .shbanks')), left: () => { const i = PAGES.indexOf(S.page); if (i < PAGES.length - 1) go(PAGES[i + 1]); }, right: () => { const i = PAGES.indexOf(S.page); if (i > 0) go(PAGES[i - 1]); } }));
+    offs.push(swipe(host, { ok: (e) => !(e.target.closest && e.target.closest('[data-pick], .shbanks, .shbx')), left: () => { const i = PAGES.indexOf(S.page); if (i < PAGES.length - 1) go(PAGES[i + 1]); }, right: () => { const i = PAGES.indexOf(S.page); if (i > 0) go(PAGES[i - 1]); } }));
     const vis = () => { if (document.visibilityState === 'visible') awake(); };
     document.addEventListener('visibilitychange', vis);
     offs.push(() => document.removeEventListener('visibilitychange', vis));
     tickT = setInterval(() => { if (!host) return; const o = host.querySelector('#shtm'), r = timerText(); if (!!o !== !!r.s) { render(); return; } if (o) { o.textContent = r.s; o.classList.toggle('over', r.over); } }, 1000);
     awake(); holdScreen('show', true);
     render();
+    setTimeout(() => seedSounds().catch((er) => ctx && ctx.logErr(er)), 600);
     setTimeout(queueLoud, 1500);
     setTimeout(queueAna, 2500);
     if ((S.page === 'pads' || S.ui.deskPads) && ctx.audio.ready()) { if (ensureEng()) preload(); }

@@ -5,6 +5,7 @@
 // длительности, паузы, такты) и файл .mid с темпом — в src/core/jobs.js через src/music/quantize.js.
 import { writeMidi } from '../music/midi.js';
 import { detectTempo } from '../music/analyze.js';
+import { decodeLogged } from './decode.js';
 
 const SR = 22050;
 let lib = null;
@@ -15,7 +16,7 @@ let model = null;
 // Запись (Blob) → моно 22,05 кГц (вход модели)
 async function decodeMono(blob) {
   const C = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext, oc = new C(1, SR, SR);
-  const raw = await oc.decodeAudioData(await blob.arrayBuffer());
+  const raw = await decodeLogged(oc, await blob.arrayBuffer(), 'ноты из записи', blob.type);
   const out = oc.createBuffer(1, raw.length, raw.sampleRate), d = out.getChannelData(0), n = raw.numberOfChannels;
   for (let ch = 0; ch < n; ch++) { const x = raw.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] += x[i] / n; }
   return out;

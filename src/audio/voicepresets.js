@@ -4,7 +4,7 @@
 // «Сохранить как…» (новый). Готовые не портятся никогда. Настройки диктофона: s.cur — выбранный пресет
 // ('music' или 'u:…'), s.presets — свои, s.voice / s.chain / s.fx.gain — то, что звучит сейчас.
 import { MODE_IDS, normalizeVoiceSet } from './vocal.js';
-import { normalizeFx } from './fx.js';
+import { normalizeFx, activeBands } from './fx.js';
 
 export const BUILTIN = ['raw', 'music', 'speech', 'vocal', 'radio', 'band'].filter((k) => MODE_IDS.includes(k));
 export const isUser = (id) => typeof id === 'string' && id.startsWith('u:');
@@ -18,7 +18,7 @@ const AMOUNTS = ['comp', 'drive', 'trem', 'delay', 'chorus', 'rev'];
 export function neutralChain(chain) {
   const c = normalizeFx(chain);
   if (AMOUNTS.some((k) => +c[k] > 0)) return false;
-  const bands = c.mode === 'adv' ? c.adv : c.simple;
+  const bands = activeBands(c);
   return !bands.some((b) => b.on && (b.type === 'highpass' || b.type === 'lowpass' || +b.g !== 0));
 }
 const snap = (voice, chain, gain) => JSON.stringify([normalizeVoiceSet(voice), sound(chain), +gain || 0]);

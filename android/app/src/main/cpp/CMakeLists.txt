@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.10)
+project(melete_lame C)
+# LAME 3.100 (LGPL-2.1+): только кодировщик, без декодера. Своя настройка — lame/config.h
+set(LAME ${CMAKE_CURRENT_SOURCE_DIR}/lame)
+file(GLOB LAME_SRC ${LAME}/*.c)
+add_library(meletelame SHARED lamejni.c ${LAME_SRC})
+target_include_directories(meletelame PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${LAME})
+target_compile_definitions(meletelame PRIVATE HAVE_CONFIG_H=1 HAVE_MPGLIB=0 NDEBUG)
+target_compile_options(meletelame PRIVATE -O2 -w)
+if(ANDROID)
+  # страницы 16 КБ (Android 15+)
+  target_link_options(meletelame PRIVATE -Wl,-z,max-page-size=16384)
+endif()

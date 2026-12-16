@@ -459,7 +459,7 @@ export function createEditor(env) {
     }));
   }
   function exportSheet() {
-    C().ui.sheet(() => C().ui.snav(t('live.export')) + '<div class="group"><button class="cell act" data-k="gp">Guitar Pro (.gp)</button><button class="cell act" data-k="pdf">PDF</button><button class="cell act" data-k="mid">MIDI (.mid)</button></div><p class="ftr">' + esc(t('ed.exportFtr')) + '</p>',
+    C().ui.sheet(() => C().ui.snav(t('live.export')) + '<div class="group"><button class="cell act" data-k="gp">Guitar Pro (.gp)</button><button class="cell act" data-k="pdf">PDF</button><button class="cell act" data-k="mid">MIDI (.mid)</button></div>',
     (el, sh) => el.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-k]'); if (!b) return; sh.close();
       const fn = S.rec.name.replace(/[\\/:*?"<>|]/g, '-');

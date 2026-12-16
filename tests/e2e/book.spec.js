@@ -174,7 +174,9 @@ test('учебник: вид «Уроки» по умолчанию, «Учеб�
 
 test('учебник: уровни — новичку «Первые шаги», уроки выше уровня свёрнуты', async ({ page, melete, errors }) => {
   await melete.open({ settings: { profile: { name: 'A', instruments: ['piano'], level: 'beginner', priorHours: 0, createdAt: 1760000000000 } } });
-  await open(melete, page, 'book');
+  await melete.openTool('book'); // новичок: занятие без окон, учебник — плиткой на вкладке «Инструменты»
+  await page.waitForSelector('.book', { timeout: 15_000 });
+  await page.locator('.book [data-bfull="1"]').click(); // у новичка сначала список уроков (Н8); весь учебник — кнопкой
   await expect(page.locator('.book .bklvl [data-blvl="beginner"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.book .bsecs')).toHaveCount(0);
   await expect(page.locator('.book .bcard')).toHaveCount(66);
@@ -186,6 +188,8 @@ test('учебник: уровни — новичку «Первые шаги»,
   await page.locator('.book [data-btoc]').click();
   await page.locator('.book .bklvl [data-blvl="amateur"]').click();
   await expect(page.locator('.book .bsecs .bsec')).toHaveCount(2);
+  // дальше — главы с заданным уровнем; занятие новичка (Н9) без окон, поэтому открываем как любитель
+  await melete.open({ settings: { profile: { name: 'A', instruments: ['piano'], level: 'amateur', priorHours: 0, createdAt: 1760000000000 } } });
   await open(melete, page, 'book', { book: { ch: 'iivi', lvl: 'amateur' } });
   await expect(page.locator('.book .bkles.locked')).toHaveCount(3);
   await page.locator('.book [data-lopen]').first().click();

@@ -21,6 +21,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GuardPlugin.class);
         registerPlugin(SharePlugin.class);
         registerPlugin(FolderPlugin.class);
+        registerPlugin(AudioRoutePlugin.class);
         registerPlugin(VoicePlugin.class);
         registerPlugin(IconPlugin.class);
         registerPlugin(MidiPlugin.class);
@@ -31,8 +32,11 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PacksPlugin.class);
         registerPlugin(SyncHttpPlugin.class);
         registerPlugin(MeshPlugin.class);
+        registerPlugin(NetInfoPlugin.class);
+        registerPlugin(NetDiscoveryPlugin.class);
         registerPlugin(LinkPlugin.class);
         registerPlugin(GAuthPlugin.class);
+        registerPlugin(DisplayPlugin.class);
         super.onCreate(savedInstanceState);
         // Масштаб интерфейса (Оформление → Размер): ширина области просмотра из meta viewport
         // и подгонка по ширине экрана (иначе раскладка шире экрана вылезает за край)

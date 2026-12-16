@@ -9,7 +9,9 @@
 // - Данные новее кода (`schema` больше нашего: откат на прежнюю сборку) — шаги всё равно идут (они идемпотентны),
 //   `schema` не понижается, в журнал — предупреждение. Незнакомые поля не трогаются.
 // - Новый шаг — в конец списка, с датой; совместимость — слепком в tests/fixtures (tests/compat.test.js).
-import { tabsMigrate, trainSplit, calmMigrate } from './settings.js';
+import { migrateCatsToTags } from './library.js';
+import { log } from './log.js';
+import { tabsMigrate, trainSplit, calmMigrate, tabModsBack } from './settings.js';
 
 export const STEPS = [
   // «Библия» из конца вкладок — после «Песен» (10.2026)
@@ -18,6 +20,10 @@ export const STEPS = [
   { id: 'trainSplit', run: (s) => trainSplit(s.settings) },
   // прежние яркие цвета меток и событий — спокойнее (11.2026)
   { id: 'calmColors', run: (s) => calmMigrate(s) },
+  // категории песен → теги (14.12.2026, макет «Библиотека песен»); категории остаются в данных
+  { id: 'songCatsToTags', run: (s) => migrateCatsToTags(s, (m) => log('data', m)).changed },
+  // инструменты, ставшие вкладками, — обратно в «Инструменты» и веер (14.12.2026: панель закреплена, «Сделать вкладкой» убрано)
+  { id: 'tabModsBack', run: (s) => tabModsBack(s.settings) },
 ];
 export const SCHEMA = STEPS.length;
 

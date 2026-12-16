@@ -7,6 +7,8 @@ import { logText, entries, stamp, important } from './log.js';
 import { state as dState, flushDiag } from './diag.js';
 import { diagnose, weekly, machine } from './diagnose.js';
 import { t } from '../i18n/index.js';
+import { createRoute } from '../audio/route.js';
+import { reportLines } from './usbdiag.js';
 
 // Почта разработчика — подставляется получателем, если для отправки выбрана почта
 export const REPORT_EMAIL = '4hun4hunkim@gmail.com';
@@ -25,9 +27,16 @@ export async function deviceInfo(app) {
   out.push('Память: ' + (n.deviceMemory ? n.deviceMemory + ' ГБ' : '?') + ', ядер: ' + (n.hardwareConcurrency || '?'));
   try { const e = await n.storage.estimate(); out.push('Хранилище: занято ' + mb(e.usage || 0) + ' из ' + mb(e.quota || 0)); } catch { /* нет оценки */ }
   // настройки — только безобидные (скрытое оформление и его язык не упоминаются)
+  try { const d = await createRoute(null).diag(); reportLines(d).forEach((x) => out.push(x)); } catch { /* без USB-диагностики */ }
   out.push('Язык: ' + (['ru', 'uz', 'en'].includes(s.lang) ? s.lang : 'системный') + ', тема: ' + (s.theme || 'system'));
   const off = Object.keys(s.off || {}).filter((k) => s.off[k]);
   if (off.length) out.push('Выключено: ' + off.join(', '));
+  // канал событий с компьютером: из чего складывается задержка (rtt — круг туда-обратно, буфер — запас на дрожание, опоздавшие — события, не успевшие к сроку)
+  try {
+    const li = app.linkInfo && app.linkInfo();
+    if (li) out.push('Канал с компьютером: ' + li.state + ', круг ' + Math.round(li.rtt || 0) + ' мс, дрожание ' + Math.round(li.jitter || 0) + ' мс, буфер ' + Math.round(li.buffer || 0) + ' мс, опоздавших событий ' + (li.late || 0) + ' из ' + (li.total || 0) + ', потерь пингов ' + (li.lost || 0) + ' из ' + (li.sent || 0) + ', обрывов ' + (li.drops || 0) + (li.why ? ' (последняя причина: ' + li.why + ')' : '') + ', разброс часов ' + Math.round(li.clockSpread || 0) + ' мс');
+    else if (app.output && app.output.get && ['sound', 'click', 'media'].some((c) => app.output.get(c) !== 'local')) out.push('Канал с компьютером: не открыт, а вывод выбран не на этом устройстве — звук идёт у себя');
+  } catch { /* без строки о канале */ }
   out.push('Записей о занятиях: ' + app.store.allSessions().length + ', песен: ' + app.store.songs().length);
   if (app.files && !app.files.noDb) {
     const by = (kind) => app.files.list(kind);
@@ -56,6 +65,8 @@ export async function reportText(app, what = '', withLog = true, span = 'all') {
   let crash = '';
   if (Report) { try { crash = ((await Report.lastCrash()) || {}).text || ''; } catch { /* старая сборка без метода */ } }
   if (crash) body.push('— Последнее падение приложения —', crash.trim(), '');
+  // нейросеть: замеры запросов и итог проверки связи (без ключа и текстов), только если она включена
+  try { const ai = app.ai && app.ai.avail ? app.ai.reportSection() : ''; if (ai) body.push(ai, ''); } catch { /* без раздела */ }
   // диагностика (diag.js, diagnose.js): находки, неделя и сводка для разработчика — чтобы не расспрашивать
   try {
     flushDiag();

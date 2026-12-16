@@ -27,7 +27,7 @@ const bytes = (n, v) => new Blob([new Uint8Array(n).fill(v)]);
 function link(pcCtx, incoming = new Map()) {
   return async (method, url, { key = '', json = null, bin = false, withFp = false } = {}) => {
     const u = new URL(url);
-    if (withFp) return { data: await link(pcCtx, incoming)(method, url, { key, json, bin }), fp: 'ab'.repeat(32) };
+    if (withFp) return { data: await link(pcCtx, incoming)(method, url, { key, json, bin }), fp: pcCtx.name === 'Pixel' ? 'cd'.repeat(32) : 'ab'.repeat(32) };
     if (u.pathname === '/melete/v1/hello') return { app: 'melete', v: 1, name: 'PC' };
     const r = await handleRequest(pcCtx, { method, path: u.pathname, query: Object.fromEntries(u.searchParams), key, json: json ? JSON.parse(JSON.stringify(json)) : null }, incoming);
     if (r.status >= 400) throw Object.assign(new Error('http ' + r.status), { status: r.status });
@@ -336,6 +336,8 @@ describe('отправка файла на устройство', () => {
 });
 
 import { desktopOS } from '../src/core/desktop.js';
+import { setPairFlow } from '../src/core/sync.js';
+beforeEach(() => setPairFlow(1)); // эти проверки — про обмен и режимы; подключение «как у старых клиентов» (роль сразу). Новый порядок — tests/pairflow.test.js
 describe('платформа компьютера в отчёте', () => {
   it('Linux (WebKitGTK), Windows (WebView2), macOS', () => {
     expect(desktopOS('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko)')).toBe('Linux');

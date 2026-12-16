@@ -284,10 +284,10 @@ export function onVisibility(canvas, fn) {
 
 // Живой камень на холсте: сам медленно поворачивается, тянется пальцем; onTap — касание без поворота
 export function stoneView(canvas, { seed = 1, hours = 0, detail = 3, spin = true, onTap = null, key = null } = {}) {
-  let mesh = stoneMesh(seed, hours, detail), polish = wear(hours).edges, vx = 0, vy = 0, drag = null, raf = 0, lastT = 0;
+  let mesh = stoneMesh(seed, hours, detail), polish = wear(hours).edges, vx = 0, vy = 0, drag = null, raf = 0, tmr = 0, lastT = 0, acc = 99, inView = true, io = null;
   // положение, в котором камень оставили (для того же места: главная, шторка)
   let q = loadQ(key) || norm4(qmul(qaxis(1, 0, 0, 0.5), qaxis(0, 1, 0, 0.6)));
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lite');
   const ctx = canvas.getContext('2d');
 
   function draw() {
@@ -303,18 +303,28 @@ export function stoneView(canvas, { seed = 1, hours = 0, detail = 3, spin = true
 
   function frame(t) {
     raf = 0;
-    if (!canvas.isConnected) return;
-    const dt = Math.min(50, lastT ? t - lastT : 16);
+    if (!canvas.isConnected) { if (io) { io.disconnect(); io = null; } return; }
+    if (!inView && !drag) return; // камень прокрутили за край экрана — не считаем; вернётся в кадр — kick() продолжит
+    const slow = !drag && Math.abs(vx) + Math.abs(vy) <= 1e-4 && spin && !still; // только само вращается: кадры редкие
+    const dt = Math.min(slow ? 120 : 50, lastT ? t - lastT : 16);
     lastT = t;
+    let auto = false;
     if (!drag) {
       if (Math.abs(vx) + Math.abs(vy) > 1e-4) { turn(vx * dt, vy * dt); vx *= 0.94; vy *= 0.94; }
-      else if (spin && !still) turn(-0.00012 * dt, 0.00004 * dt);
+      else if (spin && !still) { turn(-0.00012 * dt, 0.00004 * dt); auto = true; }
     }
-    draw();
+    // само вращается ~7°/с — 15 кадров в секунду хватает (каждый кадр считается попиксельно: на главной камень был главным
+    // потребителем в простое); при касании и разгоне после броска — каждый кадр. Угол копится по времени, скорость вращения прежняя
+    acc += dt;
+    if (!auto || acc >= 66) { acc = 0; draw(); }
     if (key) SAVED.set(key, q);
-    if (spin && !still || drag || Math.abs(vx) + Math.abs(vy) > 1e-4) raf = requestAnimationFrame(frame);
+    if (spin && !still || drag || Math.abs(vx) + Math.abs(vy) > 1e-4) {
+      // при медленном самовращении следующий кадр — через таймер (~15 в секунду): без пробуждения на каждый кадр экрана, экономия заряда
+      if (auto) tmr = setTimeout(() => { tmr = 0; raf = requestAnimationFrame(frame); }, 50);
+      else raf = requestAnimationFrame(frame);
+    }
   }
-  const kick = () => { if (!raf) { lastT = 0; raf = requestAnimationFrame(frame); } };
+  const kick = () => { if (tmr) { clearTimeout(tmr); tmr = 0; } if (!raf) { lastT = 0; raf = requestAnimationFrame(frame); } };
 
   canvas.style.touchAction = 'none';
   canvas.addEventListener('pointerdown', (e) => {
@@ -346,6 +356,15 @@ export function stoneView(canvas, { seed = 1, hours = 0, detail = 3, spin = true
   canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('click', (e) => { if (!tapped || !onTap) return; tapped = false; e.stopPropagation(); onTap(); });
   onVisibility(canvas, (vis) => { if (vis) kick(); else saveQ(key, q); });
+  // вне экрана (главная прокручена вниз) камень не рисуется; без IntersectionObserver — как раньше, всегда
+  if (typeof IntersectionObserver !== 'undefined') {
+    io = new IntersectionObserver((es) => {
+      const e = es[es.length - 1]; if (!e) return;
+      if (!canvas.isConnected) { io.disconnect(); io = null; return; }
+      const was = inView; inView = e.isIntersecting; if (inView && !was) kick();
+    });
+    io.observe(canvas);
+  }
 
   kick();
   return {

@@ -4,7 +4,7 @@ import { test, expect } from './melete.js';
 test('Библия: сплошное рабочее пространство, без карточки вокруг текста', async ({ page, melete, errors }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open({ settings: { church: true } });
-  await melete.tab('bible');
+  await melete.click('#main [data-act="bible"]'); await page.waitForTimeout(700); // Библия — строкой на главной (12.12.2026)
   await page.waitForSelector('.bwrap .bv', { timeout: 15_000 });
   const host = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('.btab')); return { bg: c.backgroundColor, br: c.borderRadius, pad: c.padding }; });
   expect(host.bg).toBe('rgba(0, 0, 0, 0)'); expect(host.br).toBe('0px'); expect(host.pad).toBe('0px');
@@ -21,7 +21,8 @@ test('«Вместе» — кнопка в Библии, а не отдельн�
   await melete.open({ settings: { church: true } });
   await melete.tab('tools');
   await expect(page.locator('[data-open-tool="together"]')).toHaveCount(0);
-  await melete.tab('bible');
+  await melete.tab('home');
+  await melete.click('#main [data-act="bible"]'); await page.waitForTimeout(700); // Библия — строкой на главной (12.12.2026)
   await page.waitForSelector('.bwrap .bv', { timeout: 15_000 });
   await expect(page.locator('.bbar [data-x="btogether"]')).toHaveCount(1);
   const over = await page.evaluate(() => { const b = document.querySelector('.bbar'); return b.scrollWidth - b.clientWidth; });

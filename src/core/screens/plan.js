@@ -4,16 +4,17 @@
 // блока — подробности (название, от–до, повтор по дням, «только этот день», удалить). Смахивание по дню — соседний
 // день. Повторяющееся занятие, сдвинутое в одном дне, — вопрос «только этот день или все». Ниже — сумма недели и
 // перерывы по датам. Логика — src/core/schedule.js.
+import { pickField } from '../../ui/datepick.js';
 import { t, getLang } from '../../i18n/index.js';
 import { routinesOf } from '../routine.js';
-import { routineOptions } from './routine.js';
+import { routineOptions, templatesSheet } from './routine.js';
 import { modules } from '../../modules/index.js';
 import { moduleName } from '../modules.js';
 import { esc, sheet, snav, toast } from '../../ui/index.js';
 import { weekday } from '../time.js';
 import { weekdays } from './common.js';
 import { fmtDur } from '../format.js';
-import { planOf, savePlan, slotsOn, offOn, addSlot, editSlot, removeSlot, resetDay, addOff, removeOff, prune, weekMin, minOf, hmOf, snap, dateKey, durOf, STEP } from '../schedule.js';
+import { scaleWeek, planOf, savePlan, slotsOn, offOn, addSlot, editSlot, removeSlot, resetDay, addOff, removeOff, prune, weekMin, minOf, hmOf, snap, dateKey, durOf, STEP } from '../schedule.js';
 
 const DAY = 86400000, PX = 52; // пикселей на час
 const mid = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -44,12 +45,12 @@ export function planHTML(app) {
   const mins = weekMin(p), days = new Set(p.slots.flatMap((s) => s.days)).size;
   return '<div class="hdr">' + t('plan.title') + '</div><div class="plan">' + strip + head +
     '<div class="pscroll" data-noswipe><div class="pgrid' + (off ? ' isoff' : '') + '" style="height:' + 24 * PX + 'px">' + hours + now + blocks + '</div></div>' +
-    '<p class="ftr">' + t('plan.hint') + '</p></div>' +
-    '<div class="wkinfo"><div class="wkhead"><span>' + t('plan.week') + '</span><b class="num">' + (mins ? fmtDur(mins * 60) + ' · ' + t('plan.nDays', { n: days }) : t('plan.empty')) + '</b></div>' + wkBars(p, w0, WD, today) + '</div>' +
-    '<p class="ftr">' + t('plan.weekHint') + '</p>' +
+    '</div>' +
+    '<div class="wkinfo"><button class="wkhead" data-pl="goal" style="all:unset;display:flex;justify-content:space-between;width:100%;cursor:pointer" aria-label="' + esc(t('plan.goal')) + '"><span>' + t('plan.week') + '</span><b class="num">' + (mins ? fmtDur(mins * 60) + ' · ' + t('plan.nDays', { n: days }) : t('plan.empty')) + ' ✎</b></button>' + wkBars(p, w0, WD, today) + '</div>' +
+    '' +
     '<div class="hdr">' + t('plan.breaks') + '</div><div class="group">' + p.off.map((o) => '<div class="cell"><span class="grow"><span>' + esc(o.title || t('plan.break')) + '</span><span class="st l2" style="display:block;font-size:13px">' +
       esc(o.from === o.to ? dShort(new Date(o.from + 'T12:00').getTime()) : dShort(new Date(o.from + 'T12:00').getTime()) + ' — ' + dShort(new Date(o.to + 'T12:00').getTime())) + '</span></span><button class="ic sm plain" data-poff="' + esc(o.id) + '" aria-label="' + esc(t('plan.delBreak')) + '">×</button></div>').join('') +
-    '<button class="cell act" data-pl="addoff">' + t('plan.addBreak') + '</button></div><p class="ftr">' + t('plan.breaksHint') + '</p>';
+    '<button class="cell act" data-pl="addoff">' + t('plan.addBreak') + '</button></div>';
 }
 
 // После отрисовки: прокрутка дня — к прежнему месту или к первому занятию (иначе к 7:00)
@@ -75,6 +76,12 @@ const toolList = () => modules.filter((m) => !m.tab && !m.inner && m.id !== 'tim
 const toolTitle = (id) => { const m = modules.find((x) => x.id === id); return m ? moduleName(m) : ''; };
 const toolOptions = (cur) => '<option value=""' + (cur ? '' : ' selected') + '>' + esc(t('rt.noTool')) + '</option>' + toolList().map((m) => '<option value="' + m.id + '"' + (cur === m.id ? ' selected' : '') + '>' + esc(moduleName(m)) + '</option>').join('');
 
+// План занятия: выбор из своих планов и вход в «Заготовки» (14.12.2026 — вход пропал вместе с блоком планов на экране «Песни»
+// 01.12; выбранная заготовка копируется в планы и сразу ставится этому занятию)
+const routineCell = (st, cur) => '<div class="cell" data-prt><span class="grow">' + t('rt.title1') + '</span>' +
+  (routinesOf(st).length ? '<select class="sortsel" data-proutine aria-label="' + esc(t('rt.title1')) + '">' + routineOptions(st, cur) + '</select>' : '') +
+  (st.toolsOnly ? '' : '<button type="button" class="link" data-ptpl>' + t('rt.tpl') + '</button>') + '</div>';
+
 function slotSheet(app, slot, done) {
   const p = planOf(app.store.state.settings), isNew = !slot.id, WD = weekdays(), d = sel;
   const regular = isNew ? true : !slot.once;
@@ -82,17 +89,27 @@ function slotSheet(app, slot, done) {
   let onlyDay = !isNew && slot.once;
   const api = sheet(() => snav(t(isNew ? 'plan.new' : 'plan.edit'), { left: '<button class="link l" data-close>' + t('ui.cancel') + '</button>', right: '<button class="link b r" data-psave>' + t('ui.save') + '</button>' }) +
     '<div class="group"><label class="cell"><input class="inp grow" data-pt placeholder="' + esc(t('plan.titlePh')) + '" value="' + esc(slot.title || '') + '" maxlength="60" style="border:0;background:none;font-size:17px"></label>' +
-    '<div class="cell ptimes"><input type="time" class="inp num" data-pfrom value="' + esc(slot.from) + '" step="900" aria-label="' + esc(t('plan.from')) + '"><span class="l2">—</span><input type="time" class="inp num" data-pto value="' + esc(slot.to) + '" step="900" aria-label="' + esc(t('plan.to')) + '"></div>' +
+    '<div class="cell ptimes">' + pickField('time', { value: slot.from, aria: t('plan.from'), attrs: 'data-pfrom', nat: 'inp num', step: 15 }) + '<span class="l2">—</span>' + pickField('time', { value: slot.to, aria: t('plan.to'), attrs: 'data-pto', nat: 'inp num', step: 15 }) + '</div>' +
     '<div class="cellcol"><span class="l2" style="font-size:13px">' + t('plan.repeat') + '</span><div class="gfdays" style="margin-top:8px">' + WD.map((n, i) => '<button type="button" class="gfday' + (days.has(i) && !onlyDay ? ' on' : '') + '" data-pdw="' + i + '" aria-pressed="' + (days.has(i) && !onlyDay) + '">' + esc(String(n).slice(0, 2)) + '</button>').join('') + '</div>' +
     '<label class="pchk"><input type="checkbox" data-ponly' + (onlyDay ? ' checked' : '') + '> ' + esc(t('plan.onlyThis', { d: dShort(d) })) + '</label></div>' +
     '<label class="cell"><span class="grow">' + t('rt.tool') + '</span><select class="sortsel" data-ptool aria-label="' + esc(t('rt.tool')) + '">' + toolOptions(slot.tool) + '</select></label>' +
     (app.store.songs().length ? '<label class="cell"><span class="grow">' + t('plan.song') + '</span><select class="sortsel" data-psong aria-label="' + esc(t('plan.song')) + '"><option value="">' + esc(t('rt.noSong')) + '</option>' + app.store.songs().slice().sort((a, b) => a.title.localeCompare(b.title)).map((x) => '<option value="' + esc(x.id) + '"' + (x.id === slot.songId ? ' selected' : '') + '>' + esc(x.title) + '</option>').join('') + '</select></label>' : '') +
-    (routinesOf(app.store.state.settings).length ? '<label class="cell"><span class="grow">' + t('rt.title1') + '</span><select class="sortsel" data-proutine aria-label="' + esc(t('rt.title1')) + '">' + routineOptions(app.store.state.settings, slot.routine) + '</select></label>' : '') + '</div>' +
+    (routinesOf(app.store.state.settings).length || !app.store.state.settings.toolsOnly ? routineCell(app.store.state.settings, slot.routine) : '') + '</div>' +
     (isNew ? '' : '<div class="group" style="margin-top:16px"><button class="cell danger center" data-pdel>' + t('plan.delete') + '</button></div>'),
   (el) => {
     el.addEventListener('click', (e) => {
       const w = e.target.closest('[data-pdw]');
       if (w) { const i = +w.dataset.pdw; if (days.has(i)) days.delete(i); else days.add(i); w.classList.toggle('on', days.has(i)); w.setAttribute('aria-pressed', days.has(i)); el.querySelector('[data-ponly]').checked = false; onlyDay = false; return; }
+      if (e.target.closest('[data-ptpl]')) {
+        // «Заготовки» поверх; после выбора (и после правки плана) перестраивается только строка плана — введённое выше не теряется
+        const st = app.store.state.settings, had = new Set(routinesOf(st).map((r) => r.id));
+        templatesSheet(app, () => {
+          const cell = el.querySelector('[data-prt]'); if (!cell) return;
+          const fresh = routinesOf(st).find((r) => !had.has(r.id)), cur = (el.querySelector('[data-proutine]') || {}).value;
+          cell.outerHTML = routineCell(st, fresh ? fresh.id : cur);
+        });
+        return;
+      }
       if (e.target.closest('[data-psave]')) {
         const from = el.querySelector('[data-pfrom]').value, to = el.querySelector('[data-pto]').value, title0 = el.querySelector('[data-pt]').value.trim();
         const routine = (el.querySelector('[data-proutine]') || {}).value || undefined;
@@ -124,12 +141,27 @@ export function toolSlotSheet(app, tool) {
   slotSheet(app, s || { from: '19:00', to: '19:30', title: toolTitle(tool), tool }, () => app.store.settingsChanged());
 }
 
+// Недельная норма часами: растягивает или сжимает все блоки расписания поровну
+function goalSheet(app, done) {
+  const p0 = planOf(app.store.state.settings);
+  if (!p0.slots.length) { toast(t('plan.goalEmpty')); return; }
+  let h = Math.round(weekMin(p0) / 15) / 4;
+  const api = sheet(() => snav(t('plan.goal'), { left: '<button class="link l" data-close>' + t('ui.cancel') + '</button>', right: '<button class="link b r" data-gsave>' + t('ui.save') + '</button>' }) +
+    '<div class="group"><div class="cell"><button class="ic" data-g="-1" aria-label="−1">−1</button><button class="ic" data-g="-.5" aria-label="−0,5">−½</button><span class="grow num" style="text-align:center;font-size:28px" data-gval>' + t('plan.goalH', { n: h }) + '</span><button class="ic" data-g=".5" aria-label="+0,5">+½</button><button class="ic" data-g="1" aria-label="+1">+1</button></div></div><p class="ftr">' + t('plan.goalHint') + '</p>', (el) => {
+    el.addEventListener('click', (e) => {
+      const g = e.target.closest('[data-g]');
+      if (g) { h = Math.max(0.5, Math.min(50, h + +g.dataset.g)); el.querySelector('[data-gval]').textContent = t('plan.goalH', { n: h }); return; }
+      if (e.target.closest('[data-gsave]')) { const q = planOf(app.store.state.settings); scaleWeek(q, h * 60); api.close(); commit(app, q, done); }
+    });
+  });
+}
+
 function offSheet(app, done) {
   const k = dateKey(sel);
   const api = sheet(() => snav(t('plan.addBreak'), { left: '<button class="link l" data-close>' + t('ui.cancel') + '</button>', right: '<button class="link b r" data-osave>' + t('ui.save') + '</button>' }) +
     '<div class="group"><label class="cell"><input class="inp grow" data-ot placeholder="' + esc(t('plan.breakPh')) + '" maxlength="60" style="border:0;background:none;font-size:17px"></label>' +
-    '<label class="cell"><span class="grow">' + t('plan.from') + '</span><input type="date" class="inp" data-of value="' + k + '"></label><label class="cell"><span class="grow">' + t('plan.to') + '</span><input type="date" class="inp" data-oto value="' + k + '"></label></div>' +
-    '<p class="ftr">' + t('plan.breaksHint') + '</p>', (el) => el.addEventListener('click', (e) => {
+    '<label class="cell"><span class="grow">' + t('plan.from') + '</span>' + pickField('date', { value: k, aria: t('plan.from'), attrs: 'data-of' }) + '</label><label class="cell"><span class="grow">' + t('plan.to') + '</span>' + pickField('date', { value: k, aria: t('plan.to'), attrs: 'data-oto' }) + '</label></div>' +
+    '', (el) => el.addEventListener('click', (e) => {
     if (!e.target.closest('[data-osave]')) return;
     const q = planOf(app.store.state.settings);
     addOff(q, el.querySelector('[data-of]').value, el.querySelector('[data-oto]').value, el.querySelector('[data-ot]').value.trim());
@@ -150,6 +182,7 @@ export function bindPlan(el, app, done) {
       if (k === 'prev') go(addDays(sel, -7)); else if (k === 'next') go(addDays(sel, 7)); else if (k === 'today') go(Date.now());
       else if (k === 'reset') commit(app, resetDay(p, sel), () => done(true));
       else if (k === 'addoff') offSheet(app, () => done(true));
+      else if (k === 'goal') goalSheet(app, () => done(true));
       return;
     }
     if ((b = g('[data-poff]'))) { commit(app, removeOff(planOf(app.store.state.settings), b.dataset.poff), () => done(true)); return; }

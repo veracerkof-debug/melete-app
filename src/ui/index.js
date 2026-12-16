@@ -34,8 +34,9 @@ export const stepper = (name, label) =>
   '<button type="button" data-step="' + name + '" data-d="1" aria-label="' + esc(t('ui.more')) + '">+</button></span>';
 
 // Круглая кнопка-иконка с подписью для чтения с экрана
-export const icb = (attrs, icon, label, cls) =>
-  '<button type="button" class="ic' + (cls ? ' ' + cls : '') + '" ' + attrs + ' aria-label="' + esc(label) + '" title="' + esc(label) + '">' + icon + '</button>';
+// cap — короткая подпись под значком (слово автора 27.11.2026): видна в полном окне, пока в Оформлении не выключены «Подписи под значками»
+export const icb = (attrs, icon, label, cls, cap) =>
+  '<button type="button" class="ic' + (cls ? ' ' + cls : '') + '" ' + attrs + ' aria-label="' + esc(label) + '" title="' + esc(label) + '"' + (cap ? ' data-cap="' + esc(cap) + '"' : '') + '>' + icon + '</button>';
 
 // Заголовок шторки: слева, по центру, справа
 export const snav = (title, { left = '<span></span>', right = '<button class="link b r" data-close>' + esc(t('ui.done')) + '</button>' } = {}) =>
@@ -45,6 +46,11 @@ export const snav = (title, { left = '<span></span>', right = '<button class="li
 
 let layer = null;
 const stack = [];
+// Последняя строка шторки настроек инструмента — «Инструкция» (разбор экранов 14.12.2026: одна ⚙ в шапке окна, screens/tools.js).
+// ⚙ шапки ставит «хвост» и нажимает собственную кнопку настроек модуля; первая шторка, открытая в ближайшие 1,5 с, получает
+// внизу строку { label, icon, run }. Шторки модулей не меняются: строку добавляет сама шторка при каждой перерисовке
+let pendingTail = null;
+export function sheetTail(tail) { pendingTail = tail ? { ...tail, until: Date.now() + 1500 } : null; }
 
 // Открыть нижнюю шторку. render() → html; init(el, api) — один раз после открытия; onClose — после закрытия.
 // Возвращает api: { el, close(), update() } — update перерисовывает, сохраняя прокрутку
@@ -142,7 +148,7 @@ function trackKeyboard() {
     const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
     document.documentElement.style.setProperty('--kb', (kb > 80 ? kb : 0) + 'px'); // меньше 80 — не клавиатура (адресная строка, жесты)
     const a = document.activeElement;
-    if (kb > 80 && a && a.closest && a.closest('.sheet') && a.scrollIntoView) setTimeout(() => { try { a.scrollIntoView({ block: 'nearest' }); } catch { /* */ } }, 60);
+    if (kb > 80 && a && a.closest && a.closest('.sheet') && !a.closest('.aichat') && a.scrollIntoView) setTimeout(() => { try { a.scrollIntoView({ block: 'nearest' }); } catch { /* */ } }, 60);
   };
   vv.addEventListener('resize', set); vv.addEventListener('scroll', set); set();
 }
@@ -161,11 +167,14 @@ export function sheet(render, init, { onClose, hints } = {}) {
   scrim.style.zIndex = 46 + stack.length; // над сценой (45): шторки списка и состава открываются прямо на сцене
   scrim.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"></div>';
   const el = scrim.firstChild;
+  const tail = pendingTail && Date.now() < pendingTail.until ? pendingTail : null;
+  pendingTail = null;
+  const tailHTML = () => (tail ? '<div class="group sheettail"><button type="button" class="cell" data-sheet-tail>' + (tail.icon ? '<span class="stlic" aria-hidden="true">' + tail.icon + '</span>' : '') + '<span class="grow">' + esc(tail.label) + '</span>' + icons.chev + '</button></div>' : '');
   const api = {
     el,
     update() {
       const y = el.scrollTop;
-      el.innerHTML = '<div class="grab"></div>' + withText(render); // настройки — с текстом и в «Минимале» без текста
+      el.innerHTML = '<div class="grab"></div>' + withText(render) + tailHTML(); // настройки — с текстом и в «Минимале» без текста
       foldHints(el, hints === 'drop');
       el.scrollTop = y;
     },
@@ -183,6 +192,7 @@ export function sheet(render, init, { onClose, hints } = {}) {
   };
   scrim.addEventListener('click', (e) => {
     if (e.target === scrim || e.target.closest('[data-close]')) { api.close(); return; }
+    if (tail && e.target.closest('[data-sheet-tail]')) { api.close(); tail.run(); }
   });
   document.addEventListener('keydown', onKey);
   layer.appendChild(scrim);
@@ -200,6 +210,7 @@ export function sheet(render, init, { onClose, hints } = {}) {
   });
   el.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
+    if (document.documentElement.classList.contains('sorting')) { drag = null; el.classList.remove('dragging'); el.style.transform = ''; return; } // что-то внутри шторки перетаскивают (удержание) — шторка не ползёт за пальцем
     drag.dy = Math.max(0, e.clientY - drag.y);
     if (!drag.head && drag.dy < 8) return;
     if (drag.dy > 4) { el.classList.add('dragging'); el.style.transform = 'translateY(' + drag.dy + 'px)'; scrim.style.backgroundColor = 'rgba(0,0,0,' + Math.max(0, 0.4 - drag.dy / 900) + ')'; }

@@ -508,7 +508,7 @@ export function gemView(canvas, { gem, seed = 1, frac = 0, spin = true } = {}) {
   // стоит прямо (вершины вверх), чуть наклонён к зрителю — видно головку; поворот вокруг оси — свой у каждого
   let q = SAVED.get(key) || norm4(qmul(qaxis(0, 0, 1, (r() - 0.5) * 0.2), qmul(qaxis(1, 0, 0, -(0.25 + r() * 0.2)), qaxis(0, 1, 0, r() * 6.28))));
   let vx = 0, vy = 0, drag = null, raf = 0, lastT = 0, moved = 0, acc = 99;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lite');
   const draw = () => {
     const dpr = Math.min(2.5, window.devicePixelRatio || 1), W = canvas.clientWidth, H = canvas.clientHeight;
     if (!W || !H) return;

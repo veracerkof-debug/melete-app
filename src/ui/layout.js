@@ -208,18 +208,21 @@ function blockGesture(e, blk, api, lay) {
 
 // Правка экрана. root — корень экрана (на нём слушаются события); apiOrFn → { lay, ids, name(id), save(), render(), t, busy?(), live?(id, z, blk) — размер тянется, defaults?(lay) — вид «как было» }.
 // skip — элементы со своим удержанием или перетаскиванием (пэды, крутилки, строки списка): на них правка не включается.
-export function bindLayout(root, apiOrFn, skip = '') {
+export function bindLayout(root, apiOrFn, skip = '', opts = {}) {
   const A = () => (typeof apiOrFn === 'function' ? apiOrFn() : apiOrFn);
   const leave = (api, lay) => { setEditing(lay, false); root.classList.remove('lyedit'); api.save(); api.render(); };
-  // вход — удержание блока, только в тишине
-  onHold(root, '[data-lb]', (el, e) => {
+  // вход: только в тишине
+  const enter = (e) => {
     const api = A(), lay = normLay(api.lay);
-    if (EDIT.has(lay)) return;
-    if (skip && e && e.target && e.target.closest && e.target.closest(skip)) return;
-    if (api.busy && api.busy()) { toast(api.t('lay.busy')); return; }
-    if (typeof matchMedia === 'function' && matchMedia('(orientation: landscape) and (max-height: 520px)').matches) { toast(api.t('lay.rotate')); return; } // сетка сцены на боку другая — вид правят стоя
+    if (EDIT.has(lay)) return false;
+    if (skip && e && e.target && e.target.closest && e.target.closest(skip)) return false;
+    if (api.busy && api.busy()) { toast(api.t('lay.busy')); return false; }
+    if (typeof matchMedia === 'function' && matchMedia('(orientation: landscape) and (max-height: 520px)').matches) { toast(api.t('lay.rotate')); return false; } // сетка сцены на боку другая — вид правят стоя
     setEditing(lay, true); root.classList.add('lyedit'); api.render();
-  });
+    return true;
+  };
+  // удержание блока — вход в правку (слово автора 29.11.2026: на сцене и в пульте вход только кнопкой — opts.gesture === false)
+  if (opts.gesture !== false) onHold(root, '[data-lb]', (el, e) => { enter(e); });
   // в правке события управления забираем себе (capture), чтобы они не доходили до жестов и кнопок экрана
   root.addEventListener('click', (e) => {
     const api = A(), lay = normLay(api.lay);
@@ -244,32 +247,23 @@ export function bindLayout(root, apiOrFn, skip = '') {
     if (!g || !root.contains(g)) { const blk = e.target.closest && e.target.closest('.lyb.ed'); if (blk && root.contains(blk)) { e.stopPropagation(); blockGesture(e, blk, api, lay); } return; } // ничего из экрана не звучит и не нажимается
     e.preventDefault(); e.stopPropagation();
     const blk = g.closest('.lyb'), inner = blk.querySelector(':scope > .lyi'), id = blk.dataset.lb;
-    // граница между блоками, как разделитель окон (слово автора 26.11.2026): тянем вниз — этот блок растёт, следующий под ним сужается на столько же,
-    // тянем вверх — наоборот; у последнего блока граница двигает только его
-    const all = [...root.querySelectorAll('.lyb.ed')], bi = all.indexOf(blk);
-    let nb = all[bi + 1]; if (nb && nb.parentElement === blk.parentElement && blk.parentElement.classList.contains('lyrow')) nb = all[bi + 2];
-    const ninner = nb && nb.querySelector(':scope > .lyi'), nid = nb && nb.dataset.lb;
-    const h0 = inner.getBoundingClientRect().height, hn0 = ninner ? ninner.getBoundingClientRect().height : 0, y0 = e.clientY;
-    let s = scaleOf(lay, id), sn = nid ? scaleOf(lay, nid) : 1;
+    // граница под блоком (слово автора 08.12.2026): везде одинаково — тянем вниз, этот блок растёт, вверх — уменьшается; соседние блоки не трогаются
+    // (раньше сосед сжимался на столько же, и у разных блоков граница вела себя по-разному). Свободное место берёт на себя текст
+    const h0 = inner.getBoundingClientRect().height, y0 = e.clientY;
+    let s = scaleOf(lay, id);
     try { g.setPointerCapture(e.pointerId); } catch { /* без захвата — события идут по окну */ }
     const move = (ev) => {
-      let dy = ev.clientY - y0;
-      if (ninner) dy = Math.max(-(h0 - 40), Math.min(hn0 - 40, dy)); // ни один блок не уже 40 px
+      const dy = ev.clientY - y0;
       const want = Math.max(40, h0 + dy), cur = inner.getBoundingClientRect().height || h0;
       s = clampScale(s * Math.pow(want / cur, 1.4)); // высота растёт не пропорционально размеру — подгоняем по факту
       blk.style.setProperty('--lz', s); blk.dataset.z = tierOf(s); if (api.live) api.live(id, s, blk);
-      if (ninner) {
-        const wantN = Math.max(40, hn0 - dy), curN = ninner.getBoundingClientRect().height || hn0;
-        sn = clampScale(sn * Math.pow(wantN / curN, 1.4));
-        nb.style.setProperty('--lz', sn); nb.dataset.z = tierOf(sn); if (api.live) api.live(nid, sn, nb);
-      }
     };
     const end = () => {
       g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', end); g.removeEventListener('pointercancel', end);
       if (Math.abs(s - 1) < 0.03) delete lay.size[id]; else lay.size[id] = s;
-      if (nid) { if (Math.abs(sn - 1) < 0.03) delete lay.size[nid]; else lay.size[nid] = sn; }
       api.save(); api.render();
     };
     g.addEventListener('pointermove', move); g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
   }, true);
+  return { toggle() { const api = A(), lay = normLay(api.lay); if (EDIT.has(lay)) { leave(api, lay); return false; } return enter(); }, editing: () => EDIT.has(normLay(A().lay)) };
 }

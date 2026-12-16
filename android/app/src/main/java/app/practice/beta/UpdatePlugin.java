@@ -7,6 +7,8 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
+import android.app.PendingIntent;
+import android.content.pm.PackageInstaller;
 import android.provider.Settings;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
@@ -21,7 +23,9 @@ import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileInputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.TimeUnit;
@@ -81,46 +85,87 @@ public class UpdatePlugin extends Plugin {
     private static volatile long ownGot = 0, ownTotal = -1;
     private static volatile int ownState = 0; // 0 — нет, 1 — идёт, 2 — готово, 3 — сбой
     private static volatile boolean ownStop = false;
+    private static volatile String ownReason = ""; // причина сбоя словами для журнала (правило 15): «HTTP 503», «timeout: …», «space», «stopped»
     private static Thread ownThread = null;
 
-    private void ownDownload(String url) {
+    // Исключение → короткая причина (JS по ней же выбирает строку для человека: net / timeout / space / stopped / cut / HTTP n)
+    static String why(Exception e) {
+        String m = String.valueOf(e.getMessage());
+        if (m.startsWith("HTTP ") || m.equals("stopped") || m.startsWith("cut ") || m.equals("redirects") || m.equals("rename")) return m;
+        if (e instanceof java.net.UnknownHostException) return "net: UnknownHostException " + m;
+        if (e instanceof java.net.SocketTimeoutException) return "timeout: " + m;
+        if (e instanceof java.net.ConnectException || e instanceof java.net.NoRouteToHostException) return "net: " + e.getClass().getSimpleName() + " " + m;
+        if (m.contains("ENOSPC") || m.toLowerCase().contains("no space")) return "space: " + m;
+        return e.getClass().getSimpleName() + ": " + m;
+    }
+
+    // Докачка: недокачанный .part той же сборки (prefs ownBuild) продолжается заголовком Range; сервер не умеет (ответ 200) — заново
+    private void ownDownload(String url, long build) {
         ownStop = true;
         if (ownThread != null) { try { ownThread.join(2000); } catch (InterruptedException ignored) { } }
-        ownStop = false; ownGot = 0; ownTotal = -1; ownState = 1;
+        ownStop = false; ownGot = 0; ownTotal = -1; ownState = 1; ownReason = "";
         final File f = apk(), part = new File(f.getPath() + ".part");
+        final android.content.SharedPreferences pr = UpdateBg.prefs(getContext());
         ownThread = new Thread(() -> {
             HttpURLConnection h = null;
             try {
                 if (f.exists()) f.delete();
+                long start = part.exists() && build > 0 && pr.getLong("ownBuild", 0) == build ? part.length() : 0;
+                if (start == 0 && part.exists()) part.delete();
+                pr.edit().putLong("ownBuild", build).apply();
                 String u = url;
+                int code = 0;
                 for (int i = 0; i < 6; i++) { // GitHub отдаёт файл переадресацией на другой адрес
                     h = (HttpURLConnection) new URL(u).openConnection();
                     h.setInstanceFollowRedirects(false);
                     h.setConnectTimeout(20000); h.setReadTimeout(30000);
-                    int code = h.getResponseCode();
+                    if (start > 0) h.setRequestProperty("Range", "bytes=" + start + "-");
+                    code = h.getResponseCode();
                     if (code >= 300 && code < 400 && h.getHeaderField("Location") != null) { u = h.getHeaderField("Location"); h.disconnect(); h = null; continue; }
-                    if (code != 200) throw new Exception("HTTP " + code);
+                    if (code == 416) { part.delete(); throw new Exception("HTTP 416"); }
+                    if (code != 200 && code != 206) throw new Exception("HTTP " + code);
                     break;
                 }
                 if (h == null) throw new Exception("redirects");
-                ownTotal = h.getContentLengthLong();
+                boolean resume = code == 206 && start > 0;
+                if (!resume) start = 0;
+                ownGot = start;
+                ownTotal = h.getContentLengthLong() > 0 ? start + h.getContentLengthLong() : -1;
                 byte[] buf = new byte[1 << 16];
-                try (InputStream in = h.getInputStream(); FileOutputStream out = new FileOutputStream(part)) {
+                try (InputStream in = h.getInputStream(); FileOutputStream out = new FileOutputStream(part, resume)) {
                     int n;
                     while ((n = in.read(buf)) > 0) {
-                        if (ownStop) throw new Exception("cancel");
+                        if (ownStop) throw new Exception("stopped");
                         out.write(buf, 0, n); ownGot += n;
                     }
                 }
-                if (ownTotal > 0 && ownGot != ownTotal) throw new Exception("short");
+                if (ownTotal > 0 && ownGot != ownTotal) throw new Exception("cut " + ownGot + "/" + ownTotal);
                 if (!part.renameTo(f)) throw new Exception("rename");
+                pr.edit().remove("ownBuild").apply();
                 ownState = 2;
             } catch (Exception e) {
-                part.delete();
+                ownReason = why(e); // .part остаётся — следующая попытка продолжит; битый (rename, 416) стирается выше или перезаписывается
+                if (ownReason.equals("rename")) part.delete();
                 ownState = 3;
             } finally { if (h != null) h.disconnect(); }
         });
         ownThread.start();
+    }
+
+    // Код отказа системного загрузчика → причина словами
+    static String dmWhy(int r) {
+        if (r >= 100 && r < 600) return "HTTP " + r;
+        switch (r) {
+            case 1001: return "file: ошибка файла";
+            case 1002: return "HTTP unhandled";
+            case 1004: return "net: ошибка данных HTTP";
+            case 1005: return "net: слишком много переадресаций";
+            case 1006: return "space: мало места";
+            case 1007: return "file: нет носителя";
+            case 1008: return "cut: нельзя докачать";
+            case 1009: return "file: файл уже есть";
+            default: return "unknown " + r;
+        }
     }
 
     // Убрать из системного загрузчика прежние скачивания обновления (например, «только Wi-Fi» со вчера)
@@ -144,7 +189,8 @@ public class UpdatePlugin extends Plugin {
         try {
             dropQueued();
             if (!wifi) {
-                ownDownload(url);
+                Integer bd = call.getInt("build");
+                if (!(ownState == 1 && !ownStop && ownThread != null && ownThread.isAlive())) ownDownload(url, bd == null ? 0 : bd); // уже идёт — второй не начинать
                 JSObject o = new JSObject();
                 o.put("id", -1);
                 call.resolve(o);
@@ -175,18 +221,20 @@ public class UpdatePlugin extends Plugin {
         long id = v instanceof Number ? ((Number) v).longValue() : -1L;
         JSObject o = new JSObject();
         if (id < 0) { // своё скачивание
-            o.put("got", ownGot); o.put("total", ownTotal); o.put("reason", 0);
+            o.put("got", ownGot); o.put("total", ownTotal); o.put("via", "own");
             o.put("status", ownState == 2 ? (apk().exists() ? "done" : "fail") : ownState == 3 || ownState == 0 ? "fail" : "run");
+            o.put("reason", ownState == 3 ? ownReason : ownState == 0 ? "lost: процесс перезапущен" : ownState == 2 && !apk().exists() ? "file: файла нет" : "");
             call.resolve(o);
             return;
         }
         try (Cursor c = dm().query(new DownloadManager.Query().setFilterById(id))) {
-            if (c == null || !c.moveToFirst()) { o.put("status", "fail"); o.put("reason", "gone"); call.resolve(o); return; }
+            if (c == null || !c.moveToFirst()) { o.put("status", "fail"); o.put("via", "dm"); o.put("reason", "stopped: загрузка убрана системой"); call.resolve(o); return; }
             int st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
             int reason = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
             o.put("got", c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)));
             o.put("total", c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)));
-            o.put("reason", reason);
+            o.put("via", "dm");
+            o.put("reason", st == DownloadManager.STATUS_FAILED ? dmWhy(reason) : st == DownloadManager.STATUS_SUCCESSFUL && !apk().exists() ? "file: файла нет" : "");
             if (st == DownloadManager.STATUS_SUCCESSFUL) o.put("status", apk().exists() ? "done" : "fail");
             else if (st == DownloadManager.STATUS_FAILED) o.put("status", "fail");
             else if (st == DownloadManager.STATUS_PAUSED) o.put("status", "wait"); // ждёт Wi-Fi или сеть
@@ -221,6 +269,59 @@ public class UpdatePlugin extends Plugin {
             getContext().startActivity(i);
             call.resolve();
         } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    // Поставит ли Android обновление молча: Android 12+ и прошлую версию поставило само Melete через PackageInstaller
+    // (установщик записи — наш пакет). Первая установка этим способом спросит один раз, дальше — без вопросов
+    private boolean quietNow() {
+        if (Build.VERSION.SDK_INT < 31) return false;
+        try {
+            String who = getContext().getPackageManager().getInstallSourceInfo(getContext().getPackageName()).getInstallingPackageName();
+            return getContext().getPackageName().equals(who);
+        } catch (Exception e) { return false; }
+    }
+
+    // → { silent } — страница решает, можно ли ставить, пока приложение свёрнуто
+    @PluginMethod
+    public void quiet(PluginCall call) {
+        JSObject o = new JSObject();
+        o.put("silent", quietNow());
+        o.put("result", UpdateBg.prefs(getContext()).getString("instResult", ""));
+        call.resolve(o);
+    }
+
+    // Установка через PackageInstaller (USER_ACTION_NOT_REQUIRED на Android 12+): после неё установщиком записи становится Melete,
+    // и следующие обновления идут без вопросов. Итог приходит в InstallResultReceiver; успех — процесс заменяют и закрывают
+    @PluginMethod
+    public void installQuiet(PluginCall call) {
+        File f = apk();
+        if (!f.exists()) { call.reject("no file"); return; }
+        PackageInstaller.Session s = null;
+        try {
+            Context c = getContext();
+            UpdateBg.prefs(c).edit().remove("instResult").apply();
+            PackageInstaller pi = c.getPackageManager().getPackageInstaller();
+            PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            p.setAppPackageName(c.getPackageName());
+            if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+            int id = pi.createSession(p);
+            s = pi.openSession(id);
+            try (InputStream in = new FileInputStream(f); OutputStream out = s.openWrite("melete", 0, f.length())) {
+                byte[] buf = new byte[1 << 16];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                s.fsync(out);
+            }
+            Intent it = new Intent(c, InstallResultReceiver.class).setPackage(c.getPackageName());
+            int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            s.commit(PendingIntent.getBroadcast(c, id, it, fl).getIntentSender());
+            s.close();
+            s = null;
+            call.resolve();
+        } catch (Exception e) {
+            if (s != null) { try { s.abandon(); s.close(); } catch (Exception ignored) { } }
+            call.reject(String.valueOf(e.getMessage()));
+        }
     }
 
     // Системный установщик со скачанным APK

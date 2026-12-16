@@ -29,8 +29,19 @@ describe('журнал', () => {
     log('js', 'RangeError: y', 'e');
     log('app', 'событие', 'i'); log('app', 'событие', 'i'); // обычные события не склеиваются
     const m = entries().map((l) => l[3]);
-    expect(m.filter((x) => x === 'TypeError: x').length).toBe(1);
+    expect(m.filter((x) => x.startsWith('TypeError: x')).length).toBe(1);
+    expect(m).toContain('TypeError: x ×50');
     expect(m).toContain('RangeError: y');
     expect(m.filter((x) => x === 'событие').length).toBe(2);
+  });
+});
+
+describe('сворачивание повторов', () => {
+  it('чередующиеся одинаковые предупреждения — две записи с ×N, а не сотни', () => {
+    const before = entries().length;
+    for (let i = 0; i < 20; i++) { log('dupt', 'сбой А', 'w'); log('dupt', 'сбой Б', 'w'); }
+    const mine = entries().slice(before).filter((l) => l[2] === 'dupt');
+    expect(mine.length).toBe(2);
+    expect(mine[0][3]).toMatch(/×20$/);
   });
 });

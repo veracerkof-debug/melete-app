@@ -24,6 +24,8 @@ android {
         // Родной код (ONNX Runtime) — для телефонов и приставок ARM (64 и 32 бита) и x86_64 (эмулятор проверки
         // перед выкладкой, Chromebook); 32-битный x86 (старые эмуляторы) не нужен — минус 41 МБ (модульность, шаг 2)
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
+        // Свой родной код — кодировщик MP3 (LAME, src/main/cpp): запись диктофона сразу в MP3 (Mp3Sink.java); страницы по 16 КБ (Android 15+)
+        externalNativeBuild { cmake { arguments '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON' } }
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
@@ -49,6 +51,7 @@ android {
             }
         }
     }
+    externalNativeBuild { cmake { path "src/main/cpp/CMakeLists.txt" } }
     buildTypes {
         debug {
             if (betaStore) signingConfig signingConfigs.beta

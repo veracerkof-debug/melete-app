@@ -2,11 +2,11 @@
 import { test, expect } from './melete.js';
 
 test('слух и ритм: снова два инструмента; места «Слуха и ритма» переходят к обоим', async ({ page, melete, errors }) => {
-  await melete.open({ settings: { quick: ['metro', 'train'], trainSplit: false } }); // как у версий 06–11.11
+  await melete.open({ settings: { radial: false, quick: ['metro', 'train'], trainSplit: false } }); // как у версий 06–11.11
   expect((await melete.settings()).quick).toEqual(['metro', 'ear', 'beat']);
-  await melete.tab('tools');
-  await expect(page.locator('.tgrid [data-open-tool="ear"]')).toHaveCount(1);
-  await expect(page.locator('.tgrid [data-open-tool="beat"]')).toHaveCount(0); // отдел «Ритм» — внутри плитки «Тренажёр» (groups.js)
+  await melete.tab('train'); // тренажёры — своя вкладка (12.12.2026)
+  await expect(page.locator('#main [data-open-tool="ear"]')).toHaveCount(1);
+  await expect(page.locator('#main [data-open-tool="beat"]')).toHaveCount(1);
   await expect(page.locator('.tgrid [data-open-tool="train"]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

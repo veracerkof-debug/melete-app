@@ -2,8 +2,8 @@
    инструмента и «дышит» (медленный свет и едва заметный вдох); подпись — нота и созвучие (C, Cm, C5, Csus4).
    «Пиано» — одна октава крупно: белые во всю высоту, чёрные поверх. */
 .dwrap{display:flex;flex-direction:column}
-.dgrid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:8px;height:min(68vh,640px);padding:2px}
-.dtile{position:relative;background:color-mix(in srgb,var(--tint) 7%,var(--cell));color:var(--ink);border-radius:4px;font-size:clamp(30px,6.4vh,52px);font-weight:500;letter-spacing:-.02em;
+.dgrid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:8px;height:min(calc(68 * var(--vh)),640px);padding:2px}
+.dtile{position:relative;background:color-mix(in srgb,var(--tint) 7%,var(--cell));color:var(--ink);border-radius:var(--r-1);font-size:clamp(30px,calc(6.4 * var(--vh)),52px);font-weight:500;letter-spacing:-.02em;
   display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 1px 2px rgba(0,0,0,.05);
   transition:transform .14s ease,background .2s,color .2s,box-shadow .3s}
 .dtile.sh{background:color-mix(in srgb,var(--tint) 22%,var(--cell));color:color-mix(in srgb,var(--ink) 78%,var(--bg))}
@@ -19,32 +19,32 @@
   0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--tint) 0%,transparent),inset 0 0 0 0 rgba(255,255,255,0);filter:brightness(1)}
   50%{box-shadow:0 0 26px 5px color-mix(in srgb,var(--tint) 70%,transparent),inset 0 0 30px rgba(255,255,255,.38);filter:brightness(1.28)}
 }
-.dkeys{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;height:min(68vh,640px);padding:2px;touch-action:none;user-select:none;-webkit-user-select:none}
+.dkeys{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;height:min(calc(68 * var(--vh)),640px);padding:2px;touch-action:none;user-select:none;-webkit-user-select:none}
 .dkey{display:flex;align-items:flex-end;justify-content:center;font-weight:600;transition:background .18s,color .18s,transform .1s;touch-action:none}
-.dkey.w{position:relative;background:color-mix(in srgb,var(--tint) 6%,var(--cell));color:var(--l2);border-radius:6px 6px 16px 16px;font-size:clamp(14px,3.4vh,22px);padding-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.dkey.w{position:relative;background:color-mix(in srgb,var(--tint) 6%,var(--cell));color:var(--l2);border-radius:6px 6px 16px 16px;font-size:clamp(14px,calc(3.4 * var(--vh)),22px);padding-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .dkey.b{position:absolute;top:2px;height:58%;width:calc((100% - 28px) / 7 * .64);left:calc(var(--i) * ((100% - 28px) / 7 + 4px) - (100% - 28px) / 7 * .32);
-  background:color-mix(in srgb,var(--ink) 86%,var(--tint));color:color-mix(in srgb,var(--bg) 70%,transparent);border-radius:0 0 12px 12px;font-size:clamp(11px,2.4vh,15px);padding-bottom:10px;z-index:1}
+  background:color-mix(in srgb,var(--ink) 86%,var(--tint));color:color-mix(in srgb,var(--bg) 70%,transparent);border-radius:0 0 12px 12px;font-size:clamp(11px,calc(2.4 * var(--vh)),15px);padding-bottom:10px;z-index:1}
 .dkey .acc{font-size:.8em}
 .dkey.on{background:var(--tint);color:var(--on-tint);animation:dbreath 5s ease-in-out infinite}
 .dkey.b.on{background:color-mix(in srgb,var(--tint) 88%,#000)}
 .dkey:active{transform:translateY(1px)}
-.dlatch{flex:none;min-height:40px;padding:0 12px;border-radius:12px;font-size:14px;font-weight:600;color:var(--l2);background:var(--fill)}
+.dlatch{flex:none;min-height:40px;padding:0 12px;border-radius:var(--r-3);font-size:14px;font-weight:600;color:var(--l2);background:var(--fill)}
 .dlatch.on{background:var(--tint);color:var(--on-tint)}
-.dstop{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;border:2px solid var(--l3)}
-.dstop span{width:22px;height:22px;border-radius:6px;border:2.2px solid var(--l2)}
+.dstop{width:52px;height:52px;border-radius:var(--r-3);display:flex;align-items:center;justify-content:center;border:2px solid var(--l3)}
+.dstop span{width:22px;height:22px;border-radius:var(--r-1);border:2.2px solid var(--l2)}
 .dstop.live{border-color:var(--tint)}
 .dstop.live span{background:var(--tint);border-color:var(--tint)}
 .dstop:disabled{opacity:.5}
 .dbar{display:flex;align-items:center;gap:6px;padding:8px 0 0;min-width:0}
-.layers{flex:1;min-width:0;display:flex;gap:4px;background:var(--fill);border-radius:12px;padding:3px}
-.lay{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px;min-height:40px;border-radius:9px;font-size:14px;font-weight:600;color:var(--l2)}
+.layers{flex:1;min-width:0;display:flex;gap:4px;background:var(--fill);border-radius:var(--r-3);padding:3px}
+.lay{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px;min-height:40px;border-radius:var(--r-2);font-size:14px;font-weight:600;color:var(--l2)}
 .lay.on{background:var(--tint);color:var(--on-tint)}
 .dstop{width:46px;height:46px;flex:none}
 .dstop,.lay,.dlatch{transition:transform .12s ease,background .15s,color .15s}
 .dstop:active,.lay:active,.dlatch:active{transform:scale(.9)}
 .pane .dwrap{flex:1;min-height:0}
 .pane .dgrid,.pane .dkeys{flex:1;height:auto;margin:0;min-height:0}
-.pane .dtile{font-size:clamp(18px,10cqmin,56px);border-radius:4px}
+.pane .dtile{font-size:clamp(18px,10cqmin,56px);border-radius:var(--r-1)}
 .pane .dbar{padding-top:8px}
 .pane.strip .dtile{font-size:clamp(14px,20cqh,28px);border-radius:3px}
 .pane.quarter .dtile{font-size:clamp(14px,9cqmin,34px);border-radius:3px}
@@ -62,13 +62,14 @@
 .pane.strip .dstop{width:40px;height:40px}
 @media (prefers-reduced-motion:reduce){.dtile.on,.dkey.on{animation:none}}
 .sgroup{padding:4px 14px}
-.sslider{padding:8px 0}
-.sslider+.sslider{border-top:.5px solid var(--sep)}
-.ssl{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
-.ssl b{font-weight:600;color:var(--tint-text)}
-.sslider .range{width:100%}
-.dsnd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.dsb{background:var(--cell);border-radius:14px;padding:10px 8px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:62px}
+.dsnd{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+/* «Тонкая настройка» — раскрывающийся список под простым: тембр, громкость, созвучие */
+.dfine{margin-top:14px}
+.dfine>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:15px;font-weight:600;color:var(--tint-text);list-style:none}
+.dfine>summary::-webkit-details-marker{display:none}
+.dfine>summary::before{content:'▸';font-size:13px;transition:transform .15s}
+.dfine[open]>summary::before{transform:rotate(90deg)}
+.dsb{background:var(--cell);border-radius:var(--r-3);padding:10px 8px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:62px}
 .dsb b{font-size:15px}
 .dsb span{font-size:11px;color:var(--l2);line-height:1.25}
 .dsb.on{box-shadow:0 0 0 2px #548591;background:color-mix(in srgb,#548591 10%,var(--cell))}
@@ -78,7 +79,7 @@
 /* Квинтовый круг: мажоры снаружи, миноры, уменьшённые внутри; аккорды тональности наверху — ярче, со ступенями */
 .dcirc{display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
 .dcirc svg{width:100%;height:100%;overflow:visible}
-.dcirc{height:min(72vh,680px)}
+.dcirc{height:min(calc(72 * var(--vh)),680px)}
 .pane .dcirc{flex:1;height:auto;min-height:0}
 .dseg path{stroke:var(--bg);stroke-width:1.4;stroke-linejoin:round}
 .dseg.maj path{fill:color-mix(in srgb,var(--tint) 22%,var(--cell))}
@@ -102,11 +103,11 @@
 /* низкая полоска (альбомный телефон, окна стопкой): двенадцать тонов в один ряд — второй ряд не срезан */
 @media (max-height: 460px) { .pane.strip .dgrid.g6{grid-template-columns:repeat(12,minmax(0,1fr))!important;grid-template-rows:1fr!important} .pane.strip .dtile{font-size:clamp(12px,40cqh,20px)} }
 /* «Волна громкости» на полосе — кнопка-переключатель; созвучие касания в настройках — плитки в два ряда */
-.dwv,.darp{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--l2);background:var(--fill)}
-.dwv svg,.darp svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.dwv,.darp,.dstp{flex:none;width:40px;height:40px;border-radius:var(--r-3);display:grid;place-items:center;color:var(--l2);background:var(--fill)}
+.dwv svg,.darp svg,.dstp svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .dwv.on,.darp.on{background:var(--tint);color:var(--on-tint)}
 .dchs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.dch{min-height:44px;border-radius:12px;background:var(--fill);color:var(--ink);font:600 14px var(--font);padding:0 6px}
+.dch{min-height:44px;border-radius:var(--r-3);background:var(--fill);color:var(--ink);font:600 14px var(--font);padding:0 6px}
 .dch.on{background:var(--tint);color:var(--on-tint)}
 .dwrap.held .dtile.on,.dwrap.held .dkey.on{animation:none;filter:saturate(.35) brightness(.92)}
 .darp svg circle{fill:currentColor;stroke:none}
@@ -114,14 +115,13 @@
 /* вкладки настроек пэдов (те же, что у глайдера) и окно сигнала */
 .dstick{position:sticky;top:52px;z-index:2;background:var(--bg);margin:0 -16px 10px;padding:0 12px 8px}
 .dstick .gltabs{position:static;display:flex;gap:4px;margin:0;padding:0;background:none}
-.gltab{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;border-radius:14px;font-size:12px;font-weight:600;color:var(--l2);padding:4px 2px;transition:background .15s,color .15s}
+.gltab{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;border-radius:var(--r-3);font-size:12px;font-weight:600;color:var(--l2);padding:4px 2px;transition:background .15s,color .15s}
 .gltab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gltab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .gltab[aria-selected="true"]{background:var(--fill);color:var(--tint-text)}
-.dtabbody{min-height:56vh}
-.dscope{display:block;width:100%;height:84px;border-radius:14px;background:var(--fill);margin:0 0 8px;touch-action:none}
+.dtabbody{min-height:calc(56 * var(--vh))}
+.dscope{display:block;width:100%;height:84px;border-radius:var(--r-3);background:var(--fill);margin:0 0 8px;touch-action:none}
 .dstick .gltab{font-size:11px;padding:4px 0}
-.sslider.cell .ssl{gap:8px;flex:none}
 
 /* пэды — до краёв окна (src/ui/bleed.js): панель кнопок остаётся с полями */
 .pane .dwrap.bleed{width:auto}
@@ -138,3 +138,32 @@
 .session .ws .pane.toolhost:has(.dwrap.bleed){padding-top:0!important}
 /* То же в отдельном окне инструмента (.tview): плитки от самого верха карточки, без белой полосы (слово автора 22.11.2026) */
 .tview .tvhost:has(.dwrap.bleed){padding-top:0!important;overflow:hidden}
+
+/* рисунок арпеджио — картинкой, длительность нот — нотами (слово автора 12.12.2026) */
+.astys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.dch.ico{min-width:0;min-height:48px;padding:6px 4px;display:grid;place-items:center}
+.dch.ico svg{width:100%;max-width:46px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.arates button{min-height:48px;display:grid;place-items:center}
+.arates button svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Экран «Звук» с графическими регуляторами (13.12.2026) */
+.gsnd{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;margin:8px 0}
+.gsnd .dsb{align-items:center;justify-content:center;gap:4px;text-align:center;min-height:62px;padding:6px 4px}
+.gsnd .dsb svg{width:44px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gsnd .dsb svg .fl{fill:currentColor;fill-opacity:.22;stroke:none}
+.gsnd .dsb svg .fa{opacity:.45;stroke-width:1.2}
+.gsnd .dsb svg .st{stroke-width:1.4}
+.gsnd .dsb b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.gfine .group{margin-top:8px}
+.gcard{background:var(--cell);border-radius:var(--r-4);padding:8px 10px 10px;margin:8px 0}
+.grow2{display:flex;gap:8px}
+.grow2 .gcard{margin:0}
+.glayers{flex:none;width:136px;padding:8px 4px}
+.glayers .hdr2{font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--l2);height:20px;padding:0 6px}
+.gfaders{display:flex}
+.gfaders .gvf{flex:1}
+.gmain{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:6px 12px}
+.gfine .gcv,.gfine .gmx{margin-top:12px}
+.gfine .gcv .gi{margin-top:2px}
+/* узкий экран: пять тембров не помещаются в ряд с подписями — три в ряд, подписи целиком */
+@media (max-width:340px){.gsnd{grid-template-columns:repeat(3,minmax(0,1fr))}}

@@ -3,7 +3,9 @@
 // Жесты как в MyBible: двойное касание слова или номера Стронга — статья лексикона (у слова без номера — словари);
 // касание метки — комментарий, перекрёстные ссылки, сноска; ссылки в статьях (B:, S:, C:@) — переходы.
 // Плюс: смахивание влево-вправо — соседняя глава, щипок — размер шрифта, долгое касание стиха — меню стиха.
-import { renderVerse, sanitizeHTML, parseBRef, parseCRef, subheadingHTML, strongPrefix } from '../../core/mybible-study.js';
+import { findFootnote, embeddedFootnotes } from '../../core/mybible-foot.js';
+import { convertRef } from '../../core/mybible-ref.js';
+import { renderVerse, leadBreak, sanitizeHTML, parseBRef, parseCRef, subheadingHTML, strongPrefix } from '../../core/mybible-study.js';
 
 const PREF = { strong: true, comm: true, xref: true, subs: true };
 export const prefs = (ctx) => ({ ...PREF, ...(ctx.store.get('study') || {}) });
@@ -15,10 +17,12 @@ export function auxModules(ctx) {
   if (!auxP) {
     auxP = (async () => {
       const { openModule } = await import('../../core/mybible-study.js');
-      const out = { dict: [], comm: [], xref: [], subs: [] }, key = { dictionary: 'dict', commentaries: 'comm', crossreferences: 'xref', subheadings: 'subs' };
+      // словоформы и планы здесь не открываются: словоформы — по требованию (word.js), план — один раз при добавлении
+      const out = { dict: [], comm: [], xref: [], subs: [], ref: [] }, key = { dictionary: 'dict', commentaries: 'comm', crossreferences: 'xref', subheadings: 'subs', reference: 'ref' };
       for (const r of ctx.files.list('bible').filter((x) => x.meta && key[x.meta.type])) {
-        try { out[key[r.meta.type]].push(await openModule(new Uint8Array(await r.blob.arrayBuffer()), r.meta.file || r.name)); }
-        catch (e) { ctx.logErr(e); }
+        const t0 = performance.now();
+        try { const m = await openModule(new Uint8Array(await r.blob.arrayBuffer()), r.meta.file || r.name); m.id = r.id; out[key[r.meta.type]].push(m); ctx.log('модуль MyBible (' + r.meta.type + ') «' + r.name + '» открыт, ' + Math.round(performance.now() - t0) + ' мс'); }
+        catch (e) { ctx.logErr(e); ctx.log('модуль MyBible «' + r.name + '» (' + r.meta.type + ') не открылся: ' + ((e && (e.reason || e.message)) || e), 'w'); }
       }
       aux = out;
       return out;
@@ -27,36 +31,54 @@ export function auxModules(ctx) {
   return auxP;
 }
 export function closeAux() { if (aux) Object.values(aux).flat().forEach((m) => m.close()); aux = null; }
-export const auxCount = (ctx) => ctx.files.list('bible').filter((x) => x.meta && x.meta.type && x.meta.type !== 'bible').length;
+export const auxCount = (ctx) => ctx.files.list('bible').filter((x) => x.meta && x.meta.type && x.meta.type !== 'bible' && x.meta.type !== 'plan').length;
 
 /* ---------- текст главы ---------- */
 // rows — [{ v, t }] (t — с тегами MyBible) или стихи строками (Синодальный); x — метки главы
 export function chapterHTML(ctx, P, cur, rows, x) {
-  const { ui } = ctx, pf = prefs(ctx), prefix = strongPrefix(cur.code, P.prefix);
-  const head = (v) => (pf.subs ? [...(x.stories.get(v) || []), ...(x.subs.get(v) || [])].map((s) => '<div class="bsub">' + subheadingHTML(s) + '</div>').join('') : '');
-  const marks = (v, pre) => {
+  return rows.map((r, i) => verseHTML(ctx, P, cur, r, r.v ?? i + 1, x)).join('');
+}
+// Один стих (r — { v, t } или строка) с подзаголовками и метками; v — номер стиха (параллельное чтение строит строки по стихам)
+export function verseHTML(ctx, P, cur, r, v, x) {
+  const { ui } = ctx, pf = prefs(ctx), prefix = strongPrefix(cur.code, P.prefix), fl = ctx.t('st.footAria');
+  const head = pf.subs ? [...(x.stories.get(v) || []), ...(x.subs.get(v) || [])].map((s) => '<div class="bsub">' + subheadingHTML(s) + '</div>').join('') : '';
+  const marks = (pre) => {
     let m = '';
     if (pf.comm && x.comm.some((c) => c.at === v && !!c.pre === pre)) m += '<sup class="bcm" data-cv="' + v + '" role="button" tabindex="0" aria-label="' + ui.esc(ctx.t('st.comm')) + '">◆</sup>';
     if (!pre && pf.xref && x.xref.has(v)) m += '<sup class="bxr" data-xv="' + v + '" role="button" tabindex="0" aria-label="' + ui.esc(ctx.t('st.xref')) + '">↗</sup>';
     return m;
   };
-  return rows.map((r, i) => {
-    const v = r.v ?? i + 1, body = r.t != null ? renderVerse(r.t, { prefix, strong: pf.strong && P.strong }) : ui.esc(r);
-    return head(v) + '<span class="bv" data-v="' + v + '">' + marks(v, true) + '<sup>' + v + '</sup>' + body + marks(v, false) + ' </span>';
-  }).join('');
+  const raw = r != null && typeof r === 'object' ? r.t : null;
+  const body = raw != null ? renderVerse(raw, { prefix, strong: pf.strong && P.strong, footLabel: fl }) : ui.esc(r == null ? '' : r);
+  return (raw != null && leadBreak(raw) ? '<span class="bpbrk"></span>' : '') + head + '<span class="bv" data-v="' + v + '">' + marks(true) + '<sup>' + v + '</sup>' + body + marks(false) + ' </span>';
 }
 
 // Метки главы из всех модулей: комментарии (к какому стиху), ссылки, подзаголовки
 export async function chapterMarks(ctx, P, code, ch) {
   const a = await auxModules(ctx), comm = [], xref = new Map(), subs = new Map();
   a.comm.filter((m) => !m.footnotes).forEach((m) => m.chapter(code, ch).forEach((c) => comm.push({ at: c.at, pre: false })));
-  a.xref.forEach((m) => m.chapter(code, ch).forEach((l, v) => xref.set(v, [...(xref.get(v) || []), ...l])));
+  // перекрёстные ссылки в другой нумерации стихов (английская ↔ русская: Псалмы, пророки) — через справочные данные, если они есть
+  const tbl = (a.ref.find((x) => x.hasNumbering) || { numberingTable: () => null }).numberingTable();
+  a.xref.forEach((m) => {
+    if (tbl && m.numbering && P.numbering && m.numbering !== P.numbering) {
+      const from = m.numbering, to = P.numbering, c0 = convertRef(tbl, to, from, code, ch, 1);
+      if (!c0) return;
+      m.chapter(code, c0.ch).forEach((l, kv) => {
+        const k = convertRef(tbl, from, to, code, c0.ch, kv);
+        if (!k || k.ch !== ch) return;
+        const fixed = l.map((r) => { const x = convertRef(tbl, from, to, r.code, r.ch, r.v1), y = r.v2 ? convertRef(tbl, from, to, r.code, r.ch, r.v2) : null; return x ? { ...r, ch: x.ch, v1: x.v, v2: y && y.ch === x.ch ? y.v : 0 } : r; });
+        xref.set(k.v, [...(xref.get(k.v) || []), ...fixed]);
+      });
+    } else m.chapter(code, ch).forEach((l, v) => xref.set(v, [...(xref.get(v) || []), ...l]));
+  });
   a.subs.forEach((m) => m.chapter(code, ch).forEach((l, v) => subs.set(v, [...(subs.get(v) || []), ...l])));
+  // из нескольких модулей — по убыванию голосов, повторы одной ссылки убираются
+  xref.forEach((l, v) => { const seen = new Set(); xref.set(v, l.filter((r) => { const k = r.code + r.ch + ':' + r.v1 + '-' + r.v2; return seen.has(k) ? false : (seen.add(k), true); }).sort((x, y) => (y.votes || 0) - (x.votes || 0))); });
   return { comm, xref, subs, stories: P.stories ? P.stories(code, ch) : new Map() };
 }
 
 /* ---------- шторки ---------- */
-function articleSheet(ctx, title, sections, nav) {
+export function articleSheet(ctx, title, sections, nav) {
   const { ui } = ctx;
   const api = ui.sheet(() => ui.snav(title) + sections.map((s) => '<div class="bart">' + (s.head ? '<div class="barth">' + s.head + '</div>' : '') + '<div class="bartb">' + s.html + '</div></div>').join(''), (el) => {
     el.addEventListener('click', (e) => { const a = e.target.closest('a.blink'); if (a) { e.preventDefault(); follow(ctx, a.dataset.href, nav, api); } });
@@ -64,18 +86,22 @@ function articleSheet(ctx, title, sections, nav) {
   return api;
 }
 
-// Статья лексикона Стронга: слово оригинала, транслитерация, произношение, краткое значение и статья
-export async function lexicon(ctx, topic, nav) {
-  const a = await auxModules(ctx), t = String(topic).toUpperCase();
-  const found = a.dict.map((d) => ({ d, r: d.get(t) })).filter((x) => x.r);
-  if (!found.length) { ctx.ui.toast(ctx.t(a.dict.some((d) => d.strong) ? 'st.noTopic' : 'st.noLex', { t })); return; }
-  ctx.log('Стронг ' + t);
-  articleSheet(ctx, t, found.map(({ d, r }) => ({
+// Текущий перевод (ставит модуль при открытии главы) — для карточки Стронга из ссылок в статьях
+let curP = null;
+export const setCurrent = (P) => { curP = P; };
+// Статья лексикона Стронга: слово оригинала, транслитерация, произношение, краткое значение и статья → { head, html }
+export function lexArticle(ctx, d, r, t) {
+  return {
     head: ctx.ui.esc(d.title),
     html: (r.lexeme ? '<div class="blex" lang="' + (t[0] === 'G' ? 'el' : 'he') + '">' + ctx.ui.esc(r.lexeme) + '</div>' : '') +
       ([r.transliteration, r.pronunciation].filter(Boolean).length ? '<div class="btr2">' + ctx.ui.esc([r.transliteration, r.pronunciation].filter(Boolean).join(' · ')) + '</div>' : '') +
       (r.short_definition ? '<div class="bshort">' + ctx.ui.esc(r.short_definition) + '</div>' : '') + sanitizeHTML(r.definition) + cognatesHTML(ctx, d, t),
-  })), nav);
+  };
+}
+// Номер Стронга → карточка (word.js: слово оригинала, счёт, как переводится, книги, «Где ещё», статья лексикона)
+export async function lexicon(ctx, topic, nav, act) {
+  const W = await import('./word.js');
+  return W.strongCard(ctx, curP, nav, String(topic).toUpperCase(), act);
 }
 // Однокоренные (таблица cognate_strong_numbers лексикона) — ссылками на свои статьи
 function cognatesHTML(ctx, d, t) {
@@ -110,12 +136,25 @@ export async function commentary(ctx, P, code, ch, v, nav) {
   articleSheet(ctx, P.abbr(code) + ' ' + ch + ':' + v, list, nav);
 }
 
-// Сноска: модуль сносок с тем же сокращением, что у перевода, и та же метка
-export async function footnote(ctx, P, code, ch, v, marker, nav) {
-  const a = await auxModules(ctx);
-  const list = a.comm.filter((m) => m.footnotes && (!P.abbr0 || m.abbr === P.abbr0)).flatMap((m) => m.verse(code, ch, v).filter((r) => !r.marker || r.marker === marker).map((r) => ({ head: ctx.ui.esc(marker), html: sanitizeHTML(r.text) })));
-  if (!list.length) { ctx.ui.toast(ctx.t('st.noFoot')); return; }
-  articleSheet(ctx, P.abbr(code) + ' ' + ch + ':' + v, list, nav);
+// Модуль сносок принадлежит переводу: то же сокращение (без учёта регистра и знаков: «NRT23» = «nrt-23») или то же описание в info
+const flat = (x) => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const footOf = (m, P) => !P.abbr0 || flat(m.abbr) === flat(P.abbr0) || (!!P.title0 && flat(m.title) === flat(P.title0));
+// Сноска (порядок — core/mybible-foot.js): текст внутри стиха → таблицы самого модуля → внешний модуль сносок к переводу →
+// «в этом модуле нет текста этой сноски». ft — текст, что был в самой метке <f>[1] текст</f>; raw — стих с тегами
+export async function footnote(ctx, P, code, ch, v, marker, nav, ft = '', raw = '') {
+  const how = 'касание метки ' + marker + ', ' + (P.abbr0 || P.short || '?') + ' ' + code + ' ' + ch + ':' + v;
+  let a = null;
+  try { a = await auxModules(ctx); } catch (e) { ctx.log('сноска: вспомогательные модули не открылись (' + how + '): ' + (e && e.message || e), 'w'); }
+  const warn = (src, e) => ctx.log('сноска: источник «' + src + '» не прочитан (' + how + '): ' + (e && e.message || e), 'w');
+  const t0 = performance.now();
+  const r = findFootnote(marker, {
+    embedded: () => (ft ? [{ marker, text: ft }] : embeddedFootnotes(raw)),
+    own: () => (P.notes ? P.notes(code, ch, v) : []),
+    external: () => (a ? a.comm.filter((m) => m.footnotes && footOf(m, P)).flatMap((m) => m.verse(code, ch, v)) : []),
+  }, warn);
+  ctx.log('сноска ' + (r.source || 'не найдена') + ' (' + how + '), ' + Math.round(performance.now() - t0) + ' мс' + (r.source ? '' : '; модулей сносок: ' + (a ? a.comm.filter((m) => m.footnotes).length : 0)), r.source ? 'i' : 'w');
+  if (!r.items.length) { ctx.ui.toast(ctx.t(a && a.comm.some((m) => m.footnotes && footOf(m, P)) ? 'st.noFoot' : 'st.noFootMod')); return; }
+  articleSheet(ctx, P.abbr(code) + ' ' + ch + ':' + v, r.items.map((x) => ({ head: ctx.ui.esc(x.marker || marker), html: sanitizeHTML(x.text) })), nav);
 }
 
 // Перекрёстные ссылки стиха: список мест, касание — переход
@@ -142,13 +181,14 @@ async function lexiconOrDict(ctx, topic, nav) {
 }
 
 // Меню стиха (долгое касание): копировать и отправить с ссылкой и переводом, выбрать несколько; комментарии, ссылки.
-// act — { copy, share, select } от модуля (формат цитаты — quote.js)
+// act — { copy, share, select, mark (закладка; подпись — markLabel) } от модуля (формат цитаты — quote.js)
 export function verseMenu(ctx, P, cur, v, text, x, nav, act) {
   const { t, ui } = ctx, xl = x.xref.get(v) || [];
   const api = ui.sheet(() => ui.snav(P.abbr(cur.code) + ' ' + cur.ch + ':' + v) + '<p class="bmtext">' + ui.esc(text) + '</p><div class="group">' +
+    (act && act.mark ? '<button class="cell act" data-vm="mark">' + ui.esc(act.markLabel || t('mk.add')) + '</button>' : '') +
     '<button class="cell act" data-vm="copy">' + t('st.copy') + '</button>' +
     '<button class="cell act" data-vm="share">' + t('share') + '</button>' +
-    '<button class="cell act" data-vm="select">' + t('selMany') + '</button></div><div class="group">' +
+    '<button class="cell act" data-vm="select">' + t('selMany') + '</button>' + (act && act.words ? '<button class="cell act" data-vm="words">' + t('w.verseWords') + '</button>' : '') + '</div><div class="group">' +
     '<button class="cell act" data-vm="comm">' + t('st.comm') + '</button>' +
     (xl.length ? '<button class="cell act" data-vm="xref">' + t('st.xref') + ' · ' + xl.length + '</button>' : '') + '</div>', (el) => {
     el.addEventListener('click', (e) => {
@@ -164,30 +204,31 @@ export function verseMenu(ctx, P, cur, v, text, x, nav, act) {
 }
 
 /* ---------- жесты ---------- */
-// Слово под пальцем и номер Стронга сразу после него (как в MyBible: номер стоит за словом)
-function wordAt(x, y) {
+// Слово под пальцем и номера Стронга сразу после него (как в MyBible: номер стоит за словом; их может быть несколько подряд)
+export function wordAt(x, y) {
   const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null;
   if (!r || r.startContainer.nodeType !== 3) return null;
   const node = r.startContainer, s = node.textContent, i = r.startOffset;
   let a = i, b = i;
   while (a > 0 && /[\p{L}\p{M}'’-]/u.test(s[a - 1])) a--;
   while (b < s.length && /[\p{L}\p{M}'’-]/u.test(s[b])) b++;
-  const word = s.slice(a, b);
-  // номер Стронга: следующий элемент после текста слова, если между ними нет других букв
-  let strong = null;
-  if (!/\p{L}/u.test(s.slice(b))) {
+  const word = s.slice(a, b).replace(/^[-'’]+|[-'’]+$/g, '');
+  const strongs = [];
+  // номера: следующие элементы после текста слова, если между ними нет других букв
+  if (word && !/\p{L}/u.test(s.slice(b))) {
     let n = node.nextSibling;
-    while (n && !strong) {
-      if (n.nodeType === 1 && n.classList.contains('bs')) strong = n.dataset.s;
+    while (n) {
+      if (n.nodeType === 1 && n.classList.contains('bs')) strongs.push(n.dataset.s);
       else if (n.nodeType === 1 && n.classList.contains('bmo')) { /* морфология — дальше */ }
       else if (/\p{L}/u.test(n.textContent || '')) break;
       n = n.nextSibling;
     }
   }
-  return { word, strong };
+  const vEl = node.parentElement && node.parentElement.closest('.bv');
+  return { word, strongs, v: vEl ? +vEl.dataset.v : 0 };
 }
 
-// Подключить жесты к тексту главы. h — { lexicon(topic), dict(word), comm(v), xref(v), foot(v, marker), menu(v), step(d), font(px), pure(on) }
+// Подключить жесты к тексту главы. h — { mode() — 'double' | 'long' | 'off' (жест на слове), word({ word, strongs, v }), lexicon(topic), comm(v), xref(v), foot(v, marker), menu(v), step(d), font(px), pure(on) }
 const SLOW = 280; // мс: дольше — масштаб шрифта, быстрее — полный экран
 export function bindGestures(el, h) {
   let down = null, lastTap = 0, lastXY = null, press = 0, pinch = null;
@@ -197,7 +238,14 @@ export function bindGestures(el, h) {
     down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
     const vEl = e.target.closest('.bv');
     clear();
-    if (vEl) press = setTimeout(() => { press = 0; if (down && !down.moved) { down.long = true; h.menu(+vEl.dataset.v); } }, 520);
+    if (vEl) press = setTimeout(() => {
+      press = 0;
+      if (!down || down.moved) return;
+      down.long = true;
+      // «Жест на слове» = удержание: слово под пальцем — шторка «Слово», иначе (пробел, номер стиха, метка) — меню стиха
+      if (h.mode() === 'long') { const w = wordAt(down.x, down.y); if (w && (w.word || w.strongs.length)) { h.word(w); return; } }
+      h.menu(+vEl.dataset.v);
+    }, 520);
   });
   el.addEventListener('pointermove', (e) => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) { down.moved = true; clear(); } });
   el.addEventListener('pointerup', (e) => {
@@ -217,7 +265,7 @@ export function bindGestures(el, h) {
       const v = +(m.closest('.bv') || {}).dataset?.v || 0;
       if (m.classList.contains('bs')) h.lexicon(m.dataset.s);
       else if (m.classList.contains('bmo')) { if (h.morph) h.morph(m.dataset.m); }
-      else if (m.classList.contains('bfn')) h.foot(v, m.dataset.fn);
+      else if (m.classList.contains('bfn')) h.foot(v, m.dataset.fn, m.dataset.ft || '');
       else if (m.classList.contains('bcm')) h.comm(+m.dataset.cv);
       else if (m.classList.contains('bxr')) h.xref(+m.dataset.xv);
       else h.link(m.dataset.href);
@@ -228,9 +276,9 @@ export function bindGestures(el, h) {
     const now = performance.now();
     if (now - lastTap < 320 && lastXY && Math.hypot(e.clientX - lastXY.x, e.clientY - lastXY.y) < 30) {
       lastTap = 0;
+      if (h.mode() !== 'double') return;
       const w = wordAt(e.clientX, e.clientY);
-      if (w && w.strong) h.lexicon(w.strong);
-      else if (w && w.word) h.dict(w.word);
+      if (w && (w.word || w.strongs.length)) h.word(w);
       return;
     }
     lastTap = now;
@@ -262,3 +310,5 @@ export function bindGestures(el, h) {
   });
   el.addEventListener('touchcancel', () => { pinch = null; });
 }
+
+export { sanitizeHTML };

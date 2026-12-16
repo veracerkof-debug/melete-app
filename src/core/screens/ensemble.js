@@ -99,7 +99,7 @@ function clientSheet(app) {
     (S.recording && !S.conn ? '<button class="btn ensstop wide ensbtn" data-ens="stop">' + t('ens.stopHere') + '</button>' : '') +
     (S.err === 'send' && S.unsent ? '<button class="btn wide ensbtn" data-ens="resend">' + t('ens.resend') + '</button>' : '') +
     '<div class="hdr">' + t('ens.partLbl') + '</div>' + partSeg(C.part()) +
-    '<p class="ftr">' + t('ens.phoneFtr') + '</p>', null, { onClose: () => { un(); cancelAnimationFrame(raf); C.leave(); } });
+    '', null, { onClose: () => { un(); cancelAnimationFrame(raf); C.leave(); } });
   const un = C.subscribe(() => {
     // часто: только число и строка состояния; остальное — когда меняется вид
     const key = [S.conn, S.recording, S.err, S.up != null, S.sent, S.unsent, C.part()].join('|');

@@ -108,5 +108,15 @@
   "help.2": "Left of centre — flat, right — sharp; centred — in tune.",
   "help.3": "Tuning, scale, precision, A and beginner mode in settings.",
   "help.tip": "Tune up to the note.",
-  "set.hzTop": "Hertz on top"
+  "set.hzTop": "Hertz on top",
+  "modeSw": "Tuner mode",
+  "byTuning": "By tuning",
+  "dirLow": "flat",
+  "dirHigh": "sharp",
+  "nb.clean": "in tune",
+  "nb.low": "low",
+  "nb.high": "high",
+  "nb.start": "Start with string {n}.",
+  "nb.next": "String {n} is in tune. Next: string {m}.",
+  "nb.allDone": "All strings are in tune."
 }

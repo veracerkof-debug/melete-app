@@ -10,6 +10,7 @@ import { uid } from './time.js';
 import { INSTRUMENTS, LEVELS, saveProfile, priorHours } from './profile.js';
 import { GOAL_MIN, GOAL_MAX } from './settings.js';
 import { setsOf } from './quotes.js';
+import { attForShare, applyShareAtt } from './setatt.js';
 
 export const SHARE_FORMAT = 'melete', SHARE_V = 1, SHARE_EXT = '.melete', SHARE_MIME = 'application/octet-stream';
 
@@ -17,6 +18,8 @@ export const SHARE_FORMAT = 'melete', SHARE_V = 1, SHARE_EXT = '.melete', SHARE_
 const SONG_FIELDS = ['title', 'artist', 'genre', 'key', 'targetBpm', 'notes', 'capo'];
 // Поля события-сет-листа
 const SET_FIELDS = ['title', 'kind', 'start', 'end', 'allDay', 'place', 'note'];
+// Расписание команды (события без песен; 13.12.2026): те же поля и повтор. Необязательное поле `plan` в melete.json — старые версии его игнорируют
+const PLAN_FIELDS = [...SET_FIELDS, 'repeat', 'days', 'until'];
 
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] != null && o[k] !== '').map((k) => [k, o[k]]));
 const safe = (s) => String(s || 'file').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').slice(0, 80);
@@ -32,7 +35,7 @@ export function filesFor(files, songIds, { tabs = true, audio = false } = {}) {
 
 // Упаковать: songs — песни приложения; files — записи файлов (с blob); set — событие календаря или null.
 // → Uint8Array (zip)
-export async function pack({ songs, files = [], set = null, title = '', now = Date.now() }) {
+export async function pack({ songs, files = [], set = null, plan = [], title = '', now = Date.now() }) {
   const ids = new Set(songs.map((s) => s.id));
   const zip = {}, fl = [];
   for (const r of files) {
@@ -44,14 +47,22 @@ export async function pack({ songs, files = [], set = null, title = '', now = Da
   const manifest = {
     format: SHARE_FORMAT, v: SHARE_V, created: now, title: title || (set && set.title) || (songs.length === 1 ? songs[0].title : ''),
     songs: songs.map((s) => ({ ref: s.from || s.id, ...pick(s, SONG_FIELDS), ...(s.metro ? { metro: s.metro } : {}) })),
-    set: set ? { ref: set.from || set.id, ...pick(set, SET_FIELDS), songs: (set.songs || []).filter((id) => ids.has(id)).map((id) => { const s = songs.find((x) => x.id === id); return s.from || s.id; }) } : null,
+    set: set ? setOut(set, songs, ids) : null,
     files: fl,
+    ...(plan.length ? { plan: plan.map((e) => ({ ref: e.from || e.id, ...pick(e, PLAN_FIELDS) })) } : {}),
   };
   // песни в файле — по ref; у файлов — ref песен
   const refOf = new Map(songs.map((s) => [s.id, s.from || s.id]));
   manifest.files.forEach((f) => { f.songs = f.songs.map((id) => refOf.get(id)); });
   zip['melete.json'] = strToU8(JSON.stringify(manifest, null, 1));
   return zipSync(zip, { level: 6 });
+}
+
+// Сет-лист в файле: поля события, порядок песен по ref и (необязательно, 14.12.2026) вложения к песням — att: { ref: [{ kind, ref|title, text }] }
+function setOut(set, songs, ids) {
+  const refOf = (id) => { const s = songs.find((x) => x.id === id); return s.from || s.id; };
+  const inSet = (set.songs || []).filter((id) => ids.has(id)), att = attForShare(set, inSet, refOf);
+  return { ref: set.from || set.id, ...pick(set, SET_FIELDS), songs: inSet.map(refOf), ...(att ? { att } : {}) };
 }
 
 // Распаковать и проверить. → { manifest, data(path) → Uint8Array|null } или бросает Error('notMelete' | 'newer')
@@ -71,7 +82,8 @@ export function unpack(u8) {
   m.files = (m.files || []).filter((f) => f && f.path && z[f.path]);
   m.quotes = (Array.isArray(m.quotes) ? m.quotes : m.quotes ? [m.quotes] : []).map(cleanBook).filter(Boolean);
   m.profile = cleanProfile(m.profile);
-  if (!m.songs.length && !m.quotes.length && !m.profile) throw new Error('empty');
+  m.plan = (Array.isArray(m.plan) ? m.plan : []).slice(0, 500).map(cleanEvent).filter(Boolean);
+  if (!m.songs.length && !m.quotes.length && !m.profile && !m.plan.length) throw new Error('empty');
   return { manifest: m, data: (p) => z[p] || null };
 }
 
@@ -99,6 +111,21 @@ function cleanSong(x, i) {
   }
   Object.keys(s).forEach((k) => { if (s[k] === '') delete s[k]; });
   return s;
+}
+// Событие расписания: название и время обязательны; всё остальное — по возможности
+export function cleanEvent(x, i = 0) {
+  if (!x || typeof x !== 'object') return null;
+  const start = Math.round(+x.start || 0);
+  if (!(start > 0)) return null;
+  const e = { ref: str(x.ref, 60) || 'ev' + i + '-' + start, title: str(x.title, 120), kind: str(x.kind, 30), start, end: Math.round(+x.end || 0) || start + 3600000, allDay: x.allDay === true, place: str(x.place, 200), note: str(x.note, 2000) };
+  const rep = str(x.repeat, 12);
+  if (rep && rep !== 'none') {
+    e.repeat = rep;
+    if (Array.isArray(x.days)) e.days = x.days.map((d) => Math.round(+d)).filter((d) => d >= 0 && d <= 6).slice(0, 7);
+    if (+x.until > 0) e.until = Math.round(+x.until);
+  }
+  Object.keys(e).forEach((k) => { if (e[k] === '' || e[k] === false) delete e[k]; });
+  return e;
 }
 // Сборник цитат: { title, items: [{ text, by?, src? }] } — до 1000 цитат
 export function cleanBook(b) {
@@ -143,9 +170,9 @@ export function differs(s, x) {
 // Применить. store — хранилище ядра; files — app.files (или null); plan — из planImport (действия выбраны);
 // opts.set — добавить сет-лист в календарь; base — поля новой песни по умолчанию (emptySong).
 // → { added, updated, files, event }
-export async function applyImport({ store, files, unpacked, plan, set = true, base = {}, quotes = true, profile = true }) {
+export async function applyImport({ store, files, unpacked, plan, set = true, base = {}, quotes = true, profile = true, events = true }) {
   const { manifest, data } = unpacked, now = store.now ? store.now() : Date.now();
-  const st = store.state, local = new Map(), out = { added: 0, updated: 0, files: 0, event: null, books: 0, profile: false };
+  const st = store.state, local = new Map(), out = { added: 0, updated: 0, files: 0, event: null, books: 0, profile: false, plan: 0 };
   for (const p of plan) {
     if (p.action === 'skip') { if (p.match) local.set(p.x.ref, p.match.id); continue; }
     const f = { ...pick(p.x, SONG_FIELDS), ...(p.x.metro ? { metro: p.x.metro } : {}) };
@@ -194,6 +221,19 @@ export async function applyImport({ store, files, unpacked, plan, set = true, ba
       const e = { id: 'e' + uid(), from: x.ref, title: '', repeat: 'none', days: null, until: null, place: '', note: '', color: null, skip: [], done: [], allDay: false, ...f };
       list.push(e);
       out.event = e;
+    }
+    // вложения к песням (места Писания и заметки): есть поле — главное для песен сет-листа; нет — старый отправитель, не трогаем
+    if (x.att) out.att = applyShareAtt(out.event, x.att, (r) => local.get(r), out.event.songs);
+  }
+  // расписание (события без песен): полученное раньше обновляется по ref, остальное добавляется
+  if (events && manifest.plan && manifest.plan.length) {
+    const list = st.events || (st.events = []), kinds = (st.settings.cal && st.settings.cal.kinds) || [];
+    for (const x of manifest.plan) {
+      const ev = list.find((e) => !e.deleted && (e.from === x.ref || e.id === x.ref));
+      const f = { ...pick(x, PLAN_FIELDS), kind: kinds.some((k) => k.id === x.kind) ? x.kind : 'rehearsal', updatedAt: now };
+      if (ev) Object.assign(ev, f);
+      else list.push({ id: 'e' + uid(), from: x.ref, title: '', repeat: 'none', days: null, until: null, place: '', note: '', color: null, skip: [], done: [], allDay: false, songs: [], ...f });
+      out.plan++;
     }
   }
   // сборники цитат → свои наборы Мелеты (тот же сборник по названию — заменяется), сразу включены

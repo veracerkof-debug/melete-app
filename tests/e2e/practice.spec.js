@@ -53,14 +53,15 @@ test('«перерыв?»: после 50 минут — полоска; «Пер
   expect(errors).toEqual([]);
 });
 
-test('план занятия: пример в «Песнях», выбор при начале, полоса пунктов, разбивка в записи', async ({ page, melete, errors }) => {
+test('план занятия: выбор при начале, полоса пунктов, разбивка в записи', async ({ page, melete, errors }) => {
   await melete.open({ songs: [{ id: 's1', title: 'Песня', createdAt: 1 }] });
-  await melete.tab('library');
-  await melete.click('[data-rtex="guitar"]');
-  await page.waitForSelector('[data-rtsave]');
-  await melete.click('[data-rtsave]'); await page.waitForTimeout(400);
-  await expect(page.locator('.rtrow')).toHaveCount(1);
-  await melete.click('[data-rtgo]');
+  // блок «планы занятия» с экрана «Песни» убран (01.12.2026): план кладём в настройки и запускаем так же, как кнопка плана
+  await page.evaluate(() => {
+    const a = window.__melete, st = a.store.state.settings;
+    st.routines = [{ id: 'r1', title: 'План', items: [1, 2, 3, 4, 5, 6].map((i) => ({ title: 'Пункт ' + i, min: 5 })) }];
+    a.store.settingsChanged();
+    a.startSession('free', null, null, { routine: 'r1' });
+  });
   await page.waitForSelector('#splan', { timeout: 10_000 });
   await expect(page.locator('#splan .spn')).toHaveText('1/6');
   await melete.click('#splan [data-s="pnext"]'); await page.waitForTimeout(300);
@@ -82,15 +83,7 @@ test('план занятия: пример в «Песнях», выбор пр
   expect(errors).toEqual([]);
 });
 
-test('повторение репертуара: выученная песня, давно не игранная, — «Повторить» на главной и пометка в списке', async ({ page, melete, errors }) => {
-  const old = Date.now() - 20 * 86400000;
-  await melete.open({ songs: [{ id: 'a', title: 'Выученная', masteryPct: 100, createdAt: old }, { id: 'b', title: 'Учу', masteryPct: 40, createdAt: old }] });
-  await expect(page.locator('[data-hb="review"]')).toContainText('Выученная');
-  await expect(page.locator('[data-hb="review"]')).not.toContainText('Учу');
-  await melete.tab('library');
-  await expect(page.locator('.rvmark')).toHaveCount(1);
-  expect(errors).toEqual([]);
-});
+// «Повторить» убрано с главной и из списка песен (слово автора 13.12.2026)
 
 test('сравнение дублей: две записи песни — А/Б, переключение без остановки', async ({ page, melete, errors }) => {
   await melete.open({ songs: [{ id: 's1', title: 'Песня', createdAt: 1 }] });
@@ -103,7 +96,7 @@ test('сравнение дублей: две записи песни — А/Б,
     await F.add({ id: 'r2', name: 'Сейчас.wav', type: 'audio/wav', songs: ['s1'], created: Date.now(), blob: wav(0.5) });
   });
   await melete.tab('library');
-  await melete.click('[data-song="s1"]');
+  await page.evaluate(() => window.__melete.go('library', 's1')); await page.waitForTimeout(500); // нажатие песни ведёт в практику, карточка — напрямую
   await melete.click('[data-act="compare"]');
   await page.waitForSelector('.cmpk[data-ab="A"]');
   await melete.click('[data-cp]'); await page.waitForTimeout(400);
@@ -141,7 +134,8 @@ test('отчёт для педагога: из статистики — карт
   await melete.open({ songs: [{ id: 's1', title: 'Этюд', createdAt: 1 }] });
   await page.evaluate(() => { const S = window.__melete.store; S.addSession({ id: 'x1', type: 'song', songId: 's1', start: Date.now() - 3600000, end: Date.now() - 1800000, dur: 1800, bpm: 90, note: 'Ровнее', mode: 'normal' }); });
   await melete.tab('home');
-  await melete.click('.htb[data-pp="stats"]');
+  await melete.click('[data-act="week"]'); await page.waitForTimeout(400); // карточка недели — одна цель: экран «Неделя» (14.12.2026)
+  await melete.click('.sheet [data-wk="stats"]');
   await page.waitForSelector('[data-teacher]', { timeout: 5000 });
   await melete.click('[data-teacher]');
   await expect(page.locator('.trimg')).toHaveAttribute('src', /blob:/, { timeout: 5000 });
@@ -156,12 +150,12 @@ test('отчёт для педагога: из статистики — карт
 // сыграна — снова «Свободная практика»; цель действует только сегодня
 test('цель на день: выбор в панели «Сегодня», кнопка «Начать «песня»», убрать', async ({ page, melete, errors }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await melete.open({ songs: [{ id: 's1', title: 'Каприс 24', artist: 'Паганини', createdAt: 1 }, { id: 's2', title: 'Blackbird', createdAt: 2 }] });
+  await melete.open({ settings: { home: { v: 2, off: ['voice'] } }, songs: [{ id: 's1', title: 'Каприс 24', artist: 'Паганини', createdAt: 1 }, { id: 's2', title: 'Blackbird', createdAt: 2 }] }); // панель «Сегодня» по умолчанию убрана — здесь включена
   await expect(page.locator('.hstart .hcta')).toContainText('Свободная практика');
-  await expect(page.locator('.hgoal.none')).toBeVisible();
-  await page.click('.hgoal'); await page.waitForTimeout(400);
+  await expect(page.locator('.hcourse [data-act="goal"]')).toContainText('Цели нет');
+  await page.click('.hcourse [data-act="goal"]'); await page.waitForTimeout(400);
   await page.click('[data-goal="s1"]'); await page.waitForTimeout(400);
-  await expect(page.locator('.hgoal')).toContainText('Цель: Каприс 24');
+  await expect(page.locator('.hcourse [data-act="goal"]')).toContainText('Цель: Каприс 24');
   await expect(page.locator('.hstart .hcta')).toContainText('Начать «Каприс 24»');
   await expect(page.locator('.hstart .hfree')).toBeVisible();
   await expect(page.locator('.hstart .hstage')).toBeVisible();
@@ -169,12 +163,12 @@ test('цель на день: выбор в панели «Сегодня», к�
   // цель сыграна — кнопка снова «Свободная практика»
   await page.evaluate(() => { const S = window.__melete.store, n = Date.now(); S.addSession({ id: 'g1', type: 'song', songId: 's1', start: n - 900000, end: n - 300000, dur: 600 }); window.__melete.render(); });
   await page.waitForTimeout(400);
-  await expect(page.locator('.hgoal.done')).toContainText('Сыграно: Каприс 24');
+  await expect(page.locator('.hcourse .hcrow.ok[data-act="goal"]')).toContainText('Сыграно: Каприс 24');
   await expect(page.locator('.hstart .hcta')).toContainText('Свободная практика');
   // убрать цель
-  await page.click('.hgoal'); await page.waitForTimeout(400);
+  await page.click('.hcourse [data-act="goal"]'); await page.waitForTimeout(400);
   await page.click('[data-goal=""]'); await page.waitForTimeout(400);
-  await expect(page.locator('.hgoal.none')).toBeVisible();
+  await expect(page.locator('.hcourse [data-act="goal"]')).toContainText('Цели нет');
   expect(await page.evaluate(() => window.__melete.store.state.settings.todayGoal)).toBeUndefined();
   void errors;
 });

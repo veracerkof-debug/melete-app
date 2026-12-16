@@ -17,7 +17,7 @@ export const levelByHours = (h) => (LEVEL_FROM.find(([min]) => (+h || 0) >= min)
 // Инструменты (модули) при регистрации — по уровню и инструментам (решение автора). Новичку — самое нужное,
 // остальное включается потом в «Настройки → Функции». all — id всех модулей; возвращает id включённых
 const BY_LEVEL = {
-  beginner: ['metro', 'tuner', 'notes', 'audio', 'book'], // учебник — по уровню (решение автора 31.10.2026)
+  beginner: ['metro', 'tuner', 'notes', 'audio', 'voice', 'book'], // учебник — по уровню (решение автора 31.10.2026)
   amateur: ['metro', 'tuner', 'notes', 'audio', 'piano', 'drone', 'theory', 'book', 'timer', 'theremin'],
 };
 export function toolsFor(level, instruments = [], all = []) {
@@ -89,4 +89,20 @@ export function applyLevelDefaults(device, profile) {
   device.tuner.useTuning = !!tun;
   device.glider = { ...(device.glider || {}), snap: 'note', width: 12, lo: 60 };
   return device;
+}
+
+// Смена режима (слово автора 05.12.2026: из «Новичка» — на обычный режим в любой момент): уровень в профиле + набор инструментов.
+// Вверх — инструменты уровня открываются, ничего не прячется; вниз — как при регистрации. allIds — все id инструментов
+export function switchLevel(app, level, allIds = []) {
+  const st = app.store.state.settings, p = { ...newProfile(), ...(st.profile || {}) };
+  if (!LEVELS.includes(level) || p.level === level) return false;
+  const lower = LEVELS.indexOf(level) < LEVELS.indexOf(p.level);
+  const tools = toolsFor(level, p.instruments, allIds), off = st.off || (st.off = {});
+  allIds.forEach((id) => { if (tools.includes(id)) delete off[id]; else if (lower) off[id] = true; });
+  p.level = level;
+  saveProfile(app.store, p);
+  applyLevelDefaults(app.device, app.store.state.settings.profile || p);
+  if (app.saveDevice) app.saveDevice();
+  app.store.settingsChanged();
+  return true;
 }

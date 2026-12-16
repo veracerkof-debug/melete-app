@@ -93,6 +93,19 @@ Am                E7
 Ах, под сосною, под зелёною
 E7                Am
 Спать положите вы меня!` },
+  // Песни для начинающих (слово автора 10.12.2026): только круг аккордов, по тактам (один аккорд = такт 4/4; «E E» — аккорд на 8 долей)
+  { title: 'Будем петь', church: true, by: 'tomlin', genre: 'gospel', key: 'E', difficulty: 2, masteryPct: 20, targetBpm: 110, currentBpm: 80,
+    since: 0.9, weight: 0.8,
+    notes: `[Круг аккордов: E 8 долей, C♯m 8, A 4, B 4]
+E E C#m C#m A B` },
+  { title: 'Кушлар учар', by: 'uzfolk', genre: 'folk', key: 'E', difficulty: 2, masteryPct: 20, targetBpm: 90, currentBpm: 70,
+    since: 0.9, weight: 0.8,
+    notes: `[Круг аккордов: E 8 долей, C♯m 8, A 4, Am 4, E 4, B 4]
+E E C#m C#m A Am E B` },
+  { title: 'Кушлар учар (до мажор)', by: 'uzfolk', genre: 'folk', key: 'C', difficulty: 2, masteryPct: 20, targetBpm: 90, currentBpm: 70,
+    since: 0.9, weight: 0.8,
+    notes: `[Круг аккордов: C 8 долей, Am 8, F 4, Fm 4, C 4, G 4]
+C C Am Am F Fm C G` },
 ];
 
 // Ноты без песни (этюды и пьесы)
@@ -149,7 +162,15 @@ function demoEvents(t, songs, now) {
   const ev = (d, h, len, patch) => newEvent(now + d * DAY, now, { id: id(), start: day(d, h), end: day(d, h) + len * 3600000, ...patch });
   const allDay = (d, patch) => newEvent(now + d * DAY, now, { id: id(), allDay: true, start: day(d, 0), end: day(d, 0) + DAY, ...patch });
   const S = (i) => songs[Math.min(i, songs.length - 1)].id;
+  // сет-листы с историей (слово автора 29.11.2026: «куча сет-листов»): воскресное служение — прошлые и ближайшее, у пунктов свои настройки
+  const set = (...ix) => [...new Set(ix.map(S))];
+  const service = (d, ix, stage = {}) => ev(d, 10, 2, { kind: 'concert', title: t('demo.ev.service'), songs: set(...ix), stage });
+  const sun = nextWd(0);
   return [
+    service(sun - 21, [2, 0, 1], { [S(1)]: { tr: 2 } }),
+    service(sun - 14, [1, 3, 0, 2], { [S(3)]: { note: t('demo.ev.setNote') } }),
+    service(sun - 7, [0, 2, 3], { [S(0)]: { tr: -2, bpm: 76 } }),
+    service(sun, [3, 1, 0, 2], { [S(1)]: { tr: 2, note: t('demo.ev.setNote') } }),
     ev(nextWd(2) - 7, 18, 1, { kind: 'lesson', title: t('demo.ev.lesson'), place: t('demo.ev.lessonPlace'), repeat: 'weekly', songs: [S(1)] }),
     ev(nextWd(6) - 7, 12, 2, { kind: 'rehearsal', title: t('demo.ev.rehearsal'), place: t('demo.ev.rehearsalPlace'), repeat: 'weekly', songs: [S(1), S(2), S(3)] }),
     ev(9, 15, 2, { kind: 'recording', title: t('demo.ev.recording'), songs: [S(0)], note: t('demo.ev.recordingNote') }),
@@ -170,7 +191,7 @@ export async function addDemo(app, t, base = new URL('demo/', document.baseURI).
   const tag = (i) => (L.tags && L.tags[i] ? [L.tags[i].id] : []);
   const church = !!st.settings.church, list = demoSongs(church);
   const songs = list.map((s, i) => ({
-    id: DEMO_PREFIX + uid(), title: s.title, artist: t('demo.by.' + s.by), genre: t('demo.genre.' + s.genre), cat: L.cats && L.cats[i % 3] ? L.cats[i % 3].id : null, tags: tag(i % 5),
+    id: DEMO_PREFIX + uid(), title: s.title, artist: t('demo.by.' + s.by), genre: t('demo.genre.' + s.genre), tags: [...tag(i % 5), ...(i % 4 === 1 ? tag((i + 2) % 5) : [])],
     difficulty: s.difficulty, masteryPct: s.masteryPct, mastery: Math.max(1, Math.round(s.masteryPct / 20)),
     targetBpm: s.targetBpm, currentBpm: s.currentBpm, notes: s.notes, key: s.key, createdAt: now - (list.length - i) * 60000, updatedAt: now,
   }));

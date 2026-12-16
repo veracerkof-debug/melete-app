@@ -3,6 +3,7 @@
 // Узлы: у каждого звука свой голос (источник → громкость) → общий «выход звуков» → шина медиатеки. Выход звуков и узел
 // приглушения создаются один раз, правятся только параметрами и плавно (правило звука: ничего не переподключается на ходу).
 // Файл раскрывается в память заранее (preload) — касание играет сразу; раскрытое хранится не больше MAX_CACHE штук.
+import { log } from '../core/log.js';
 import { holdAt } from './param.js';
 import { faderGain, eqGains } from '../music/show.js';
 import { createStagePads, PADS } from './stagepads.js';
@@ -118,7 +119,7 @@ export function createShowPads({ dest, getBlob, drumFx = () => ({}), now = () =>
       const buf = cache.get(pad.file);
       if (buf) { start(pad, buf); return 'play'; }
       if (errs.has(pad.file)) return 'error';
-      load(pad.file).then((b) => { if (b) start(pad, b); }).catch(() => {});
+      load(pad.file).then((b) => { if (b) start(pad, b); }).catch((e) => log('audio', 'пэд ' + (pad && pad.id) + ': звук не загружен — ' + (e && (e.name || e.message) || e), 'w'));
       return 'wait';
     },
     release(pad) { of(pad.id).forEach((v) => stopVoice(v, pad.fadeOut)); }, // «пока держат»: отпустили

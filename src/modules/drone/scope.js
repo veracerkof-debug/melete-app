@@ -23,8 +23,11 @@ function draw(cv, eng, view) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
   if (!w || !h) return;
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-  const g = cv.getContext('2d'), cs = getComputedStyle(cv);
-  const tint = cs.getPropertyValue('--tint').trim() || '#0a84ff', l2 = cs.getPropertyValue('--l2').trim() || '#888', l3 = cs.getPropertyValue('--l3').trim() || '#aaa';
+  const g = cv.getContext('2d');
+  // цвета темы — раз в секунду, а не каждый кадр: getComputedStyle на каждом кадре заставляет пересчитывать стили (на 120 Гц это вдвое чаще)
+  const tm = performance.now();
+  if (!view.col || tm - view.colT > 1000) { const cs = getComputedStyle(cv); view.colT = tm; view.col = [cs.getPropertyValue('--tint').trim() || '#0a84ff', cs.getPropertyValue('--l2').trim() || '#888', cs.getPropertyValue('--l3').trim() || '#aaa']; }
+  const [tint, l2, l3] = view.col;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
   const now = eng.time(), x0 = w * HEAD, px = w / WIN, tx = (t) => x0 + (t - now) * px;
@@ -40,7 +43,9 @@ function draw(cv, eng, view) {
   g.strokeStyle = l3; g.globalAlpha = 0.25; g.lineWidth = 1;
   for (let m = Math.ceil(view.lo / 12) * 12; m <= view.hi; m += 12) { g.beginPath(); g.moveTo(0, ty(m)); g.lineTo(w, ty(m)); g.stroke(); }
   // глайдер: линия по нотам, ступенька перехода — плавная
-  const gl = ev.filter((e) => e.k === 'g');
+  // ноты по времени начала; каждая кончается не позже начала следующей: прежняя тянулась до конца запланированной длины, и линия «возвращалась назад»
+  // (отчёт автора 06.12.2026: у глайдера рисунок откатывался с прошлой ноты)
+  const gl = ev.filter((e) => e.k === 'g').sort((a, b) => a.t - b.t).map((e, i, all) => ({ ...e, d: Math.max(0.05, Math.min(e.d, i + 1 < all.length ? all[i + 1].t - e.t : e.d)) }));
   if (gl.length) {
     g.globalAlpha = 0.85; g.strokeStyle = tint; g.lineWidth = 3; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
     gl.forEach((e, i) => {

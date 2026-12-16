@@ -40,12 +40,13 @@ export function toSong(h) {
 }
 
 // Ответ — текстом и разбирается здесь: Holyrics отвечает то JSON, то текстом (а при ошибке сервера — страницей)
-async function post(url, data) {
+// opts: { connect, read } — сроки, мс (опрос «Экрана зала» ждёт меньше, чем загрузка всех песен)
+async function post(url, data, { connect = 8000, read = 60000 } = {}) {
   if (Capacitor.isNativePlatform()) {
-    const r = await CapacitorHttp.request({ method: 'POST', url, headers: { 'Content-Type': 'application/json' }, data, responseType: 'text', connectTimeout: 8000, readTimeout: 60000 });
+    const r = await CapacitorHttp.request({ method: 'POST', url, headers: { 'Content-Type': 'application/json' }, data, responseType: 'text', connectTimeout: connect, readTimeout: read });
     return { status: r.status, body: parse(r.data) };
   }
-  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 30000);
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), Math.min(30000, connect + read));
   try {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: ctl.signal });
     return { status: r.status, body: parse(await r.text()) };
@@ -61,11 +62,11 @@ const errText = (b) => { const e = b && b.error; return !e ? '' : typeof e === '
 // Вызов действия API Server. Ошибки — с причиной (reason) и подробностью (detail) для окна и журнала:
 // 'addr' — адрес не разобран; 'net' — нет соединения (detail — текст системы); 'token' — токен не принят;
 // 'perm' — у токена нет права на это действие; 'old' — действия нет (старая версия или не тот порт); 'answer' — ответ непонятен
-export async function holyricsCall({ addr, port, token }, action, data = {}) {
+export async function holyricsCall({ addr, port, token }, action, data = {}, opts = {}) {
   const base = apiBase(addr, port);
   if (!base) throw Object.assign(new Error('addr'), { reason: 'addr', detail: String(addr || '') });
   let r;
-  try { r = await post(base + '/api/' + action + '?token=' + encodeURIComponent(String(token || '').trim()), data); }
+  try { r = await post(base + '/api/' + action + '?token=' + encodeURIComponent(String(token || '').trim()), data, opts); }
   catch (e) { throw Object.assign(new Error('net'), { reason: 'net', detail: String((e && e.message) || e).slice(0, 200), base }); }
   const b = r.body || {}, et = errText(b), detail = 'HTTP ' + r.status + (et ? ' · ' + et : b.raw ? ' · ' + b.raw : '');
   if (b.status === 'ok') return b;

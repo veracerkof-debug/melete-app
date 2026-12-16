@@ -20,9 +20,9 @@ for (const pal of PALS) {
     expect(x.r, pal + ' ' + x.bg + ' / ' + x.fg).toBeGreaterThanOrEqual(4.5);
     // плитка «Тренажёр» и «Теория» — соседние оттенки одной семьи, «Метроном» — другой
     await melete.tab('tools');
-    const col = await page.evaluate(() => Object.fromEntries(['metro', 'ear', 'theory', 'tuner', 'drone'].map((id) => [id, getComputedStyle(document.querySelector('.tgrid [data-open-tool="' + id + '"]')).getPropertyValue('--c').trim()])));
+    const col = await page.evaluate(() => Object.fromEntries(['metro', 'theory', 'tuner', 'drone'].map((id) => [id, getComputedStyle(document.querySelector('.tgrid [data-open-tool="' + id + '"]')).getPropertyValue('--c').trim()])));
     expect(col.tuner).toBe(col.drone); // семья «Звук и высота» — один оттенок
-    if (pal !== 'lunar') expect(col.metro).not.toBe(col.ear);
+    if (pal !== 'lunar') expect(col.metro).not.toBe(col.theory);
     expect(errors).toEqual([]);
   });
 }

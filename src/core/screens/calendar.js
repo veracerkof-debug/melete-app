@@ -1,6 +1,7 @@
 // Вкладка «Календарь»: месяц (с днём под сеткой), неделя по часам, список ближайших. События — репетиции, уроки,
 // концерты, записи, дедлайны и цели по песням; типы и цвета свободные. Экспорт в .ics для других календарей.
 import { swipe } from '../../ui/gestures.js';
+import { pickField } from '../../ui/datepick.js';
 import '../../ui/calendar.css';
 import { epigraphHTML } from './verses.js';
 import { refText } from '../bible.js';
@@ -9,7 +10,7 @@ import { t, tn, bareNow, withText } from '../../i18n/index.js';
 import { esc, sheet, snav, toast, confirm, seg, sw, icb, icons } from '../../ui/index.js';
 import { fmtDur } from '../format.js';
 import { DAY, dayStart, dayKey, weekStart, monthStart, weekday, pad2, uid } from '../time.js';
-import { PALETTE, autoText } from '../library.js';
+import { PALETTE, autoText, activeSongs } from '../library.js';
 import {
   ensureCal, liveEvents, kindOf, colorOf, occurrences, onDay, layoutDay, upcoming, newEvent, saveEvent, deleteEvent,
   skipOccurrence, toggleDone, isDone, toICS, REPEATS, REMIND_MIN,
@@ -83,6 +84,8 @@ export function evRow(app, o, { date = false } = {}) {
 
 /* ---------- экран ---------- */
 
+// Значок «Сет-листы»: список с пунктами
+const SETS_IC = '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5.5h2v3H4zM4 11h2v3H4zM4 16.5h2v3H4z"/></svg>';
 export function calendarHTML(app, cv) {
   cv.view ??= app.device.calView || 'month';
   cv.sel ??= dayStart(Date.now());
@@ -90,7 +93,7 @@ export function calendarHTML(app, cv) {
     (cv.view === 'list' ? '' : icb('data-cnav="-1"', I.left, t(cv.view === 'week' ? 'cal.prevWeek' : 'cal.prevMonth'), 'sm') + icb('data-cnav="1"', I.right, t(cv.view === 'week' ? 'cal.nextWeek' : 'cal.nextMonth'), 'sm')) +
     '</div>';
   // в месяце «+» — круглой кнопкой у выбранного дня; сверху — только в неделе и списке
-  const right = '<span class="ctop">' + icb('data-cics', I.share, t('cal.export'), 'plain') + (cv.view === 'month' ? '' : icb('data-cnew', IC.plus, t('cal.new'), 'plain')) + '</span>';
+  const right = '<span class="ctop">' + icb('data-csets', SETS_IC, t('sl.title'), 'plain') + icb('data-cics', I.share, t('cal.export'), 'plain') + (cv.view === 'month' ? '' : icb('data-cnew', IC.plus, t('cal.new'), 'plain')) + '</span>';
   // стих эпиграфом — Пс 89:12 (src/core/verses.js)
   let h = topbar(right, '<span class="tbtitle">' + t('cal.title') + '</span>') + epigraphHTML() + '<div class="calw">' + head +
     seg('cview', bareNow() ? CVIEW_IC : [['month', t('cal.v.month')], ['week', t('cal.v.week')], ['list', t('cal.v.list')]], cv.view, withText(() => t('cal.view')));
@@ -180,7 +183,7 @@ function weekHTML(app, cv) {
     if (d === today) h += '<i class="cwnow" style="top:' + ((now - d) / HOUR) * ROW + 'px"></i>';
     h += '</div>';
   });
-  return h + '</div></div></div><p class="ftr">' + t('cal.weekHint') + '</p>';
+  return h + '</div></div></div>';
 }
 
 function listHTML(app, cv) {
@@ -215,6 +218,7 @@ export function calAct(app, b, cv, rerender) {
     rerender();
     return true;
   }
+  if (d.csets !== undefined) { import('./setlists.js').then((m) => m.setlistsSheet(app, { onDone: rerender })); return true; } // история сет-листов
   if (d.cics !== undefined) { exportICS(app); return true; }
   if (d.cmore !== undefined) { cv.listN = (cv.listN || 30) + 30; rerender(); return true; }
   const v = b.closest('[data-seg="cview"]') && d.v;
@@ -340,8 +344,8 @@ export function eventForm(app, ex, opts = {}, after = () => {}) {
   f.songs ||= [];
   const kchip = (k) => '<button type="button" class="lchip pick ck' + (f.kind === k.id ? ' on' : '') + '" data-ck="' + k.id + '" aria-pressed="' + (f.kind === k.id) + '" style="--c:' + k.color + ';--t:' + autoText(k.color) + '">' + esc(k.name) + '</button>';
   const body = () => {
-    const songs = app.store.songs(), k = kindOf(c, f.kind), r = f.repeat || 'none';
-    const dt = (n, ts) => '<input type="date" class="cin" name="' + n + 'd" value="' + dVal(ts) + '" aria-label="' + t('cal.' + n + 'Date') + '">' + (f.allDay ? '' : '<input type="time" class="cin" name="' + n + 't" value="' + hm(ts) + '" aria-label="' + t('cal.' + n + 'Time') + '">');
+    const songs = activeSongs(app.store.songs(), f.songs), k = kindOf(c, f.kind), r = f.repeat || 'none';
+    const dt = (n, ts) => pickField('date', { name: n + 'd', value: dVal(ts), aria: t('cal.' + n + 'Date'), nat: 'cin' }) + (f.allDay ? '' : pickField('time', { name: n + 't', value: hm(ts), aria: t('cal.' + n + 'Time'), nat: 'cin', step: 5 }));
     return '<form id="evf">' + snav(t(ex ? 'cal.event' : 'cal.new'), { left: '<button type="button" class="link l" data-close>' + t('ui.cancel') + '</button>', right: '<button class="link b r">' + t('ui.done') + '</button>' }) +
       '<div class="group"><label class="cell"><input class="inp left" name="title" maxlength="80" placeholder="' + esc(k ? k.name : t('cal.titlePh')) + '" aria-label="' + t('cal.titlePh') + '" value="' + esc(f.title) + '"></label></div>' +
       '<div class="hdr">' + t('cal.kind') + '</div><div class="group"><div class="cellcol"><div class="pickrow">' + c.kinds.map(kchip).join('') +
@@ -354,7 +358,7 @@ export function eventForm(app, ex, opts = {}, after = () => {}) {
         const on = (f.days || [weekday(f.start)]).includes(i);
         return '<button type="button" class="lchip pick ck' + (on ? ' on' : '') + '" data-cwd="' + i + '" aria-pressed="' + on + '" style="--c:var(--tint);--t:var(--on-tint)">' + w + '</button>';
       }).join('') + '</div>' : '') + '</div>' +
-      (r !== 'none' ? '<div class="cell cdtrow"><span class="grow">' + t('cal.repEnd') + '</span><input type="date" class="cin" name="until" value="' + (f.until != null ? dVal(f.until) : '') + '" aria-label="' + t('cal.repEnd') + '">' +
+      (r !== 'none' ? '<div class="cell cdtrow"><span class="grow">' + t('cal.repEnd') + '</span>' + pickField('date', { name: 'until', value: f.until != null ? dVal(f.until) : '', aria: t('cal.repEnd'), nat: 'cin' }) +
         (f.until != null ? '<button type="button" class="link" data-cuntil>' + t('cal.never') + '</button>' : '<span class="l2 cnever">' + t('cal.never') + '</span>') + '</div>' : '') + '</div>' +
       (songs.length ? '<div class="hdr">' + t('cal.songs') + '</div><div class="group"><div class="cellcol"><div class="pickrow">' + songs.map((s) => {
         const on = f.songs.includes(s.id);

@@ -14,7 +14,7 @@ test('автопрокрутка, педаль, ночь', async ({ page, melete
   await page.reload(); await page.waitForTimeout(1500);
   if (!(await melete.count('.stage'))) { await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /сцен|Resume|Sahna/i.test(x.textContent)); b && b.click(); }); await page.waitForTimeout(800); }
   expect(await melete.count('.stage')).toBe(1);
-  await melete.click('[data-sg="play"]'); await page.waitForTimeout(2500);
+  await page.keyboard.press('Space'); await page.waitForTimeout(2500); // старт песни — пробел (кнопка на сцене одна, «стоп»)
   const top = () => page.evaluate(() => document.querySelector('.sgtext')?.scrollTop);
   expect(await top()).toBeGreaterThan(0);
   await melete.click('.sgtext .lyr'); await page.waitForTimeout(800);
@@ -34,5 +34,25 @@ test('автопрокрутка, педаль, ночь', async ({ page, melete
   await expect(page.locator('.stage.night [data-sgap="arp"]')).toBeVisible();
   await expect(page.locator('.stage.night .sgtempo [data-sgbpm]').first()).toBeVisible();
   await expect(page.locator('.stage.night .sgbtn.main')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('таймер сцены: обратный (до конца сет-листа) и счёт вперёд — касание переключает', async ({ page, melete, errors }) => {
+  const mk = (id, title) => ({ id, title, key: 'G', notes: 'G C\nСтрока\n', created: Date.now() });
+  await melete.open({ songs: [mk('s1', 'Первая'), mk('s2', 'Вторая')] });
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('practice.v1'));
+    s.events = [{ id: 'ev1', title: 'Служение', kind: 'service', start: Date.now(), end: Date.now() + 3600000, songs: ['s1', 's2'], stage: { s1: { dur: 240 }, s2: { dur: 180 } } }];
+    localStorage.setItem('practice.v1', JSON.stringify(s));
+    localStorage.setItem('melete.stage', JSON.stringify({ ev: 'ev1', i: 0, at: Date.now() }));
+  });
+  await page.reload(); await page.waitForTimeout(1500);
+  if (!(await melete.count('.stage'))) { await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /сцен|Resume|Sahna/i.test(x.textContent)); b && b.click(); }); await page.waitForTimeout(1000); }
+  const tm = '[data-sgtmr]';
+  expect(await page.textContent(tm)).toContain('−7:00'); // 4:00 + 3:00 до конца
+  expect(await melete.count(tm + ' .sgtl')).toBe(0); // без полосы
+  await page.click(tm); expect(await page.textContent(tm)).toContain('0:00'); // счёт вперёд: ещё ничего не играло
+  expect(await page.textContent(tm)).toContain('прошло');
+  await page.click(tm); expect(await page.textContent(tm)).toContain('−7:00');
   expect(errors).toEqual([]);
 });

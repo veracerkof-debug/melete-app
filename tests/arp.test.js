@@ -39,9 +39,9 @@ describe('арпеджиатор', () => {
   });
   it('настройки по умолчанию и переход с тампуры', () => {
     const a = normalizeArp({});
-    expect(a).toMatchObject({ on: false, style: 'mix', rate: '1/8', range: 2, sound: 'wkpad', glide: { on: false } });
+    expect(a).toMatchObject({ on: false, style: 'updown', rate: '1/8', lo: 60, hi: 84, sound: 'wkpad', glide: { on: false } });
     const d = normalizeDrone({ sound: 'tanpura', layers: { 3: true }, pc: 2 });
-    expect(d.sound).toBe('soft');
+    expect(d.sound).toBe('warm');
     expect(d.arp.on).toBe(true);
     expect(Object.keys(MOTIFS).length).toBeGreaterThanOrEqual(8);
   });
@@ -62,10 +62,25 @@ describe('арпеджиатор', () => {
     const lad = ladder(2, 'min', 3, 2), sc = keyScale(2, 'min', 0);
     expect(noteAt(lad, 2, sc) % 12).toBe(11); // над ля — си (до мажор), а не си-бемоль
   });
-  it('громкость: по умолчанию — прежний фон, вправо до +12 дБ; прежняя тихая — остаётся тише', () => {
+  it('громкость: шкала −45…+6 дБ равномерная; по умолчанию арпеджио −30, глайдер −28; прежние значения переводятся по децибелам один раз', () => {
     const a = normalizeArp({});
-    expect(a.lvl).toBe(LVL0); expect(lvlDb(a.lvl)).toBe(0); expect(lvlDb(1)).toBe(12);
-    expect(lvlDb(normalizeArp({ vol: 0.35 }).lvl)).toBeCloseTo(-6, 0);
-    expect(a.glide.lvl).toBe(LVL0);
+    expect(lvlDb(a.lvl)).toBeCloseTo(-30, 5); expect(lvlDb(a.glide.lvl)).toBeCloseTo(-28, 5);
+    expect(lvlDb(1)).toBeCloseTo(6, 5); expect(lvlDb(0)).toBeCloseTo(-45, 5);
+    // прежняя шкала: 0,4 = 0 дБ (нетронутое → новое умолчание); −27 дБ автора остаётся −27
+    expect(normalizeArp({ lvl: LVL0 }).lvl).toBeCloseTo(a.lvl, 9);
+    const old27 = 0.4 + (-27 / 36) * 0.4; // −27 дБ по прежней шкале
+    expect(lvlDb(normalizeArp({ lvl: old27 }).lvl)).toBeCloseTo(-27, 1);
+    expect(lvlDb(normalizeArp({ glide: { lvl: 1 } }).glide.lvl)).toBeCloseTo(12 > 6 ? 6 : 12, 0); // +12 прежней шкалы → верх новой (+6)
+    const once = normalizeArp({ lvl: old27 }); expect(normalizeArp(once).lvl).toBe(once.lvl); // второй раз не переводится
+    expect(lvlDb(normalizeArp({ vol: 0.35 }).lvl)).toBeCloseTo(-36, 0);
+  });
+});
+
+import { lvlGain } from '../src/audio/arp.js';
+describe('громкость арпеджиатора и глайдера', () => {
+  it('левый край ползунка — полная тишина, дальше плавно растёт', () => {
+    expect(lvlGain(0)).toBe(0);
+    expect(lvlGain(0.025)).toBeLessThan(lvlGain(0.1));
+    expect(lvlGain(1)).toBeCloseTo(Math.pow(10, 6 / 20), 5); expect(lvlGain(0.5)).toBeCloseTo(Math.pow(10, lvlDb(0.5) / 20), 5);
   });
 });

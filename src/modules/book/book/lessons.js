@@ -82,6 +82,19 @@ export const LESSONS = {
   g46: [{ id: 'g46', secs: [0], ex: [chord({ g: 'Bb B C Bb' }, 'g')] }],
   g47: [{ id: 'g47', secs: [0], ex: [tool('metro', 60), play({ g: 'D3 E3 F3 G3 A3 A#3 C4 D4' }, 'g'), play({ g: 'C3 D3 D#3 F3 G3 G#3 A#3 C4' }, 'g')] }],
   g48: [{ id: 'g48', secs: [0], ex: [tool('metro', 60), play({ g: 'A2 B2 C3 D3 E3 F3 G#3 A3' }, 'g')] }],
+  // «Воршип» — игра в команде на служении (слово автора 11.12.2026): глава = один урок, упражнения по инструментам
+  w1: [{ id: 'w1', secs: [0], ex: [tool('metro', 70), tap('1000000010000000', 70)] }],
+  w2: [{ id: 'w2', secs: [0], ex: [quiz('degof', 'func'), chord({ p: 'F C G Am', g: 'C G D Em' }, 'pg'), play({ b: 'F1 C2 G1 A1' }, 'b')] }],
+  w3: [{ id: 'w3', secs: [0], ex: [tool('theory'), quiz('degof'), chord({ p: 'G D Em C', g: 'G D Em C' }, 'pg'), play({ b: 'G1 D2 E2 C2' }, 'b')] }],
+  w4: [{ id: 'w4', secs: [0], ex: [tool('metro', 72), tap('1010101010101010', 72), tap('100100100100', 60, 3, 2)] }],
+  w5: [{ id: 'w5', secs: [0], ex: [play({ p: 'C4 F4 G4 C4 E4 G4 C4 D4 G4', g: 'C3 F3 G3 C3 E3 G3 C3 D3 G3', b: 'C2 E2 F2' }), quiz('chear')] }],
+  w6: [{ id: 'w6', secs: [0], ex: [tool('drone'), tool('metro', 70)] }],
+  w7: [{ id: 'w7', secs: [0], ex: [tool('drone'), tool('metro', 68)] }],
+  w8: [{ id: 'w8', secs: [0], ex: [play({ g: 'D3 A2 E2 G3 B3 E4' }, 'g'), chord({ p: 'C G Am F', g: 'C G Am F' }, 'pg'), play({ p: 'E4 G4 C5', b: 'C2 G1 A1 F2' }, 'pb')] }],
+  w9: [{ id: 'w9', secs: [0], ex: [tool('metro', 66), play({ p: 'C2 G2 C4 E4 G4', b: 'C2 G1' }, 'pb'), chord({ p: 'C G Am F', g: 'C G Am F' }, 'pg')] }],
+  w10: [{ id: 'w10', secs: [0], ex: [tool('metro', 72), play({ p: 'F1 C2 G1 A1', g: 'F2 C3 G2 A2', b: 'F1 C2 G1 A1' }), tap('1000100010001000', 72)] }],
+  w11: [{ id: 'w11', secs: [0], ex: [tool('metro', 68), tap('1010100010101000', 68)] }],
+  w12: [{ id: 'w12', secs: [0], ex: [tool('drone'), play({ p: 'G3 B3 D4', g: 'G3 B3 D4', b: 'G1 D2' })] }],
   g49: [{ id: 'g49', secs: [0], ex: [tool('metro', 60), play({ g: 'C3 D3 E3 F3 G3 A3 B3 C4' }, 'g'), play({ g: 'A3 G3 F3 E3 D3 C3 B2 A2' }, 'g')] }],
   g31: [{ id: 'g31', secs: [0], ex: [tool('metro', 60), play({ g: 'E2 F2 F#2 G2 G#2 A2 A#2 B2 C3 C#3 D3 D#3 E3' }, 'g')] }],
   play: [
@@ -250,12 +263,13 @@ export const PATHS = {
   pro: ['chords4', 'scales2', 'slash2', 'voice4', 'hands2', 'scales4', 'reharm4', 'reharm5', 'reharm6', 'latin3', 'forms3', 'arr3',
     'voice5', 'impro3', 'chords5', 'scales5', 'trad1', 'trad2', 'tune2', 'tune3', 'practice2', 'practice3'],
 };
+PATHS.worship = Array.from({ length: 12 }, (_, i) => 'w' + (i + 1)); // «Воршип» — виден в церковном режиме
 export const PATH = PATHS.start;
 // какие пути показывать в разделе учебника
-export const SEC_PATHS = { first: ['first', 'guitar'], school: ['start', 'mid'], jazz: ['jazz', 'pro'] };
+export const SEC_PATHS = { first: ['first', 'guitar'], school: ['start', 'mid'], jazz: ['jazz', 'pro'], worship: ['worship'] };
 // Уровень учебника — как в профиле (beginner, amateur — «средний», advanced, pro); у урока — с какого уровня он открыт
 export const LEVELS = ['beginner', 'amateur', 'advanced', 'pro'];
-export const lessonLevel = (id) => (/^[fg]\d+$/.test(id) ? 0 : PATHS.pro.includes(id) ? 3 : JAZZ_CH.has(lessonById(id) && lessonById(id).ch) || PATHS.jazz.includes(id) ? 2 : 1);
+export const lessonLevel = (id) => (/^[fgw]\d+$/.test(id) ? 0 : PATHS.pro.includes(id) ? 3 : JAZZ_CH.has(lessonById(id) && lessonById(id).ch) || PATHS.jazz.includes(id) ? 2 : 1);
 const JAZZ_CH = new Set(['slash', 'melmin', 'iivi', 'ana', 'voice', 'hands', 'mod', 'reharm', 'centers', 'comp', 'latin', 'forms', 'arr', 'impro', 'lines', 'outside', 'trad', 'tune']);
 // Какие пути показывать на уровне (первый — главный)
 export const LEVEL_PATHS = { beginner: ['first', 'guitar'], amateur: ['mid', 'start'], advanced: ['jazz', 'mid'], pro: ['pro', 'jazz'] };

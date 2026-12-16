@@ -1,0 +1,23 @@
+<!doctype html><meta charset=utf-8><style>
+body{margin:0;width:900px;height:520px;position:relative;overflow:hidden;font:600 20px system-ui;color:#fff;
+ background:
+  repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 3px,transparent 3px 40px),
+  repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 3px,transparent 3px 40px),
+  linear-gradient(120deg,#ff3d77,#ffb300 35%,#00c2ff 70%,#7b2ff7)}
+.t{position:absolute;left:30px;top:20px;font-size:90px;letter-spacing:6px;opacity:.9}
+.g{position:absolute;display:grid;place-items:center;color:#fff;text-shadow:0 1px 3px #0006}
+#a{left:40px;top:150px;width:260px;height:160px;border-radius:44px;backdrop-filter:url(#fa);box-shadow:0 8px 30px #0004}
+#b{left:340px;top:150px;width:260px;height:160px;border-radius:44px;backdrop-filter:url(#fb);box-shadow:0 8px 30px #0004}
+#c{left:640px;top:150px;width:220px;height:160px;border-radius:44px;backdrop-filter:blur(10px) saturate(1.6);background:#ffffff22;box-shadow:inset 0 0 0 1px #fff6}
+#p{left:100px;top:360px;width:420px;height:80px;border-radius:40px;backdrop-filter:url(#fp);box-shadow:0 8px 30px #0004}
+</style><div class=t>Melete ΜΕΛΕΤΗ</div>
+<svg id=svg width=0 height=0 style="position:absolute"></svg>
+<div class=g id=a>A: преломление</div><div class=g id=b>B: + аберрация</div><div class=g id=c>C: запас (blur)</div><div class=g id=p>пилюля / таб</div>
+<script type=module>
+import {installGlass} from './glass.js';
+const s=document.getElementById('svg'),t0=performance.now();
+installGlass(s,'fa',{w:260,h:160,radius:44,bezel:34,ca:0,blur:0.4});
+installGlass(s,'fb',{w:260,h:160,radius:44,bezel:34,ca:0.12});
+installGlass(s,'fp',{w:420,h:80,radius:40,bezel:26,ca:0.08});
+window.genMs=performance.now()-t0; window.ready=true;
+</script>

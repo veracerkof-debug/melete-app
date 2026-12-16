@@ -17,6 +17,9 @@ import { hasStems } from './jobs.js';
 import { isDesktop } from './desktop.js';
 import { fullStems } from '../audio/stems.js';
 import { log } from './log.js';
+import { autoHold, markFail, autoFailWait } from './autofail.js';
+import { toast } from '../ui/index.js';
+import { t } from '../i18n/index.js';
 
 export const AUTO_MODES = ['off', '2', '4', '6'];
 // Телефон — только вокал и инструментал (MDX-Net): прежние «4» и «6» становятся «2»; компьютер — все режимы, по умолчанию 4.
@@ -56,7 +59,7 @@ export function createAutoStems(app) {
   const ANA_V = desk ? 3 : 2;
   const needsAna = (r) => autoAna(settings()) && !r.anaTried && (!r.ana || (!(r.ana.v >= ANA_V) && mirOk && !r.ana.cedit)) && !pcWaits(r, 'ana');
   let mirOk = false; import('../audio/mir.js').then((m) => { mirOk = m.mirSupported(); schedule(); }).catch(() => {});
-  const ok = (r) => !(failed.get(r.id) > Date.now());
+  const ok = (r) => !(failed.get(r.id) > Date.now()) && !autoHold(r); // и в памяти (до закрытия), и на самой записи (переживает запуск)
   // режим записи: свой, а запись с телефона — как просил телефон (rec.want); своё выключено — не считаем
   const modeOf = (r) => { const m = autoMode(settings(), desk); return m !== 'off' && r.want && ['2', '4', '6'].includes(r.want.stems) ? r.want.stems : m; };
   // улучшенное разделение — только компьютер (21.11.2026): телефон его лишь заказывает (want.hq), сам не считает — нагрев
@@ -82,6 +85,16 @@ const hqOf = (r) => desk && (autoHq(settings()) || !!(r.want && r.want.hq && aut
         ana = analyzeMir(r.blob, { what: desk ? ['key', 'beats', 'chords'] : ['key', 'beats'] });
         const a = await ana.promise;
         r.ana = { pc: a.key.pc, minor: a.key.minor, conf: a.key.conf, cents: a.key.cents ?? null, bpm: a.beats.bpm || null, bpb: a.beats.beatsPerBar || null, beats: a.beats.beats, downbeats: a.beats.downbeats, ...(a.chords ? { chords: a.chords } : {}), v: ANA_V, at: Date.now() };
+        // тональность — по нескольким признакам (music/keyfuse.js): модель и аккорды голосуют вместе; запасная — в ana.alt
+        try {
+          const { fuseKeys, keyProbsFromModel, keyProbsFromChords } = await import('../music/keyfuse.js');
+          const cp = a.chords ? keyProbsFromChords(a.chords) : null, f = fuseKeys([{ p: keyProbsFromModel(a.key), w: 1 }, ...(cp ? [{ p: cp, w: 1.5 }] : [])]);
+          if (f) {
+            if (cp && (f.pc !== r.ana.pc || f.minor !== r.ana.minor)) log('auto', 'тональность уточнена по аккордам: модель ' + a.key.pc + (a.key.minor ? 'm' : '') + ' → ' + f.pc + (f.minor ? 'm' : '') + ' · ' + String(r.name || r.id).slice(0, 40));
+            if (cp) { r.ana.pc = f.pc; r.ana.minor = f.minor; r.ana.conf = f.conf; }
+            r.ana.alt = { pc: f.alt.pc, minor: f.alt.minor };
+          }
+        } catch (e) { log('auto', 'тональность по аккордам не посчитана: ' + (e && e.message), 'w'); }
       } else {
         const { analyzeAudio } = await import('./songanalyze.js');
         const a = await analyzeAudio(r.blob);
@@ -89,11 +102,23 @@ const hqOf = (r) => desk && (autoHq(settings()) || !!(r.want && r.want.hq && aut
       }
     } catch (e) {
       if (e && e.message === 'cancel') { ana = null; return; } // повторится позже
-      r.anaTried = true; log('auto', 'разбор записи не удался: ' + (e && e.message), 'w');
+      r.anaTried = true; log('auto', 'разбор записи не удался: ' + (e && e.message) + ' · ' + String(r.name || r.id).slice(0, 40) + ' · ' + ((r.blob && r.blob.type) || 'тип?') + ' · ' + Math.round(((r.blob && r.blob.size) || 0) / 1024) + ' КБ', 'w');
     }
     ana = null;
     if (r.ana && r.dur > 1) { dTime('ana', Date.now() - t0); dGauge('ana.x', (Date.now() - t0) / 1000 / r.dur); } // разбор: сколько и во сколько раз дольше записи
     await files.save(r);
+  }
+  // Разбор не получился: запомнить на самой записи (переживает запуск). Битый файл — не повторять, пока его не заменят;
+  // человеку — одно сообщение на файл; в журнал — одна строка со всем нужным (правило 15)
+  async function giveUp(r, e, m, hq) {
+    const f = markFail(r, e);
+    failed.set(r.id, Date.now() + autoFailWait(f.n));
+    const first = f.bad && !f.shown;
+    if (first) f.shown = true;
+    r.autoFail = f;
+    log('auto', 'дорожки не получились: ' + r.id + ' · ' + m + (hq ? ' hq' : '') + ' · ' + (r.type || (r.blob && r.blob.type) || 'тип?') + ' · ' + Math.round(((r.blob && r.blob.size) || 0) / 1024) + ' КБ (в сведениях ' + Math.round((r.size || 0) / 1024) + ' КБ) · попыток подряд ' + f.n + ' · ' + (f.bad ? 'файл не читается, повтор только после замены' : 'повтор через ' + Math.round(autoFailWait(f.n) / 3600e3) + ' ч') + ' · ' + f.why, 'w');
+    try { await files.save(r); } catch (err) { log('auto', 'пометка сбоя не сохранилась: ' + r.id + ' · ' + (err && err.message), 'w'); }
+    if (first) { try { toast(t('auto.bad', { name: String(r.name || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 40) })); } catch { /* без плашки */ } }
   }
   async function tick() {
     timer = 0;
@@ -110,7 +135,11 @@ const hqOf = (r) => desk && (autoHq(settings()) || !!(r.want && r.want.hq && aut
       } else {
         const m = modeOf(r), hq = !needsStems(r);
         log('auto', 'дорожки в фоне: ' + r.id + ' (' + m + (hq ? ', hq' : '') + ')');
-        try { await jobs.separate(r, m, { auto: true, hq }); } catch (e) { if (e && e.message === 'cancel') failed.set(r.id, Date.now() + RETRY_MS); else failed.set(r.id, Date.now() + 6 * 3600000); }
+        try { await jobs.separate(r, m, { auto: true, hq }); }
+        catch (e) {
+          if (e && (e.message === 'cancel' || e.message === 'busy')) failed.set(r.id, Date.now() + RETRY_MS);
+          else await giveUp(r, e, m, hq);
+        }
       }
     } finally { running = false; }
     schedule(2000);

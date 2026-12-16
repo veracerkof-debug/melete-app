@@ -1,11 +1,10 @@
-// Сцена под нагрузкой: метроном, пэды, пианино и лупер в одной сессии (четверти окна) — без ошибок, кадры ровные,
-// клавиатура пианино помещается в узкое окно целиком (раньше часть клавиш уезжала за край).
+// Сцена под нагрузкой: метроном и пэды в двух окнах одной сессии (с 29.11.2026 окон не больше двух) — без ошибок, кадры ровные.
 import { test, expect } from './melete.js';
 
-test('четыре инструмента сразу: без ошибок', async ({ page, melete, errors }) => {
+test('два звучащих инструмента сразу: без ошибок', async ({ page, melete, errors }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open();
-  await melete.free('QQ', ['metro', 'drone', 'tuner', 'looper']);
+  await melete.free('HH', ['metro', 'drone']);
   await melete.click('[data-s="metro"]');
   await page.waitForTimeout(600);
   const f = await melete.frames(90);
@@ -15,16 +14,21 @@ test('четыре инструмента сразу: без ошибок', asyn
   await page.waitForTimeout(800);
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await page.waitForTimeout(500);
-  await expect(page.locator('.session .pane')).toHaveCount(4);
+  await expect(page.locator('.session .pane')).toHaveCount(2);
   expect(errors).toEqual([]);
 });
 
-test('нижняя панель: инструмент, которому мало места в окне в фокусе, притушен', async ({ page, melete, errors }) => {
+test('лента: закреплённые инструменты и «Ещё»; в свободной сессии нет тренажёров; студия в половине — только в «Ещё» притушена', async ({ page, melete, errors }) => {
   await melete.open();
-  await melete.free('QQ', ['metro', 'drone', 'tuner', 'looper']);
-  await expect(page.locator('#tpills .tb[data-pill="piano"]')).toHaveClass(/small/);
-  await expect(page.locator('#tpills .tb[data-pill="drone"]')).not.toHaveClass(/small/);
-  await melete.free('F', ['metro']);
-  await expect(page.locator('#tpills .tb[data-pill="piano"]')).not.toHaveClass(/small/);
+  await melete.free('HH', ['metro', 'drone']);
+  // без песни: метроном, материалы (без песни — сразу библиотека), медиатека, диктофон и «Ещё» — лента по умолчанию с 30.11–02.12.2026
+  expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'mats', 'audio', 'voice', 'more']);
+  await melete.click('#tpills [data-dk="more"]'); await page.waitForTimeout(500);
+  const tiles = await page.evaluate(() => [...document.querySelectorAll('.mtile')].map((b) => b.dataset.mg));
+  expect(tiles).toContain('piano'); expect(tiles).toContain('tuner'); expect(tiles).toContain('studio');
+  expect(tiles).not.toContain('ear'); // тренажёр в свободной сессии не нужен
+  // плитка открывает инструмент в окне в фокусе
+  await page.evaluate(() => document.querySelector('.mtile[data-mg="piano"]').click()); await page.waitForTimeout(900);
+  expect(await page.evaluate(() => !!document.querySelector('.session .pane [data-tool="piano"], .session .pane.toolhost[data-group="piano"], .session .pane[data-group="piano"]'))).toBe(true);
   expect(errors).toEqual([]);
 });

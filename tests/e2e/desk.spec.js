@@ -1,4 +1,4 @@
-// Компьютер (окно 1536×790, мышь): навигация слева, настройки в две колонки, песни сеткой, игра на пианино с клавиатуры
+// Компьютер (окно 1536×790, мышь): навигация сверху, настройки в две колонки, песни сеткой, игра на пианино с клавиатуры
 import { test, expect } from './melete.js';
 
 test.use({ viewport: { width: 1536, height: 790 }, hasTouch: false });
@@ -27,10 +27,10 @@ const fakeTauri = (page) => page.addInitScript(() => {
 test('настольная раскладка', async ({ page, melete, errors }) => {
   await melete.open();
   expect(await page.evaluate(() => document.documentElement.classList.contains('desk'))).toBe(true);
-  const rail = await page.evaluate(() => { const r = document.querySelector('.tabbar').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.height)]; });
-  expect(rail[0]).toBe(0);
-  expect(rail[1]).toBeLessThan(120);
-  expect(rail[2]).toBeGreaterThan(700);
+  const rail = await page.evaluate(() => { const r = document.querySelector('.dtop').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.height)]; });
+  expect(rail[0]).toBe(0); // навигация — полоса сверху на всю ширину (27.11.2026; у не-новичка — .dtop, deskshell.js), рельса инструментов — отдельно слева
+  expect(rail[1]).toBeGreaterThan(1400);
+  expect(rail[2]).toBeLessThan(90);
   expect(await melete.overflow()).toEqual([]);
   await melete.click('[data-act="panel"]'); await page.waitForTimeout(500);
   expect(await melete.count('.pdesk .pdnav')).toBe(1);
@@ -66,9 +66,12 @@ test('телефон и компьютер — одно место в настр
   const pg = page.locator('.pdpage');
   await expect(pg.locator('[data-psw="syncSrv"]')).toHaveCount(1);
   await expect(pg.locator('[data-act="ens"]')).toHaveCount(1);
+  await pg.locator('[data-dv="grp"][data-g="guest"]').click(); await page.waitForTimeout(300); // «Другие способы» → раздача гостям
   await expect(pg.locator('[data-psw="guestOn"]')).toHaveCount(1);
   await pg.locator('[data-psw="syncSrv"]').check({ force: true }); await page.waitForTimeout(400);
-  await expect(pg.locator('.sypair')).toContainText('192.168.1.23');
+  await pg.locator('[data-dv="code"]').click(); await page.waitForTimeout(500); // «Показать код» — шаг мастера с адресом и кодом
+  // роль выбирается после подключения (не до): сразу адрес и код
+  await expect(page.locator('#sheetLayer .sypair')).toContainText('192.168.1.23');
   await page.screenshot({ path: 'test-results/link-page.png' });
   // «Данные и копии» — без связи
   await melete.click('.pdnav [data-pp="data"]'); await page.waitForTimeout(400);
@@ -89,8 +92,8 @@ test('обновления: режим и проверка', async ({ page, mele
   await sh.locator('[data-seg="updMode"] [data-v="button"]').click();
   await expect(sh.locator('[data-seg="updMode"] [data-v="button"]')).toHaveAttribute('aria-pressed', 'true');
   await sh.locator('[data-u="check"]').click(); await page.waitForTimeout(800);
-  // собрано у себя (сборка 0) — не обновляется: «установлена последняя»
-  await expect(sh.locator('.ftr')).toContainText(/последняя/);
+  // собрано у себя (сборка 0) — не обновляется: «установлена последняя» (статус — карточкой .updst с 22.11.2026)
+  await expect(sh.locator('.updst')).toContainText(/последняя/);
   await page.screenshot({ path: 'test-results/update-sheet.png' });
   void errors;
 });

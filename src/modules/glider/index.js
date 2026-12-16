@@ -17,7 +17,8 @@ import { PRESETS as SYN, WORSHIP, presetOf } from '../../audio/synth.js';
 import { mName, SH } from '../../music/notes.js';
 import { scaleSelectHTML, folkInfoHTML, folkAct } from '../../ui/scalepick.js';
 import { microLabel } from '../../music/folk.js';
-import { SNAPS, WIDTHS, allowedPcs, posToMidi, midiToPos, snapPitch, nearest, clampLo, notesIn } from './scale.js';
+import { SNAPS, WIDTHS, LO_MIN, HI_MAX, allowedPcs, posToMidi, midiToPos, snapPitch, nearest, clampLo, notesIn } from './scale.js';
+import { rangeKeysHTML, bindRangeKeys } from '../../ui/rangekeys.js';
 import { createGlideVoice, createFxBus, FX, CURVES } from './voice.js';
 import { normalizeFx, voiceFx, busFx, applyPreset, axisFx, PRESETS, migrateDefaults } from './fx.js';
 import { melodyById, createFollower, fitRange } from '../../music/melodies.js';
@@ -45,7 +46,7 @@ const cfg = () => {
   s.sound ??= 'sine'; s.hold ??= true; s.snap ??= 'magnet'; s.port ??= 60; s.scale ??= 'chrom'; s.root ??= 0; s.labels ??= true; s.keys ??= true;
   s.mel = null; // мелодии по подсказке убраны (решение автора: демонстрации пока слабые)
   s.width ??= 12; s.lo ??= 60; // октава C4–C5: на телефоне по ширине в самый раз
-  if (!WIDTHS.includes(s.width)) s.width = 12;
+  s.width = Number.isFinite(+s.width) ? Math.max(7, Math.min(HI_MAX - LO_MIN, Math.round(+s.width))) : 12; // любая ширина от квинты: диапазон выбирают на мини-пианино
   s.lo = clampLo(Number.isFinite(+s.lo) ? Math.round(+s.lo) : 60, s.width);
   if (!(Number.isInteger(+s.root) && +s.root >= 0 && +s.root < 12)) s.root = 0; else s.root = +s.root;
   if (!(+s.port >= 0 && +s.port <= 2000)) s.port = 60;
@@ -95,10 +96,9 @@ function view() {
   const gear = ui.icb('data-x="gset"', ui.icons.gear, t('settings'), 'sm');
   if (size === 'strip') return '<div class="gl strip">' + padHTML(s, '<div class="glov">' + gear + '</div>') + '</div>';
   const note = '<div class="glnote" aria-live="off"><b class="num" id="glnote">' + (big ? mName(s.lo) + '–' + mName(s.lo + s.width) : '—') + '</b><span class="num" id="glc"></span></div>';
-  const range = big ? '<div class="glrange">' + ui.icb('data-x="glo" data-d="-12"', I.left, t('octDown'), 'sm') + '<span class="num">' + rangeTxt(s) + '</span>' + ui.icb('data-x="glo" data-d="12"', I.right, t('octUp'), 'sm') + '</div>' : '';
   // привязка — одной кнопкой: нажатие переключает «без ладов → магнит → ноты»
   const snap = big ? '<button class="glsnap" data-x="gsnap" aria-label="' + ui.esc(t('snapBtn', { mode: t('snap.' + s.snap) })) + '">' + t('snap.' + s.snap) + '</button>' : '';
-  return '<div class="gl ' + size + '">' + padHTML(s, note + '<div class="glov">' + range + snap + gear + '</div>') + '</div>';
+  return '<div class="gl ' + size + '">' + padHTML(s, note + '<div class="glov">' + snap + gear + '</div>') + '</div>';
 }
 
 function render() {
@@ -376,7 +376,7 @@ function setSheet() {
     // звук: сначала набор для поклонения, затем остальные; удержание
     sound: (s) => '<div class="hdr" style="margin-top:0">' + t('sndWorship') + '</div><div class="group"><div class="cellcol">' + chips(WORSHIP, s) + '</div></div>' +
       '<div class="hdr">' + t('sndOther') + '</div><div class="group"><div class="cellcol">' + chips(SOUNDS.filter((k) => !WORSHIP.includes(k)), s) + '</div>' +
-      '<div class="cell"><span class="grow">' + t('hold') + '</span>' + ui.sw('ghold', s.hold, t('hold')) + '</div></div><p class="ftr">' + t('soundHint') + '</p>',
+      '<div class="cell"><span class="grow">' + t('hold') + '</span>' + ui.sw('ghold', s.hold, t('hold')) + '</div></div>',
     notes: (s) => {
       const chrom = s.scale === 'chrom';
       return '<div class="hdr" style="margin-top:0">' + t('snap') + '</div><div class="group"><div class="cellcol">' + ui.seg('gsnap', SNAPS.map((k) => [k, t('snap.' + k)]), s.snap, t('snap')) +
@@ -385,14 +385,14 @@ function setSheet() {
         '<div class="hdr">' + t('notes') + '</div><div class="group"><div class="cellcol">' + scaleSelectHTML(t, s, 'data-gsc') + folkInfoHTML(t, s, ui) +
         (chrom ? '' : '<div class="glsub" style="margin-top:10px">' + t('root') + '</div><div class="glroots">' + SH.map((n, i) => chipHTML('data-gr="' + i + '"', s.root === i, n)).join('') + '</div>') +
         '</div></div>' +
-        '<div class="hdr">' + t('range') + '</div><div class="group"><div class="cell"><span class="grow">' + t('from') + '</span>' + ui.icb('data-glo2="-1"', I.left, t('lower'), 'sm') + '<b class="num glv">' + mName(s.lo) + '</b>' + ui.icb('data-glo2="1"', I.right, t('higher'), 'sm') + '</div>' +
-        '<div class="cellcol"><div class="glsub">' + t('width') + ' · ' + rangeTxt(s) + '</div>' + ui.seg('gw', WIDTHS.map((w) => [w, t('w.' + w)]), s.width, t('width')) + '</div></div><p class="ftr">' + t('widthHint') + '</p>';
+        '<div class="hdr">' + t('range') + '</div><div class="group"><div class="cellcol">' + rangeKeysHTML({ id: 'glider', lo: s.lo, hi: s.lo + s.width, lim: { min: LO_MIN, max: HI_MAX, span: 7 }, label: t('range'),
+          t: { lo: t('rk.lo'), hi: t('rk.hi'), oct: (n) => t('rk.oct', { n }), octs: t('range'), less: t('rk.less'), more: t('rk.more'), aria: t('rk.aria') } }) + '</div></div><p class="ftr">' + t('rk.ftr') + '</p>';
     },
     fx: (s) => '<p class="gllead">' + t('fxLead') + '</p><div class="glpre" role="group" aria-label="' + t('presets') + '">' +
       Object.keys(PRESETS).map((k) => chipHTML('data-gpre="' + k + '"', false, t('preset.' + k))).join('') + '</div>' +
-      '<div class="group">' + FX.map((k) => fxRow(k, s.fx[k])).join('') + '</div><p class="ftr">' + t('fxHint') + '</p>',
+      '<div class="group">' + FX.map((k) => fxRow(k, s.fx[k])).join('') + '</div>',
     look: (s) => '<div class="group"><div class="cell"><span class="grow">' + t('keys') + '</span>' + ui.sw('gkeys', s.keys, t('keys')) + '</div>' +
-      (s.keys ? '<div class="cell"><span class="grow">' + t('labels') + '</span>' + ui.sw('glab', s.labels, t('labels')) + '</div>' : '') + '</div><p class="ftr">' + t('keysHint') + '</p>',
+      (s.keys ? '<div class="cell"><span class="grow">' + t('labels') + '</span>' + ui.sw('glab', s.labels, t('labels')) + '</div>' : '') + '</div>',
   };
   const body = () => {
     const s = cfg();
@@ -401,6 +401,14 @@ function setSheet() {
   };
   ui.sheet(body, (el, sh) => {
     const done = () => { save(); sh.update(); render(); updateBus(); };
+    // диапазон на мини-пианино: пока палец ведёт ручку — в настройки и на доску (раз за кадр), звук не прерывается
+    let rkRaf = 0;
+    bindRangeKeys(el, (id, lo, hi, final) => {
+      const s = cfg();
+      s.lo = lo; s.width = hi - lo; s.lo = clampLo(s.lo, s.width);
+      save();
+      if (final) { cancelAnimationFrame(rkRaf); rkRaf = 0; render(); updateBus(); } else if (!rkRaf) rkRaf = requestAnimationFrame(() => { rkRaf = 0; render(); });
+    });
     el.addEventListener('click', (e) => {
       const s = cfg(), g = (q) => e.target.closest(q);
       let b;
@@ -410,7 +418,6 @@ function setSheet() {
       if ((b = g('[data-gpre]'))) { const keep = s.fx.echo.time; s.fx = applyPreset(b.dataset.gpre); if (!PRESETS[b.dataset.gpre].echo) s.fx.echo.time = keep; openFx = null; ctx.ui.toast(t('presetOn', { name: t('preset.' + b.dataset.gpre) })); }
       else if ((b = g('[data-gs]'))) s.sound = b.dataset.gs;
       else if ((b = g('[data-gr]'))) s.root = +b.dataset.gr;
-      else if ((b = g('[data-glo2]'))) s.lo = clampLo(s.lo + +b.dataset.glo2, s.width);
       else if ((b = g('[data-seg] [data-v]'))) {
         const k = b.closest('[data-seg]').dataset.seg, v = b.dataset.v;
         if (k === 'gsnap') s.snap = v;
@@ -467,8 +474,7 @@ function bind() {
     if (b.dataset.x === 'gmel') { melSheet(ctx, s.mel, melPick); return; }
     if (b.dataset.x === 'mlisten') { listen(); return; }
     if (b.dataset.x === 'mloff') { melPick(null); return; }
-    if (b.dataset.x === 'glo') s.lo = clampLo(s.lo + +b.dataset.d, s.width);
-    else if (b.dataset.x === 'gsnap') s.snap = SNAPS[(SNAPS.indexOf(s.snap) + 1) % SNAPS.length];
+    if (b.dataset.x === 'gsnap') s.snap = SNAPS[(SNAPS.indexOf(s.snap) + 1) % SNAPS.length];
     save();
     render();
   });

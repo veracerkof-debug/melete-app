@@ -18,7 +18,7 @@
 .shbanks .add{color:var(--l2);padding:0 12px}
 .shbanks .add svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .shpads{flex:1;min-height:0;display:grid;gap:7px;padding:0 10px;grid-template-columns:repeat(var(--c),1fr);grid-template-rows:repeat(var(--r),1fr)}
-.shpad{--pc:var(--gy);position:relative;overflow:hidden;border-radius:16px;padding:9px 10px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;
+.shpad{--pc:var(--gy);position:relative;overflow:hidden;border-radius:var(--r-3);padding:9px 10px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;
   background:color-mix(in srgb,var(--pc) 24%,var(--fill));color:var(--ink);min-height:48px;transition:transform .06s;-webkit-tap-highlight-color:transparent;touch-action:none}
 .shpad b{font:700 clamp(12px,3.4cqw,16px)/1.15 var(--font);overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:break-word;max-width:100%}
 .shpad span{font:600 11px var(--font);color:var(--l2);font-variant-numeric:tabular-nums}
@@ -34,7 +34,7 @@
 .shdock{display:grid;gap:7px;padding:8px 10px 0;grid-template-columns:repeat(var(--c),1fr) 76px}
 .shdock .shpad{min-height:60px;align-items:center;justify-content:center;text-align:center}
 .shdock .shpad b{font-size:clamp(14px,4cqw,18px)}
-.shstop{border-radius:16px;background:var(--fill);color:var(--red);font:800 12px/1.2 var(--font);text-align:center;min-height:60px}
+.shstop{border-radius:var(--r-3);background:var(--fill);color:var(--red);font:800 12px/1.2 var(--font);text-align:center;min-height:60px}
 .shlevel{display:flex;align-items:center;gap:10px;padding:8px 14px 10px;color:var(--l2);font:600 12px var(--font)}
 .shlevel .range{flex:1}
 .shlevel b{min-width:2.4em;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -49,17 +49,15 @@
 .shnum .nmt{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--l2);font:500 12px var(--font);margin-top:3px}
 .shnum .nmt i{font-style:normal;color:var(--tint-text);font-weight:700}
 .shnum.done .nnm{color:var(--l3);text-decoration:line-through}
-.shnum.lifted{background:var(--fill);border-radius:12px}
+.shnum.lifted{background:var(--fill);border-radius:var(--r-3)}
 .shadd{display:block;width:100%;text-align:left;padding:14px 0;color:var(--l2);font:700 14px var(--font);min-height:48px}
 .shempty{padding:40px 24px;text-align:center;color:var(--l2)}
 .shempty b{display:block;font:700 17px var(--font);color:var(--ink);margin-bottom:6px}
 /* шторки */
 .shchips{display:flex;flex-wrap:wrap;gap:6px}
-.shchip{min-height:44px;padding:0 14px;border-radius:12px;background:var(--fill);color:var(--ink);font:600 14px var(--font);display:inline-flex;align-items:center;gap:7px}
+.shchip{min-height:44px;padding:0 14px;border-radius:var(--r-3);background:var(--fill);color:var(--ink);font:600 14px var(--font);display:inline-flex;align-items:center;gap:7px}
 .shchip.on{background:var(--tint);color:var(--on-tint)}
 .shchip i{width:12px;height:12px;border-radius:50%;background:var(--pc)}
-.shfield{display:block;width:100%;padding:12px 14px;font:500 16px var(--font);background:transparent;color:var(--ink);border:0;border-radius:0}
-.shfield.area{min-height:110px;resize:vertical;line-height:1.4}
 .shtwo{display:grid;grid-template-columns:1fr 1fr}
 .shcue{display:grid;grid-template-columns:64px 1fr 40px;align-items:center;border-top:1px solid var(--fill)}
 .shcue input{padding:11px 8px;font:500 15px var(--font);background:transparent;color:var(--ink);border:0;width:100%}
@@ -76,31 +74,31 @@
 .shnow span{color:var(--l2);font:500 13px var(--font)}
 .shwave{display:block;width:100%;height:68px;touch-action:none;cursor:ew-resize;flex:none}
 .shtime{font:600 12px var(--font);font-variant-numeric:tabular-nums;color:var(--l2);margin-top:-4px;flex:none}
-.shnote{flex:none;max-height:30%;overflow:auto;padding:12px 14px;border-radius:14px;background:var(--fill);color:var(--ink);line-height:1.4;white-space:pre-wrap;font:500 15px/1.4 var(--font)}
+.shnote{flex:none;max-height:30%;overflow:auto;padding:12px 14px;border-radius:var(--r-3);background:var(--fill);color:var(--ink);line-height:1.4;white-space:pre-wrap;font:500 15px/1.4 var(--font)}
 .shcueln{flex:none;min-height:24px;font:700 15px/1.3 var(--font);color:var(--l2)}
 .shcueln.soon{color:var(--tint-text)}
-.shcueln.now{color:var(--on-tint);background:var(--tint);border-radius:10px;padding:6px 10px}
+.shcueln.now{color:var(--on-tint);background:var(--tint);border-radius:var(--r-2);padding:6px 10px}
 .shctl{display:flex;gap:8px;flex:none}
-.shbtn{flex:1;min-height:44px;border-radius:12px;background:var(--fill);color:var(--ink);font:700 13px var(--font);white-space:nowrap}
+.shbtn{flex:1;min-height:44px;border-radius:var(--r-3);background:var(--fill);color:var(--ink);font:700 13px var(--font);white-space:nowrap}
 .shfaders{flex:1;min-height:90px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .shfd{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:0}
 .shfn{font:700 11px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--l2)}
 .shfv{font:700 22px var(--font);font-variant-numeric:tabular-nums}
 .shfo{font:600 11px var(--font);color:var(--l2)}
-.shtrack{flex:1;width:100%;max-width:120px;min-height:60px;border-radius:18px;background:var(--fill);position:relative;touch-action:none;cursor:ns-resize}
-.shtrack .shfill{position:absolute;left:0;right:0;bottom:0;height:var(--v);border-radius:18px;background:var(--tint);opacity:.85}
+.shtrack{flex:1;width:100%;max-width:120px;min-height:60px;border-radius:var(--r-4);background:var(--fill);position:relative;touch-action:none;cursor:ns-resize}
+.shtrack .shfill{position:absolute;left:0;right:0;bottom:0;height:var(--v);border-radius:var(--r-4);background:var(--tint);opacity:.85}
 .shtrack .tk{position:absolute;left:0;right:0;height:1px;background:var(--bg);opacity:.5}
-.shtrack .shcap{position:absolute;left:-3px;right:-3px;height:10px;border-radius:5px;background:var(--ink);bottom:calc(var(--v) - 5px);box-shadow:0 1px 5px rgba(0,0,0,.35)}
+.shtrack .shcap{position:absolute;left:-3px;right:-3px;height:10px;border-radius:var(--r-1);background:var(--ink);bottom:calc(var(--v) - 5px);box-shadow:0 1px 5px rgba(0,0,0,.35)}
 .shgo{display:flex;align-items:center;gap:10px;flex:none}
 .shgo .nx{flex:1;color:var(--l2);font:500 12px var(--font)}
 .shgo .nx b{display:block;color:var(--ink);font:700 14px var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.shgobtn{min-width:104px;min-height:56px;border-radius:16px;background:var(--tint);color:var(--on-tint);font:800 20px var(--font);letter-spacing:.05em}
+.shgobtn{min-width:104px;min-height:56px;border-radius:var(--r-3);background:var(--tint);color:var(--on-tint);font:800 20px var(--font);letter-spacing:.05em}
 .shgobtn:disabled{opacity:.35}
 @container (max-width:420px){.shtabs{gap:11px}.shtabs button{font-size:14px}}
 /* фон */
 .shbedp .shbk{font:700 20px var(--font)}
 .shnoises{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:7px}
-.shnoise{min-height:56px;padding:8px 10px;border-radius:14px;background:var(--fill);color:var(--ink);font:700 13px/1.2 var(--font);text-align:left;overflow:hidden;word-break:break-word}
+.shnoise{min-height:56px;padding:8px 10px;border-radius:var(--r-3);background:var(--fill);color:var(--ink);font:700 13px/1.2 var(--font);text-align:left;overflow:hidden;word-break:break-word}
 .shnoise.on{background:var(--te);color:#0d1513}
 .shfaders{grid-template-columns:repeat(4,1fr);gap:8px}
 .shchips.tight{gap:5px}.shchips.tight .shchip{min-height:40px;padding:0 11px}
@@ -115,7 +113,7 @@
 .shknob:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
 .shkl{font:600 10px var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--l2)}
 /* громкости самого номера над фейдерами пульта */
-.shnk{grid-template-columns:auto repeat(3,1fr);align-items:center;border-top:0;border-radius:14px;background:var(--fill);padding:4px 10px;gap:2px}
+.shnk{grid-template-columns:auto repeat(3,1fr);align-items:center;border-top:0;border-radius:var(--r-3);background:var(--fill);padding:4px 10px;gap:2px}
 .shnkl{font:700 10px/1.2 var(--font);letter-spacing:.05em;text-transform:uppercase;color:var(--l2);max-width:4.6em}
 .shnk .shknob{width:44px;height:44px}
 .shnk .shknob b{font-size:12px}
@@ -262,49 +260,106 @@
 /* «Звуки» как в макете (слово автора 26.11.2026): светлые плитки с видимой границей, цвет пада — в рамке и лёгкой заливке; играющий — заливка плотнее;
    пэды фиксированной высоты (не растягиваются на весь экран), пустая ячейка — одна «+» */
 .shbedkeys{gap:6px}
-.shdk{background:var(--cell);border:1px solid var(--l3);border-radius:13px;min-height:calc(56px * var(--lz, 1))}
+.shdk{background:var(--cell);border:1px solid var(--l3);border-radius:var(--r-3);min-height:calc(56px * var(--lz, 1))}
 .shdk::before{display:none}
 .shdk:active{background:var(--fill2)}
 .shdk.cur{border-color:var(--tint);box-shadow:0 0 0 2px color-mix(in srgb,var(--tint) 35%,transparent)}
 .shdk.on{background:var(--tint);color:var(--on-tint);border-color:var(--tint)}
 .shpads{gap:8px;padding:0 10px}
 .shpads:not(.drm){flex:none;grid-template-rows:none;grid-auto-rows:calc(88px * var(--lz, 1))}
-.shpad{border-radius:13px;padding:8px 10px;background:color-mix(in srgb,var(--pc) 16%,var(--cell));border:1px solid color-mix(in srgb,var(--pc) 55%,transparent)}
+.shpad{border-radius:var(--r-3);padding:8px 10px;background:color-mix(in srgb,var(--pc) 16%,var(--cell));border:1px solid color-mix(in srgb,var(--pc) 55%,transparent)}
 .shpad b{color:var(--ink)}
 .shpad.play{background:color-mix(in srgb,var(--pc) 38%,var(--cell));border:1.5px solid var(--pc);color:var(--ink)}
 .shpad.play span{color:var(--l2)}
 .shpad.empty{background:transparent;border:1.5px dashed var(--l3);color:var(--l2)}
 .shdock{gap:8px;padding:8px 10px 0}
-.shstop{border-radius:13px;border:1px solid var(--l3);background:var(--cell)}
+.shstop{border-radius:var(--r-3);border:1px solid var(--l3);background:var(--cell)}
 .shbanks button{border:1px solid var(--l3)}
 .shbanks button.on{border-color:var(--ink)}
 
 /* Пульт как в макете «Melete: пульт звукаря» (слово автора 26.11.2026): вкладки-сегмент, банки-плитки с числом звуков,
    «Ведущий», метр уровня над общей громкостью, ряд «громкость · Звук · ■ · ▶» */
-.shtabs{flex:none;gap:3px;padding:3px;border-radius:12px;background:var(--fill)}
-.shtabs button{flex:none;min-height:34px;padding:0 16px;border:0;border-radius:9px;color:var(--l2);font:700 14px var(--font)}
+.shtabs{flex:none;gap:3px;padding:3px;border-radius:var(--r-3);background:var(--fill)}
+.shtabs button{flex:none;min-height:34px;padding:0 16px;border:0;border-radius:var(--r-2);color:var(--l2);font:700 14px var(--font)}
 .shtabs button.on{background:var(--cell);color:var(--ink);border:0;box-shadow:0 1px 3px rgba(0,0,0,.14)}
 .shbanks{gap:6px}
-.shbanks button{min-height:36px;padding:0 12px;border-radius:11px;background:var(--fill);color:var(--ink);border:1px solid transparent;font:700 13px var(--font)}
+.shbanks button{min-height:36px;padding:0 12px;border-radius:var(--r-2);background:var(--fill);color:var(--ink);border:1px solid transparent;font:700 13px var(--font)}
 .shbanks button small{color:var(--l2);font-weight:600;margin-left:3px}
 .shbanks button.on{background:color-mix(in srgb,var(--tint) 22%,var(--cell));border-color:var(--tint);color:var(--tint-text)}
 .shbanks button.on small{color:var(--tint-text)}
 .shbanks .add{background:var(--fill);color:var(--l2);padding:0 10px}
-.shbar{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px 10px 10px;margin:0 10px 10px;background:var(--cell);border:1px solid var(--sep);border-radius:16px}
+.shbar{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px 10px 10px;margin:0 10px 10px;background:var(--cell);border:1px solid var(--sep);border-radius:var(--r-3)}
 .shbrow{display:flex;align-items:center;gap:6px}
 .shmeter{display:flex;gap:2px;height:5px}
 .shmeter i{flex:1;border-radius:1px;background:var(--fill2)}
 .shmeter .g{background:var(--ok)}.shmeter .a{background:var(--tint)}.shmeter .r{background:var(--red)}
-.shhf{position:relative;flex:1;min-width:0;height:40px;border-radius:11px;background:var(--fill);overflow:hidden;display:flex;align-items:center;gap:6px;padding:0 10px;font:600 var(--fs-2) var(--font);color:var(--ink)}
+.shhf{position:relative;flex:1;min-width:0;height:40px;border-radius:var(--r-2);background:var(--fill);overflow:hidden;display:flex;align-items:center;gap:6px;padding:0 10px;font:600 var(--fs-2) var(--font);color:var(--ink)}
 .shhf i{position:absolute;left:0;top:0;bottom:0;background:var(--tint);opacity:.7}
 .shhf span,.shhf em{position:relative;font-style:normal}
 .shhf span{flex:1}
 .shhf .shmr{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;touch-action:none}
-.shbar .shsnd{height:40px;min-width:54px;border-radius:11px;font-size:var(--fs-2)}
-.shbar .shpanic{height:40px;min-width:44px;margin:0;padding:0 8px;border-radius:11px}
-.shbar .shplay{width:52px;height:40px;border-radius:12px;margin:0;font-size:18px}
+.shbar .shsnd{height:40px;min-width:54px;border-radius:var(--r-2);font-size:var(--fs-2)}
+.shbar .shpanic{height:40px;min-width:44px;margin:0;padding:0 8px;border-radius:var(--r-2)}
+.shbar .shplay{width:52px;height:40px;border-radius:var(--r-3);margin:0;font-size:18px}
 .shduckrow{display:flex;gap:6px;padding:8px 10px 6px}
-.shduck{flex:1;height:44px;border-radius:12px;background:var(--fill);border:1px solid var(--l3);display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ink);font:700 13px var(--font);touch-action:none;-webkit-user-select:none;user-select:none}
+.shduck{flex:1;height:44px;border-radius:var(--r-3);background:var(--fill);border:1px solid var(--l3);display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ink);font:700 13px var(--font);touch-action:none;-webkit-user-select:none;user-select:none}
 .shduck svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .shduck:active{background:var(--tint);color:var(--on-tint);border-color:var(--tint)}
-.shduckrow .shstop{min-height:44px;height:44px;padding:0 14px;font-size:12px;border-radius:12px}
+.shduckrow .shstop{min-height:44px;height:44px;padding:0 14px;font-size:12px;border-radius:var(--r-3)}
+
+/* ---- «Звуки умнее» (слово автора 26.11.2026): заливка по длине, «Сейчас звучат», подходящие тональности точкой, блокировка ---- */
+.shpad.play::after{display:none}
+.shpad::before{content:"";position:absolute;left:0;top:0;bottom:0;width:0;background:color-mix(in srgb,var(--pc) 38%,transparent);pointer-events:none}
+.shpad.play::before{width:var(--p,0%)}
+.shpad>*{position:relative}
+.shnowp{display:flex;gap:6px;overflow-x:auto;padding:6px 10px 0;scrollbar-width:none}
+.shnowp[hidden]{display:none}
+.shnp{--pc:var(--gy);flex:none;display:flex;align-items:center;gap:6px;height:30px;padding:0 4px 0 10px;border-radius:var(--r-2);background:color-mix(in srgb,var(--pc) 22%,var(--fill));font:600 11px var(--font);color:var(--ink);max-width:70%}
+.shnp b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shnp i{font-style:normal;color:var(--l2);font-variant-numeric:tabular-nums}
+.shnp button{width:24px;height:24px;border-radius:var(--r-1);background:var(--cell);color:var(--ink);font-size:12px}
+.shdk.sg::after{content:"";position:absolute;bottom:6px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--tint)}
+.shdk.on.sg::after{background:var(--on-tint)}
+.shw{position:relative}
+.shlock{position:absolute;inset:0;z-index:30;display:grid;place-items:end center;padding:0 0 24px;background:rgba(0,0,0,.28);touch-action:none}
+.shlock button{display:flex;align-items:center;gap:8px;height:48px;padding:0 20px;border-radius:var(--r-3);background:var(--cell);color:var(--ink);border:1px solid var(--l3);font:700 13px var(--font)}
+.shlock svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Цвета падов идут от гаммы пользователя (слово автора 26.11.2026): первый — акцент выбранной палитры, остальные — тот же акцент, повёрнутый по кругу оттенков; серый — нейтральный.
+   Меняется палитра или тема — меняются и пады. Нет поддержки относительных цветов — прежние цвета выше */
+@supports (color: oklch(from red l c h)) {
+  .shw,.sheet{--pk:var(--tint);--am:oklch(from var(--tint) l max(c,.09) calc(h + 45));--te:oklch(from var(--tint) l max(c,.09) calc(h + 90));--gr:oklch(from var(--tint) l max(c,.09) calc(h + 135));--rd:oklch(from var(--tint) l max(c,.09) calc(h + 180));--vi:oklch(from var(--tint) l max(c,.09) calc(h + 225));--bl:oklch(from var(--tint) l max(c,.09) calc(h + 270));--gy:var(--l2)}
+}
+/* выбор цвета в настройках пада — просто кружки, без слов */
+.shswatches{display:flex;flex-wrap:wrap;gap:10px;padding:2px 2px 6px}
+.shsw{width:40px;height:40px;border-radius:50%;padding:0;background:var(--pc);border:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.shsw.on{box-shadow:0 0 0 3px var(--cell),0 0 0 5px var(--ink)}
+
+/* ---- Пульт на весь экран (слово автора 27.11.2026): шапки «Пульт» нет; «назад» и запись — в одной полосе с вкладками, всё остальное выше;
+   «Готовые» — по ширине названия, сетка звуков занимает всё оставшееся место ---- */
+.tview[data-mod="show"] .tvback{top:calc(2px + env(safe-area-inset-top,0px));left:calc(4px + env(safe-area-inset-left,0px));background:none!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+.tview[data-mod="show"] .shtop{padding:2px 6px 0 48px;gap:2px;min-height:44px}
+.shtop .ic,.shtop .ic.plain{width:40px;min-width:40px;height:40px;padding:0;flex:none}
+.shtabs{flex:none}
+.shtabs button{padding:0 12px}
+.shtop .shprogb{flex:0 1 auto;min-width:0;min-height:36px;padding:0 10px;border-radius:var(--r-2);font-size:13px;white-space:nowrap;overflow:hidden}
+.shtop .shprogb svg{display:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.shtop .shprogb span{overflow:hidden;text-overflow:ellipsis}
+@container (max-width:430px){.shtop .shprogb svg{display:block}.shtop .shprogb span{display:none}.shtop .shprogb{padding:0 8px}}
+.shtop{justify-content:flex-start}
+.shtop .shprogb{margin-left:4px}
+.shbanks button{flex:0 0 auto;min-width:0}
+.shbanks{align-items:center}
+.shcap.ico{display:inline-flex;align-items:center;justify-content:center;width:36px;min-height:32px;padding:0}
+.shcap.ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.shpads:not(.drm){flex:1 0 auto;grid-template-rows:repeat(var(--r),minmax(calc(88px * var(--lz, 1)),1fr));grid-auto-rows:auto}
+.shbanks .addsnd{font-weight:700;padding:0 12px}
+
+/* Вырез и камера (слово автора 27.11.2026): сверху — отступ системы (у .tview он уже есть), на боку в альбомной — тоже; полоса и «назад»/запись не заходят под вырез */
+.tview[data-mod="show"]{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.shdk{touch-action:none}
+
+/* Разнесено по краям (слово автора 27.11.2026): слева «назад» и вкладки, справа «Программа», вывод, замок, настройки; «+» банков — у правого края */
+.shtabs{margin-right:auto}
+.shtop .shprogb{margin-left:0}
+.shbanks .add:last-child{margin-left:auto}

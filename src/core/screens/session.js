@@ -7,32 +7,43 @@ import '../../ui/session.css';
 import { STUDY_IDS } from '../study.js';
 import { GROUP_MEMBERS } from '../mergemap.js';
 import { t } from '../../i18n/index.js';
-import { esc, icb, sheet, snav, toast, leave, icons } from '../../ui/index.js';
+import { log } from '../log.js';
+import { esc, icb, sheet, snav, toast, leave, icons, sw } from '../../ui/index.js';
+import { songMaterials, songMedia } from '../materials.js';
+import { SESSION_HIDE } from '../groups.js';
+import { warmEligible } from './warmup.js';
+import { warmPending } from '../warmplan.js';
+import { lastMaterial, rememberMaterial, addMaterialSheet } from './materials.js';
 import { isDesk } from '../../ui/desk.js';
 import { fmtDur, fmtClock } from '../format.js';
 import { getPct, ensureLib } from '../library.js';
 import { isOn } from '../settings.js';
 import {
   createActive, isSameActive, elapsed, togglePause, touch, summarize, buildRecord, lastNext, breakDue, breakMin, BREAK_LATER, BREAK_LEN,
-  metroForSession, commitSession, saveActive, FREE_TAGS, trackMode,
+  metroForSession, commitSession, saveActive, FREE_TAGS, trackMode, lastActivity,
 } from '../session.js';
 import {
-  getWS, fixWS, settle, tooSmall, fits, lsizes, lpos, halves, setLayout, closePane, swapHalves, assign, swapPanes, dropTool, addPane, sizeOf, clampFrac, visible,
-  fitOf,
+  getWS, fixWS, settle, tooSmall, fits, lsizes, lpos, halves, snapFracs, snapTo, stripH, setLayout, closePane, swapHalves, assign, swapPanes, dropTool, addPane, sizeOf, clampFrac, visible,
+  fitOf, songStart,
 } from '../workspace.js';
 import { modules, moduleById } from '../../modules/index.js';
 import { mountModule, moduleName, navOf } from '../modules.js';
-import { mInput, bindM, STAGE_IC } from './common.js';
+import { mInput, bindM } from './common.js';
 import { freeTagName } from './panel.js';
 import { clockNotice } from './clock.js';
 import { coreHelp } from '../help.js';
 import { bareScope } from '../../i18n/index.js';
 import { pureEnter, pureLeave, NEEDS_FULL_BTN } from '../pure.js';
 import { dragSort, holdMenu, onHold } from '../../ui/hold.js';
+import { ribbonDrag as ribbonDragUi } from '../../ui/ribbon.js';
 import { spread, swipe, NOSPREAD, addPageSwipe, wideSwipe } from '../../ui/gestures.js';
 import { routinesOf, routineById, startRun, itemLeft, goTo, runRecord, slotRoutine } from '../routine.js';
-import { pickRoutine } from './routine.js';
+import { startChoice } from './routine.js';
 import { outBtnHTML, bindOutput, badgeHTML } from './outputsheet.js';
+import { askName } from './onboard.js';
+import { mountBeg } from './begsess.js';
+import { begDoneSheet } from './begdone.js';
+import { begUiOn, makeBeg } from '../beginner.js';
 
 const IC = {
   down: '<svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg>',
@@ -55,14 +66,30 @@ export const DOCK_DEF = ['metro', 'notes', 'drone', 'voice', 'tuner', 'audio', '
 export const dockBase = (st, song) => (song && Array.isArray(song.dock) && song.dock.length ? song.dock : Array.isArray(st.dockOrder) && st.dockOrder.length ? st.dockOrder : DOCK_DEF);
 
 // Окна сессии в порядке панели
-export function sessionGroups(st, song = null) {
+// В свободной сессии нет тренажёров (слово автора 29.11.2026): слух, ритм и вокал — в занятии с песней и отдельным инструментом
+export const FREE_HIDE = ['ear'];
+export function sessionGroups(st, song = null, type = null) {
   const out = [], base = dockBase(st, song), rank = (g) => { const i = base.indexOf(g); return i < 0 ? base.length : i; };
-  modules.forEach((m) => { if (inSession(st, m) && !out.includes(groupOf(m))) out.push(groupOf(m)); });
+  modules.forEach((m) => { if (inSession(st, m) && !out.includes(groupOf(m)) && !(type === 'free' && FREE_HIDE.includes(groupOf(m)))) out.push(groupOf(m)); });
   out.sort((a, b) => rank(a) - rank(b));
   return out.length ? out : ['metro'];
 }
 // Значки нижней панели: без «внутренних» модулей (спектр открывается из диктофона)
-export const dockGroups = (st, song = null) => sessionGroups(st, song).filter((g) => !(moduleById(g) || {}).inner);
+export const dockGroups = (st, song = null, type = null) => sessionGroups(st, song, type).filter((g) => !(moduleById(g) || {}).inner && !SESSION_HIDE.includes(g));
+
+// Лента занятия (слово автора 30.11.2026): от одного до пяти инструментов (+ «Ещё» всегда последним); «Материалы» — такой же значок, если занятие с песней.
+// Набор — у каждой песни свой (song.dockPins); пока не менялся — тот, что по умолчанию (settings.dockPins, иначе DEFAULT_PINS)
+export const DEFAULT_PINS = ['metro', '@mats', 'audio', 'voice']; // метроном, материалы, медиатека, диктофон (слово автора 30.11.2026); остальное, тюнер тоже, — в «Ещё»
+export const MAX_PINS = 5;
+export function pinsOf(st, avail, song = null) {
+  const own0 = song && Array.isArray(song.dockPins) ? song.dockPins : Array.isArray(st.dockPins) ? st.dockPins : DEFAULT_PINS;
+  const own = own0.map((g) => (g === 'notes' ? '@mats' : g)); // «Ноты» и «Материалы» — один значок
+  const out = own.filter((g, i, a) => avail.includes(g) && a.indexOf(g) === i).slice(0, MAX_PINS);
+  if (!out.length) { const f = DEFAULT_PINS.find((g) => avail.includes(g)) || avail[0]; if (f) out.push(f); } // пусто — хотя бы один
+  return out;
+}
+// Значки ленты: закреплённые по порядку и «Ещё»
+export const dockItems = (pins) => [...pins, '@more'];
 
 // Модули группы (окно старой «сессии с инструментом» — сам модуль)
 function members(st, g) {
@@ -97,6 +124,7 @@ export function createSessionScreen(app) {
   let DRG = null, dragSup = false, pureI = -1, gripTap = null;
 
   const song = () => (app.active && app.active.songId ? store.songById(app.active.songId) : null);
+  const curType = () => (app.active && app.active.type) || null;
   const titleOf = (a) => (a.songId && song() ? song().title : a.type === 'tool' ? (moduleById(a.tool) ? moduleName(moduleById(a.tool)) : a.tool) : t('ses.free'));
 
   /* ---------- экран не гаснет ---------- */
@@ -106,16 +134,42 @@ export function createSessionScreen(app) {
   addEventListener('melete:modloaded', () => rotCheck()); // модуль окна догрузился (src/modules/index.js) — поворот мог появиться
 
   /* ---------- старт ---------- */
+  // Однократно (слово автора 02.12.2026): у кого сохранилась старая лента без медиатеки и старые раскладки песен (с тюнером впереди), умолчания не доходили —
+  // лента возвращается к «метроном, материалы, медиатека, диктофон», раскладки песен — к «материалы + метроном»
+  function sessionDefaultsOnce() {
+    const s = st();
+    if (s.sesDefV >= 2) return;
+    const m = app.device.wsMap || {};
+    if (!(s.sesDefV >= 1)) {
+      s.dockPins = DEFAULT_PINS.slice();
+      const n = Object.keys(m).filter((k) => k.startsWith('song:')).map((k) => { delete m[k]; return k; }).length;
+      log('ses', 'умолчания занятия с песней применены: лента ' + DEFAULT_PINS.join(', ') + ', раскладок песен сброшено ' + n);
+    }
+    // 10.12.2026: песни, открытые прежним умолчанием («половина текст, половина метроном»), открываются текстом на весь экран; своя раскладка (другие окна) остаётся
+    const old = Object.keys(m).filter((k) => k.startsWith('song:') && m[k] && m[k].layout === 'HH' && m[k].panes && m[k].panes[0] === 'notes' && m[k].panes[1] === 'metro');
+    old.forEach((k) => delete m[k]);
+    s.sesDefV = 2;
+    store.save(); app.saveDevice();
+    log('ses', 'песни: раскладка «текст + метроном пополам» заменена текстом на весь экран у ' + old.length);
+  }
   function start(type, songId = null, tool = null, opts = {}) {
+    sessionDefaultsOnce();
     const a = app.active;
     if (a) {
-      if (!isSameActive(a, type, songId, tool)) toast(t('ses.finishFirst'));
-      open();
-      return;
+      if (isSameActive(a, type, songId, tool)) { open(); return; }
+      // человек сам начал другое занятие (слово автора 29.11.2026) — прежнее заканчивается само и сохраняется (кроме совсем короткого)
+      log('ses', 'начато другое занятие (' + type + '), прежнее (' + a.type + ') завершено само');
+      if (st().toolsOnly) { if (audio.metro.running) audio.metro.stop(); end(); } else autoEnd(endFor(a), { quiet: true });
     }
-    // свободное занятие при планах — «Свободно» или план (план из расписания на это время — первым)
-    if (type === 'free' && opts.routine === undefined && !st().toolsOnly && routinesOf(st()).length) {
-      pickRoutine(app, (id) => start(type, songId, tool, { routine: id || null }));
+    // перед свободным занятием — одна шторка «Как занимаемся?» (14.12.2026): «Свободно», разминка (слово автора 01.12.2026), планы
+    // (план из расписания на это время — первым); раньше разминка и план были двумя шторками подряд
+    const warm = warmEligible(st(), type, opts), plans = type === 'free' && opts.routine === undefined && !opts.beg && !st().toolsOnly && routinesOf(st()).length > 0;
+    if (warm || plans) {
+      if (warm) { const wl = warmPending(st()); st().warmSeen = wl.key; app.store.save(); } // занятие отмечено сразу: пропуск или закрытие окна тоже считаются
+      startChoice(app, { warm, plans }, (r) => {
+        log('warm', 'перед занятием: ' + (r.warm ? 'разминка ' + r.warm : r.routine ? 'план' : 'свободно'));
+        start(type, songId, tool, r.routine ? { routine: r.routine, warm: null } : { ...opts, warm: r.warm || null, routine: null });
+      });
       return;
     }
     const s = songId ? store.songById(songId) : null;
@@ -123,11 +177,29 @@ export function createSessionScreen(app) {
     app.active = createActive({ type, songId, tool, mode: trackMode(st()) });
     const rt = opts.routine && type === 'free' ? routineById(st(), opts.routine) : null;
     if (rt) app.active.routine = startRun(rt, 0);
+    // новичок: занятие по плану с главной (время 10/20/30/45 и урок), экран «Н2/Н9» (begsess.js)
+    if (opts.beg && begUiOn(st(), isDesk())) { app.active.beg = makeBeg(opts.beg.min, opts.beg.lesson); saveActive(app.active); }
     audio.metro.cfg = metroForSession(s, st().metro);
+    if (opts.warm) prepWarm(opts.warm);
     lockWake();
     open();
     if (rt) applyItem();
     lastBanner();
+  }
+
+  // Разминка (слово автора 01.12.2026): упражнение на большей части экрана, метроном на меньшей. Хроматика («паук»), секвенции и арпеджио —
+  // модуль «Лики»; гамма — теория
+  function prepWarm(kind) {
+    try {
+      const W = getWS(device, app.active, { desk: isDesk() });
+      setLayout(W, 'HH', [kind === 'scale' ? 'theory' : 'licks', 'metro']);
+      W.ratio = 0.78;
+      if (kind === 'scale') (app.device.theory ??= {}).sec = 'scales';
+      else (app.device.licks ??= {}).cat = kind === 'chromatic' ? 'spider' : kind;
+      W.focus = 0;
+      app.saveDevice();
+      log('warm', 'разминка: ' + kind);
+    } catch (e) { log('warm', 'разминка не настроена: ' + (e && e.message), 'w'); }
   }
 
   /* ---------- план занятия (routine.js): полоса пунктов ---------- */
@@ -196,23 +268,32 @@ export function createSessionScreen(app) {
 
   /* ---------- экран ---------- */
   function open() { return bareScope(() => openNow()); }
+  // первое окно песни — по её материалам и настройке «Песня открывается с» (workspace.js: songStart)
+  function songStartFor(sg) {
+    if (!sg) return null;
+    try {
+      const mat = songMaterials(app, sg), has = { media: songMedia(app, sg).length > 0, text: mat.some((x) => x.kind === 'text'), tabs: mat.some((x) => x.kind === 'tab' || x.kind === 'midi'), bpm: +(sg.targetBpm || sg.currentBpm) > 0 };
+      const r = songStart(st().songOpen, has);
+      log('ses', 'песня открывается: ' + (r ? r.panes[0] : 'как прежде') + ' (способ ' + (st().songOpen || 'auto') + '; запись ' + has.media + ', текст ' + has.text + ', табы ' + has.tabs + ', темп ' + has.bpm + ')');
+      return r;
+    } catch (e) { log('ses', 'выбор окон песни не удался: ' + (e && e.message), 'w'); return null; }
+  }
   function openNow() {
     if (!app.active) return;
     if (layer) return;
+    if (app.active.beg && begUiOn(st(), isDesk())) return openBeg(app.active);
     const a = app.active, tm = a.type === 'tool', hide = st().showClock === false || !!st().toolsOnly;
-    w = fixWS(getWS(device, a, { desk: isDesk() }), sessionGroups(st(), song()), a, minOf);
+    w = fixWS(getWS(device, a, { desk: isDesk(), start: !isDesk() && a.type === 'song' ? songStartFor(song()) : null }), sessionGroups(st(), song(), curType()), a, minOf);
     layer = document.createElement('div');
     layer.innerHTML = '<div class="session' + (tm ? ' toolmode' : '') + (solidOn() ? ' solid' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(t('ses.aria')) + '"><div class="sin">' +
       '<div class="shd">' + icb('data-s="hide"', IC.down, t('ses.hide'), 'sm') +
-      '<button class="stime' + (a.mode === 'strict' ? ' gold' : '') + '" data-s="pause" id="stime" aria-label="' + esc(t('ses.pause')) + '"' + (a.mode === 'strict' ? ' title="' + esc(t('track.strictTitle')) + '"' : '') + '><i class="sdot"></i>' + (hide ? '' : '<span id="clk" class="num">00:00</span>') + '</button>' +
+      '<button class="stime' + (a.mode === 'strict' ? ' gold' : '') + '" data-s="pause" id="stime" aria-label="' + esc(t('ses.clock')) + '"' + (a.mode === 'strict' ? ' title="' + esc(t('track.strictTitle')) + '"' : '') + '><i class="sdot"></i>' + (hide ? '' : '<span id="clk" class="num">00:00</span>') + '</button>' +
       // помодоро (слово автора 06.11.2026): касание времени — пауза, удержание — помодоро; идущий помодоро виден кольцом рядом
       (tm || !isOn(st(), 'timer') ? '<span></span>' : '<button class="pchip" data-s="pomo" id="pchip" aria-label="' + esc(t('ses.pomo')) + '"' + (app.pomodoro.active() ? '' : ' hidden') + '>' + pchipHTML() + '</button>') +
-      '<div class="stitle2">' + esc(titleOf(a)) + '</div>' + outBtnHTML(app, 'sout') + (tm ? '' : '<button class="sstage" data-s="stage" aria-label="' + esc(t('stage.btn')) + '">' + STAGE_IC + '<span>' + esc(t('stage.btn')) + '</span></button>') + icb('data-s="finish"', IC.check, t(st().toolsOnly ? 'ses.close' : 'ses.finish'), 'sm done') + '</div>' +
+      '<div class="stitle2">' + esc(titleOf(a)) + '</div>' + outBtnHTML(app, 'sout') + icb('data-s="finish"', IC.check, t(st().toolsOnly ? 'ses.close' : 'ses.finish'), 'sm done') + '</div>' +
       (a.routine ? '<div class="splan" id="splan" role="button" tabindex="0" aria-label="' + esc(t('rt.bar')) + '"></div>' : '') +
       '<div class="ws"></div></div>' +
-      (tm ? '' : '<div class="sdock"><div class="tbar" id="tpills" role="tablist" aria-label="' + esc(t('ses.tools')) + '">' +
-        dockGroups(st(), song()).map((g) => '<button class="tb" data-pill="' + g + '" role="tab" aria-label="' + esc(groupName(st(), g)) + '" title="' + esc(groupName(st(), g)) + '">' + groupIcon(g) + '<span class="tl" aria-hidden="true">' + esc(groupName(st(), g)) + '</span></button>').join('') +
-        '</div></div>') + '</div>';
+      (tm ? '' : '<div class="sdock"><div class="tbar" id="tpills" role="tablist" aria-label="' + esc(t('ses.tools')) + '">' + dockHTML() + '</div></div>') + '</div>';
     document.body.appendChild(layer);
     layer.pureExit = () => (pureI >= 0 ? (setPanePure(-1), true) : false);
     layer.calmExit = () => { const q = layer.querySelector('.session'); if (q && q.classList.contains('calm')) { calmWake(true); return true; } return false; }; // «назад» — выход из фокуса
@@ -247,10 +328,7 @@ export function createSessionScreen(app) {
       inn: (e) => { if (pureI >= 0) { setPanePure(-1); return; } soundingPanes(); },
     });
     // удержание значка на панели — перестановка: у песни — свой порядок, у свободного занятия — порядок по умолчанию
-    dragSort(ses, '.sdock .tb[data-pill]', 'data-pill', {
-      onStill: (b) => dockMenu(b),
-      onDrop: (ids) => saveDock(ids),
-    });
+    onHold(ses, '.sdock .tb[data-pill]', (b) => dockMenu(b));
     // листание между инструментами (слово автора 18.11.2026): смахнуть по экрану ('swipe') или широко от края до края ('edge')
     offPage = addPageSwipe({ min: 90, ok: (tg, p) => pageOk(tg, p) && navNow() === 'swipe', step: (d) => pageTool(d) });
     offWide = wideSwipe(wsEl, { ok: (tg) => pageOk(tg) && navNow() === 'edge', step: (d) => pageTool(d) });
@@ -260,6 +338,24 @@ export function createSessionScreen(app) {
     ro = new ResizeObserver(() => classify());
     ro.observe(wsEl);
     updClock();
+    clearInterval(tickT);
+    tickT = setInterval(tick, 500);
+  }
+
+  // Занятие новичка (макеты «Н2/Н9»): тот же слой сессии, но вместо окон и панели — экран begsess.js; часы, пауза, завершение, «назад» — прежние
+  let bg = null;
+  function openBeg(a) {
+    w = null;
+    layer = document.createElement('div');
+    layer.innerHTML = '<div class="session bgsess" role="dialog" aria-modal="true" aria-label="' + esc(t('ses.aria')) + '"><div class="sin"><div class="bgmount"></div></div></div>';
+    document.body.appendChild(layer);
+    layer.pureExit = () => false;
+    layer.calmExit = () => false;
+    const ses = layer.querySelector('.session');
+    ses.addEventListener('pointerdown', () => { if (app.active) { touch(app.active); saveActive(app.active); } });
+    ses.addEventListener('click', onClick);
+    prevOpenTool = app.openTool;
+    bg = mountBeg(app, layer.querySelector('.bgmount'));
     clearInterval(tickT);
     tickT = setInterval(tick, 500);
   }
@@ -274,8 +370,9 @@ export function createSessionScreen(app) {
   // Соседний инструмент в порядке панели; инструменты без листания (nav: 'none') пропускаются — туда только значком
   function pageTool(d) {
     if (!canPage()) return false;
-    const groups = dockGroups(st(), song()), i = groups.indexOf(w.panes[w.focus]);
-    if (i < 0) return false;
+    const groups = pinsNow().filter((g) => g[0] !== '@');
+    let i = groups.indexOf(w.panes[w.focus]);
+    if (i < 0) i = d > 0 ? -1 : groups.length; // инструмент открыт из «Ещё» — листание ведёт в ленту с края
     for (let j = i + d; j >= 0 && j < groups.length; j += d) {
       const g = groups[j];
       if (navOf(moduleById(g) || members(st(), g)[0] || g) === 'none') continue;
@@ -287,25 +384,99 @@ export function createSessionScreen(app) {
     return false;
   }
 
-  function saveDock(ids) {
-    const s = song(), full = dockGroups(st(), s), order = [...ids, ...full.filter((x) => !ids.includes(x))];
-    if (s) { s.dock = order; s.updatedAt = store.now(); store.save(); toast(t('dock.savedSong', { name: s.title })); }
-    else { st().dockOrder = order; store.settingsChanged(); toast(t('dock.savedDef')); }
-  }
-  // Удержание без движения: сбросить порядок песни или вернуть исходный
+  // Удержание значка ленты: открыть или убрать из ленты (вернуть — удержанием плитки в «Ещё»)
   function dockMenu(b) {
-    const s = song(), items = [];
-    if (s && s.dock) items.push({ icon: icons.back, label: t('dock.resetSong'), run: () => { delete s.dock; store.save(); redock(); toast(t('dock.resetDone')); } });
-    if (!s && st().dockOrder) items.push({ icon: icons.back, label: t('dock.resetDef'), run: () => { delete st().dockOrder; store.settingsChanged(); redock(); toast(t('dock.resetDone')); } });
-    items.unshift({ icon: groupIcon(b.dataset.pill), label: t('dock.open'), run: () => openTool(b.dataset.pill) });
-    holdMenu(b, items, t('dock.drag'));
+    const g = b.dataset.pill;
+    holdMenu(b, [
+      { icon: groupIcon(g), label: t('dock.open'), run: () => openTool(g) },
+      { icon: icons.back, label: t('dock.unpin'), run: () => togglePin(g) },
+    ], groupName(st(), g));
   }
-  // Панель — заново (после сброса порядка)
+  // Значки ленты (29.11.2026): закреплённые инструменты, «Материалы» и «Ещё»
+  const tbHTML = (g) => '<button class="tb" data-pill="' + g + '" role="tab" aria-label="' + esc(groupName(st(), g)) + '" title="' + esc(groupName(st(), g)) + '">' + groupIcon(g) + '<span class="tl" aria-hidden="true">' + esc(groupName(st(), g)) + '</span></button>';
+  const MATS_IC = '<svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>';
+  const MORE_IC = '<svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg>';
+  // Всё, что можно поставить на ленту: инструменты занятия и «Материалы» (если занятие с песней)
+  const poolOf = () => { const g = dockGroups(st(), song(), curType()).filter((x) => x !== 'notes'); return g.includes('metro') ? ['metro', '@mats', ...g.filter((x) => x !== 'metro')] : ['@mats', ...g]; }; // «Ноты» вошли в «Материалы»
+  const pinsNow = () => pinsOf(st(), poolOf(), song());
+  const matsHTML = () => { const n = song() ? songMaterials(app, song()).length : 0; return '<button class="tb" data-dk="mats" role="tab" aria-selected="false" aria-label="' + esc(t('mat.title')) + '">' + MATS_IC + '<span class="tl">' + esc(t('mat.title')) + '</span>' + (n ? '<i class="tbn">' + n + '</i>' : '') + '</button>'; };
+  function dockHTML() {
+    return dockItems(pinsNow()).map((g) => (g === '@mats' ? matsHTML()
+      : g === '@more' ? '<button class="tb" data-dk="more" role="tab" aria-selected="false" aria-label="' + esc(t('more.title')) + '">' + MORE_IC + '<span class="tl">' + esc(t('more.short')) + '</span></button>' : tbHTML(g))).join('');
+  }
   function redock() {
     const bar = layer && layer.querySelector('#tpills');
     if (!bar) return;
-    bar.innerHTML = dockGroups(st(), song()).map((g) => '<button class="tb" data-pill="' + g + '" role="tab" aria-label="' + esc(groupName(st(), g)) + '" title="' + esc(groupName(st(), g)) + '">' + groupIcon(g) + '</button>').join('');
+    bar.innerHTML = dockHTML();
     dockSel();
+  }
+  // Записать набор ленты: у песни — свой, без песни — по умолчанию
+  function savePins(list) {
+    const sg = song();
+    if (sg) { sg.dockPins = list; sg.updatedAt = store.now(); store.save(); } else { st().dockPins = list; store.settingsChanged(); }
+    log('dock', 'лента: ' + list.join(',') + (sg ? ' (песня)' : ' (по умолчанию)'));
+    redock();
+  }
+  // Закрепить инструмент в ленте или убрать (значок на плитке в «Ещё»); от одного до пяти
+  function togglePin(g) {
+    const pins = pinsNow(), had = pins.includes(g), nm = pinName(g);
+    if (had && pins.length <= 1) { toast(t('dock.last')); return; }
+    if (!had && pins.length >= MAX_PINS) { toast(t('dock.full')); return; }
+    savePins(had ? pins.filter((x) => x !== g) : [...pins, g]);
+    toast(t(had ? 'dock.unpinned' : 'dock.pinned', { name: nm }));
+  }
+  const pinName = (g) => (g === '@mats' ? t('mat.title') : groupName(st(), g));
+  const pinIcon = (g) => (g === '@mats' ? MATS_IC : groupIcon(g));
+  // «Материалы»: всё, что добавлено к песне, одним списком; строка открывает материал в его инструменте
+  function openMaterial(m) {
+    if (!m) return;
+    if (m.tool && m.patch && Object.keys(m.patch).length) { Object.assign(app.device[m.tool] ??= {}, m.patch); try { app.saveDevice(); } catch { /* настройки не записались — откроется как есть */ } }
+    if (song()) rememberMaterial(app, song().id, m);
+    openTool(m.tool === 'studio' ? 'studio' : m.tool);
+  }
+  // «Материалы» (слово автора 01.12.2026): у песни — последний открытый материал (в нём кнопка со списком всех); ничего нет — страница
+  // «Добавить»; без песни — сразу библиотека нот, табов и MIDI. Аудио и видео — в медиатеке
+  const openMats = () => { const sg = song(); if (!sg) { openTool('notes'); return; } const m = lastMaterial(app, sg); if (m) openMaterial(m); else addMaterialSheet(app, sg.id); };
+  // «Ещё»: сверху — лента занятия, как она внизу; под ней все инструменты плитками (тот же вид, что на вкладке «Инструменты»).
+  // Удержать плитку и перенести на ленту — закрепить; удержать значок на ленте: перенести в другое место ленты или вниз — убрать
+  // (слово автора 30.11.2026). Значок-кнопка на плитке — то же касанием, для тех, кто жест не знает.
+  function moreSheet() {
+    const body = () => {
+      const all = poolOf(), pins = pinsOf(st(), all, song()), sg = song();
+      const colOf = (g) => (g === '@mats' ? 'var(--bn,#A2845E)' : (moduleById(g) || members(st(), g)[0] || {}).color || 'var(--tint)');
+      const tile = (g) => {
+        const nm = pinName(g);
+        return '<div class="mtile" role="button" tabindex="0" data-mg="' + g + '" style="--c:' + colOf(g) + '" aria-label="' + esc(nm) + '"><span class="mic">' + pinIcon(g) + '</span><span class="mnm">' + esc(nm) + '</span></div>';
+      };
+      const slot = (g) => '<div class="mrslot" role="button" tabindex="0" data-rs="' + g + '" style="--c:' + colOf(g) + '" aria-label="' + esc(pinName(g)) + '">' + pinIcon(g) + '<span class="tl">' + esc(pinName(g)) + '</span></div>';
+      const rib = pins.map(slot).join('') + Array.from({ length: MAX_PINS - pins.length }, () => '<div class="mrslot void" aria-hidden="true"></div>').join('') +
+        '<div class="mrslot fix" aria-hidden="true">' + MORE_IC + '<span class="tl">' + esc(t('more.short')) + '</span></div>';
+      const acts = sg ? '<div class="mract">' + (sg.dockPins ? '<button class="link" data-ract="asdef">' + esc(t('dock.asDef')) + '</button>' : '<span></span>') + '<button class="link" data-ract="forall">' + esc(t('dock.forAll')) + '</button></div>' : '';
+      return snav(t('more.title')) + '<div class="mrlab">' + esc(sg ? t('dock.ribSong') : t('dock.ribDef')) + '</div><div class="mrib" data-rib>' + rib + '</div>' + acts +
+        '<div class="mgrid">' + all.filter((g) => !pins.includes(g)).map(tile).join('') + '</div>' +
+        '<p class="ftr">' + esc(t('more.hint')) + '</p>';
+    };
+    sheet(body, (el, sh) => {
+      el.addEventListener('click', (e) => {
+        const ra = e.target.closest('[data-ract]');
+        if (ra) {
+          const sg = song();
+          if (!sg) return;
+          if (ra.dataset.ract === 'forall') { st().dockPins = pinsNow(); store.settingsChanged(); toast(t('dock.forAllDone')); }
+          else { delete sg.dockPins; sg.updatedAt = store.now(); store.save(); redock(); toast(t('dock.asDefDone')); sh.update(); }
+          return;
+        }
+        const tg = e.target.closest('.mtile[data-mg], .mrslot[data-rs]');
+        if (tg) { sh.close(); const g = tg.dataset.mg || tg.dataset.rs; if (g === '@mats') openMats(); else openTool(g); }
+      });
+      el.addEventListener('keydown', (e) => { const tg = e.target.closest('.mtile[data-mg], .mrslot[data-rs]'); if (tg && e.target === tg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tg.click(); } });
+      ribbonDrag(el, sh);
+    });
+  }
+  // Перенос на ленту — общий жест (src/ui/ribbon.js)
+  function ribbonDrag(el, sh) {
+    ribbonDragUi(el, { pins: pinsNow, max: MAX_PINS, commit: savePins, done: () => sh.update(),
+      say: (k, g) => { if (k === 'full') toast(t('dock.full')); else if (k === 'last') toast(t('dock.last')); else toast(t('dock.unpinned', { name: pinName(g) })); } });
   }
 
   function unmountAll() {
@@ -328,6 +499,7 @@ export function createSessionScreen(app) {
   function hide() {
     if (!layer) return;
     setPanePure(-1);
+    if (bg) { bg.destroy(); bg = null; }
     unmountAll();
     if (ro) ro.disconnect();
     if (offPage) offPage();
@@ -381,7 +553,7 @@ export function createSessionScreen(app) {
   function renderWSNow(animIdx) {
     if (!wsEl) return;
     setPanePure(-1);
-    fixWS(w, sessionGroups(st(), song()), app.active, minOf);
+    fixWS(w, sessionGroups(st(), song(), curType()), app.active, minOf);
     unmountAll();
     if (w.layout === 'F') wsEl.innerHTML = paneHTML(0);
     else {
@@ -434,13 +606,15 @@ export function createSessionScreen(app) {
   function dockSel() {
     if (!layer) return;
     const vis = visible(w), slot = lsizes(w.layout)[w.focus];
-    layer.querySelectorAll('#tpills .tb').forEach((b) => {
+    layer.querySelectorAll('#tpills .tb[data-pill]').forEach((b) => {
       const id = b.dataset.pill;
       // инструменту мало места в окне в фокусе (meta.minSize): значок притушен, касание объяснит
       b.classList.toggle('small', !vis.includes(id) && !fits(minOf(id), slot));
       b.setAttribute('aria-selected', w.panes[w.focus] === id);
       b.classList.toggle('used', vis.includes(id) && w.panes[w.focus] !== id);
     });
+    const mt = layer.querySelector('#tpills .tb[data-dk="mats"]');
+    if (mt) { const on = vis.includes('notes'); mt.classList.toggle('used', on && w.panes[w.focus] !== 'notes'); mt.setAttribute('aria-selected', w.panes[w.focus] === 'notes'); }
   }
 
   // Повернуть весь экран сессии (пианино: «Поворот — весь экран»)
@@ -493,20 +667,23 @@ export function createSessionScreen(app) {
   // Окна звучащих инструментов: окно в фокусе остаётся, к нему — до трёх звучащих (шины микшера → инструменты)
   function soundingPanes() {
     const on = SOUND_BUS.filter(([b]) => audio.mixer.isActive(b) && audio.mixer.value(b) > 0).map(([, id]) => moduleById(id)).filter(Boolean)
-      .map(groupOf).filter((g, i, a) => a.indexOf(g) === i && dockGroups(st(), song()).includes(g));
+      .map(groupOf).filter((g, i, a) => a.indexOf(g) === i && dockGroups(st(), song(), curType()).includes(g));
     const cur = w.panes[w.focus], add = on.filter((g) => g !== cur);
     if (!add.length) { toast(t('ses.noSound')); return; }
-    const vis = [cur].concat(add).slice(0, lowScreen() ? 2 : 4);
+    const vis = [cur].concat(add).slice(0, 2); // два окна (раскладки 29.11.2026)
     if (vis.length === visible(w).length && vis.every((g) => visible(w).includes(g))) return;
-    relayout(setLayout, ['F', 'HH', 'HQ', 'QQ'][vis.length - 1], vis);
+    relayout(setLayout, ['F', 'HH'][vis.length - 1], vis);
   }
 
   /* ---------- нажатия ---------- */
   function onClick(e) {
     if (dragSup) { dragSup = false; return; }
     if (Date.now() - calmWoke < 450 && e.target.closest('[data-s]')) return; // касание лишь вернуло тихий вид — время не ставит паузу
-    const pill = e.target.closest('[data-pill]');
+    // только лента занятия: у клавиш пэда в режиме «пиано» тоже есть data-dk (нота) — их касание не должно открывать «Ещё»
+    const pill = e.target.closest('#tpills [data-pill]');
     if (pill) { openTool(pill.dataset.pill); return; }
+    const dk = e.target.closest('#tpills [data-dk]');
+    if (dk) { if (dk.dataset.dk === 'mats') openMats(); else moreSheet(); return; }
     const cs = e.target.closest('.csw [data-csub]');
     if (cs) {
       const i = +cs.closest('.pane').dataset.pane;
@@ -532,6 +709,8 @@ export function createSessionScreen(app) {
     }
     if (a === 'pnext') { planStep(); return; }
     if (a === 'pause') {
+      // касание времени паузу не ставит (слово автора 30.11.2026: случайное касание стоило получаса занятия); касание снимает паузу, если она уже есть
+      if (!app.active.pausedAt) return;
       audio.metro.flush(); // темп до паузы засчитан, пауза — нет
       togglePause(app.active);
       saveActive(app.active);
@@ -539,17 +718,33 @@ export function createSessionScreen(app) {
     } else if (a === 'pomo') pomoSheet();
     else if (a === 'hide') hide();
     else if (a === 'finish') finish();
-    else if (a === 'stage') import('./stage.js').then((m) => m.stagePick(app));
   }
 
   /* ---------- шторки окон ---------- */
   // Окно во весь экран (любой инструмент; глайдер, терменвокс, пианино, медиатека, табы и текст ещё и прячут свои кнопки —
   // manifest.pure, onPure): только рабочая поверхность,
   // без заголовка сессии, панели и других окон; выход — «Назад», Esc, выход браузера из полного экрана
+  // Плавный переход окна (FLIP): окно «вырастает» из своего места на весь экран и возвращается обратно; лента уезжает вниз и
+  // приезжает (29.11.2026, макет «Анимации»). Одна кривая на всё; при «уменьшить движение» — без движения
+  const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function flip(el, from) {
+    if (!el || !el.animate || calm() || !from) return;
+    const to = el.getBoundingClientRect();
+    if (!to.width || !to.height) return;
+    el.style.transformOrigin = '0 0';
+    const an = el.animate([{ transform: 'translate(' + (from.left - to.left) + 'px,' + (from.top - to.top) + 'px) scale(' + from.width / to.width + ',' + from.height / to.height + ')', opacity: 0.9 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    an.onfinish = an.oncancel = () => { el.style.transformOrigin = ''; };
+  }
+  function dockSlide(inn) {
+    const d = layer && layer.querySelector('.sdock');
+    if (!d || !d.animate || calm()) return;
+    d.animate([{ transform: inn ? 'translateY(100%)' : 'none', opacity: inn ? 0 : 1 }, { transform: inn ? 'none' : 'translateY(100%)', opacity: inn ? 1 : 0 }], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
   function setPanePure(i) {
     if (i === pureI || !layer) return;
     const ses = layer.querySelector('.session'), was = pureI >= 0 ? panes[pureI] : null;
     if (was) {
+      const fromRect = was.frame.getBoundingClientRect();
       was.frame.classList.remove('pfull');
       pfIcon(was.frame, false);
       ses.classList.remove('pure');
@@ -557,13 +752,17 @@ export function createSessionScreen(app) {
       document.removeEventListener('keydown', pureKey);
       pureLeave();
       if (was.mod && was.mod.onPure) { try { was.mod.onPure(false, was.inst.ctx); } catch { /* перерисуется по размеру */ } }
+      flip(was.frame, fromRect);
+      dockSlide(true);
       requestAnimationFrame(() => { classify(); rotCheck(); });
     }
     const p = i >= 0 ? panes[i] : null;
     if (!p || !p.inst) return;
     pureI = i;
+    const fromP = p.frame.getBoundingClientRect();
     ses.classList.add('pure');
     p.frame.classList.add('pfull');
+    flip(p.frame, fromP);
     pfIcon(p.frame, true);
     document.addEventListener('keydown', pureKey);
     pureEnter(() => setPanePure(-1));
@@ -589,8 +788,8 @@ export function createSessionScreen(app) {
     sheet(() => snav(groupName(st(), id)) + '<div class="group">' +
       (canPure ? it('pure', t('pm.pure')) : '') +
       (multi ? it('full', t('pm.full')) : '') +
-      // низкий экран (альбомный телефон): не больше двух окон — иначе по 49 px на окно
-      (lowScreen() ? (sz === 'full' ? it('addb', t('pm.addBottom')) : '') : sz === 'full' || sz === 'half' ? it('addb', t('pm.addBottom')) + (sz === 'half' ? it('addr', t('pm.addRight')) : '') : '') +
+      // не больше двух окон (29.11.2026): добавить можно только к одному окну на весь экран
+      (sz === 'full' ? it('addb', t('pm.addBottom')) : '') +
       (multi ? it('swap', t('pm.swap')) : '') + it('schemes', t('pm.schemes')) + (multi ? it('close', t('pm.close'), 'danger') : '') + '</div>' +
       '<p class="ftr">' + t('pm.hint') + '</p>',
     (el, sh) => el.addEventListener('click', (e) => {
@@ -600,9 +799,9 @@ export function createSessionScreen(app) {
       sh.close();
       if (k === 'pure') setPanePure(i);
       else if (k === 'full') relayout(setLayout, 'F', [id]);
-      else if (k === 'addb' || k === 'addr') {
+      else if (k === 'addb') {
         let all = false;
-        const r = guarded(() => { const q = addPane(w, i, k === 'addb' ? 'bottom' : 'right'); if (q === null) all = true; return q; });
+        const r = guarded(() => { const q = addPane(w, i, 'bottom'); if (q === null) all = true; return q; });
         if (all) toast(t('pm.allShown'));
         else if (r !== null) { saveWS(); renderWS(r); }
       } else if (k === 'close') relayout(closePane, i);
@@ -613,23 +812,30 @@ export function createSessionScreen(app) {
 
   function lowScreen() { return typeof innerHeight === 'number' && innerHeight < 420 && innerWidth > innerHeight; }
   function layoutSheet() {
-    const prev = (l) => '<div class="lprev2">' + lpos(l).map((g) => '<i style="grid-area:' + g + '"></i>').join('') + '</div>';
-    const OPT = [['H', t('lay.half')], ['Q', t('lay.quarters')], ['S', t('lay.strips')]];
+    // три схемы: весь экран, пополам, большое окно и полоска (29.11.2026); остальных нет
+    const cell = (chunks) => '<span class="lprev3">' + chunks.map((f) => '<i style="flex:' + f + ' 1 0"></i>').join('') + '</span>';
+    const total = () => (wsEl && wsEl.offsetHeight) || 730;
+    const mode = () => {
+      if (w.layout === 'F') return 'full';
+      const fr = snapFracs(w, total(), minOf), r = snapTo(fr, w.ratio || 0.5);
+      return r === 0.5 ? 'half' : 'strip';
+    };
     const body = () => {
-      const l = w.layout, top = l === 'F' ? null : l[0], bot = l === 'F' ? null : l[1];
-      return snav(t('lay.title')) + '<div class="lhead">' + prev(l) + '<button class="lopt' + (l === 'F' ? ' on' : '') + '" data-lf aria-pressed="' + (l === 'F') + '">' + t('lay.full') + '</button></div>' +
-        '<div class="hdr">' + t('lay.top') + '</div><div class="group"><div class="cellcol"><div class="seg" role="group" aria-label="' + t('lay.top') + '">' + OPT.map(([k, n]) => '<button data-lt="' + k + '" aria-pressed="' + (top === k) + '">' + n + '</button>').join('') + '</div></div></div>' +
-        '<div class="hdr">' + t('lay.bottom') + '</div><div class="group"><div class="cellcol"><div class="seg" role="group" aria-label="' + t('lay.bottom') + '">' + OPT.map(([k, n]) => '<button data-lb="' + k + '" aria-pressed="' + (bot === k) + '">' + n + '</button>').join('') + '</div></div></div>' +
-        '<p class="ftr">' + t('lay.hint') + '</p>';
+      const m = mode(), tile = (k, name, ch) => '<button class="lopt3' + (m === k ? ' on' : '') + '" data-lm="' + k + '" aria-pressed="' + (m === k) + '">' + cell(ch) + '<span>' + name + '</span></button>';
+      return snav(t('lay.title')) + '<div class="lrow3">' + tile('full', t('lay.full'), [1]) + tile('half', t('lay.halfAll'), [1, 1]) + tile('strip', t('lay.bigStrip'), [4, 1]) + '</div>' +
+        '<p class="ftr">' + t('lay.hint2') + '</p>';
     };
     sheet(body, (el, sh) => el.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-lt],[data-lb],[data-lf]');
+      const b = e.target.closest('[data-lm]');
       if (!b) return;
-      let l = w.layout === 'F' ? 'HH' : w.layout;
-      if (b.hasAttribute('data-lf')) l = 'F';
-      else if (b.dataset.lt) l = b.dataset.lt + l[1];
-      else l = l[0] + b.dataset.lb;
-      w.layout = l;
+      const k = b.dataset.lm;
+      if (k === 'full') { sh.close(); relayout(setLayout, 'F', [w.panes[w.focus] || w.panes[0]]); return; }
+      if (w.layout === 'F') relayout(addPane, 0, 'bottom');
+      if (w.layout !== 'HH') return;
+      const fr = snapFracs(w, total(), minOf);
+      if (k === 'strip' && fr.length < 2) { toast(t('lay.noStrip')); return; }
+      // полоска: у какого окна она есть — нижнее (нижняя точка) или верхнее; метроном, дрон и ему подобные
+      w.ratio = k === 'half' ? 0.5 : fr[fr.length - 1] > 0.5 ? fr[fr.length - 1] : fr[0];
       w.focus = 0;
       saveWS();
       sh.update();
@@ -663,7 +869,7 @@ export function createSessionScreen(app) {
     const c = layer.querySelector('#clk');
     if (c) c.textContent = fmtClock(elapsed(a));
     const s = layer.querySelector('#stime');
-    if (s) { s.classList.toggle('paused', !!a.pausedAt); s.setAttribute('aria-label', t(a.pausedAt ? 'ses.resume' : 'ses.pause')); }
+    if (s) { s.classList.toggle('paused', !!a.pausedAt); s.setAttribute('aria-label', t(a.pausedAt ? 'ses.resume' : 'ses.clock')); }
   }
 
   function tick() { return bareScope(() => tickNow()); }
@@ -733,7 +939,7 @@ export function createSessionScreen(app) {
   }
   function calmTick() {
     const ses = layer && layer.querySelector('.session');
-    if (!ses || ses.classList.contains('calm') || st().calmView === false || !app.active || app.active.pausedAt) return;
+    if (!ses || ses.classList.contains('bgsess') || ses.classList.contains('calm') || st().calmView === false || !app.active || app.active.pausedAt) return;
     if (layer.querySelectorAll('.ws .pane').length > 1) return; // окно разделено самим человеком — не фокус, авто-полного экрана нет
     if (Date.now() - calmAt < calmMs() || document.querySelector('#sheetLayer .scrim:not(.leaving), .ask, .tour') || layer.querySelector('.sbrk')) return;
     ses.classList.add('calm');
@@ -741,6 +947,7 @@ export function createSessionScreen(app) {
   function tickNow() {
     calmTick();
     updClock();
+    if (bg) bg.tick();
     studyTick();
     breakTick();
     planTick();
@@ -750,7 +957,12 @@ export function createSessionScreen(app) {
   }
 
   // Завершение по бездействию без ответа: сессия сохраняется сама, время — до последнего действия
-  function autoEnd(endAt) {
+  // Занятие, с экрана которого человек ушёл, молча ждёт: пока ничего не звучит, оно не показывается, а время кончается на последнем действии
+  // в нём (слово автора 02.12.2026: ушёл в другое — прежнее просто закончилось, без «галочки»). Идёт звук или экран открыт — время до сейчас
+  const detached = () => !isDesk() && !layer;
+  function endFor(a) { return detached() && !app.sounding() ? Math.max(lastActivity(a), a.startedAt) : Date.now(); }
+  function endQuiet(why = '') { const a = app.active; if (!a || a.type === 'tool' || a.ending) return false; log('ses', 'занятие завершено тихо' + (why ? ': ' + why : '')); autoEnd(endFor(a), { quiet: true }); return true; }
+  function autoEnd(endAt, { quiet = false } = {}) {
     const a = app.active;
     if (!a) return;
     if (audio.metro.running) audio.metro.stop();
@@ -759,7 +971,7 @@ export function createSessionScreen(app) {
     if (!sum.short) { const rec = buildRecord(a, { dur: sum.dur, best: sum.best, quiet: sum.quiet, endAt }); planInto(rec, a); commitSession(store, rec); }
     app.pomodoro.reset();
     end();
-    toast(sum.short ? t('idle.ended0') : t('idle.ended', { d: fmtDur(sum.dur) }));
+    if (!sum.short && !quiet) toast(t('idle.ended', { d: fmtDur(sum.dur) })); // короче минуты и «тихо» — молча
   }
 
   // разбивка по пунктам плана — в запись занятия (одно занятие, пункты внутри)
@@ -785,15 +997,19 @@ export function createSessionScreen(app) {
     // «Только инструменты»: рабочее место просто закрывается, в статистику ничего не пишется
     if (st().toolsOnly) { end(); return; }
     const sum = summarize(a, { endAt, mic: app.activity.listening }), s = song();
-    if (sum.short) {
-      sheet(() => snav(t('fin.shortTitle'), { right: '<span></span>' }) + '<p style="text-align:center;margin:8px 8px 20px" class="l2">' + t('fin.shortText') + '</p>' +
-        '<button class="btn fill block" data-k="back">' + t('fin.continue') + '</button><button class="btn block" data-k="drop" style="margin-top:10px;color:var(--red)">' + t('fin.drop') + '</button>',
-      (el, sh) => el.addEventListener('click', (e) => {
-        const k = e.target.closest('[data-k]');
-        if (!k) return;
-        sh.close();
-        if (k.dataset.k === 'drop') end();
-      }));
+    // короче минуты — не записывается и ничего не спрашивает (слово автора 30.11.2026)
+    if (sum.short) { end(); return; }
+    // новичок («Н10 · Итог»): большое время, что нового, «Дальше», «Готово» — без меток и разбора
+    if (a.beg && begUiOn(st(), isDesk())) {
+      begDoneSheet(app, a, sum, () => {
+        if (app.active !== a) return;
+        const rec = buildRecord(a, { dur: sum.dur, best: sum.best, quiet: sum.quiet, endAt });
+        planInto(rec, a);
+        commitSession(store, rec);
+        app.pomodoro.reset();
+        end();
+        setTimeout(() => askName(app), 900);
+      });
       return;
     }
     let tag = '', readM = null;
@@ -826,6 +1042,7 @@ export function createSessionScreen(app) {
         app.pomodoro.reset();
         sh.close();
         end();
+        setTimeout(() => askName(app), 900); // «Как обращаться?» — после первого занятия, один раз (onboard.js: askName сам проверяет)
       });
     });
   }
@@ -845,18 +1062,12 @@ export function createSessionScreen(app) {
     const hf = d.el.parentNode, r = hf.getBoundingClientRect();
     return hf.classList.contains('row') ? (x - r.left) / r.width : (y - r.top) / r.height;
   };
-  // Граница не уменьшает окно инструмента до бесполезного: от «четверти» нужно не меньше 180 px по высоте и 140 по ширине
-  // (ниже окно становится полосой, а инструмент туда не пускаем)
+  // Граница ходит между крайними местами (пополам, полоска), других нет (29.11.2026): отпущенная — липнет к ближайшему
+  const wsTotal = () => (wsEl && wsEl.offsetHeight) || 730;
   const limitFrac = (d, f) => {
-    const H = halves(w);
-    if (!H) return clampFrac(f);
-    const main = d.d === 'main', hf = main ? wsEl : d.el.parentNode, r = hf.getBoundingClientRect(), row = !main && hf.classList.contains('row');
-    const first = main ? H.top : d.d === 't' ? H.top : H.bot, ids = main ? [H.top, H.bot] : [first.slice(0, 1), first.slice(1)];
-    const need = (g) => g.some((id) => fits('quarter', minOf(id) || 'strip'));
-    const total = row ? r.width : r.height, px = row ? 140 : 180;
-    let lo = need(ids[0]) ? px / total : 0, hi = need(ids[1]) ? 1 - px / total : 1;
-    lo = Math.max(0.14, lo); hi = Math.min(0.86, hi);
-    return lo > hi ? 0.5 : Math.max(lo, Math.min(hi, f));
+    if (!halves(w)) return clampFrac(f);
+    const fr = snapFracs(w, wsTotal(), minOf);
+    return Math.max(fr[0], Math.min(fr[fr.length - 1], f));
   };
   const applyFrac = (d, f) => {
     const c = limitFrac(d, f), set = (els) => { if (els[0]) els[0].style.flex = c + ' 1 0px'; if (els[1]) els[1].style.flex = 1 - c + ' 1 0px'; };
@@ -929,7 +1140,17 @@ export function createSessionScreen(app) {
       if (d.d === 'main') {
         if (f < 0.1) relayout(setLayout, H.bot.length === 1 ? 'F' : 'HH', H.bot);
         else if (f > 0.9) relayout(setLayout, H.top.length === 1 ? 'F' : 'HH', H.top);
-        else { w.ratio = limitFrac(d, f); saveWS(); classify(); }
+        else {
+          // липнет к ближайшему из мест; плавно (css .ws.snapping) — окна доезжают сами
+          const snap = snapTo(snapFracs(w, wsTotal(), minOf), f);
+          w.ratio = snap;
+          wsEl.classList.add('snapping');
+          const hs = wsEl.querySelectorAll(':scope>.half');
+          if (hs[0]) hs[0].style.flex = snap + ' 1 0px';
+          if (hs[1]) hs[1].style.flex = 1 - snap + ' 1 0px';
+          setTimeout(() => { if (wsEl) wsEl.classList.remove('snapping'); classify(); }, 320);
+          saveWS();
+        }
         return;
       }
       const isT = d.d === 't', arr = isT ? H.top : H.bot;
@@ -956,5 +1177,5 @@ export function createSessionScreen(app) {
   document.addEventListener('pointercancel', endDrag, true);
 
   ensureLib(store.state, t);
-  return { start, resume, open, hide, finish, autoEnd, get isOpen() { return !!layer; } };
+  return { start, resume, open, hide, finish, autoEnd, endQuiet, detached, openMaterial, get isOpen() { return !!layer; } };
 }

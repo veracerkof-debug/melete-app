@@ -3,6 +3,7 @@
 // (settings.accent) — оттенок той же палитры. Свои цвета меток, категорий и событий человек выбирает сам — палитра их не трогает.
 // Отдельно: «Лунный свет» — только оттенки серого (для любителей), и «Свой цвет» — все оттенки из одного основного
 // цвета (settings.ownMain), хоть всё красное, хоть всё фиолетовое. Свой фон (settings.ownBg) — в settings.applyTheme.
+import { cmix } from '../ui/cmix.js';
 
 export const HUES = ['orange', 'red', 'yellow', 'green', 'mint', 'teal', 'cyan', 'blue', 'indigo', 'purple', 'pink', 'brown', 'graphite'];
 
@@ -101,6 +102,7 @@ export function onColor(hex) {
   if (!m) return '#fff';
   const [r, g, b] = [1, 2, 3].map((i) => parseInt(m[i], 16) / 255);
   const pick = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6 ? '#1c1c1e' : '#ffffff', hex6 = '#' + m[1] + m[2] + m[3], other = pick === '#ffffff' ? '#1c1c1e' : '#ffffff';
+  // порог 3.5: крупный жирный текст кнопок проходит по WCAG (3:1); порог 4.5 делал белый текст тёмным на синих и оранжевых акцентах (решение 02.12.2026: вид кнопок не менять)
   return contrast(hex6, pick) < 3.5 && contrast(hex6, other) > contrast(hex6, pick) ? other : pick;
 }
 
@@ -138,7 +140,7 @@ export function accentVars(settings, env = {}) {
   if (p === 'classic' && accent === 'orange') return forced ? { '--on-tint': forced } : null; // цвета темы как есть
   // свой цвет: акцент — сам основной цвет
   const c = p === 'own' ? palOf(settings).orange : hueColor(settings, ACCENT_HUE[accent] || 'orange'), P = palOf(settings);
-  const deep = (x, k) => 'color-mix(in srgb,' + x + ' ' + k + '%,var(--ink))';
+  const deep = (x, k) => cmix(x, k, 'var(--ink)');
   return {
     '--tint': P.soft ? deep(c, 80) : c, // пастель на светлом фоне: акцент чуть глубже, иначе вкладки и ссылки не читаются
     '--tint-text': readableOn(c, env.surfaces || SURFACES.light, env.dark ? '#FFFFFF' : '#161514', P.soft || accent === 'graphite' ? 0.62 : p === 'neon' ? 0.72 : 0.78),

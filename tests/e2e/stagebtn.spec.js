@@ -14,7 +14,7 @@ test('сцена: кнопка на главной и в сессии', async ({
   await page.evaluate(() => localStorage.removeItem('melete.stage')); // без возврата на сцену после перезагрузки
   await page.reload(); await page.waitForTimeout(1200);
   await melete.free('F', ['metro']);
-  await expect(page.locator('.session .sstage')).toBeVisible();
+  await expect(page.locator('.session .sstage')).toHaveCount(0); // сцена только с главной и из сет-листов (слово автора 01.12.2026)
   await page.screenshot({ path: 'test-results/stagebtn-session.png' });
   expect(errors).toEqual([]);
 });

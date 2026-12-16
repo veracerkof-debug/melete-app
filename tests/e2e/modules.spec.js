@@ -1,7 +1,7 @@
 // Все инструменты во всех размерах окна свободной сессии: монтируются, не пустые, без ошибок
 import { test, expect } from './melete.js';
 
-const PLAN = [['F', 1], ['HH', 2], ['QQ', 4], ['SS', 4]];
+const PLAN = [['F', 1], ['HH', 2]]; // раскладок две (29.11.2026)
 
 for (const [layout, per] of PLAN) {
   test('окна ' + layout, async ({ page, melete, errors }) => {

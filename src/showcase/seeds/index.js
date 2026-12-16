@@ -3,9 +3,9 @@
 // либо в NO_DEMO с причиной, почему данных у него быть не может. Это проверяет tests/showcase-seeds.test.js: без записи тесты красные.
 // Посев идёт один раз на инструмент (признак `showcase.seed.<id>.v1`): добавили инструмент или посев — у зашедших раньше
 // он добавится при следующем заходе.
-import { earDemo, beatDemo, vocalDemo } from './builders.js';
+import { earDemo, beatDemo, vocalDemo, chordsDemo, scalesDemo, notebookDemo } from './builders.js';
 import { SOUNDS, EXTRA, melodyTrack, showData, studioSong } from '../showdemo.js';
-import { projectFromSong, newProject, normalizeProject } from '../../music/project.js';
+import { projectFromSong, newProject, normalizeProject, songBeats, setTempoPoint } from '../../music/project.js';
 import { loopById, placeLoop } from '../../music/studioloops.js';
 import { DEMO_PREFIX } from '../../core/demo.js';
 import { uid } from '../../core/time.js';
@@ -28,12 +28,17 @@ export const SEEDS = {
   ear: async (env) => putSettings(env, 'ear', earDemo(env.now)),
   beat: async (env) => putSettings(env, 'beat', beatDemo(env.now)),
   vocal: async (env) => putSettings(env, 'vocal', vocalDemo(env.now)),
+  chords: async (env) => putSettings(env, 'chords', chordsDemo(env.now)),
+  scales: async (env) => putSettings(env, 'scales', scalesDemo(env.now)),
+  // Блокнот: репетиция с задачами и ссылками на демо-песни, план занятия, идеи с аккордами и датой
+  notebook: async (env) => putSettings(env, 'notebook', notebookDemo(env.now, env.lang, env.app.store.songs())),
   // Лупер сохраняет сведение в медиатеку: готовая петля; диктофон — записи там же
   looper: async (env) => { await env.addFile(EXTRA.loop(), tr(env.lang).loop); },
   voice: async (env) => { await env.addFile(EXTRA.idea(), tr(env.lang).idea); await env.addFile(melodyTrack('jacques'), tr(env.lang).rehearsal); },
   // Студия: проект из «Оды к радости» — мелодия, бас, ударные
   studio: async (env) => {
     const pr = projectFromSong(studioSong(env.lang)); pr.id = DEMO_PREFIX + uid();
+    { const end = songBeats(pr); if (end > pr.num * 2) setTempoPoint(pr, end - pr.num, Math.max(40, pr.bpm - 16)); } // карта темпа: последний такт — замедление
     // второй проект целиком из рисунков (панель «Рисунки»): аккорды ля минор, ударные, бас, клавиши и пэд — бас и клавиши идут по аккордам
     const pat = normalizeProject(newProject({ name: { ru: 'Рисунки', uz: 'Naqshlar' }[env.lang] || 'Patterns', bpm: 96, key: { pc: 9, minor: true } }));
     pat.id = DEMO_PREFIX + uid(); pat.tracks = []; pat.clips = [];
@@ -55,6 +60,7 @@ export const SEEDS = {
 
 // Инструменты, у которых своих данных нет и быть не может; причина — обязательна (проверяется тестом)
 export const NO_DEMO = {
+  licks: 'упражнения строятся из гаммы и положения на грифе; хранить нечего',
   metro: 'сет-лист метронома строится из событий календаря с песнями — они есть в общем демо-наборе (core/demo.js)',
   tuner: 'только показывает звук с микрофона, хранить нечего',
   piano: 'игра вживую; занятия и привычки — в общей истории занятий витрины',

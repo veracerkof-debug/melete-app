@@ -15,7 +15,7 @@
 /* ---- крупнее: шрифты и значки растут вместе с блоком (до 1,8 — дальше не нужно), чтобы крупный блок не был «пустым» ---- */
 .sgbpm b{font-size:calc(var(--fs-7) * clamp(1, var(--lz, 1), 1.8))}
 .sgbpm small{font-size:calc(var(--fs-1) * clamp(1, var(--lz, 1), 1.5))}
-.sgpad b{font-size:calc(var(--fs-1) * clamp(1, var(--lz, 1), 1.7))}
+.sgpad b{font-size:calc(var(--fs-1) * clamp(.75, var(--lz, 1), 1.7))}
 .sgpads .sgkey,.sgkey{font-size:calc(var(--fs-6) * clamp(1, var(--lz, 1), 1.6))}
 .sgknob b{font-size:calc(var(--fs-4) * clamp(1, var(--lz, 1), 1.6))}
 .sgkn span{font-size:calc(var(--fs-1) * clamp(1, var(--lz, 1), 1.5))}
@@ -27,7 +27,7 @@
 
 /* ---- мельче: цели не меньше 34 px ---- */
 .sgtempo .sgic,.sgbpm,.sgplayer .sgic,.sgplseek{min-height:34px}
-.sgpfx .sgab{min-height:30px}
+.sgpfx .sgab{min-height:40px}
 .sgpads .sgkey,.sgkey{min-height:max(30px, calc(56px * var(--lz, 1)))}
 .sgbar .sgbtn.main{min-height:max(34px, calc(72px * var(--lz, 1)))}
 .sgkeys{grid-template-columns:repeat(6, minmax(0, 1fr))}
@@ -94,7 +94,7 @@
 .sgpfc{gap:4px}
 @container (max-width: 219px){ .sgpfs span{flex-basis:3.4em} }
 /* пэды звуков: много плиток в ряд — подписи мельче; плитки не сжимаются по высоте, ряды добавляются и убираются границей блока */
-.sgpad{min-height:46px}
+.sgpad{min-height:max(24px, calc(46px * var(--lz, 1)))} /* плавно с границей блока: от 24 px (блок вдвое ниже) и выше */
 .sgpgrid[data-cols="6"] .sgpad b,.sgpgrid[data-cols="7"] .sgpad b,.sgpgrid[data-cols="8"] .sgpad b{font-size:9px;letter-spacing:0;line-height:1.05;white-space:normal;overflow-wrap:anywhere;text-overflow:clip;text-align:center;padding-bottom:3px}
 
 /* метроном в узком блоке (рядом с «Пэд: управление»): цифры темпа и TAP сжимаются, ряд не выходит за блок */

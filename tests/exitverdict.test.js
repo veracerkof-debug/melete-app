@@ -21,3 +21,14 @@ describe('exitVerdict', () => {
     expect(exitVerdict({ reason: 'other', kind: 'signal', importance: 400 }).kind).toBe('closed');
   });
 });
+
+describe('exitVerdict: закрытие человеком в фоне (журнал 02.12.2026)', () => {
+  it('«remove task», user, в фоне (400) — закрыто, без предупреждения', () => {
+    const v = exitVerdict({ reason: 'other', kind: 'user', desc: '[REMOVE TASK] remove task', importance: 400 });
+    expect(v.kind).toBe('closed');
+    expect(v.lvl).toBe('i');
+  });
+  it('настоящее падение остаётся падением', () => {
+    expect(exitVerdict({ reason: 'crash', kind: 'crash', importance: 400 }).kind).toBe('crash');
+  });
+});

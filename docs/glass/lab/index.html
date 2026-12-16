@@ -1,0 +1,48 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Лаборатория стекла</title>
+<style>
+:root{color-scheme:light dark}
+body{margin:0;font:14px/1.4 system-ui,sans-serif;background:#10181b;color:#dfe9ea}
+header{padding:12px 16px;position:sticky;top:0;background:#10181bf0;z-index:9;border-bottom:1px solid #2a3a3f}
+h1{margin:0 0 6px;font-size:16px}
+.ctl{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.ctl label{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.ctl input[type=range]{width:110px}
+.row{display:flex;gap:14px;padding:14px 16px;overflow-x:auto;align-items:flex-start}
+.col{flex:0 0 450px}
+.col h2{font-size:13px;margin:0 0 6px;font-weight:600}
+.col p{margin:4px 0 0;font-size:12px;opacity:.75;max-width:450px}
+.fr{width:450px;height:800px;border:0;display:block;border-radius:6px;background:#000}
+.ref{width:450px;height:800px;border-radius:6px;background:url(ref/honor-home.jpg) 0 -190px/450px auto no-repeat}
+.ref2{width:450px;height:800px;border-radius:6px;background:url(ref/honor-control.jpg) 0 -40px/450px auto no-repeat}
+.ref3{width:450px;height:800px;border-radius:6px;background:url(ref/melete-now.jpg) 0 -420px/450px auto no-repeat}
+</style>
+<header><h1>Лаборатория стекла — A SVG · B WebGL · C CSS против Honor MagicOS (всё на одних и тех же обоях)</h1>
+<div class=ctl id=ctl>
+<label>сила <input type=range data-k=s min=0 max=2 step=.05 value=1><output>1</output></label>
+<label>дисперсия <input type=range data-k=ca min=0 max=1 step=.05 value=.5><output>.5</output></label>
+<label>линза тела <input type=range data-k=body min=0 max=1.5 step=.05 value=.5><output>.5</output></label>
+<label>блюр, px <input type=range data-k=blur min=0 max=10 step=.5 value=2><output>2</output></label>
+<label>блик <input type=range data-k=light min=0 max=2 step=.05 value=1><output>1</output></label>
+<label><input type=checkbox id=content> список под стеклом</label>
+<label><input type=checkbox id=scroll> прокрутка</label>
+<label><input type=checkbox id=move> стекло едет</label>
+</div></header>
+<div class=row>
+<div class=col><h2>Honor MagicOS (эталон, снимок автора)</h2><div class=ref></div><p>Папки: обои сильно сгибаются по кромке, яркая тонкая линия, объём.</p></div>
+<div class=col><h2>A — SVG backdrop-filter</h2><iframe class=fr data-v=a></iframe><p>feDisplacementMap: сгиб кромки + линза тела, 3 смещения RGB, Френель, внутренняя тень. Только Chromium.</p></div>
+<div class=col><h2>B — WebGL2</h2><iframe class=fr data-v=b></iframe><p>Шейдер по текстуре обоев: SDF, Снеллиус, дисперсия, Френель, 2 света. Касание — упругость и рябь (нажмите на стекло).</p></div>
+<div class=col><h2>C — слоистый CSS</h2><iframe class=fr data-v=c></iframe><p>Без фильтров: копии обоев с увеличением, маски, conic-кромка, inset-тени.</p></div>
+</div>
+<div class=row>
+<div class=col><h2>Honor: центр управления</h2><div class=ref2></div></div>
+<div class=col><h2>Melete сейчас (слово автора: «просто прозрачная панель»)</h2><div class=ref3></div></div>
+</div>
+<script>
+const P = { s: 1, ca: .5, body: .5, blur: 2, light: 1 };
+const frames = [...document.querySelectorAll('iframe')];
+function load() { const q = new URLSearchParams({ ...P, content: +document.getElementById('content').checked, scroll: +document.getElementById('scroll').checked, move: +document.getElementById('move').checked }); frames.forEach(f => f.src = f.dataset.v + '.html?' + q); }
+function send(params) { frames.forEach(f => f.contentWindow && f.contentWindow.postMessage({ lab: 1, params }, '*')); }
+document.querySelectorAll('input[type=range]').forEach(r => r.addEventListener('input', () => { P[r.dataset.k] = +r.value; r.nextElementSibling.textContent = r.value; send({ [r.dataset.k]: +r.value }); }));
+['content', 'scroll', 'move'].forEach(id => document.getElementById(id).addEventListener('change', load));
+load();
+</script>

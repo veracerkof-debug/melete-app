@@ -22,7 +22,7 @@ test('арпеджиатор: играет с пэдом, стоит без не
   // удержание — шторка; «Глайдер рядом»
   await melete.hold(T + '[data-x="darp"]', 700);
   await expect(page.locator('.sheet [data-asty]').first()).toBeVisible();
-  await expect(page.locator('.sheet .gltab')).toHaveCount(6);
+  await expect(page.locator('.sheet .gltab')).toHaveCount(5);
   await expect(page.locator('.sheet canvas.dscope')).toBeVisible();
   await page.click('.sheet [data-asty="pedal"]');
   await page.click('.sheet [data-tab="glide"]');

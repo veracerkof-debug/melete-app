@@ -3,17 +3,20 @@
 // Чат работает вне звукового тракта: ничего не трогает в воспроизведении и записи (третий принцип).
 import { buildRequest, parseResponse } from './provider.js';
 import { buildSystem, buildContext, tokensOf } from './context.js';
-import { extract, apply, undo } from './proposals.js';
+import { extract, apply, undo, KIND_CAT } from './proposals.js';
 import { canWrite, ready, KEY } from './config.js';
 import { textBlock, imagesOf, textChars } from './attach.js';
 import { answerQueries, describeQueries, ROUNDS_MAX } from './queries.js';
 
+// Автоматически (по отдельной галочке) применяются только песни и записи; сет-листы, Пульт, сцены, настройки, студия и расписание — никогда: только по нажатию человека
+export const AUTO_KINDS = ['songs', 'ops', 'rec'];
 export const HISTORY_MAX = 40, TURNS = 16, SAVE_MAX = 250_000;
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
-export function createChat({ app, cfg, data, post, storage = globalThis.localStorage, mascot = () => 'Мелета', lang = () => 'ru', now = () => Date.now() }) {
-  const SK = KEY + '.chat', subs = new Set();
-  let messages = [], busy = false, error = null;
+// sk — ключ хранилища истории этого чата (у каждого чата свой; первый — прежний melete.ai.chat)
+export function createChat({ app, cfg, data, post, storage = globalThis.localStorage, mascot = () => 'Мелета', lang = () => 'ru', now = () => Date.now(), sk = null }) {
+  const SK = sk || KEY + '.chat', subs = new Set();
+  let messages = [], busy = false, error = null, reads = 0;
   try { const j = JSON.parse(storage.getItem(SK)); if (Array.isArray(j)) messages = j.slice(-HISTORY_MAX); } catch { /* пусто */ }
   const emit = () => subs.forEach((f) => { try { f(); } catch (e) { (globalThis.reportError || console.error)(e); } });
   const persist = () => {
@@ -42,29 +45,42 @@ export function createChat({ app, cfg, data, post, storage = globalThis.localSto
     if (!ready(c)) return { ok: false, why: 'config' };
     messages.push({ id: uid(), role: 'user', text: t, at: now(), ...(atts.length ? { att: atts.map((a) => ({ name: a.name, kind: a.kind, chars: a.chars || 0 })) } : {}) }); busy = true; error = null; persist(); emit();
     const userId = messages[messages.length - 1].id;
+    reads = 0;
     try {
       // круги: ИИ просит данные (melete-query) — приложение отвечает само (только чтение) и ИИ продолжает; не больше ROUNDS_MAX кругов
       for (let round = 0; ; round++) {
         const ctx = buildContext(c, data()), sys = buildSystem(c, { mascot: mascot(), lang: lang(), now: now() }) + (ctx.text ? '\n\n=== ДАННЫЕ ===\n' + ctx.text : '');
         const past = messages.slice(-TURNS * 2);
-        const hist = past.map((m) => (m.role === 'tool' ? { role: 'user', content: '=== ОТВЕТ ПРИЛОЖЕНИЯ НА ЗАПРОСЫ ===\n' + (m.result || '') }
+        const lastTool = past.reduce((n, m, i) => (m.role === 'tool' ? i : n), -1);
+        // прочитанные порции данных сворачиваются: в истории полностью только последняя, выводы по прежним модель держит в своих заметках
+        const hist = past.map((m, i) => (m.role === 'tool' ? { role: 'user', content: '=== ОТВЕТ ПРИЛОЖЕНИЯ НА ЗАПРОСЫ ===\n' + (i === lastTool ? (m.result || '') : '(порция данных прочитана ранее; её выводы — в твоих заметках выше)') }
           : m.id === userId && atts.length ? { role: m.role, content: m.text + (textBlock(atts) ? '\n\n' + textBlock(atts) : ''), images: imagesOf(atts) }
           : { role: m.role, content: m.text + (m.att && m.att.length ? '\n[вложения были: ' + m.att.map((a) => a.name).join(', ') + ']' : '') }));
-        const res = await post(buildRequest(c, { system: sys, messages: hist }));
-        const out = parseResponse(c, res.status, res.data);
+        // устойчивость: пустой ответ, перегрузка (429/5xx) и обрыв сети — одна-две повторные попытки с паузой; ошибки ключа и адреса не повторяются
+        let out = null;
+        for (let at = 0; at < 3; at++) {
+          try { const res = await post(buildRequest(c, { system: sys, messages: hist })); out = parseResponse(c, res.status, res.data); }
+          catch (e) { if (at >= 1 || !e || e.kind !== 'net') throw e; out = null; }
+          if (out && (out.ok || !['empty', 'server', 'rate'].includes(out.kind))) break;
+          if (at < 2) await new Promise((r) => setTimeout(r, 1500 * (at + 1)));
+        }
+        if (!out) throw Object.assign(new Error('net'), { kind: 'net' });
         if (!out.ok) { error = { kind: out.kind, message: out.message }; return { ok: false, why: out.kind }; }
-        const ex = extract(out.text, c), msg = { id: uid(), role: 'assistant', text: ex.text || (ex.proposals.length ? '' : out.text), at: now(), proposals: ex.proposals };
+        const ex = extract(out.text, c), msg = { id: uid(), role: 'assistant', text: ex.text || (ex.proposals.length ? '' : out.text), at: now(), proposals: ex.proposals, ...(out.cut ? { cut: true } : {}) };
         messages.push(msg);
-        // полностью автоматический режим — отдельная галочка с предупреждением: применяется сразу, остаётся «Отменить»; студия и запросы — никогда
-        if (c.auto) for (const p of msg.proposals) if (p.status === 'pending' && p.kind !== 'studio' && p.kind !== 'query' && canWrite(c, p.kind === 'rec' || p.kind === 'show' ? 'media' : 'songs')) await applyProposal(msg.id, p.id);
+        // полностью автоматический режим — отдельная галочка с предупреждением: применяется сразу, остаётся «Отменить»; студия, расписание, сет-листы, Пульт, сцены, настройки и запросы — никогда
+        if (c.auto) for (const p of msg.proposals) if (p.status === 'pending' && AUTO_KINDS.includes(p.kind) && canWrite(c, KIND_CAT[p.kind])) await applyProposal(msg.id, p.id);
         const qp = msg.proposals.filter((p) => p.kind === 'query' && p.status === 'pending');
         if (!qp.length || round >= ROUNDS_MAX) return { ok: true };
+        // промежуточный шаг (запрос данных и ответ приложения) человеку не показывается: он видит один итоговый ответ (слово автора 01.12.2026)
+        if (msg.proposals.every((p) => p.kind === 'query')) msg.step = true;
+        reads++;
         const result = qp.map((p) => { p.status = 'answered'; return answerQueries(p.queries, data(), c); }).join('\n\n');
         messages.push({ id: uid(), role: 'tool', text: qp.flatMap((p) => describeQueries(p.queries)).join(', '), result, at: now() });
         persist(); emit();
       }
     } catch (e) { error = { kind: (e && e.kind) || 'net', message: String((e && e.message) || '').slice(0, 200) }; return { ok: false, why: error.kind }; }
-    finally { busy = false; persist(); emit(); }
+    finally { busy = false; reads = 0; persist(); emit(); }
   }
   // Без своего API (любой чат нейросети): запрос целиком — для копирования; ответ нейросети — вставить, и он разбирается как обычный ответ
   // Ручной режим: запрос данных от нейросети → ответ приложения для копирования (и пометка «передано»)
@@ -86,7 +102,7 @@ export function createChat({ app, cfg, data, post, storage = globalThis.localSto
     return { ok: true, n: ex.proposals.length };
   }
   return {
-    get messages() { return messages; }, get busy() { return busy; }, get error() { return error; },
+    get messages() { return messages; }, get busy() { return busy; }, get reads() { return reads; }, get error() { return error; },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
     preview, sendText, buildPrompt, addReply, answerQuery, apply: applyProposal, reject: rejectProposal, undo: undoProposal,
     clear() { messages = []; error = null; persist(); emit(); },

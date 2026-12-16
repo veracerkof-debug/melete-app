@@ -2,7 +2,7 @@
 import { test, expect } from './melete.js';
 
 const group = (page) => page.evaluate(() => document.querySelector('.session .pane')?.dataset.group || null);
-const pills = (page) => page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill));
+const pills = (page) => page.evaluate(() => [...document.querySelectorAll('#tpills .tb[data-pill]')].map((b) => b.dataset.pill));
 const NONE = ['glider', 'theremin', 'drone', 'looper', 'studio', 'ear'], EDGE = ['piano', 'notes', 'beat', 'show'];
 
 test('монолит: окна без рамок, карточек и подложек; граница — тонкая линия', async ({ page, melete, errors }) => {
@@ -46,7 +46,7 @@ test('монолит выключается настройкой: окна сн�
 
 test('листание в «весь экран»: смахивание влево-вправо — соседний инструмент в порядке панели', async ({ page, melete, errors }) => {
   await melete.open();
-  await melete.free('F', ['tuner', 'metro', 'theory']);
+  await melete.free('F', ['metro', 'voice', 'drone']); // в ленте закреплены метроном, дрон и диктофон (29.11.2026)
   const order = await pills(page);
   const swipeable = order.filter((g) => !NONE.includes(g));
   const g0 = await group(page);
@@ -103,7 +103,7 @@ test('листание: в глайдере (nav none) жест не работ�
 });
 
 test('листание: в пианино (nav edge) — только широкое смахивание от края до края', async ({ page, melete, errors }) => {
-  await melete.open({ settings: { dockOrder: ['metro', 'tuner', 'piano', 'notes', 'drone', 'voice', 'audio', 'theory'] } }); // после пианино — «Ноты» (nav edge): объединённые инструменты не листаются
+  await melete.open({ settings: { dockPins: ['piano', 'metro', 'tuner'] } }); // в ленте закреплены пианино, метроном, тюнер: после пианино — метроном
   await melete.free('F', ['piano', 'metro', 'tuner']);
   expect(await group(page)).toBe('piano');
   const order = await pills(page);
@@ -140,9 +140,15 @@ test('жесты разделителя окон не затронуты: две
   expect(await melete.count('.session .ws .pane')).toBe(2);
   const before = await page.evaluate(() => document.querySelector('.session .ws .pane').getBoundingClientRect().height);
   const c = await melete.centre('.session .wsdiv.main');
-  await page.mouse.move(c[0], c[1]); await page.mouse.down(); await page.mouse.move(c[0], c[1] + 90, { steps: 6 }); await page.mouse.up();
-  await page.waitForTimeout(300);
+  // граница липнет к местам (29.11.2026): небольшой сдвиг возвращает «пополам», дальний — полоска (метроном и тюнер так умеют)
+  await page.mouse.move(c[0], c[1]); await page.mouse.down(); await page.mouse.move(c[0], c[1] + 60, { steps: 6 }); await page.mouse.up();
+  await page.waitForTimeout(500);
+  const near = await page.evaluate(() => document.querySelector('.session .ws .pane').getBoundingClientRect().height);
+  expect(Math.abs(near - before)).toBeLessThan(6);
+  const c2 = await melete.centre('.session .wsdiv.main');
+  await page.mouse.move(c2[0], c2[1]); await page.mouse.down(); await page.mouse.move(c2[0], c2[1] + 260, { steps: 8 }); await page.mouse.up();
+  await page.waitForTimeout(600);
   const after = await page.evaluate(() => document.querySelector('.session .ws .pane').getBoundingClientRect().height);
-  expect(after).toBeGreaterThan(before + 40);
+  expect(after).toBeGreaterThan(before + 150);
   expect(errors).toEqual([]);
 });

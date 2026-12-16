@@ -1,0 +1,29 @@
+/* «Жидкое стекло» — касание: свет от пальца, сближение плашки с панелью; только при html[data-glass]; см. docs/glass/00-concept.md */
+
+/* свет от пальца: мягкий блик внутри панели идёт за касанием (позиция — --gl-x/--gl-y, ставит glasstouch.js) */
+html[data-glass] .gl-hold { isolation: isolate; }
+html[data-glass] .gl-glow {
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at var(--gl-x, 50%) var(--gl-y, 50%), color-mix(in srgb, white 34%, transparent), color-mix(in srgb, white 10%, transparent) 40%, transparent 70%);
+  transition: opacity .45s var(--e-out, ease-out);
+}
+html[data-glass] .gl-glow.on { opacity: 1; transition-duration: .12s; }
+/* упругое сжатие тем, у кого его ещё нет; отпускание — с лёгким перелётом */
+html[data-glass] .gl-pr { transition: scale .4s var(--e-spring, ease), transform .4s var(--e-spring, ease), background var(--t-mid, 200ms), box-shadow var(--t-mid, 200ms); }
+html[data-glass] .gl-pr.gl-touch { scale: .97; }
+html[data-glass] .sdock.gl-pr.gl-touch, html[data-glass] .toast.gl-pr.gl-touch { scale: .985; }
+
+/* «капли» активной вкладки больше нет (02.12.2026 вечером: внутри панели вкладок не должно быть второй капсулы) — выбранная вкладка помечена цветом и чёрточкой, glass-shine.css */
+@media (prefers-reduced-motion: reduce) {
+  html[data-glass] .gl-pr.gl-touch { scale: 1; }
+}
+
+/* плашка стоит прямо над панелью вкладок (ближе 12 px): общее свечение между ними */
+/* перемычка-«капля» между плашкой и панелью: мягкое пятно цвета акцента в зазоре (без SVG-фильтра и без размытия фона) */
+html[data-glass] .minibar.gl-near::after {
+  content: ""; position: absolute; left: 50%; top: 100%; width: 52%; height: 14px; translate: -50% 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(70% 140% at 50% 0%, color-mix(in srgb, white 34%, transparent), transparent 78%);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+html.lite[data-glass] .minibar.gl-near::after { display: none; }
+html[data-glass] .gl-near { box-shadow: var(--gl-lip), var(--gl-shadow); }

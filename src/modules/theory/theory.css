@@ -3,19 +3,19 @@
 .circle .sec{cursor:pointer;outline:none}
 .circle .sec:focus-visible path{stroke:var(--tint);stroke-width:2.5}
 .scnotes{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.scnotes div{flex:1;min-width:40px;background:var(--fill);border-radius:10px;padding:8px 2px;text-align:center}
+.scnotes div{flex:1;min-width:40px;background:var(--fill);border-radius:var(--r-2);padding:8px 2px;text-align:center}
 .scnotes b{display:block;font-size:19px;font-weight:600}
 .scnotes span{font-size:12px;color:var(--l2)}
 .ctrl4{display:grid;align-items:center;justify-items:center;margin-top:16px}
 .ctrl4{grid-template-columns:repeat(4,1fr);margin-top:14px;row-gap:10px}
 .ctrl4:has(>:nth-child(5)){grid-template-columns:repeat(5,1fr)} /* пять кнопок — в одну строку, не пятая под первой (отчёт автора 22.11.2026) */
-.fnb{font-size:12px;font-weight:700;width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex:none}
-.fT{background:color-mix(in srgb,var(--ok) 20%,transparent);color:color-mix(in srgb,var(--ok) 55%,var(--ink))}
-.fS{background:color-mix(in srgb,#567198 18%,transparent);color:color-mix(in srgb,#0a66d6 60%,var(--ink))}
-.fD{background:color-mix(in srgb,#A75750 18%,transparent);color:color-mix(in srgb,#d92b21 62%,var(--ink))}
+.fnb{font-size:12px;font-weight:700;width:24px;height:24px;border-radius:var(--r-1);display:flex;align-items:center;justify-content:center;flex:none}
+.fT{background:color-mix(in srgb,var(--ok) 20%,transparent);color:color-mix(in srgb,var(--ok) 40%,var(--ink))}
+.fS{background:color-mix(in srgb,#567198 18%,transparent);color:color-mix(in srgb,#0a66d6 45%,var(--ink))}
+.fD{background:color-mix(in srgb,#A75750 18%,transparent);color:color-mix(in srgb,#d92b21 45%,var(--ink))}
 .scnotes{gap:4px}
 .scnotes div{padding:6px 2px}
-.pane .ctrl4{margin-top:4px}
+.pane .ctrl4{margin-top:0}
 .cwrap{display:flex;flex-direction:column;min-height:0}
 .cwrap.q{flex:1;align-items:center;justify-content:center}
 .cwrap.q .circle{width:auto;height:100%;max-width:100%;max-height:100cqh}
@@ -25,7 +25,7 @@
 .cside{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;max-height:100%;overflow:auto}
 .chip .fnb{width:auto;padding:0 5px;min-width:24px}
 .cwrap.f .csvg{display:flex;justify-content:center}
-.cwrap.f .circle{max-height:52cqh;width:auto;max-width:100%}
+.cwrap.f .circle{max-height:min(48cqh,326px);width:auto;max-width:100%} /* кнопки 40 px (разбор 27.11.2026) отняли высоту — круг чуть меньше, чтобы без прокрутки */
 .swrap{display:flex;flex-direction:column;min-height:0}
 .ch2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:2px 2px 0;font-size:15px}
 .pane.quarter .scnotes div{min-width:26px;padding:4px 1px}
@@ -37,8 +37,6 @@
 .pane.strip .scnotes div{min-width:0;padding:3px 1px}
 .pane.strip .scnotes b{font-size:14px}
 .pane.quarter .scnotes{gap:3px}
-.vrow{display:flex;align-items:center;justify-content:center;gap:10px}
-.vrow.tight{gap:6px;flex-wrap:wrap;row-gap:6px}
 .pane.quarter .scnotes{gap:2px;width:100%}
 .pane.quarter .scnotes div{min-width:0;padding:4px 0}
 .pane.quarter .scnotes b{font-size:clamp(11px,8cqw,16px)}
@@ -48,20 +46,20 @@
 .pane.strip .scnotes{margin:0}
 .pane.strip .scnotes div{padding:4px 1px}
 .cgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
-.cbtn{display:flex;align-items:center;gap:6px;background:var(--fill);border-radius:10px;padding:5px 6px;min-width:0}
+.cbtn{display:flex;align-items:center;gap:6px;background:var(--fill);border-radius:var(--r-2);padding:5px 6px;min-width:0;min-height:40px}
 .cbtn b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cbtn .fnb{width:auto;min-width:30px;padding:0 4px;font-size:11px}
 .cbtn:active{transform:scale(.96)}
-.cwrap.f .cgrid{grid-template-columns:repeat(4,1fr);margin-top:6px}
+.cwrap.f .cgrid{grid-template-columns:repeat(4,1fr);margin-top:2px}
 /* четыре в ряд: ступень над названием — длинные «Dm7♭5», «IIImaj7» больше не обрезаются «…» (слово автора 21.11.2026) */
-.cwrap.f .cbtn{flex-direction:column;gap:3px;padding:6px 2px;justify-content:center}
+.cwrap.f .cbtn{flex-direction:column;gap:3px;padding:3px 2px;justify-content:center}
 .cwrap.f .cbtn b{max-width:100%;overflow:visible;text-overflow:clip}
 .cwrap.h .csvg{max-width:52%}
 .cside{justify-content:center}
 .cname{font-size:clamp(24px,14cqmin,56px);font-weight:700;letter-spacing:-.02em}
 .cname.sm{font-size:20px}
 .igrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%}
-.ibtn{background:var(--fill);border-radius:8px;min-height:30px;font-weight:600;font-size:13px}
+.ibtn{background:var(--fill);border-radius:var(--r-1);min-height:30px;font-weight:600;font-size:13px}
 .fretwrap{overflow-x:auto;margin-top:8px;-webkit-overflow-scrolling:touch}
 .fret{display:block;min-width:520px;width:100%;height:auto}
 .fbg{fill:color-mix(in srgb,#c8a26b 18%,var(--cell))}
@@ -82,7 +80,7 @@
 .swrap>*{flex:none}
 .swrap .hscroll{padding-bottom:2px}
 .shead2{display:flex;align-items:center;gap:8px;justify-content:space-between}
-.tpbtn{flex:1;min-width:0;min-height:40px;border-radius:12px;background:var(--fill);font-weight:600;font-size:15px;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.tpbtn{flex:1;min-width:0;min-height:40px;border-radius:var(--r-3);background:var(--fill);font-weight:600;font-size:15px;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .tpbtn span{color:var(--l2);font-size:12px}
 .swrap .ch2{margin:0}
 .swrap .scnotes{margin:0}
@@ -99,7 +97,7 @@
 .sviz .fretwrap{overflow-x:auto}
 .sviz .fret{min-width:480px}
 .igrid2{flex:1!important;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:6px;min-height:0}
-.ib2{border-radius:12px;background:var(--fill);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:2px;min-height:0}
+.ib2{border-radius:var(--r-3);background:var(--fill);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:2px;min-height:0}
 .ib2 b{font-size:clamp(14px,4.4cqmin,20px)}
 .ib2 span{font-size:12px;color:var(--tint-text);font-weight:600}
 .ib2 small{font-size:10px;color:var(--l2);line-height:1.1;text-align:center}
@@ -110,7 +108,7 @@
 .frow .pill.sm{min-height:34px;padding:0 12px}
 .fact{justify-content:flex-start;margin:6px 0}
 .fact .ic.on{background:var(--tint);color:var(--on-tint)}
-.fcard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:var(--fill)}
+.fcard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:12px 0 4px;padding:12px 14px;border-radius:var(--r-3);background:var(--fill)}
 .fhd{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--l2)}
 .fbig{font-size:30px;font-weight:700;letter-spacing:-.01em;line-height:1.1}
 .fbig.sm{font-size:22px;margin-top:6px}
@@ -126,7 +124,7 @@
 @container (min-width:560px){.sscheme,.cmode{grid-template-columns:minmax(0,300px) 1fr}}
 .sring,.fring{width:100%;max-width:300px;margin:0 auto;display:block;overflow:visible}
 .sr-base,.fr-base{fill:none;stroke:var(--sep);stroke-width:1.2}
-.sr-poly{fill:color-mix(in srgb,var(--tint) 22%,transparent);stroke:var(--tint);stroke-width:1.6;stroke-linejoin:round;transition:all .3s}
+.sr-poly{fill:color-mix(in srgb,var(--tint) 22%,transparent);stroke:var(--tint);stroke-width:1.6;stroke-linejoin:round;transition:fill .3s,stroke .3s}
 .sr-step{font:600 10.5px var(--font);fill:var(--l2)}
 .sr-step.h{fill:var(--red)}
 .sr-step.w{fill:var(--tint-text)}
@@ -146,7 +144,7 @@
 .scap{margin:0;font-size:14px;line-height:1.45}
 .scap.l2{font-size:13px}
 .fladder .cell.on{background:color-mix(in srgb,var(--tint) 22%,var(--cell))}
-.philo{margin:14px 2px 4px;padding:12px 14px;border-radius:14px;background:var(--fill)}
+.philo{margin:14px 2px 4px;padding:12px 14px;border-radius:var(--r-3);background:var(--fill)}
 .philo p{margin:0 0 8px;font-size:14px;line-height:1.5}
 .philo p:last-child{margin-bottom:0}
 .fr-arc{fill:none;stroke:color-mix(in srgb,var(--tint) 30%,transparent);stroke-width:22;stroke-linecap:round}
@@ -167,7 +165,7 @@
 .cwrap.f .circle{max-height:none;max-width:min(100%,420px)}
 .cwrap.f .hscroll{padding-bottom:8px}
 /* ссылка из раздела в главу учебника и ожидание загрузки учебника */
-.bklink{display:flex;align-items:center;gap:10px;margin:14px 0 4px;padding:10px 14px;min-height:46px;border-radius:14px;background:color-mix(in srgb,var(--tint) 22%,var(--cell));color:var(--tint-text);font-weight:600;text-align:left}
+.bklink{display:flex;align-items:center;gap:10px;margin:14px 0 4px;padding:10px 14px;min-height:46px;border-radius:var(--r-3);background:color-mix(in srgb,var(--tint) 22%,var(--cell));color:var(--tint-text);font-weight:600;text-align:left}
 .bklink svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;flex:none}
 .bklink span{flex:1}
 .bkload{flex:1;min-height:120px}
@@ -181,10 +179,10 @@
 .kctab{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .kccol{display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:center}
 .kcrn{font-size:12px;color:var(--l2);font-family:Georgia,serif}
-.kccol button{min-height:40px;border-radius:10px;background:var(--cell);font-weight:600;font-size:14px;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kccol button{min-height:40px;border-radius:var(--r-2);background:var(--cell);font-weight:600;font-size:14px;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kccol button.b{background:var(--tint);color:var(--on-tint)}
-.kcinp{width:100%;min-height:44px;border-radius:12px;background:var(--cell);padding:0 12px;font-size:17px;box-shadow:inset 0 0 0 1px var(--sep)}
-.kcout{min-height:28px;font-size:20px;font-weight:700;padding:2px 4px;white-space:pre-wrap;color:var(--tint-text, var(--tint))}
+.kcinp{width:100%;min-height:44px;border-radius:var(--r-3);background:var(--cell);padding:0 12px;font-size:17px;box-shadow:inset 0 0 0 1px var(--sep)}
+.kcout{min-height:28px;font-size:17px;font-weight:700;padding:2px 4px;white-space:pre-wrap;color:var(--tint-text, var(--tint))}
 /* широкое окно (компьютер, планшет боком): круг слева, ступени и действия справа — всё видно без прокрутки */
 @container (min-aspect-ratio: 3/2) and (min-width: 860px) {
   .cwrap.f { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(340px, 1fr); grid-auto-rows: min-content; column-gap: 36px; row-gap: 10px; align-content: start; overflow-y: auto; }
@@ -201,7 +199,7 @@
 .cgrid.qg{flex:1;min-height:0;grid-template-columns:repeat(2,1fr);grid-auto-rows:minmax(34px,1fr)}
 .cwrap.qc .srow2 .ktitle{min-height:36px}
 @container (min-aspect-ratio: 5/4){ .cgrid.qg{grid-template-columns:repeat(4,1fr)} }
-.cgrid.qg .cbtn{justify-content:center;font-size:15px;padding:4px}
+.cgrid.qg .cbtn{justify-content:center;font-size:15px;padding:4px;min-height:40px}
 /* 1/8: аккорды — одной полосой с прокруткой вбок */
 .pane[data-fit="1"] .cgrid.qg{display:flex;overflow-x:auto;scrollbar-width:none;flex:none;gap:6px}
 .pane[data-fit="1"] .cgrid.qg .cbtn{flex:none;min-width:64px;min-height:44px}
@@ -218,3 +216,20 @@
 .swrap .crwrap svg{height:100%;width:auto;max-width:100%}
 .igrid2.f{grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(64px,1fr);flex:1!important;margin-top:8px}
 .swrap .crwrap{height:min(100cqw - 40px,calc(100cqh - 410px))}
+/* «Транспозиция» без прокрутки на телефоне (levels.spec): переключатель мажор/минор и поля — 32–40 px, остальное во всю высоту */
+.swrap .kclab .seg button{min-height:32px}
+.swrap .kcinp,.swrap .kccapo{min-height:40px;height:40px}
+.swrap .bklink{min-height:40px}
+/* «C мажор ▾» во всех размерах окна (разбор экранов 14.12.2026): кнопка выбора тоники и лада, рядом — шаги и текущий вид */
+.tpick b{font-weight:700}
+.shead2.sfull .tpick{flex:0 1 auto;min-width:120px}
+.shead2 .ssteps{flex:1;min-width:0;font-size:13px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tpbtn.tvw{flex:none;display:inline-flex;align-items:center;gap:6px;padding:0 12px}
+.tpbtn.tvw svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tpbtn.tvw span{color:inherit;font-size:14px}
+.tpbtn.tvw.ic span{display:none}
+.vq .tpick,.vs .tpick{flex:0 1 auto;max-width:100%}
+/* шторка выбора: 12 тоник кругом, в середине — что выбрано */
+.tpring{position:relative;width:min(260px,80vw);aspect-ratio:1;margin:4px auto 14px}
+.tpring .pill{position:absolute;transform:translate(-50%,-50%);min-width:44px;min-height:44px;padding:0 6px}
+.tpring .tpcur{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:17px;text-align:center;max-width:46%}

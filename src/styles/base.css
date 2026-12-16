@@ -17,12 +17,15 @@ body {
 input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; }
-:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; border-radius: 8px; }
+:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; border-radius: var(--r-1); }
 /* элементы, которые рисуют себя сами и гасят обычную обводку (ползунки микшера, ручки, колёса, круг квинт, фейдеры,
    эквалайзер), — с клавиатуры (Tab) кольцо фокуса всё равно видно; касание и мышь кольца не дают */
-.mxt:focus-visible, .knob:focus-visible, .mwheel:focus-visible, #mwsl:focus-visible, .circle .sec:focus-visible, .smt:focus-visible,
+.mxt:focus-visible, .knob:focus-visible, .circle .sec:focus-visible, .smt:focus-visible,
 .smp:focus-visible, .whwrap:focus-visible, .fxcv:focus-visible, .range:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
 .num { font-variant-numeric: tabular-nums; }
+/* колесо темпа метронома — круглое: квадратная рамка вокруг него (отчёт автора 12.12.2026) не рисуется; с клавиатуры — круглое кольцо, на сенсорном экране кольца нет */
+.mwheel:focus-visible, #mwsl:focus-visible { outline: none; }
+@media (pointer: fine) { .mwheel:has(#mwsl:focus-visible) { border-radius: 50%; box-shadow: 0 0 0 2px var(--tint); } }
 /* Строгие часы (режим учёта «строгий») — всегда золотые */
 .gold { color: var(--gold) !important; }
 /* «Уменьшить движение» — в motion.css */
@@ -71,25 +74,25 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .recsl input{flex:1;min-width:0;accent-color:var(--tint)}
 .recsl b{min-width:4.2em;text-align:right;font-weight:600}
 /* уровень микрофона: полоса растёт с громкостью, отметка — порог гейта; гейт открыт — полоса цвета акцента */
-.recmeter{position:relative;height:8px;margin:6px 0 4px;border-radius:4px;background:var(--fill);overflow:hidden}
+.recmeter{position:relative;height:8px;margin:6px 0 4px;border-radius:var(--r-1);background:var(--fill);overflow:hidden}
 .recmeter i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--l3);transition:width 60ms linear}
 .recmeter i.open{background:var(--tint)}
 .recmeter s{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:var(--ink);opacity:.6}
 /* инструкция к инструменту (src/core/help.js) */
-.ask .alert.helpcard{width:min(440px,100%);max-width:none;max-height:calc(100vh - 48px);display:flex;flex-direction:column}
+.ask .alert.helpcard{width:min(440px,100%);max-width:none;max-height:calc(calc(100 * var(--vh)) - 48px);display:flex;flex-direction:column}
 .helpcard .ab{overflow:auto}
 .alert.helpcard .abtns{grid-template-columns:1fr}
 .helpcard .abtns button{flex:1;width:100%;text-align:center;justify-content:center}
 .helpcard .ab{text-align:left;padding:20px 20px 14px}
 .hchead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .hchead h3{margin:0;font-size:20px}
-.hcic{flex:none;width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:var(--on-fixed,#fff)}
+.hcic{flex:none;width:40px;height:40px;border-radius:var(--r-2);display:flex;align-items:center;justify-content:center;color:var(--on-fixed,#fff)}
 .hcic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .hcwhat{margin:0 0 10px;font-size:16px;font-weight:600;line-height:1.35}
 .hclist{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:7px;font-size:15px;line-height:1.4}
-.hctip{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--fill);font-size:14px;line-height:1.4}
+.hctip{margin:12px 0 0;padding:10px 12px;border-radius:var(--r-3);background:var(--fill);font-size:14px;line-height:1.4}
 .helpcard .abtns button:disabled{opacity:.35}
-.hcnever{display:flex;align-items:center;gap:10px;margin:14px 0 0;min-height:44px;padding:6px 12px;border-radius:12px;border:2px solid var(--tint);background:color-mix(in srgb,var(--tint) 22%,transparent);font-size:15px;font-weight:600;color:var(--ink);cursor:pointer}
+.hcnever{display:flex;align-items:center;gap:10px;margin:14px 0 0;min-height:44px;padding:6px 12px;border-radius:var(--r-3);border:2px solid var(--tint);background:color-mix(in srgb,var(--tint) 22%,transparent);font-size:15px;font-weight:600;color:var(--ink);cursor:pointer}
 .hcnever input{width:24px;height:24px;margin:0;accent-color:var(--tint);flex:none}
 .hcnever:has(input:checked){background:color-mix(in srgb,var(--tint) 30%,transparent)}
 
@@ -116,11 +119,11 @@ html.pip .tview, html.pip .session { inset: 0 !important; border-radius: 0 !impo
 
 /* Инструкция-инфографика: шаги карточками со значком и номером (слово автора 21.11.2026), цвет --hc — семьи инструмента, любая палитра */
 .hcsteps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:2px 0 4px}
-.hcstep{background:color-mix(in srgb,var(--hc,var(--tint)) 10%,var(--cell));border-radius:16px;padding:10px 10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hc,var(--tint)) 18%,transparent)}
+.hcstep{background:color-mix(in srgb,var(--hc,var(--tint)) 10%,var(--cell));border-radius:var(--r-3);padding:10px 10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hc,var(--tint)) 18%,transparent)}
 .hcstep:last-child:nth-child(odd){grid-column:span 2}
-.hcsi{position:relative;width:40px;height:40px;border-radius:13px;background:color-mix(in srgb,var(--hc,var(--tint)) 16%,var(--cell));display:flex;align-items:center;justify-content:center}
+.hcsi{position:relative;width:40px;height:40px;border-radius:var(--r-3);background:color-mix(in srgb,var(--hc,var(--tint)) 16%,var(--cell));display:flex;align-items:center;justify-content:center}
 .hcsi svg{width:24px;height:24px;fill:none;stroke:var(--hc,var(--tint));stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.hcsi i{position:absolute;right:-5px;top:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--hc,var(--tint));color:var(--on-tint,white);font:700 11px/18px var(--font);font-style:normal;text-align:center}
+.hcsi i{position:absolute;right:-5px;top:-5px;min-width:18px;height:18px;border-radius:var(--r-2);background:var(--hc,var(--tint));color:var(--on-tint,white);font:700 11px/18px var(--font);font-style:normal;text-align:center}
 .hcst{font-size:13px;line-height:1.35;color:var(--ink)}
 
 /* Экраны инструментов не двигаются вбок: лишнее по ширине (шрифт шире, чем на проверке) обрезается, а не растягивает экран */

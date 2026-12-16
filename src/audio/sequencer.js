@@ -4,10 +4,12 @@
 // кругу (правка в редакторе), один проход (сведение). Планировщик как у метронома: просыпается каждые 25 мс и
 // выставляет всё, что начнётся в ближайшие 300 мс, точно по времени контекста. Свинг — задержка слабых восьмых.
 // Отсчёт перед стартом (такты клика), уровни дорожек для микшера (анализаторы только пока микшер открыт). Без DOM.
+// Время идёт по карте темпа проекта (playTimeline): доля счёта ↔ секунды; без карты — счёт × длина доли, как раньше.
+import { log } from '../core/log.js';
 import * as CLOCK from './clock.js';
 import { getContext } from './context.js';
 import { presetOf } from './synth.js';
-import { songNotes, secPerBeat, clipById, trackOf, loopOf, autoAt, instOfProgram } from '../music/project.js';
+import { songNotes, clipById, trackOf, loopOf, autoAt, instOfProgram, playTimeline } from '../music/project.js';
 import { createGM, loadGM, gmReady, DRUM_NOTES } from './gm.js';
 import { clickVoice, clickNoise } from './metronome.js';
 import { drumHit } from './drums.js';
@@ -33,13 +35,13 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
   const usesGM = (p) => p.tracks.some((tr) => tr.inst === 'gm' || tr.gmKit != null);
   // звук дорожки синтезатором: свой пресет; 'gm', пока банк не загрузился, — похожий звук приложения
   const patchOf = (tr) => presetOf(tr.inst === 'gm' ? instOfProgram(tr.gm) : tr.inst) || presetOf('piano');
-  const cache = { key: '', notes: [], loop: { a: 0, b: 1 } };
+  const cache = { key: '', notes: [], loop: { a: 0, b: 1 }, tl: null };
   const bufs = new Map(); // fileId → AudioBuffer | Promise
   let audioSrcs = [];
   // Запись из медиатеки — буфером (один раз); сразу — если уже раскодирована, иначе обещание
   const bufOf = (fileId) => {
     let b = bufs.get(fileId);
-    if (b === undefined) { const r = getFile(fileId); if (!r || !r.blob) return null; b = r.blob.arrayBuffer().then((ab) => c.decodeAudioData(ab)).then((ab) => { bufs.set(fileId, ab); return ab; }).catch(() => null); bufs.set(fileId, b); }
+    if (b === undefined) { const r = getFile(fileId); if (!r || !r.blob) return null; b = r.blob.arrayBuffer().then((ab) => c.decodeAudioData(ab)).then((ab) => { bufs.set(fileId, ab); return ab; }).catch((e) => { log('audio', 'секвенсор: файл ' + fileId + ' не декодирован — ' + (e && (e.name || e.message) || e), 'w'); return null; }); bufs.set(fileId, b); }
     return b;
   };
   const readyBuf = (fileId) => { const b = bufOf(fileId); return b && !(b instanceof Promise) ? b : null; };
@@ -103,24 +105,27 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
     cache.key = key;
     cache.notes = songNotes(p, fc).filter((n) => !n.tr.mute && (!solo || n.tr.solo));
     cache.loop = mode.whole && !fc ? loopOf({ ...p, region: null }) : loopOf(p, fc);
+    cache.tl = playTimeline(p, cache.loop, fc ? fc.at : 0); // ход по карте темпа (один клип — от его начала)
     return cache;
   };
   const swingOf = (p, t) => (Math.abs(t % 1 - 0.5) < 1e-6 ? p.swing * (1 / 3) : 0); // слабая восьмая — позже, до триольной
   // Счётчик долей от старта → доля песни: до петли — как есть, дальше — по кругу петли
   const songBeat = (n, { a, b }) => { const L = b - a; return n < a ? n : a + (((n - a) % L) + L) % L; };
+  // время доли счёта n по часам контекста
+  const T = (p, n) => t0 + plan(p).tl.sec(n);
 
   function sched() {
     const p = getProject();
     if (!p || !playing) return;
     // свёрнуто → развёрнуто: планировать сразу (таймер мог проспать)
     if (!sched.vis && !context) { sched.vis = true; document.addEventListener('visibilitychange', () => { if (playing && document.visibilityState === 'visible') sched(); }); }
-    const spb = secPerBeat(p), { notes, loop } = plan(p), until = c.currentTime + (context ? AHEAD : ahead());
-    while (t0 + nextBeat * spb < until) {
+    const { notes, loop, tl } = plan(p), until = c.currentTime + (context ? AHEAD : ahead());
+    while (T(p, nextBeat) < until) {
       if (mode.once && nextBeat >= loop.b) { // один проход: конец петли — хвост и стоп
-        if (!mode.endTm) { const end = t0 + nextBeat * spb + 2.5; mode.endTm = after(Math.max(0, (end - c.currentTime) * 1000), () => { const fn = mode.onEnd; api.stop(); if (fn) fn(); }); }
+        if (!mode.endTm) { const end = T(p, nextBeat) + 2.5; mode.endTm = after(Math.max(0, (end - c.currentTime) * 1000), () => { const fn = mode.onEnd; api.stop(); if (fn) fn(); }); }
         return;
       }
-      const beatT = t0 + nextBeat * spb, inLoop = songBeat(nextBeat, loop);
+      const beatT = T(p, nextBeat), inLoop = songBeat(nextBeat, loop), spb = tl.spb(inLoop); // темп этой доли (смены — с начала доли)
       if (click) clickVoice(c, mixer.bus('metro'), beatT, inLoop % p.num === 0 ? 3 : 1, 'click', noise || (noise = clickNoise(c)));
       onBeat({ beat: inLoop, bar: Math.floor(inLoop / p.num), ms: (beatT - c.currentTime + (c.outputLatency || 0)) * 1000 });
       for (const n of notes) {
@@ -131,11 +136,12 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
         const out = trackOut(p, n.tr);
         if (!context && at < c.currentTime - 0.003) onLate(c.currentTime - at); // громкость дорожки — узел vol в trackOut
         if (n.drum) { hit(n.tr, n.drum, out, at, n.v * g); continue; }
-        if (n.tr.inst === 'sample') { const buf = n.tr.sample && n.tr.sample.fileId && readyBuf(n.tr.sample.fileId); if (buf) sampleNote(buf, out, n.tr, n.m, at, n.d * spb, n.v * g); continue; }
-        if (n.tr.inst === 'gm' && gmReady()) { gm.on(c, n.m, 'sg' + seq++, { program: n.tr.gm || 0, out, vel: Math.min(1, n.v * g), at, dur: n.d * spb }); continue; } // отпускание — точно по длине ноты
+        const dur = tl.len(n.t, n.d); // длина ноты по карте темпа
+        if (n.tr.inst === 'sample') { const buf = n.tr.sample && n.tr.sample.fileId && readyBuf(n.tr.sample.fileId); if (buf) sampleNote(buf, out, n.tr, n.m, at, dur, n.v * g); continue; }
+        if (n.tr.inst === 'gm' && gmReady()) { gm.on(c, n.m, 'sg' + seq++, { program: n.tr.gm || 0, out, vel: Math.min(1, n.v * g), at, dur }); continue; } // отпускание — точно по длине ноты
         const key = 'sq' + seq++, patch = patchOf(n.tr);
         synth.on(n.m, key, { bus: 'theory', out, patch: { ...patch, gain: (patch.gain || 1) * g }, vel: n.v, at });
-        live.set(key, after(Math.max(0, (at + n.d * spb - c.currentTime) * 1000 - 60), () => { live.delete(key); synth.off(key, false, at + n.d * spb); }));
+        live.set(key, after(Math.max(0, (at + dur - c.currentTime) * 1000 - 60), () => { live.delete(key); synth.off(key, false, at + dur); }));
       }
       nextBeat++;
     }
@@ -151,7 +157,7 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
     return out;
   }
   async function startAudio(p) {
-    const fc = focusClip(p), spb = secPerBeat(p), myT0 = t0;
+    const fc = focusClip(p), myT0 = t0;
     const clips = (fc ? [fc] : p.clips).filter((cl) => { const tr = trackOf(p, cl); return tr && tr.kind === 'audio' && cl.data.fileId && (!cl.mute || fc); }); // mute/solo дорожки — узлом vol
     for (const cl of clips) {
       const tr = trackOf(p, cl);
@@ -159,20 +165,20 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
       if (!b) continue;
       b = await b;
       if (!b || !playing || t0 !== myT0) continue;
-      const out = trackOut(p, tr), off = Math.min(cl.data.off || 0, b.duration - 0.01), span = Math.max(0.01, b.duration - off), vol = cl.gain == null ? 1 : cl.gain;
+      const out = trackOut(p, tr), off = Math.min(cl.data.off || 0, b.duration - 0.01), span = Math.max(0.01, b.duration - off), vol = cl.gain == null ? 1 : cl.gain, tl = plan(p).tl;
       for (const w of windows(p)) {
         const s0 = Math.max(cl.at, w.s0), s1 = Math.min(cl.at + cl.len, w.s1);
         if (s1 - s0 < 1e-6) continue;
-        const start = t0 + (w.at + (s0 - w.s0)) * spb, end = start + (s1 - s0) * spb;
+        const start = T(p, w.at) + tl.abs(w.s0, s0), end = start + tl.abs(s0, s1); // запись — своей скоростью, место — по карте темпа
         if (end <= c.currentTime) continue;
         const now = c.currentTime, late = Math.max(0, now - start), t1 = Math.max(now, start);
         // с какого места файла: один раз — дальше по записи (за её концом — тишина), по кругу — как раньше
-        const into = (s0 - cl.at) * spb + late, pos = cl.loop ? off + (into % span) : off + into;
+        const into = tl.abs(cl.at, s0) + late, pos = cl.loop ? off + (into % span) : off + into;
         if (!cl.loop && pos >= b.duration - 0.005) continue;
         const src = c.createBufferSource(), g = c.createGain();
         src.buffer = b; if (cl.loop) { src.loop = true; src.loopStart = off; src.loopEnd = b.duration; }
         // затухания клипа (в долях): в начале и в конце клипа, если это окно их захватывает
-        const fi = (cl.data.fadeIn || 0) * spb, fo = (cl.data.fadeOut || 0) * spb;
+        const fi = tl.abs(cl.at, cl.at + (cl.data.fadeIn || 0)), fo = tl.abs(cl.at + cl.len - (cl.data.fadeOut || 0), cl.at + cl.len);
         g.gain.setValueAtTime(vol, t1);
         if (fi > 0 && s0 === cl.at) { g.gain.setValueAtTime(0, t1); g.gain.linearRampToValueAtTime(vol, Math.max(t1 + 0.005, start + fi)); }
         if (fo > 0 && Math.abs(s1 - (cl.at + cl.len)) < 1e-6 && end - fo > t1) { g.gain.setValueAtTime(vol, end - fo); g.gain.linearRampToValueAtTime(0, end); }
@@ -187,7 +193,7 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
   // Автоматизация: огибающие громкости (множитель) и панорамы дорожки — прямыми между точками, по окнам петли;
   // от текущего места — значение сейчас, дальше — точки. Без точек — как ручки
   function scheduleAuto(p) {
-    const spb = secPerBeat(p), now = c.currentTime, b0 = Math.max(0, (now - t0) / spb), ws = windows(p);
+    const tl = plan(p).tl, now = c.currentTime, b0 = Math.max(0, tl.beat(now - t0)), ws = windows(p);
     p.tracks.forEach((tr) => {
       const x = chains.get(tr.id) || (trackOut(p, tr), chains.get(tr.id)), a = tr.auto || {};
       [['vol', x.auto.gain, 1], ['pan', x.pan.pan, tr.pan || 0]].forEach(([k, param, def]) => {
@@ -197,7 +203,7 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
         if (!pts || !pts.length) { param.setValueAtTime(def, now); return; }
         param.setValueAtTime(autoAt(pts, songBeat(b0, plan(p).loop), def), now);
         ws.forEach((w) => {
-          const tw = (sb) => t0 + (w.at + (sb - w.s0)) * spb; // время доли песни sb в этом окне
+          const tw = (sb) => T(p, w.at) + tl.abs(w.s0, sb); // время доли песни sb в этом окне
           if (tw(w.s0) > now) param.setValueAtTime(autoAt(pts, w.s0, def), tw(w.s0));
           pts.forEach((q) => { if (q.t > w.s0 && q.t < w.s1 && tw(q.t) > now) param.linearRampToValueAtTime(q.v, tw(q.t)); });
           if (tw(w.s1) > now) param.linearRampToValueAtTime(autoAt(pts, w.s1, def), tw(w.s1));
@@ -208,7 +214,7 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
   const resetAuto = () => chains.forEach((x) => { const now = x.c.currentTime; x.auto.gain.cancelScheduledValues(now); x.auto.gain.setValueAtTime(1, now); if (x.pan.pan) { x.pan.pan.cancelScheduledValues(now); } });
   // записи спланированы на несколько кругов: по истечении — заново (таймер по кругу)
   let audioTm = 0;
-  const loopSec = (p) => { const { loop } = plan(p); return (loop.b - loop.a) * secPerBeat(p); };
+  const loopSec = (p) => plan(p).tl.loopSec;
   const scheduleAudio = (p) => { cancel(audioTm); startAudio(p); scheduleAuto(p); if (mode.once) return; const ms = loopSec(p) * 1000; audioTm = after(ms * (PASSES - 1), () => { if (playing) { stopAudioLater(); mode.from = plan(p).loop.a; scheduleAudio(p); } }); };
   const stopAudioLater = () => { const old = audioSrcs; audioSrcs = []; old.forEach((s) => { try { s.stop(c.currentTime + loopSec(getProject())); } catch { /* */ } }); };
 
@@ -222,10 +228,12 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
     get context() { return c; },
     // время старта (часы контекста) — доля 0 песни; до него идёт отсчёт
     get t0() { return t0; },
+    // время доли песни b по часам контекста (по карте темпа): запись студии стартует ровно с неё
+    timeAt(b) { const p = getProject(); return p ? T(p, b) : t0; },
     // где сейчас: доля от начала (песни или клипа) или -1; во время отсчёта — отрицательная доля (−4 … 0)
     pos() {
       const p = getProject(); if (!playing || !p) return -1;
-      const b = (c.currentTime - t0) / secPerBeat(p);
+      const b = plan(p).tl.beat(c.currentTime - t0);
       if (b < mode.from) return Math.max(-lead, b - mode.from) - (b < mode.from - 1e-3 ? 0 : 0);
       return songBeat(b, plan(p).loop);
     },
@@ -240,17 +248,18 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
       if (!p) return false;
       mode = { once: !!once, whole: !!whole, from: 0, onEnd, endTm: 0 };
       cache.key = '';
-      const spb = secPerBeat(p), { loop } = plan(p);
+      const { loop, tl } = plan(p);
       let from = Math.max(0, fromBeat);
       if (!focusClip(p) && from >= loop.b) from = loop.a;
+      const spb = tl.spb(from); // отсчёт — темпом места старта
       lead = Math.max(0, Math.round(countIn)) * p.num;
       mode.from = from;
-      t0 = c.currentTime + 0.05 + lead * spb - from * spb;
+      t0 = c.currentTime + 0.05 + lead * spb - tl.sec(from);
       nextBeat = Math.floor(from);
-      if (at0 != null) { lead = 0; mode.from = 0; t0 = at0; nextBeat = Math.max(0, Math.ceil((c.currentTime + 0.01 - t0) / spb - 1e-6)); }
+      if (at0 != null) { lead = 0; mode.from = 0; t0 = at0; nextBeat = Math.max(0, Math.ceil(tl.beat(c.currentTime + 0.01 - t0) - 1e-6)); }
       playing = true;
       prime(p);
-      if (lead) for (let i = 0; i < lead; i++) clickVoice(c, mixer.bus('metro'), t0 + (from - lead + i) * spb, i % p.num === 0 ? 3 : 1, 'click', noise || (noise = clickNoise(c)));
+      if (lead) for (let i = 0; i < lead; i++) clickVoice(c, mixer.bus('metro'), t0 + tl.sec(from) - (lead - i) * spb, i % p.num === 0 ? 3 : 1, 'click', noise || (noise = clickNoise(c)));
       sched();
       timer = every(TICK, sched);
       scheduleAudio(p);
@@ -274,7 +283,7 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
       c = ctxOf();
       if (!c) return null;
       const p = getProject(), out = p ? trackOut(p, tr) : mixer.bus('theory');
-      if (tr.kind === 'drums' && tr.gmKit != null && !gmReady()) { loadGM().then(() => hit(tr, m, out, c.currentTime, vel + 0.1)).catch(() => {}); return null; }
+      if (tr.kind === 'drums' && tr.gmKit != null && !gmReady()) { loadGM().then(() => hit(tr, m, out, c.currentTime, vel + 0.1)).catch((e) => log('audio', 'банк барабанов GM не загрузился — ' + (e && (e.name || e.message) || e), 'w')); return null; }
       if (tr.kind === 'drums') { const id = tr.kit && tr.kit[m]; if (id && !readyBuf(id)) { const b = bufOf(id); if (b instanceof Promise) b.then(() => hit(tr, m, out, c.currentTime, vel + 0.1)); } else hit(tr, m, out, c.currentTime, vel + 0.1); return null; }
       if (tr.inst === 'sample') { // сэмплер: сразу, если запись готова; иначе раскодировать и сыграть, когда будет
         const id = tr.sample && tr.sample.fileId; if (!id) return null;
@@ -286,7 +295,7 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
       }
       if (tr.inst === 'gm') { // General MIDI: сразу, если банк есть; иначе — загрузить и сыграть
         const k = 'sqg' + seq++, go = () => { gm.on(c, m, k, { program: tr.gm || 0, out, vel }); if (!hold) after(350, () => gm.off(k)); };
-        if (gmReady()) go(); else loadGM().then(go).catch(() => {});
+        if (gmReady()) go(); else loadGM().then(go).catch((e) => log('audio', 'банк GM не загрузился — ' + (e && (e.name || e.message) || e), 'w'));
         return k;
       }
       const key = 'sqa' + seq++, patch = patchOf(tr);
@@ -338,7 +347,7 @@ export function createSequencer({ mixer, synth, getProject, getFile = () => null
       c = ctxOf();
       const p = getProject();
       if (!c || !p) return;
-      if (usesGM(p)) await loadGM().catch(() => {});
+      if (usesGM(p)) await loadGM().catch((e) => log('audio', 'банк GM не загрузился перед запуском — ' + (e && (e.name || e.message) || e), 'w'));
       const ids = new Set();
       p.clips.forEach((cl) => { if (cl.data && cl.data.fileId) ids.add(cl.data.fileId); });
       p.tracks.forEach((tr) => { if (tr.inst === 'sample' && tr.sample && tr.sample.fileId) ids.add(tr.sample.fileId); if (tr.kit) Object.values(tr.kit).forEach((id) => ids.add(id)); });

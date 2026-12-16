@@ -5,13 +5,13 @@ import { esc, sheet, snav, toast, icons } from './index.js';
 
 const MINUS = '<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>';
 
-// builtins: [[id, подпись]]; cur — id текущего пресета
-export function presetRow(api, cur, builtins = []) {
+// builtins: [[id, подпись]]; cur — id текущего пресета; save: false — без кнопки «Сохранить» (у вызывающего своя)
+export function presetRow(api, cur, builtins = [], { save = true } = {}) {
   const L = api.list();
   return '<div class="hscroll prow">' +
     builtins.map(([k, n]) => '<button class="pill" data-bpre="' + k + '" aria-pressed="' + (cur === k) + '">' + esc(n) + '</button>').join('') +
     L.map((p) => '<button class="pill upre" data-upre="' + p.id + '" aria-pressed="' + (cur === p.id) + '">★ ' + esc(p.name) + '</button>').join('') +
-    '<button class="pill padd" data-psave>＋ ' + esc(t('preset.save')) + '</button>' +
+    (save ? '<button class="pill padd" data-psave>＋ ' + esc(t('preset.save')) + '</button>' : '') +
     (L.length ? '<button class="pill padd" data-pman aria-label="' + esc(t('preset.mine')) + '">⋯</button>' : '') + '</div>';
 }
 

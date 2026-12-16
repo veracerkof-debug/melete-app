@@ -1,7 +1,10 @@
 // Настройки ядра: цель недели, дни практики, тема, функции (вкл/выкл).
+import { applySecStyle } from './secstyle.js';
 import { setBare, setMascotGender } from '../i18n/index.js';
 import { setMascotLook } from '../ui/mascot.js';
 import { watchMarks } from '../ui/marks.js';
+import { refractSupported, setRefractStrength, setRefractWish } from '../ui/liquidglass.js';
+import { wallApply, wallStrip, effTheme } from './wallpaper.js';
 import { studentAllows } from './student.js';
 import { accentVars, paintTools, hueColor, ACCENT_HUE, forcedText, bgVars, SURFACES } from './palettes.js';
 
@@ -70,8 +73,12 @@ export const ACCENTS = [['orange', '#9C7242'], ['red', '#A75750'], ['pink', '#A9
 // Тема и акцент на <html>. Приложение бесплатное: все темы и акценты доступны всем
 // Стиль интерфейса «Минимал» (эксперимент): только чёрный, белый и оттенки серого; темы — светлая и тёмная,
 // акцента нет («Бумага» показывается светлой, OLED — тёмной)
-export const UI_STYLES = ['default', 'mono'];
-export const isMono = (settings) => settings.uiStyle === 'mono';
+// 30.11.2026 (слово автора): «Минимал» убран у пользователей, код, стили и строки оставлены («docs/minimal-mode.md»); вернуть — MONO_AVAILABLE = true
+export const MONO_AVAILABLE = false;
+export const UI_STYLES = MONO_AVAILABLE ? ['default', 'mono'] : ['default'];
+// У кого «Минимал» был включён — возвращается обычный вид (остальные настройки не трогаются)
+export const dropMono = (settings) => { if (!MONO_AVAILABLE && settings && settings.uiStyle === 'mono') settings.uiStyle = 'default'; return settings; };
+export const isMono = (settings) => MONO_AVAILABLE && settings.uiStyle === 'mono';
 // Маскот: 'm' — Мелетий (по умолчанию), 'f' — Мелета, 'none' — без маскота
 export const mascotOf = (settings) => (['m', 'f', 'none'].includes(settings && settings.mascot) ? settings.mascot : 'm');
 
@@ -84,11 +91,19 @@ export const SCALE_MIN = 0.7, SCALE_MAX = 1.4, SCALE_STEP = 0.05;
 // Маленькие телефоны — 80 %, обычные — 90 %, планшеты — 100 %; вручную от 70 до 140 % (Оформление → Размер интерфейса).
 // Ширина раскладки считается по видимой области (без полосы кнопок навигации) и пересчитывается — экран не «едет»
 // 26.11.2026: умолчание — 105 % (так автор смотрит и проверяет все экраны); совсем маленькие экраны — 90 %
-export const autoScale = (short) => (short < 340 ? 0.9 : 1.05);
+export const autoScale = (short) => (deskOn() ? deskAutoScale() : short < 340 ? 0.9 : 1.05);
+// Компьютер (html.desk, слово автора 01.12.2026: «масштабирование обязательно»): метатег viewport там не действует, поэтому масштаб — CSS zoom
+// на корне (Chromium/WebView2, WebKitGTK: раскладка идёт по видимой ширине / масштаб). Авто: обычный экран — 100 %, очень большой — крупнее.
+export const DESK_SCALE_MAX = 2;
+const deskOn = () => typeof document !== 'undefined' && document.documentElement.classList.contains('desk');
+export const deskAutoScale = (w = typeof window !== 'undefined' ? window.innerWidth : 1440) => (w >= 3200 ? 1.5 : w >= 2500 ? 1.25 : 1);
+export const scaleMax = () => (deskOn() ? DESK_SCALE_MAX : SCALE_MAX);
+// ширина раскладки компьютера в CSS-пикселях и ступень: xs < 820, s < 1180, m < 1500, l — шире (CSS: html[data-dw="…"])
+export const deskTier = (w) => (w < 820 ? 'xs' : w < 1180 ? 's' : w < 1500 ? 'm' : 'l');
 export const screenShort = () => (typeof screen !== 'undefined' ? Math.min(screen.width, screen.height) : 390);
 export function uiScale(settings, short = screenShort()) {
   const s = +settings.uiScale;
-  return s >= SCALE_MIN - 1e-9 && s <= SCALE_MAX + 1e-9 ? s : autoScale(short);
+  return s >= SCALE_MIN - 1e-9 && s <= scaleMax() + 1e-9 ? s : autoScale(short);
 }
 // Ширина раскладки при масштабе s: ширина экрана в CSS-пикселях, делённая на s
 export const layoutWidth = (deviceWidth, s) => Math.round(deviceWidth / s);
@@ -97,6 +112,8 @@ export function applyScale(settings) {
   const meta = document.querySelector('meta[name="viewport"]');
   if (!meta) return;
   const s = uiScale(settings);
+  if (deskOn()) return applyDeskScale(settings, s, meta);
+  if (document.documentElement.style.zoom) { document.documentElement.style.zoom = ''; document.documentElement.removeAttribute('data-dw'); }
   // ширина — видимой области (без полосы кнопок навигации; в горизонтальном положении она сбоку), а не всего экрана:
   // иначе раскладка шире окна и «едет»; outerWidth от масштаба страницы не зависит
   const land = matchMedia('(orientation: landscape)').matches, scr = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
@@ -114,20 +131,63 @@ export function applyScale(settings) {
     let rt = 0;
     const again = () => { clearTimeout(rt); rt = setTimeout(() => applyScale(applyScale.last), 200); };
     addEventListener('orientationchange', again);
+    addEventListener('melete:desk', again); // окно стало шире 1024 с мышью — масштаб компьютера
     // панели системы появились или скрылись, окно телефона поменяло размер — ширина заново
     addEventListener('resize', () => { if (Math.abs(uiScale(applyScale.last) - 1) > 1e-3) again(); });
   }
 }
 
+function applyDeskScale(settings, s, meta) {
+  const de = document.documentElement;
+  if (meta.content !== 'width=device-width, initial-scale=1, viewport-fit=cover') meta.content = 'width=device-width, initial-scale=1, viewport-fit=cover';
+  const z = Math.abs(s - 1) < 1e-3 ? '' : String(+s.toFixed(3));
+  if (de.style.zoom !== z) de.style.zoom = z;
+  de.style.setProperty('--uiscale', s);
+  de.setAttribute('data-dw', deskTier(Math.round(window.innerWidth / s)));
+  applyScale.last = settings;
+  if (!applyDeskScale.bound) {
+    applyDeskScale.bound = true;
+    let rt = 0;
+    const again = () => { clearTimeout(rt); rt = setTimeout(() => applyScale(applyScale.last), 80); };
+    addEventListener('resize', again);
+    addEventListener('melete:desk', again);
+  }
+}
+
 const BG_KEYS = ['--bg', '--cell', '--ink', '--l2', '--l3', '--sep', '--fill', '--fill2', '--bar'];
+// Подписи под значками (разбор 27.11.2026): по умолчанию есть, а у «Профи» выключены; свой выбор сильнее
+// «Жидкое стекло» (settings.glass, по умолчанию выключено; не в «Минимале»): парящие панели с размытием и светом по кромке над мягким
+// фоном из цветов выбранной палитры. Три цвета фона — акцент и два оттенка той же палитры (--g1..--g3, styles/glass.css).
+export const glassOn = (settings) => !!(settings && settings.glass) && !isMono(settings);
+function applyGlass(settings, de) {
+  if (!glassOn(settings)) { de.removeAttribute('data-glass'); de.removeAttribute('data-lg'); ['--g1', '--g2', '--g3', '--g4'].forEach((k) => de.style.removeProperty(k)); wallStrip(de); return; }
+  de.setAttribute('data-glass', '');
+  // Преломление кромки (ui/liquidglass.js): только Chromium, не на слабом телефоне, не после авто-отката
+  setRefractStrength(settings.glassRefStrength); setRefractWish(settings.glassRefract); // желание человека — для повторной попытки после отката по кадрам
+  if (RIM_ON && settings.glassRefract !== false && refractSupported() && !de.classList.contains('lite')) de.setAttribute('data-lg', ''); else de.removeAttribute('data-lg');
+  const a = ACCENT_HUE[settings.accent] || 'orange', i = Math.max(0, HUES_ORDER.indexOf(a)), n = HUES_ORDER.length;
+  [a, HUES_ORDER[(i + 3) % n], HUES_ORDER[(i + 9) % n], HUES_ORDER[(i + 6) % n]].forEach((h, k) => de.style.setProperty('--g' + (k + 1), hueColor(settings, h)));
+  // Обои (core/wallpaper.js): режим стекла всегда, картинка — только если есть; без обоев база не открывается
+  wallApply(settings, de, () => { if (applyTheme.last && applyTheme.last[0] === settings) applyTheme(settings, de); });
+}
+const HUES_ORDER = ['orange', 'red', 'pink', 'purple', 'indigo', 'blue', 'cyan', 'teal', 'mint', 'green', 'yellow', 'brown'];
+export const capsOn = (settings) => (settings.iconCaps == null ? !(settings.profile && settings.profile.level === 'pro') : !!settings.iconCaps);
+// Кромка по обоям (кольцо, «Преломление кромки») отложена в архив по слову автора 02.12.2026: не работает как задумано. Движок и тесты на месте, UI скрыт; вернуть — RIM_ON = true и строка в panel.js (docs/archive/glass-rim.md)
+export const RIM_ON = false;
 export function applyTheme(settings, de = document.documentElement) {
+  dropMono(settings);
   applyTheme.last = [settings, de];
   if (!applyTheme.bound && typeof matchMedia === 'function') { applyTheme.bound = true; try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(...applyTheme.last)); } catch { /* старый WebView */ } }
-  const t = settings.theme;
-  if (t === 'system' || !THEMES.includes(t)) de.removeAttribute('data-theme');
-  else de.setAttribute('data-theme', t);
   if (isMono(settings)) de.setAttribute('data-style', 'mono');
   else de.removeAttribute('data-style');
+  applyGlass(settings, de);
+  // Обои задают схему: тёмные — тёмная, светлые — светлая, что бы ни было выбрано (settings.theme не меняется; без обоев — как выбрано)
+  const wt = glassOn(settings) ? effTheme(settings, de.hasAttribute('data-wall') ? de.getAttribute('data-wall-lum') : null) : null;
+  const t = wt || settings.theme;
+  if (wt) de.setAttribute('data-theme', wt);
+  else if (t === 'system' || !THEMES.includes(t)) de.removeAttribute('data-theme');
+  else de.setAttribute('data-theme', t);
+  if (capsOn(settings)) de.removeAttribute('data-caps'); else de.setAttribute('data-caps', 'off');
   // Маскот: Мелета или Мелетий — строки (i18n) и лицо (ui/mascot.js)
   setMascotGender(mascotOf(settings)); setMascotLook(mascotOf(settings));
   // «Минимал» без текста: значки, графика и цифры (i18n: setBare)
@@ -136,17 +196,18 @@ export function applyTheme(settings, de = document.documentElement) {
   if (bare) de.setAttribute('data-bare', ''); else de.removeAttribute('data-bare');
   if (typeof document !== 'undefined' && document.body) watchMarks(isMono(settings));
   applyScale(settings);
+  applySecStyle(settings, de);
   // палитра: инструменты и акцент (в «Минимал» — без цвета)
   paintTools(settings);
   // фон темы — чтобы текст акцентом читался на нём (светлая, «Бумага», тёмная, OLED, «система», свой фон)
-  const sysDark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches, bgv0 = bgVars(settings.ownBg);
+  const sysDark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches, bgv0 = wt ? null : bgVars(settings.ownBg);
   const tk = bgv0 ? (bgv0.dark ? 'dark' : 'light') : t === 'dark' || t === 'oled' || t === 'paper' ? t : (t === 'light' ? 'light' : sysDark ? 'dark' : 'light');
   const surf = bgv0 ? [bgv0.vars['--bg'], bgv0.vars['--cell']] : SURFACES[tk];
   const vars = isMono(settings) ? null : accentVars(settings, { dark: tk === 'dark' || tk === 'oled', surfaces: surf }), keys = ['--tint', '--tint-text', '--on-tint', '--red'];
   keys.forEach((k) => { if (!vars || !(k in vars)) de.style.removeProperty(k); });
   if (vars) Object.entries(vars).forEach(([k, v]) => de.style.setProperty(k, v));
   // свой фон (settings.ownBg): все цвета поверхности — из него; тёмный фон — тёмная схема (не в «Минимале»)
-  const bv = isMono(settings) ? null : bgVars(settings.ownBg);
+  const bv = isMono(settings) || wt ? null : bgVars(settings.ownBg);
   BG_KEYS.forEach((k) => de.style.removeProperty(k));
   if (bv) { Object.entries(bv.vars).forEach(([k, v]) => de.style.setProperty(k, v)); de.style.colorScheme = bv.dark ? 'dark' : 'light'; de.setAttribute('data-ownbg', bv.dark ? 'dark' : 'light'); }
   else { de.style.removeProperty('color-scheme'); de.removeAttribute('data-ownbg'); }
@@ -165,9 +226,9 @@ export function setTheme(store, theme) {
 
 /* ---------- вкладки ---------- */
 
-export const DEFAULT_TABS = ['home', 'library', 'tools'];
+export const DEFAULT_TABS = ['notebook', 'library', 'home', 'tools', 'train']; // пять экранов (слово автора 12.12.2026): панель фиксирована, порядок не настраивается
 // Календарь — не вкладка (слово автора 21.11.2026): открывается строкой на главной; из панели и порядка его убирают
-const NOT_TAB = ['calendar'];
+const NOT_TAB = ['calendar', 'bible']; // календарь и Библия — строкой на главной, не вкладкой (слово автора 12.12.2026)
 // Где появляется новая вкладка: «Библия» (церковный режим) — в середине, сразу после «Песен»
 const TAB_AFTER = { bible: 'library' };
 // «Слух» и «Ритм» стали главами одного инструмента «Слух и ритм» (06.11.2026): прежние места (вкладки, быстрый доступ,
@@ -182,6 +243,16 @@ export function trainSplit(st) {
   if (st.toolsTab) ['order', 'off'].forEach((k) => { if (Array.isArray(st.toolsTab[k])) st.toolsTab[k] = swap(st.toolsTab[k]); });
   const off = st.off || {};
   if (off.train) { off.ear = true; off.beat = true; delete off.train; }
+  return true;
+}
+
+// Инструменты, сделанные вкладкой (settings.tabMods), пропадали из «Инструментов» и веера, а внизу не появлялись: панель
+// закреплена с 12.12.2026. Один раз (14.12.2026) возвращаем их на место. Ключ tabMods не удаляется: его читают старые копии
+export function tabModsBack(st) {
+  if (st.tabModsBack) return false;
+  st.tabModsBack = true;
+  if (!Array.isArray(st.tabMods) || !st.tabMods.length) return false;
+  st.tabMods = [];
   return true;
 }
 
@@ -200,22 +271,12 @@ export function tabsMigrate(settings) {
 // Вкладка, которой нет ни там, ни там (новая в обновлении), появляется в конце (у «Библии» — после «Песен»).
 // Хотя бы одна остаётся всегда.
 export function visibleTabs(settings, known) {
-  known = known.filter((k) => !NOT_TAB.includes(k));
-  const off = settings.tabsOff || [];
-  const list = (settings.tabs || DEFAULT_TABS).filter((k, i, a) => known.includes(k) && !off.includes(k) && a.indexOf(k) === i);
-  known.forEach((k) => {
-    if (list.includes(k) || off.includes(k) || (settings.tabs || DEFAULT_TABS).includes(k)) return;
-    const i = TAB_AFTER[k] ? list.indexOf(TAB_AFTER[k]) : -1;
-    if (i >= 0) list.splice(i + 1, 0, k); else list.push(k);
-  });
-  // главная и «Инструменты» — всегда внизу: главная — дом, «Инструменты» — куда уходит всё остальное (решение автора
-  // 28.10.2026: любая вкладка, кроме главной, переносится в инструменты и обратно)
-  if (known.includes('home') && !list.includes('home')) list.unshift('home');
-  if (known.includes('tools') && !list.includes('tools')) list.push('tools');
+  // панель фиксирована: пять экранов в заданном порядке (12.12.2026); прежние настройки порядка и «убранных» вкладок больше не действуют
+  const list = DEFAULT_TABS.filter((k) => known.includes(k));
   return list.length ? list : [known[0]];
 }
 // Вкладки, которые нельзя убрать с нижней панели
-export const FIXED_TABS = ['home', 'tools'];
+export const FIXED_TABS = ['notebook', 'library', 'home', 'tools', 'train'];
 
 export const hiddenTabs = (settings, known) => known.filter((k) => !NOT_TAB.includes(k) && !visibleTabs(settings, known).includes(k));
 

@@ -769,7 +769,7 @@ function setSheet() {
   const worship = SOUNDS.filter((k) => AIR_PADS[padOf(k)] || WORSHIP.includes(k));
   const pages = {
     // звук: сначала набор для поклонения (воздушные пэды и звуки), затем остальные пэды и синтезатор
-    sound: (s) => group(t('sndWorship'), worship, s, true) + '<p class="ftr">' + t('sndWorshipHint') + '</p>' +
+    sound: (s) => group(t('sndWorship'), worship, s, true) + '' +
       group(t('sndPads'), SOUNDS.filter((k) => padOf(k) && !worship.includes(k)), s) +
       group(t('sndSynth'), SOUNDS.filter((k) => !padOf(k) && !worship.includes(k)), s),
     solo: (s) => '<div class="group">' + sw('tharm', s.harm, t('harm')) +

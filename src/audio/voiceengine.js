@@ -111,8 +111,8 @@ async function tx(store, mode, fn) {
 const range = (path) => IDBKeyRange.bound([path, 0], [path, Infinity]);
 // куски записи (+ куски, которые IndexedDB не приняла — место кончилось) → WAV (32f)
 async function assemble(path, extra = []) {
-  const keys = (await tx('chunks', 'readonly', (s) => req(s.getAllKeys(range(path)))).catch(() => null)) || [];
-  const vals = (await tx('chunks', 'readonly', (s) => req(s.getAll(range(path)))).catch(() => null)) || [];
+  const keys = (await tx('chunks', 'readonly', (s) => req(s.getAllKeys(range(path)))).catch((e) => { log('voice', 'куски записи ' + path + ': ключи не прочитаны — ' + (e && (e.name || e.message) || e), 'w'); return null; })) || [];
+  const vals = (await tx('chunks', 'readonly', (s) => req(s.getAll(range(path)))).catch((e) => { log('voice', 'куски записи ' + path + ': данные не прочитаны — ' + (e && (e.name || e.message) || e), 'w'); return null; })) || [];
   const parts = vals.map((v, i) => ({ ...v, seq: keys[i] ? keys[i][1] : i })).concat(extra).sort((a, b) => a.seq - b.seq);
   if (!parts.length) return null;
   const { sr, nc } = parts[0], n = parts.reduce((a, p) => a + p.data.length / nc, 0), ch = Array.from({ length: nc }, () => new Float32Array(n));
@@ -228,7 +228,7 @@ function webEngine() {
             src2.connect(sink()); src = src2; rec.stream = s2; rec.src = src2; watch(s2);
             emit('lost', { reason: 'device', switched: true, dev: infoOf(s2) });
             return;
-          } catch { /* встроенного нет */ }
+          } catch (e) { log('voice', 'вход потерян, встроенный не открылся — ' + (e && (e.name || e.message) || e), 'w'); }
         }
         ended = true; emit('lost', { reason: 'device' });
       }; });
@@ -255,24 +255,24 @@ function webEngine() {
       r.stream.getTracks().forEach((t) => t.stop());
       await r.flush(true);
       try { await r.c.close(); } catch { /* уже */ }
-      const out = await assemble(r.path, r.memParts).catch(() => null);
+      const out = await assemble(r.path, r.memParts).catch((e) => { log('voice', 'запись ' + r.path + ': сборка из кусков не удалась — ' + (e && (e.name || e.message) || e), 'e'); return null; });
       if (!out) throw new Error('empty');
       await putFile(r.path, out.wav);
-      await tx('chunks', 'readwrite', (s) => req(s.delete(range(r.path)))).catch(() => {});
+      await tx('chunks', 'readwrite', (s) => req(s.delete(range(r.path)))).catch((e) => log('voice', 'запись ' + r.path + ': куски после сохранения не убраны — ' + (e && (e.name || e.message) || e), 'w'));
       return { path: r.path, size: out.wav.length, sec: out.sec, rate: r.sr, channels: r.nc };
     },
     async read(path) {
       if (mem.has(path)) return mem.get(path);
-      const f = await tx('files', 'readonly', (s) => req(s.get(path))).catch(() => null);
+      const f = await tx('files', 'readonly', (s) => req(s.get(path))).catch((e) => { log('voice', 'чтение записи ' + path + ' не прошло — ' + (e && (e.name || e.message) || e), 'w'); return null; });
       if (f) return f.u8;
-      const a = await assemble(path).catch(() => null); // запись оборвалась — собрать из кусков
+      const a = await assemble(path).catch((e) => { log('voice', 'запись ' + path + ': сборка из кусков не удалась — ' + (e && (e.name || e.message) || e), 'e'); return null; }); // запись оборвалась — собрать из кусков
       if (!a) return undefined;
       await putFile(path, a.wav);
-      await tx('chunks', 'readwrite', (s) => req(s.delete(range(path)))).catch(() => {});
+      await tx('chunks', 'readwrite', (s) => req(s.delete(range(path)))).catch((e) => log('voice', 'запись ' + path + ': куски после сборки не убраны — ' + (e && (e.name || e.message) || e), 'w'));
       return a.wav;
     },
     write: async (path, u8) => { if (path.startsWith('proc-')) mem.set(path, u8); else await putFile(path, u8); },
-    remove: async (path) => { mem.delete(path); await tx('files', 'readwrite', (s) => req(s.delete(path))).catch(() => {}); await tx('chunks', 'readwrite', (s) => req(s.delete(range(path)))).catch(() => {}); },
+    remove: async (path) => { mem.delete(path); const bad = (e) => log('voice', 'удаление ' + path + ' не прошло — ' + (e && (e.name || e.message) || e), 'w'); await tx('files', 'readwrite', (s) => req(s.delete(path))).catch(bad); await tx('chunks', 'readwrite', (s) => req(s.delete(range(path)))).catch(bad); },
     // исходники записей: готовые и оборванные (куски без WAV)
     async list() {
       const out = [];
@@ -280,13 +280,13 @@ function webEngine() {
         const r = s.openCursor();
         r.onsuccess = () => { const cu = r.result; if (!cu) return res(); if (String(cu.key).startsWith('rec-')) out.push({ path: cu.key, size: cu.value.u8.length, at: cu.value.at }); cu.continue(); };
         r.onerror = () => res();
-      })).catch(() => {});
+      })).catch((e) => log('voice', 'список записей (готовые): не прочитан — ' + (e && (e.name || e.message) || e), 'w'));
       const open = new Map();
       await tx('chunks', 'readonly', (s) => new Promise((res) => {
         const r = s.openCursor();
         r.onsuccess = () => { const cu = r.result; if (!cu) return res(); const [p] = cu.key, v = cu.value, o = open.get(p) || { path: p, size: 44, at: 0 }; o.size += v.data.length * 4; o.at = Math.max(o.at, v.at || 0); open.set(p, o); cu.continue(); };
         r.onerror = () => res();
-      })).catch(() => {});
+      })).catch((e) => log('voice', 'список записей (оборванные): не прочитан — ' + (e && (e.name || e.message) || e), 'w'));
       open.forEach((o, p) => { if (!(rec && rec.path === p) && !out.some((f) => f.path === p)) out.push({ ...o, cut: true }); });
       return out;
     },

@@ -1,8 +1,9 @@
 /* Окно модуля (pane): контейнер с размерами full / half / quarter / strip; общая кнопка «Старт» (.bigplay)
    и строка узкого окна (.srow2). Перенесено из legacy/practice.html. */
-.pane{container-type:size;min-height:0;min-width:0;overflow:auto;position:relative;border-radius:18px;background:var(--cell);display:flex;flex-direction:column;padding:10px;scrollbar-width:none;transition:box-shadow .2s}
+.pane{container-type:size;min-height:0;min-width:0;overflow:auto;position:relative;border-radius:var(--r-4);background:var(--cell);display:flex;flex-direction:column;padding:10px;scrollbar-width:none;transition:box-shadow .2s}
 .pane::-webkit-scrollbar{display:none}
 .pane.focus{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--tint) 70%,transparent)}
+.pane.focus:only-of-type{box-shadow:none} /* одно окно — рамка не нужна (слово автора 30.11.2026) */
 .pane.enter>*{animation:tin .26s cubic-bezier(.2,.8,.2,1)}
 .pane.quarter{padding:6px}
 .pane .ftr{margin:6px 4px 0}
@@ -12,7 +13,7 @@
 .pane.full .ic{width:clamp(44px,14cqmin,84px);height:clamp(44px,14cqmin,84px)}
 .pane .ic svg{width:46%;height:46%}
 .pane .ic.txt{width:auto;min-width:clamp(40px,11cqmin,64px);font-size:clamp(14px,4cqmin,22px)}
-.pane .ic.sm{width:36px;height:36px;min-width:36px}
+.pane .ic.sm{width:40px;height:40px;min-width:40px}
 .pane .ic.sm.txt{width:auto;font-size:14px}
 .pane .ic.sm svg{width:18px;height:18px}
 .pane .ic.corner{width:34px;height:34px;min-width:34px}
@@ -32,12 +33,12 @@
 .pane[data-drop="bottom"]::after{top:50%}
 .pane[data-drop="left"]::after{right:50%}
 .pane[data-drop="right"]::after{left:50%}
-.mcard{background:var(--cell);border-radius:20px;padding:18px 16px 20px}
+.mcard{background:var(--cell);border-radius:var(--r-4);padding:18px 16px 20px}
 .bpmlbl{text-align:center;font-size:13px;color:var(--l2)}
 .bigplay{width:76px;height:76px;border-radius:50%;background:var(--tint);color:var(--on-tint);display:flex;align-items:center;justify-content:center}
 .bigplay svg{width:30px;height:30px;fill:currentColor}
 .mcard .bpmlbl{min-height:16px}
-.mcard{padding:14px 12px 14px;border-radius:18px}
+.mcard{padding:14px 12px 14px;border-radius:var(--r-4)}
 .bigplay{transition:transform .12s ease,background .15s,color .15s}
 .bigplay:active{transform:scale(.9)}
 .bigplay{box-shadow:0 6px 18px color-mix(in srgb,var(--tint) 32%,transparent)}
@@ -47,7 +48,7 @@
 .pane.quarter .bigplay{width:clamp(44px,26cqmin,76px);height:clamp(44px,26cqmin,76px)}
 .pane .bigplay svg{width:38%;height:38%}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-flex;align-items:center;gap:6px;background:var(--fill);border-radius:10px;padding:4px 8px 4px 4px;font-weight:600;font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--fill);border-radius:var(--r-2);padding:4px 8px 4px 4px;font-weight:600;font-size:14px}
 .srow2{flex:1;display:flex;align-items:center;gap:10px;min-height:0;min-width:0}
 .sgrow{flex:1;min-width:0;text-align:center}
 .pane.strip .bpmlbl{font-size:12px;min-height:0}
@@ -66,15 +67,15 @@
 .comp{flex:1;display:flex;flex-direction:column;min-height:0;gap:6px}
 .cbody{flex:1;display:flex;flex-direction:column;min-height:0}
 .csw{display:flex;gap:4px;justify-content:center;flex:none}
-.cswb{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:600;color:var(--l2)}
+.cswb{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--l2)}
 .cswb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .cswb.on{background:var(--fill);color:var(--ink)}
 .cswb.txt{font-size:12px}
 .comp.quarter .csw,.comp.strip .csw{position:absolute;top:2px;left:6px;z-index:3}
 .comp.quarter .cswb,.comp.strip .cswb{height:24px;padding:0 6px}
 .comp.strip .csw{flex-direction:row}
-.tsw{display:flex;gap:2px;background:var(--fill);border-radius:10px;padding:2px;flex:none;overflow-x:auto;scrollbar-width:none}
-.tswb{flex:1;min-height:30px;border-radius:8px;font-size:13px;font-weight:600;color:var(--l2);white-space:nowrap;padding:0 8px}
+.tsw{display:flex;gap:2px;background:var(--fill);border-radius:var(--r-2);padding:2px;flex:none;overflow-x:auto;scrollbar-width:none}
+.tswb{flex:1;min-height:40px;border-radius:var(--r-1);font-size:13px;font-weight:600;color:var(--l2);white-space:nowrap;padding:0 8px}
 .tswb.on{background:var(--cell);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .pane.quarter .vq .ic.round{width:clamp(44px,30cqw,64px);height:clamp(44px,30cqw,64px)}
 .pane.quarter .vq .bigplay{width:clamp(56px,40cqw,88px);height:clamp(56px,40cqw,88px)}
@@ -84,7 +85,7 @@
 .comp.strip{flex-direction:row!important;gap:8px}
 .comp.strip>.csw,.comp.quarter>.csw{position:static!important}
 .comp.strip>.csw{flex-direction:column!important;justify-content:center;gap:4px;flex:none}
-.comp.strip .cswb{width:34px;height:34px!important;padding:0!important;justify-content:center;border-radius:10px}
+.comp.strip .cswb{width:34px;height:34px!important;padding:0!important;justify-content:center;border-radius:var(--r-2)}
 .comp.quarter>.csw{justify-content:center;gap:2px}
 .comp.quarter .cswb{height:28px!important;padding:0 8px!important}
 .comp.strip>.cbody{min-width:0}
@@ -97,7 +98,7 @@
 .pane.quarter .vq .bpmlbl{font-size:11px}
 .mlback{display:inline-flex;align-items:center;color:var(--tint-text);font-size:15px;min-height:32px;flex:none;align-self:flex-start}
 .stycards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stycard{background:var(--cell);border-radius:16px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative}
+.stycard{background:var(--cell);border-radius:var(--r-3);padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative}
 .stycard.on{box-shadow:0 0 0 2px var(--tint)}
 .sprev{width:64px;height:40px;position:relative;display:flex;align-items:center;justify-content:center;gap:3px}
 @keyframes tin{from{opacity:0;transform:translateY(10px)}}
@@ -107,7 +108,7 @@
 /* Модуль догружается (src/modules/index.js: загрузка по требованию): значок модуля посередине окна; появляется
    с задержкой — быстрая загрузка не мелькает */
 .modload{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0;padding:16px;text-align:center;animation:mlIn .25s ease .15s both}
-.modload .mlic{width:56px;height:56px;border-radius:18px;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;animation:mlPulse 1.2s ease-in-out infinite alternate}
+.modload .mlic{width:56px;height:56px;border-radius:var(--r-4);background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;animation:mlPulse 1.2s ease-in-out infinite alternate}
 .modload .mlic svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .modload.err .mlic{animation:none;opacity:.5}
 .modload p{margin:0;max-width:260px;color:var(--l2)}
@@ -121,12 +122,53 @@
   .pane.strip .bpmlbl, .pane.strip .beats.mini{display:none}
 }
 /* затухание у края прокручиваемого ряда (src/ui/edgefade.js) */
-.tsw.fr,.hscroll.fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
-.tsw.fl,.hscroll.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px);mask-image:linear-gradient(90deg,transparent,#000 28px)}
-.tsw.fl.fr,.hscroll.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+:is(.tsw,.hscroll,.vc-pre,.mpre,.tbar).fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
+:is(.tsw,.hscroll,.vc-pre,.mpre,.tbar).fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px);mask-image:linear-gradient(90deg,transparent,#000 44px)}
+:is(.tsw,.hscroll,.vc-pre,.mpre,.tbar).fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
 /* Название в строке с кнопками (табы, плеер, лупер…) не наезжает на кнопки: одна строка с многоточием, кнопки не сжимаются
    (слово автора 06.11.2026 — и в других местах) */
 .aname,.pane .ttl,.pane .stitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pane .ntools>.ic,.pane .ntools>button:not(.sgrow),.pane .srow2>.ic,.pane .shead2>.ic,.pane .vrow>.ic{flex:none}
 .tswrow{display:flex;align-items:center;gap:4px}.tswrow .tsw{flex:1;min-width:0}
-.tsets{flex:none;min-width:40px;min-height:40px;border-radius:10px;font-size:17px;font-weight:700;color:var(--l2)}
+.tsets{flex:none;min-width:40px;min-height:40px;border-radius:var(--r-2);font-size:17px;font-weight:700;color:var(--l2)}
+
+/* цель касания не меньше 40 px (слово автора 27.11.2026); в окнах-четвертях и полосах — как было, там места мало */
+.pane.quarter .tswb,.pane.strip .tswb{min-height:32px}
+.pane.quarter .cswb,.pane.strip .cswb{height:32px}
+
+/* Подписи под значками (слово автора 27.11.2026): data-cap; размер кнопки не меняется, подпись лежит под ней; только в полном окне.
+   «Оформление → Подписи под значками» выключает (у «Профи» по умолчанию выключены) */
+.pane.full :is(.ic,.dwv,.darp,.dstop)[data-cap]{position:relative;margin-bottom:16px}
+.pane.full :is(.ic,.dwv,.darp,.dstop)[data-cap]::after{content:attr(data-cap);position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:3px;font:600 10px/1 var(--font);color:var(--l2);white-space:nowrap;max-width:64px;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+:root[data-caps="off"] .pane :is(.ic,.dwv,.darp,.dstop)[data-cap]{margin-bottom:0}
+:root[data-caps="off"] .pane :is(.ic,.dwv,.darp,.dstop)[data-cap]::after{display:none}
+
+/* Общие классы модулей (раньше жили в css одного модуля и пропадали, пока он не загружен: ряд кнопок плеера, подписи ползунков, пустое окно, раздел песни) */
+.vrow{display:flex;align-items:center;justify-content:center;gap:10px}
+.vrow.tight{gap:6px;flex-wrap:wrap;row-gap:6px}
+.ratev{font-weight:600;font-size:18px;min-width:3.8ch;text-align:center}
+.aempty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:12px}
+.aeico{width:64px;height:64px;border-radius:var(--r-4);background:color-mix(in srgb,#A95E72 14%,var(--cell));color:#A95E72;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.aeico svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.aeico.sm{width:40px;height:40px;border-radius:var(--r-2);margin:0}
+.aeico.sm svg{width:18px;height:18px}
+.aet{font-size:18px;font-weight:700;letter-spacing:-.01em}
+.ael{font-size:14px;color:var(--l2);max-width:300px;line-height:1.4}
+.aeg{width:100%;max-width:340px;margin-top:10px;background:var(--bg)!important}
+.aeg .cell{justify-content:center}
+.sslider{padding:8px 0}
+.sslider+.sslider{border-top:.5px solid var(--sep)}
+.ssl{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.ssl b{font-weight:600;color:var(--tint-text)}
+.sslider .range{width:100%}
+.sslider.cell .ssl{gap:8px;flex:none}
+.sslider.cell{padding:9px 14px} /* ползунок в группе — с полями, как у соседних строк */
+.shfield{display:block;width:100%;padding:12px 14px;font:500 16px var(--font);background:transparent;color:var(--ink);border:0;border-radius:0}
+.shfield.area{min-height:110px;resize:vertical;line-height:1.4}
+.lsec{display:inline-block;margin:6px 0 2px;padding:1px 10px;border-radius:var(--r-1);border-left:3px solid var(--sc);background:color-mix(in srgb,var(--sc) 20%,transparent);color:var(--sc);font-family:system-ui,sans-serif;font-size:.78em;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.5}
+.l-ru{--sc:var(--sec-ru);--sc-on:var(--sec-on-ru)}.l-en{--sc:var(--sec-en);--sc-on:var(--sec-on-en)}.l-uz{--sc:var(--sec-uz);--sc-on:var(--sec-on-uz)}.l-no{--sc:var(--sec-no,var(--tint-text,var(--tint)));--sc-on:var(--sec-on-no,var(--on-tint))}
+/* вид меток разделов — настройка автора (core/secstyle.js): контур, заливка, просто цвет; регистр */
+html[data-secshape="outline"] .lsec{background:transparent;border:1.5px solid var(--sc);padding:0 9px}
+html[data-secshape="solid"] .lsec{background:var(--sc);color:var(--sc-on);border-left-color:transparent}
+html[data-secshape="plain"] .lsec{background:none;border:0;padding:1px 0;border-radius:0}
+html[data-seccaps="off"] .lsec{text-transform:none;letter-spacing:.02em}

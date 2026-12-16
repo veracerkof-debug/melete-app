@@ -1,5 +1,9 @@
 // Хозяин модулей: создаёт ctx по контракту (MODULE_SPEC.md), монтирует модуль в окно,
 // учитывает время инструмента, открытого вне сессии.
+import { allKeys, pickKey, addKey, dropKey, cleanKeys } from './songkeys.js';
+import { KEYS } from './songinfo.js';
+import { saveSong, emptySong } from './library.js';
+import { secStyleOf, setSecStyle, resetSecStyle } from './secstyle.js';
 import { askTakeover } from './micbusy.js';
 import { isDesk } from '../ui/desk.js';
 import { keyLabel } from './qwerty.js';
@@ -25,7 +29,10 @@ import { lessonOpen } from './classroom.js';
 import { studentOn } from './student.js';
 import { moduleById } from '../modules/index.js';
 import { createSetlists } from './metrosets.js';
+import { newEvent, saveEvent, upcoming as upcomingEvents } from './calendar.js';
+import { dayStart } from './time.js';
 import { outBtnHTML, bindOutput, outRefresh } from './screens/outputsheet.js';
+import { cmix } from '../ui/cmix.js';
 
 export const SIZES = ['full', 'half', 'quarter', 'strip'];
 
@@ -110,6 +117,15 @@ export function createShared() {
   };
 }
 
+// Запись для модулей (ctx.recorder): одна на приложение; занята — «taken», чужую не останавливает
+const recApi = (app) => ({
+  get active() { return app.rec.active; },
+  get state() { return app.rec.state; },
+  start: (o = {}) => (app.rec.active ? Promise.resolve('taken') : app.rec.start({ ...o, ask: askTakeover })),
+  stop: () => app.rec.stop(),
+  subscribe: (fn) => app.rec.subscribe(fn),
+  meter: () => app.rec.meter.db,
+});
 // ctx — всё, что ядро даёт модулю
 export function makeCtx(app, mod) {
   // Строки модуля; если ключа нет — общие строки ядра (ui.*, preset.*)
@@ -122,8 +138,13 @@ export function makeCtx(app, mod) {
     lang: getLang,
     num: fmtNum,
     store: moduleStore(app, mod.id),
+    songKeys: { KEYS, all: allKeys, pick: pickKey, add: addKey, drop: dropKey }, // несколько тональностей у песни (core/songkeys.js)
+    secStyle: { get: () => secStyleOf(app.store.state.settings), set: (p) => setSecStyle(app, p), reset: () => resetSecStyle(app) }, // вид меток разделов песни — общий для всех песен (core/secstyle.js)
     audio: app.audio,
     sounding: () => (app.sounding ? app.sounding() : false), // звучит ли что-нибудь сейчас (раскладку на сцене и в пульте меняют только в тишине)
+    materials: { sheet: (songId) => { import('./screens/materials.js').then((m) => m.materialsSheet(app, songId)).catch(() => {}); } }, // список материалов песни из инструмента «Материалы»
+    remoteDeck: app.remoteDeck || null, // плеер на другом устройстве (core/remoteplayer.js)
+    prefetch: app.prefetch || null, // файл уже на компьютере? (core/prefetch.js)
     output: app.output, // вывод на другое устройство: get/set цели категории, share для движков (core/output.js)
     mic: {
       request: (deviceId) => app.audio.openMic(deviceId),
@@ -134,12 +155,16 @@ export function makeCtx(app, mod) {
     },
     // Сигналы метронома без звука (вспышка, фонарик, вибрация): info() → { vibrate, torch } — что есть на устройстве
     pulse: app.pulse,
+    openPanel: (page) => { if (app.openPanel) app.openPanel(page); }, // открыть страницу настроек ядра (метроном: «Сигнал без звука» — в «Звуке»)
+    // однократная подсказка (тюнер: абзац про колки): true — показать сейчас (отметка ставится сразу); «Показать инструкции снова» сбрасывает (help.js: resetHelp)
+    tipOnce: (key) => { const st = app.store.state.settings, o = st.helpOnce || (st.helpOnce = {}), id = 'tip:' + mod.id + ':' + key; if (o[id]) return false; o[id] = true; app.store.settingsChanged(); return true; },
     // Вид «Минимал» (эксперимент): у инструментов с выбором вида он закреплён — самый простой и функциональный
     get mono() { return app.store.state.settings.uiStyle === 'mono'; },
     // профиль музыканта (инструменты) — умолчания модулей: строй, инструмент партии
     get profile() { return app.store.state.settings.profile || null; },
     // урок закрыт учителем (режим «Ученик», classroom.js: lessonOpen)
     lessonLocked: (id) => !lessonOpen(app.store.state.settings, id),
+    get church() { return !!app.store.state.settings.church; }, // церковный режим (учебник: курс «Воршип»)
     isStudent: () => studentOn(app.store.state.settings), // режим «Ученик»: облегчённая «Теория»
     presets: (kind) => presetsApi(app, kind),
     // Стих-эпиграф (Пс 89:12) — помодоро и секундомер
@@ -189,14 +214,41 @@ export function makeCtx(app, mod) {
     // согласие на загрузку уже дано — выбор файла открывается прямо в нажатии (iPhone иначе его не покажет)
     uploadOk: () => app.store.state.settings.upOk >= 2,
     // Песни библиотеки — только чтение: [{ id, title, artist, key, text }] (text — есть ли текст с аккордами)
-    songs: () => app.store.songs().map((s) => ({ id: s.id, title: s.title, artist: s.artist || '', key: s.key || null, text: !!String(s.notes || '').trim() })),
+    songs: () => app.store.songs().map((s) => ({ id: s.id, title: s.title, artist: s.artist || '', key: s.key || null, text: !!String(s.notes || '').trim(), bpm: Math.round(+s.targetBpm || +s.currentBpm || (s.metro && +s.metro.bpm) || 0) || 0, mastery: Math.round(+s.masteryPct || 0) })),
     // Сет-листы (те же, что у сцены; core/metrosets.js): list, get, create, add, quick, remove, move, setBpm, setMeter, songs
     get setlists() { return createSetlists(app.store); },
     // открыть сцену сет-листа (весь экран, текст, клик, пэд, минусовка)
     openStage: async (id) => { const m = await import('./screens/stage.js'); m.openStage(app, id, 0); },
+    // открыть сет-лист на правку (окно составления, screens/setlists.js); o: { onClose, onChange } — блокнот перерисовывает живой сет-лист
+    openSetlist: async (id, o = {}) => { const m = await import('./screens/setlists.js'); m.setlistEditor(app, id, o); },
+    // Запись в медиатеку тем же путём, что кнопка записи инструмента (core/recorder.js: куски сразу на диск, оборванная восстанавливается).
+    // start({ tool, only: 'mic', extra }) → 'ok' | 'busy' | 'mic' | 'nosound' | 'unsupported' | 'taken' (идёт другая запись); stop() → запись или null
+    get recorder() { return app.rec ? recApi(app) : null; },
     // Текст песни (с аккордами) — записать; → true, если песня есть
     songNotes: (id) => String((app.store.songs().find((x) => x.id === id) || {}).notes || ''),
     songText(id, text) { const s = app.store.songs().find((x) => x.id === id); if (!s) return false; s.notes = String(text || ''); s.updatedAt = app.store.now(); app.store.save(); return true; },
+    // Календарь: добавить событие { title, start (мс), allDay?, note? } → id или null (блокнот: «В календарь» у даты в тексте)
+    calendar: {
+      // Ближайшие события (с песнями — songsOnly): [{ id, title, start, allDay, songs: [id песен] }] — блокнот собирает из них сет-лист
+      upcoming(days = 45, songsOnly = true) {
+        try {
+          return upcomingEvents((app.store.state.events || []).filter((e) => !e.deleted), app.store.now(), days)
+            .map((o) => ({ id: o.ev.id, title: o.ev.title || '', start: o.start, allDay: !!o.ev.allDay, songs: (o.ev.songs || []).slice() }))
+            .filter((e) => !songsOnly || e.songs.length);
+        } catch (e) { log('calendar', 'события для «' + mod.id + '» не прочитаны (' + (e && (e.name || e.message) || e) + ')', 'w'); return []; }
+      },
+      add(p) {
+        try {
+          const start = +p.start;
+          if (!Number.isFinite(start)) return null;
+          const all = !!p.allDay, s = all ? dayStart(start) : start;
+          const ev = newEvent(s, app.store.now(), { title: String(p.title || '').trim().slice(0, 120), start: s, end: all ? s : s + 3600000, allDay: all, note: String(p.note || '') });
+          saveEvent(app.store, ev);
+          log('calendar', 'событие добавлено из «' + mod.id + '» (' + (all ? 'весь день' : 'со временем') + ')');
+          return ev.id;
+        } catch (e) { log('calendar', 'событие из «' + mod.id + '» не добавлено (' + (e && (e.name || e.message) || e) + ')', 'e'); return null; }
+      },
+    },
     // Нейросеть для инструмента (студия): готова ли, открыть чат с данными инструмента, подключить правки инструмента (hook: { project(), apply(ops), undo(pid, u) })
     ai: {
       ready: () => !!(app.ai && app.ai.ready()),
@@ -213,7 +265,7 @@ export function makeCtx(app, mod) {
     },
     // Данные модуля в общем состоянии (попадают в резервную копию): state.settings[id]
     // Общая панель эффектов (src/ui/fxpanel.js) для слоя, дорожки и т. п.: { get, set } → { html(), bind(el, api) }
-    fxPanel: ({ get, set }) => createFxPanel({ get, set, profile: app.store.state.settings.profile }),
+    fxPanel: ({ get, set }) => createFxPanel({ get, set }),
     data: () => (app.store.state.settings[mod.id] ??= {}),
     saveData: () => app.store.settingsChanged(),
     pomodoro: app.pomodoro,
@@ -240,7 +292,9 @@ export function makeCtx(app, mod) {
       tags: () => FREE_TAGS.map((v) => ({ value: v, label: freeTagName(v) })),
     },
     // Вывод на другое устройство (dev; null — нет): btn(cls) → html кнопки «Вывод», bind(root, { cat }) → отписка, refresh(root)
-    output: app.output ? { btn: (cls) => outBtnHTML(app, cls), bind: (root, o) => bindOutput(app, root, o), refresh: (root) => outRefresh(app, root) } : null,
+    outputUi: app.output ? { btn: (cls) => outBtnHTML(app, cls), bind: (root, o) => bindOutput(app, root, o), refresh: (root) => outRefresh(app, root) } : null,
+    // Начать занятие по песне (вид «Новичок» в нотах: кнопка «Играть»)
+    playSong: (id) => { if (app.startSession && id) app.startSession('song', id); },
     // Открыть другой инструмент (например, пианино с подсветкой гаммы)
     openTool: (id) => (app.openTool ? app.openTool(id) : app.showTool && app.showTool(id)), // вне занятия (вкладка Библии) — окно инструмента через оболочку
     // Своё расписание инструмента в «Неделе» (дни, время, напоминание называет инструмент) — шторка занятия
@@ -265,7 +319,8 @@ export function makeCtx(app, mod) {
     // Пульт снаружи (медиасессия — браслет, часы, наушники; core/player.js): { title() — что звучит или null, next(), prev() }
     remote: (o) => { (app.remote || (app.remote = {}))[mod.id] = o; },
     // Пульт с другого устройства (Melete DEV, src/core/netctl.js): { state() — что сейчас, cmd(c) — сделать }; null — убрать
-    // Отправить файл на сопряжённое устройство (Melete DEV: screens/sendto.js); есть ли куда
+    // Отправить файлы на сопряжённое устройство (Melete DEV: screens/sendto.js, core/xsend.js); есть ли куда.
+    // rec — запись медиатеки или список записей (несколько — одним предложением, там «Принять?»)
     canSendTo: () => typeof __CHANNEL__ !== 'undefined' && __CHANNEL__ === 'dev' && hasTargets(),
     sendTo: (rec) => import('./screens/sendto.js').then((m) => m.sendSheet(app, rec)),
     net: (o) => { const N = app.net || (app.net = {}); if (o) N[mod.id] = o; else delete N[mod.id]; },
@@ -279,10 +334,12 @@ export function makeCtx(app, mod) {
     shared: app.shared,
     get session() { return app.active ? { type: app.active.type, songId: app.active.songId } : null; },
     // Песня (копия): { id, title, notes, tr, key } или null. Без id — песня текущей сессии; с id — любая из библиотеки
+    // Новая песня в библиотеке (тренажёр аккордов: учитель вводит круг аккордов): { title, notes, bpm?, key? } → id
+    addSong: (p) => saveSong(app.store, null, { ...emptySong(app.store.state.settings), title: String(p.title || '').trim() || 'Melete', notes: String(p.notes || ''), targetBpm: p.bpm || '', key: p.key || null }),
     // (библиотека текстов и аккордов в «Табах и текстах»)
     song(id) {
       const s = id ? app.store.songById(id) : app.active && app.active.songId && app.store.songById(app.active.songId);
-      return s ? { id: s.id, title: s.title, notes: s.notes || '', tr: s.tr || 0, capo: s.capo || 0, key: s.key || null } : null;
+      return s ? { id: s.id, title: s.title, notes: s.notes || '', tr: s.tr || 0, capo: s.capo || 0, key: s.key || null, keys: cleanKeys(s.keys, s.key || null), bpm: Math.round(+s.targetBpm || +s.currentBpm || (s.metro && +s.metro.bpm) || 0) || 0, mastery: Math.round(+s.masteryPct || 0) } : null;
     },
     // Правка песни (без id — текущей сессии): текст с аккордами (notes), транспонирование (tr), капо (capo) и тональность (key)
     updateSong(patch, id) {
@@ -291,6 +348,7 @@ export function makeCtx(app, mod) {
       if ('notes' in patch) s.notes = String(patch.notes);
       if ('tr' in patch) s.tr = Math.max(-11, Math.min(11, Math.round(+patch.tr || 0)));
       if ('key' in patch) { if (patch.key) s.key = String(patch.key); else delete s.key; } // тональность песни — выбор тоники в «Текст и аккорды»
+      if ('keys' in patch) { const k = cleanKeys(patch.keys, s.key); if (k.length) s.keys = k; else delete s.keys; } // другие сохранённые тональности (core/songkeys.js)
       if ('capo' in patch) { const v = Math.max(0, Math.min(7, Math.round(+patch.capo || 0))); if (v) s.capo = v; else delete s.capo; } // капо: формы аккордов ниже, звучит та же тональность
       s.updatedAt = app.store.now();
       app.store.save();
@@ -319,6 +377,7 @@ function heavyHTML(ctx, mod) {
 // где есть ещё полоска перетаскивания и переключатель «метроном / тюнер».
 export function mountModule(app, mod, host, size = 'full', frame = host) {
   const ctx = makeCtx(app, mod);
+  ctx.inPane = frame !== host; // окно занятия (есть рамка) или отдельный инструмент со вкладки: у отдельного песни занятия нет (слово автора 01.12.2026)
   ctx.help = () => showHelp(app, mod, host); // «?» в модуле — с подсветкой по его окну
   dCount('mod.open.' + mod.id);
   (app.openNow || (app.openNow = new Map())).set(mod.id, (app.openNow.get(mod.id) || 0) + 1); // что открыто — для обстановки событий диагностики
@@ -330,7 +389,7 @@ export function mountModule(app, mod, host, size = 'full', frame = host) {
   // залитые кнопки внутри окна (--mod-deep) и цвет текста на них (--mod-on): тёмный оттенок на светлой палитре не нужен, на тёмной — глубже, чтобы читалось в любой палитре
   const onWhite = /^#?f{3}(f{3})?$/i.test(mod.on || '#fff');
   frame.style.setProperty('--mod-on', mod.on || '#fff');
-  frame.style.setProperty('--mod-deep', onWhite ? 'color-mix(in srgb,' + mod.color + ' 78%,black)' : mod.color);
+  frame.style.setProperty('--mod-deep', onWhite ? cmix(mod.color, 78, 'black') : mod.color);
   if (heavyStub(mod)) { // тяжёлый модуль в веб-версии: заглушка с описанием и ссылкой на приложение
     host.innerHTML = heavyHTML(ctx, mod);
     return { ctx, resize() {}, unmount() { host.innerHTML = ''; frame.classList.remove('pane', size); } };
@@ -348,6 +407,7 @@ export function mountModule(app, mod, host, size = 'full', frame = host) {
     // (у остальных — медиатека, ноты, тюнер… — защиты нет: она выключала бы и запись экрана)
     const guarded = !!mod.multitouch;
     if (guarded) guardOpen();
+    try { if (app.devmode && app.devmode.warnOpen(mod.id)) ui.toast(coreT('dev.warn')); } catch { /* предупреждение необязательно */ } // слабое устройство: один раз на инструмент
     firstHelp(app, mod, host); // при первом открытии — инструкция (с подсветкой, если у модуля есть шаги)
     // понимает MIDI — слушает клавиатуру и воспроизводит свои записи, пока открыт
     const midiOff = mod.midiIn && app.midi ? app.midi.attach(mod.id, mod) : () => {};

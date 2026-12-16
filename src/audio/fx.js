@@ -31,9 +31,28 @@ export const simpleBands = () => [band('lowshelf', 200), band('peaking', 1000, 0
 // Продвинутый: срезы выключены, две полки и три пика по умолчанию
 export const advancedBands = () => [band('highpass', 40, 0.7, false), band('lowshelf', 120), band('peaking', 400, 1), band('peaking', 1200, 1), band('peaking', 3500, 1), band('highshelf', 8000), band('lowpass', 16000, 0.7, false)];
 
+// Срезы простого вида («Убрать бас», «Убрать верх», 29.11.2026): выключены; частота запоминается и когда срез выключен.
+// Ходят в простом виде поверх трёх полос: срез низа — HPF (20…400 Гц), срез верха — LPF (3…20 кГц)
+export const CUT_RANGE = { hp: [20, 400], lp: [3000, 20000] };
+export const cutsDef = () => ({ hp: { on: false, f: 80 }, lp: { on: false, f: 12000 } });
+// Ручка среза 0…100 ↔ срез: у «Убрать бас» левый край — выкл, дальше частота по логарифму 20…400 Гц; у «Убрать верх»
+// правый край — выкл, левее частота 3…20 кГц (чем левее — тем сильнее срезан верх)
+export function posToCut(k, pos, was = 80) {
+  const [lo, hi] = CUT_RANGE[k], p = Math.max(0, Math.min(100, Math.round(+pos || 0)));
+  if (k === 'hp' ? p === 0 : p === 100) return { on: false, f: was };
+  const u = k === 'hp' ? (p - 1) / 99 : p / 99;
+  return { on: true, f: Math.round(lo * Math.pow(hi / lo, u)) };
+}
+export function cutToPos(k, c) {
+  const [lo, hi] = CUT_RANGE[k];
+  if (!c.on) return k === 'hp' ? 0 : 100;
+  const u = Math.log(Math.max(lo, Math.min(hi, c.f)) / lo) / Math.log(hi / lo);
+  return k === 'hp' ? 1 + Math.round(u * 99) : Math.round(u * 99);
+}
+
 // Полный набор настроек (всё в нуле — прозрачно)
 export const FX_DEF = () => ({
-  mode: null, simple: simpleBands(), adv: advancedBands(),
+  mode: null, simple: simpleBands(), cuts: cutsDef(), adv: advancedBands(),
   comp: 0, drive: 0, trem: 0, tremRate: 5, tremShape: 'wave', tremDiv: 'free', tremSoft: 0.5, delay: 0, delayTime: 0.3, delayFb: 0.35, chorus: 0, chorusType: 'chorus', rev: 0, revType: 'hall',
 });
 export const FX_KEYS = ['comp', 'drive', 'trem', 'delay', 'chorus', 'rev']; // силы 0…1
@@ -88,6 +107,9 @@ export function normalizeFx(fx) {
     o.simple = [{ g: src.lo }, { g: src.mid }, { g: src.hi }];
     delete o.lo; delete o.mid; delete o.hi;
   }
+  const cs = src.cuts && typeof src.cuts === 'object' ? src.cuts : {};
+  o.cuts = {};
+  ['hp', 'lp'].forEach((k) => { const c = cs[k] || {}, [lo, hi] = CUT_RANGE[k]; o.cuts[k] = { on: c.on === true, f: Math.round(clamp(c.f == null ? d.cuts[k].f : c.f, lo, hi)) }; });
   o.mode = o.mode === 'simple' || o.mode === 'adv' ? o.mode : null;
   o.simple = (Array.isArray(o.simple) && o.simple.length === 3 ? o.simple : d.simple).map((b, i) => ({ ...normalizeBand(b), type: d.simple[i].type, f: d.simple[i].f, q: d.simple[i].q, on: true }));
   o.adv = (Array.isArray(o.adv) && o.adv.length ? o.adv.slice(0, BANDS_MAX) : d.adv).map(normalizeBand);
@@ -102,12 +124,64 @@ export function normalizeFx(fx) {
   if (!CHORUS_TYPES.includes(o.chorusType)) o.chorusType = 'chorus';
   return o;
 }
-// Какие полосы звучат сейчас (по виду)
-export const activeBands = (fx, mode = fx.mode || 'simple') => (mode === 'adv' ? fx.adv : fx.simple);
+// Какие полосы звучат сейчас (по виду). Простой вид — три полосы и включённые срезы (срез низа первым, верха последним)
+export const cutBand = (k, c) => ({ type: k === 'hp' ? 'highpass' : 'lowpass', f: c.f, g: 0, q: 0.7071, on: true });
+export function activeBands(fx, mode = fx.mode || 'simple') {
+  if (mode === 'adv') return fx.adv;
+  const c = fx.cuts || cutsDef();
+  return [...(c.hp.on ? [cutBand('hp', c.hp)] : []), ...fx.simple, ...(c.lp.on ? [cutBand('lp', c.lp)] : [])];
+}
+// Средний уровень кривой по логарифмической шкале (дБ) — на сколько эквалайзер в среднем громче или тише; нужен, чтобы
+// сравнение «с эквалайзером / без» не обманывало громкостью
+export const eqMeanDb = (bands, sr = 48000) => { const d = eqResponse(bands.filter((b) => b.on !== false), logFreqs(48), sr); return d.reduce((a, x) => a + x, 0) / d.length; };
 // Всё ли по умолчанию (для подсветки кнопки в микшере)
 export function fxIsFlat(fx) {
   const f = normalizeFx(fx);
   return activeBands(f).every((b) => !b.on || ((b.type === 'highpass' || b.type === 'lowpass') ? false : b.g === 0)) && FX_KEYS.every((k) => !f[k]);
+}
+
+/* ---------- простой вид: готовые настройки и перевод в «Профи» ---------- */
+
+// Готовые настройки в одну строку (низ, середина, верх — дБ; срезы — Гц, 0 — выкл). Значения — по гайдам сведения:
+// срез низа 80–120 Гц убирает гул у всего, кроме баса и бочки (у пэдов — 120–200); «муть» — 200–500 Гц;
+// голос и присутствие — 1–5 кГц; «воздух» — от 8 кГц; верхний срез 6–10 кГц смягчает шипение
+export const EQ_PRESETS = [
+  { id: 'flat', g: [0, 0, 0], hp: 0, lp: 0 },
+  { id: 'cleanbass', g: [-2, 0, 0], hp: 100, lp: 0 },
+  { id: 'warm', g: [2.5, 0, -2], hp: 0, lp: 0 },
+  { id: 'bright', g: [0, 0, 4], hp: 0, lp: 0 },
+  { id: 'voice', g: [-1, 3, 1.5], hp: 80, lp: 0 },
+  { id: 'room', g: [0, -3, 0], hp: 60, lp: 0 }, // место голосу: провал 2–3 дБ на 1–3 кГц у аккомпанемента
+  { id: 'soft', g: [0, 0, -2], hp: 0, lp: 9000 },
+];
+// Патч настроек для готовой настройки id (простой вид); null — нет такой
+export function presetPatch(fx, id) {
+  const p = EQ_PRESETS.find((x) => x.id === id);
+  if (!p) return null;
+  const f = normalizeFx(fx);
+  return {
+    mode: 'simple',
+    simple: f.simple.map((b, i) => ({ ...b, g: p.g[i] })),
+    cuts: { hp: { on: p.hp > 0, f: p.hp > 0 ? p.hp : f.cuts.hp.f }, lp: { on: p.lp > 0, f: p.lp > 0 ? p.lp : f.cuts.lp.f } },
+  };
+}
+// Какая готовая настройка сейчас стоит (id или null)
+export function matchPreset(fx) {
+  const f = normalizeFx(fx), g = f.simple.map((b) => b.g);
+  const hit = EQ_PRESETS.find((p) => p.g.every((v, i) => v === g[i]) && (p.hp ? f.cuts.hp.on && f.cuts.hp.f === p.hp : !f.cuts.hp.on) && (p.lp ? f.cuts.lp.on && f.cuts.lp.f === p.lp : !f.cuts.lp.on));
+  return hit ? hit.id : null;
+}
+// Продвинутые полосы по умолчанию (не правились)?
+export const advIsDefault = (fx) => JSON.stringify(normalizeFx(fx).adv) === JSON.stringify(advancedBands());
+// То, что звучит в простом виде, — в полосы «Профи» (при переходе, пока свои полосы не настроены): те же частоты и усиления,
+// срезы — первая и последняя полосы
+export function simpleToAdv(fx) {
+  const f = normalizeFx(fx), s = f.simple, c = f.cuts;
+  return [
+    { type: 'highpass', f: c.hp.f, g: 0, q: 0.71, on: c.hp.on },
+    { ...s[0] }, { ...s[1] }, { type: 'peaking', f: 2500, g: 0, q: 1, on: true }, { ...s[2] },
+    { type: 'lowpass', f: c.lp.f, g: 0, q: 0.71, on: c.lp.on },
+  ].map(normalizeBand);
 }
 
 /* ---------- кривая: коэффициенты биквада (RBJ) и амплитуда ---------- */
@@ -197,10 +271,11 @@ export function localSpaces(c, dest) {
 // ручек (усиление, частота, сила эффекта) — только параметры, плавно, без переподключений.
 export function createFxChain(c, fx, { space = null } = {}) {
   const input = c.createGain(), output = c.createGain(), fade = c.createGain();
-  // точка раздачи параллельных эффектов (задержка, хор) и посылов — после последовательной части
-  const tap = c.createGain();
-  tap.connect(fade).connect(output);
-  let cur = normalizeFx(fx), shape = '', filters = [], driveLevel = -1, rewireTm = 0;
+  // точка раздачи параллельных эффектов (задержка, хор) и посылов — после последовательной части; lvl — уровень
+  // сравнения «без эквалайзера» (по умолчанию единица, создаётся один раз)
+  const tap = c.createGain(), lvl = c.createGain();
+  tap.connect(lvl).connect(fade).connect(output);
+  let cur = normalizeFx(fx), shape = '', filters = [], driveLevel = -1, rewireTm = 0, bypass = false;
   const T = () => c.currentTime, SM = 0.02, isCut = (b) => b.type === 'highpass' || b.type === 'lowpass';
   const ramp = (p, v) => { try { p.setTargetAtTime(v, T(), SM); } catch { p.value = v; } };
   const S = {}; // ленивые стадии: comp, drive, trem, delay, chorus
@@ -296,10 +371,12 @@ export function createFxChain(c, fx, { space = null } = {}) {
     }
     w.bands.forEach((b, i) => {
       const f = filters[i]; if (!f) return;
-      ramp(f.frequency, b.f);
-      ramp(f.gain, isCut(b) ? 0 : b.g);
+      // «без эквалайзера» (сравнение): те же узлы, параметры уводятся в ноль — срезы за край слышимого; плавно, без переподключений
+      ramp(f.frequency, bypass ? (b.type === 'highpass' ? 10 : b.type === 'lowpass' ? Math.min(22000, c.sampleRate / 2 - 1) : b.f) : b.f);
+      ramp(f.gain, isCut(b) || bypass ? 0 : b.g);
       ramp(f.Q, isCut(b) ? 20 * Math.log10(b.q) : b.q); // у срезов Q в дБ (Web Audio)
     });
+    ramp(lvl.gain, bypass ? Math.pow(10, Math.max(-8, Math.min(8, eqMeanDb(w.bands, c.sampleRate))) / 20) : 1);
     if (S.comp) { const cp = compParams(cur.comp); ramp(S.comp.comp.threshold, cp.threshold); ramp(S.comp.comp.ratio, cp.ratio); ramp(S.comp.comp.knee, cp.knee); ramp(S.comp.trim.gain, cp.trim); }
     if (S.drive) {
       const dv = Math.max(0.05, Math.round(cur.drive * 20) / 20);
@@ -333,14 +410,17 @@ export function createFxChain(c, fx, { space = null } = {}) {
     input, output,
     get fx() { return cur; },
     set(next) { cur = normalizeFx(next); apply(); },
+    // Сравнение «до/после»: true — звучит без эквалайзера, на среднюю громкость с ним (разница громкости не обманывает)
+    audition(on) { bypass = !!on; apply(); },
+    get bypassed() { return bypass; },
     // темп метронома сменился — частота тремоло «в такт» следом (плавно)
     retempo() { const b = tempoOf(); if (b !== bpmSeen && S.trem) { bpmSeen = b; ramp(S.trem.lfo.frequency, tremHz(cur, b)); } },
     // сколько узлов живёт сейчас (для проверки экономии)
-    get nodes() { const w = want(); return 4 + filters.length + ['comp', 'drive', 'trem', 'delay', 'chorus'].filter((k) => w[k]).reduce((n, k) => n + Object.values(S[k]).filter((x) => x && x.disconnect).length, 0) + Object.values(sends).filter(Boolean).length; },
+    get nodes() { const w = want(); return 5 + filters.length + ['comp', 'drive', 'trem', 'delay', 'chorus'].filter((k) => w[k]).reduce((n, k) => n + Object.values(S[k]).filter((x) => x && x.disconnect).length, 0) + Object.values(sends).filter(Boolean).length; },
     dispose() {
       cancel(rewireTm);
       Object.values(S).forEach(kill);
-      [input, output, fade, tap, ...filters, ...Object.values(sends)].forEach((x) => { try { x && x.disconnect(); } catch { /* */ } });
+      [input, output, fade, tap, lvl, ...filters, ...Object.values(sends)].forEach((x) => { try { x && x.disconnect(); } catch { /* */ } });
       synced.delete(api);
       syncWatch();
     },

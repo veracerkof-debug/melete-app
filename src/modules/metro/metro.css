@@ -1,8 +1,8 @@
 /* Метроном. Перенесено из legacy/practice.html (порядок правил сохранён — поздние перекрывают ранние). */
 .bpm{font-size:76px;font-weight:300;letter-spacing:-.04em;min-width:3ch;text-align:center;line-height:.95}
 .beats{display:flex;gap:6px;justify-content:center;margin:22px 0 6px;height:64px;align-items:flex-end}
-.beat{flex:1;max-width:44px;height:100%;display:flex;align-items:flex-end;border-radius:8px;position:relative}
-.beat i{display:block;width:100%;border-radius:8px;background:var(--fill2);transition:background .06s}
+.beat{flex:1;max-width:44px;height:100%;display:flex;align-items:flex-end;border-radius:var(--r-1);position:relative}
+.beat i{display:block;width:100%;border-radius:var(--r-1);background:var(--fill2);transition:background .06s}
 .beat[data-l="3"] i{height:100%}
 .beat[data-l="2"] i{height:66%}
 .beat[data-l="1"] i{height:36%}
@@ -11,8 +11,8 @@
 .beat.lit[data-l="0"] i{background:none;border-color:var(--tint)}
 .beat.grp{margin-left:8px}
 .barct{font-size:13px;color:var(--l2);text-align:center;min-height:18px;margin-top:10px}
-.bpm{font-size:clamp(56px,11vh,104px)}
-.beats{height:clamp(52px,11vh,110px);margin:8px 0 4px}
+.bpm{font-size:clamp(56px,calc(11 * var(--vh)),104px)}
+.beats{height:clamp(52px,calc(11 * var(--vh)),110px);margin:8px 0 4px}
 .beat{max-width:none}
 .beat i{transform-origin:bottom;transition:background .08s}
 .beat.lit i{animation:bpop .18s ease-out}
@@ -69,16 +69,16 @@
 .mctl{display:grid;gap:clamp(8px,2.4cqw,14px);width:100%;max-width:560px}
 .mctl.n4{grid-template-columns:repeat(4,1fr)!important;grid-template-rows:auto!important}
 .mctl.n2{grid-template-columns:repeat(2,1fr)!important}
-.mtile{height:clamp(54px,15cqmin,78px);border-radius:18px;background:var(--fill);color:var(--ink);display:flex;align-items:center;justify-content:center;transition:transform .1s,background .15s}
+.mtile{height:clamp(54px,15cqmin,78px);border-radius:var(--r-4);background:var(--fill);color:var(--ink);display:flex;align-items:center;justify-content:center;transition:transform .1s,background .15s}
 .mtile:active{transform:scale(.94);background:var(--fill2)}
 .mtile svg{width:clamp(24px,7cqmin,36px);height:clamp(24px,7cqmin,36px);fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .mtile svg.f{fill:currentColor;stroke:none}
 .mtile b{font-size:clamp(18px,5.6cqmin,28px);font-weight:700;letter-spacing:-.02em}
-.mv.quarter .mtile{height:clamp(44px,26cqw,60px);border-radius:14px}
+.mv.quarter .mtile{height:clamp(44px,26cqw,60px);border-radius:var(--r-3)}
 @container (min-aspect-ratio: 5/4){
   .mctl.n4{grid-template-columns:repeat(2,1fr)!important}
 }
-.bpmb{background:none;color:var(--ink);padding:0 4px;border-radius:12px;font-variant-numeric:tabular-nums}
+.bpmb{background:none;color:var(--ink);padding:0 4px;border-radius:var(--r-3);font-variant-numeric:tabular-nums}
 .bpmb:active{background:var(--fill)}
 .wrow{display:flex;align-items:center;gap:2px}
 .ic.warr{width:clamp(30px,8cqmin,48px)!important;height:clamp(30px,8cqmin,48px)!important;background:transparent;color:var(--l2)}
@@ -109,12 +109,12 @@
 .wacc.a3{fill:var(--ink);opacity:.6}
 .wcenter{inset:31%!important;background:var(--cell);box-shadow:0 1px 2px rgba(0,0,0,.06),0 6px 22px rgba(0,0,0,.07)!important}
 .mctl{justify-items:stretch!important}
-.mtile{width:100%;height:clamp(52px,13cqmin,70px)!important;border-radius:16px!important}
+.mtile{width:100%;height:clamp(52px,13cqmin,70px)!important;border-radius:var(--r-3)!important}
 .mtile svg{width:clamp(22px,6cqmin,30px)!important;height:clamp(22px,6cqmin,30px)!important}
 .mtile b{font-size:clamp(17px,5cqmin,24px)!important}
 .mtile .tapt{font-size:clamp(14px,4.2cqmin,18px)!important;letter-spacing:.06em}
 .mside{max-width:560px}
-.pane.strip .vs .mtile{width:auto!important;flex:none;height:clamp(38px,30cqh,50px)!important;padding:0 12px;border-radius:12px!important}
+.pane.strip .vs .mtile{width:auto!important;flex:none;height:clamp(38px,30cqh,50px)!important;padding:0 12px;border-radius:var(--r-3)!important}
 .pane.strip .vs .mtile b{font-size:16px!important}
 .pane.strip .bpmbox{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
 .pane.strip .bpmbox .bpm{font-size:clamp(24px,30cqh,46px)!important;line-height:1}
@@ -148,9 +148,6 @@
 .msig .msi{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600}
 .msig svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .vs .msig{margin:2px auto}
-.sigcols{display:flex;flex-wrap:wrap;gap:10px}
-.sigc{width:40px;height:40px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
-.sigc.on{box-shadow:0 0 0 3px var(--cell),0 0 0 5px var(--tint)}
 .msig .msi i{font-style:normal}
 
 .wpoly{fill:var(--l2);opacity:.55}
@@ -164,15 +161,15 @@
 .mwrap.sl{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;gap:8px}
 .mwrap.sl .mv{min-height:0}
 .mwrap.sl .mwheel{width:min(100%,calc(100cqh - 280px))}
-.msl{flex:none;display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px;border-radius:18px;background:var(--fill)}
+.msl{flex:none;display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px;border-radius:var(--r-4);background:var(--fill)}
 .mslh{display:flex;align-items:center;gap:6px}
-.mslname{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 6px;border-radius:12px;color:var(--ink);font:700 15px var(--font);text-align:left}
+.mslname{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 6px;border-radius:var(--r-3);color:var(--ink);font:700 15px var(--font);text-align:left}
 .mslname b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mslname span{color:var(--l2);font-size:12px}
-.mslb{flex:none;width:40px;height:40px;border-radius:12px;background:var(--cell);color:var(--ink);font:500 22px/1 var(--font)}
+.mslb{flex:none;width:40px;height:40px;border-radius:var(--r-3);background:var(--cell);color:var(--ink);font:500 22px/1 var(--font)}
 .msllist{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
 .msllist::-webkit-scrollbar{display:none}
-.mslit{flex:none;display:flex;align-items:center;gap:8px;min-width:150px;max-width:220px;min-height:56px;padding:6px 12px 6px 8px;border-radius:14px;background:var(--cell);color:var(--ink);text-align:left;scroll-snap-align:start;transition:background .15s,color .15s,transform .1s}
+.mslit{flex:none;display:flex;align-items:center;gap:8px;min-width:150px;max-width:220px;min-height:56px;padding:6px 12px 6px 8px;border-radius:var(--r-3);background:var(--cell);color:var(--ink);text-align:left;scroll-snap-align:start;transition:background .15s,color .15s,transform .1s}
 .mslit:active{transform:scale(.97)}
 .mslit.on{background:var(--tint);color:var(--on-tint)}
 .msln{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--fill);color:var(--l2)}
@@ -180,7 +177,7 @@
 .mslt{min-width:0;display:flex;flex-direction:column;gap:1px}
 .mslt b{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mslt span{font-size:13px;opacity:.8}
-.mslempty{min-height:52px;border-radius:14px;border:1.5px dashed var(--sep);color:var(--l2);font:600 14px var(--font);padding:0 16px}
+.mslempty{min-height:52px;border-radius:var(--r-3);border:1.5px dashed var(--sep);color:var(--l2);font:600 14px var(--font);padding:0 16px}
 @container (min-aspect-ratio: 5/4){
   .mctl.n5{grid-template-columns:repeat(3,1fr)!important}
   .mwrap.sl{flex-direction:row}
@@ -215,10 +212,32 @@
 .mv.full .mwheel .bpm{font-size:clamp(40px,17.5cqmin,132px)!important}
 .mv.full .mwheel .wcenter .bpmlbl{font-size:clamp(13px,4.2cqmin,19px)!important;margin-top:2px}
 .mv.full .mwheel .bigplay{width:clamp(46px,14cqmin,100px)!important;height:clamp(46px,14cqmin,100px)!important;margin-top:8px}
-.mv.full .mtile{height:clamp(64px,17cqmin,96px)!important;border-radius:22px!important}
+.mv.full .mtile{height:clamp(64px,17cqmin,96px)!important;border-radius:var(--r-4)!important}
 .mv.full .mtile svg{width:clamp(26px,7.4cqmin,40px)!important;height:clamp(26px,7.4cqmin,40px)!important}
 .mv.full .mtile b{font-size:clamp(20px,6.2cqmin,30px)!important}
 .mv.full .mtile .tapt{font-size:clamp(16px,4.8cqmin,22px)!important}
 .mstep{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,2cqw,14px);width:100%;max-width:520px;margin-bottom:clamp(6px,1.6cqh,14px)}
-.mstb{height:clamp(52px,13cqmin,76px);border-radius:20px;background:var(--fill);color:var(--ink);font-size:clamp(18px,5.4cqmin,26px);font-weight:700;font-variant-numeric:tabular-nums;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform .1s,background .15s}
+.mstb{height:clamp(52px,13cqmin,76px);border-radius:var(--r-4);background:var(--fill);color:var(--ink);font-size:clamp(18px,5.4cqmin,26px);font-weight:700;font-variant-numeric:tabular-nums;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform .1s,background .15s}
 .mstb:active{transform:scale(.94);background:var(--fill2)}
+
+/* Подписи под плитками и пресеты темпа (слово автора 27.11.2026: заполнить пустую треть, не гадать по значкам) */
+.mtile{flex-direction:column;gap:2px}
+.mtile .mcap{font:600 10.5px/1 var(--font);color:var(--l2);white-space:nowrap}
+:root[data-caps="off"] .mtile .mcap{display:none}
+.mpre{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;width:100%;padding:2px 2px 4px;justify-content:flex-start}
+.mpb{flex:none;min-height:40px;padding:0 12px;border-radius:999px;background:var(--fill);color:var(--ink);font:600 13px var(--font)}
+.mpb small{color:var(--l2);font-weight:500;margin-left:2px}
+.mpb.on{background:var(--tint-soft,var(--fill2));color:var(--tint);box-shadow:inset 0 0 0 1.5px var(--tint)}
+.mhint{font-size:12px;color:var(--l2);text-align:center}
+/* Плашки на колесе (разбор экранов 14.12.2026): включённые режимы («Тренер +2 / 4 т.»), счёт тактов при игре и значки сигналов без звука.
+   Вместо строки меток и строки значков под колесом: под колесом остаются два ряда — ±5/±1 и плитки */
+.mchips{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;gap:6px;max-width:96%;pointer-events:none;z-index:1}
+.mchips>*{pointer-events:auto}
+.mchip{display:inline-flex;align-items:center;gap:6px;min-height:36px;max-width:100%;padding:0 12px;border-radius:999px;background:var(--cell);color:var(--tint-text);font:600 13px var(--font);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.07)}
+.mchip[hidden]{display:none}
+.mchip:empty{display:none}
+.mchip.msigc{gap:8px;padding:0 10px}
+.mchip.msigc .msi{display:flex;align-items:center;gap:3px;font-size:12px}
+.mchip.msigc .msi i{font-style:normal}
+.mchip.msigc svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mtrk{margin-top:8px}

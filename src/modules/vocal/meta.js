@@ -18,4 +18,8 @@ export default {
   color: '#C27A52',
   sizes: ['full', 'half', 'quarter'],
   minSize: 'quarter', // меньше этого окна инструмент не пускаем (слово автора 14.11.2026)
+  // ⚙ в шапке окна (разбор экранов 14.12.2026): gear — своя кнопка настроек, её нажимает ⚙; gearHide — что в окне прятать (дубль ⚙)
+  gear: '.vcbar [data-x="set"]',
+  gearHide: '.vcbar [data-x="set"]',
+  headSections: true, // разделы (распевки, импровизация, голос) — в названии окна «Вокал ▾» (sections/setSection в index.js)
 };

@@ -6,8 +6,9 @@
 // Лидер один — хозяин; ведение можно передать гостю и забрать. Ведущий открывает песню — у всех, кто «следует», она
 // открывается сама (поток — guest_live в Rust, долгий опрос). Личное (занятия, статистика, профиль, календарь) не раздаётся.
 import { liveEvents } from './calendar.js';
-import { songKey } from './stage.js';
+import { songKey, trOf } from './stage.js';
 import { fileSongs } from './files.js';
+import { attOf } from './setatt.js';
 import { keyLabel } from '../music/transpose.js';
 import { log } from './log.js';
 
@@ -34,6 +35,17 @@ export function sharedSongs(state, cfg) {
   return ev ? (ev.songs || []).map((id) => all.find((s) => s.id === id)).filter(Boolean) : [];
 }
 const songCard = (s, files, cfg) => { const k = songKey(s); return { id: s.id, title: s.title || '', artist: s.artist || '', key: k ? keyLabel(k) : '', bpm: +s.targetBpm || +s.currentBpm || 0, audio: cfg.audio ? audioOf(files, s.id).length : 0, text: !!s.notes }; };
+
+// Роль «Зритель» у сопряжённого устройства Melete (roles.js, путь /melete/v1/view): та же раздача «только чтение», что у гостей,
+// но по ключу сопряжения, без записей и без личного. Без id — список песен и сет-листы; с id — одна песня (текст, тональность, темп)
+export function viewOf(state, query = {}) {
+  const songs = (state.songs || []).filter((s) => !s.deleted);
+  if (query.id) {
+    const s = songs.find((x) => x.id === query.id);
+    return s ? { ...songCard(s, null, { audio: false }), notes: s.notes || '', capo: +s.capo || 0 } : null;
+  }
+  return { songs: songs.slice().sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''))).map((s) => songCard(s, null, { audio: false })), setlists: setlistsOf(state) };
+}
 
 /* ---------- запросы гостей ---------- */
 
@@ -63,14 +75,17 @@ export async function handleGuest(ctx, req) {
   if (req.path === '/g/v1/songs') return { status: 200, json: { songs: songs.map((s) => songCard(s, app.files, cfg)) } };
   if (req.path === '/g/v1/set') {
     const ev = cfg.scope === 'set' ? liveEvents(st).find((e) => e.id === cfg.set) : null;
-    return { status: 200, json: ev ? { id: ev.id, title: ev.title || '', items: songs.map((s) => ({ id: s.id, tr: +(((ev.stage || {})[s.id] || {}).tr) || 0, capo: +(((ev.stage || {})[s.id] || {}).capo) || 0 })) } : null };
+    // att — сколько вложений (места Писания, заметки) у песни в этом сет-листе; поле только там, где они есть
+    return { status: 200, json: ev ? { id: ev.id, title: ev.title || '', items: songs.map((s) => { const n = attOf(ev, s.id).length; return { id: s.id, tr: trOf(ev, s), capo: +(((ev.stage || {})[s.id] || {}).capo) || 0, ...(n ? { att: n } : {}) }; }) } : null };
   }
   if (req.path === '/g/v1/song') {
     const s = songs.find((x) => x.id === q.id);
     if (!s) return { status: 404, json: {} };
     const k = songKey(s);
+    // вложения к песне в раздаваемом сет-листе (места Писания и заметки, core/setatt.js) — только чтение, без id
+    const ev = cfg.scope === 'set' ? liveEvents(st).find((e) => e.id === cfg.set) : null, att = ev ? attOf(ev, s.id).map(({ id, ...a }) => a) : [];
     return { status: 200, json: { ...songCard(s, app.files, cfg), notes: s.notes || '', capo: +s.capo || 0, k: k ? { pc: k.pc, minor: !!k.minor, sharp: k.sharp ?? null } : null,
-      files: cfg.audio ? audioOf(app.files, s.id).map((r) => ({ id: r.id, name: r.name || '', dur: r.dur || 0 })) : [] } };
+      files: cfg.audio ? audioOf(app.files, s.id).map((r) => ({ id: r.id, name: r.name || '', dur: r.dur || 0 })) : [], ...(att.length ? { att } : {}) } };
   }
   if (req.path === '/g/v1/audio') {
     // только запись раздаваемой песни; отдаётся целиком в кэш сервера, перемотку тот делает сам

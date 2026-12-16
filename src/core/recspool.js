@@ -6,6 +6,7 @@
 // recorder.js). Нет IndexedDB или кусок не принят (место кончилось) — кусок остаётся в памяти, как раньше.
 // Хранилище подменяемое (be): в тестах — в памяти.
 
+import { log } from './log.js';
 export function idbBackend(name = 'melete-rec') {
   let dbp = null;
   const db = () => dbp || (dbp = new Promise((res) => {
@@ -68,7 +69,7 @@ export function spoolTake(be, id, meta, onDiskFail = null) {
   const track = (p) => { pending.add(p); p.finally(() => pending.delete(p)); return p; };
   // диск отказал (кончилось место) — запись идёт дальше в памяти, но человек и журнал об этом узнают (один раз)
   let told = false;
-  const fail = (e) => { if (told) return; told = true; if (onDiskFail) try { onDiskFail(e); } catch { /* */ } };
+  const fail = (e) => { if (told) return; told = true; log('rec', 'запись ' + id + ': диск отказал, куски идут в памяти — ' + (e && (e.name || e.message) || e), 'e'); if (onDiskFail) try { onDiskFail(e); } catch (e2) { log('rec', 'запись ' + id + ': сообщение об отказе диска не показано — ' + (e2 && (e2.name || e2.message)), 'w'); } };
   track(Promise.resolve().then(() => be.putMeta(id, meta)).catch((e) => { disk = false; fail(e); }));
   return {
     id,
@@ -80,13 +81,13 @@ export function spoolTake(be, id, meta, onDiskFail = null) {
     async blob(type) {
       while (pending.size) await Promise.all([...pending]);
       let parts = [];
-      if (disk) { try { parts = await be.parts(id); } catch { parts = []; } }
+      if (disk) { try { parts = await be.parts(id); } catch (e) { parts = []; log('rec', 'запись ' + id + ': куски с диска не прочитаны, берём из памяти — ' + (e && (e.name || e.message) || e), 'e'); } }
       const have = new Set(parts.map((p) => p.seq));
       for (const [n, b] of mem) if (!have.has(n)) parts.push({ seq: n, blob: b });
       parts.sort((a, b) => a.seq - b.seq);
       return parts.length ? new Blob(parts.map((p) => p.blob), { type }) : null;
     },
-    drop: () => be.drop(id).catch(() => {}),
+    drop: () => be.drop(id).catch((e) => log('rec', 'запись ' + id + ': куски не удалены — ' + (e && (e.name || e.message) || e), 'w')),
   };
 }
 

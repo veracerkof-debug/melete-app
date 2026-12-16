@@ -481,8 +481,8 @@ function homeHTML() {
     '<button class="btn fill block elgo" data-x="rlstart">' + t('lv10.start') + '</button></div>';
   return '<div class="rywrap ryhome">' + top + start + '<div class="rydash"><div class="rydtxt"><div class="l2" style="font-size:14px">' + t('week') + '</div><div class="big num">' + w.n + ' <small class="l2">' +
     ctx.tn('exN', w.n) + '</small></div><div class="l2" style="font-size:14px">' + (w.n ? t('weekAcc', { p: Math.round(w.acc * 100), ms: w.abs }) : t('noRuns')) + '</div></div>' +
-    '<div class="rydbtns">' + ui.icb('data-x="stats"', I.stats, t('statsBtn'), 'sm') + ui.icb('data-x="set"', ui.icons.gear, t('settings'), 'sm') + '</div></div>' +
-    '<button class="ryconf" data-x="set"><span>' + esc(lv) + '</span><span class="num">' + e.meter + '</span><span class="num">♩ = ' + e.bpm + '</span><span>' + t('strict.' + e.strict) + '</span></button>' +
+    '<div class="rydbtns">' + ui.icb('data-x="stats"', I.stats, t('statsBtn'), 'sm') + '</div></div>' + // ⚙ одна — чип настроек ниже (виден везде, где виден итог недели; разбор экранов 14.12.2026)
+    '<button class="ryconf" data-x="set" aria-label="' + esc(t('settings') + ': ' + lv + ', ' + e.meter + ', ♩ = ' + e.bpm + ', ' + t('strict.' + e.strict)) + '"><span>' + esc(lv) + '</span><span class="num">' + e.meter + '</span><span class="num">♩ = ' + e.bpm + '</span><span>' + t('strict.' + e.strict) + '</span></button>' +
     '<div class="rygrid">' + DRILLS.map((id) => {
       const s = d.drills[id], p = s && s.t ? s.c / s.t : 0;
       return '<button class="rycardd" data-x="drill" data-v="' + id + '" style="--c:' + DCOLOR[id] + '"><span class="ryic">' + DICON[id] + '</span>' +
@@ -586,19 +586,19 @@ function settingsSheet() {
       '<div class="hdr" style="margin-top:4px">' + t('set.level') + '</div><div class="group"><div class="cellcol">' + seg('lv', LEVELS.map((k) => [k, k]), custom ? 0 : e.level, t('set.level')) +
       '<div class="segcap">' + (custom ? t('lvCustom') : t('lv.' + e.level) + ' — ' + t('lvs.' + e.level)) + '</div></div></div>' +
       '<div class="hdr">' + t('set.cells') + '</div><div class="group"><div class="cellcol"><div class="rypick">' + all.map((c) => '<button type="button" class="rycell sm' + (on.has(c.id) ? ' on' : '') + '" data-it="' + c.id + '" aria-pressed="' + on.has(c.id) + '" aria-label="' + esc(t('cell.' + c.id.replace('c.', 'c_'))) + '">' +
-        scoreSVG(cellNotation(c.id), { clef: null, line: true, up: true, unit: 11, label: '' }) + '</button>').join('') + '</div></div></div><p class="ftr">' + t('ftr.cells') + '</p>' +
+        scoreSVG(cellNotation(c.id), { clef: null, line: true, up: true, unit: 11, label: '' }) + '</button>').join('') + '</div></div></div>' +
       '<div class="hdr">' + t('set.meter') + '</div><div class="group"><div class="cellcol">' + seg('mt', METERS.slice(0, 4).map((k) => [k, k]), e.meter, t('set.meter')) + '</div><div class="cellcol">' + seg('mt', METERS.slice(4).map((k) => [k, k]), e.meter, t('set.meter')) +
       '</div><div class="cellcol">' + seg('bars', BARS.map((k) => [k, ctx.tn('barsN', k)]), e.bars, t('set.bars')) + '</div></div>' +
       '<div class="hdr">' + t('set.tempo') + '</div><div class="group"><div class="cell"><span class="grow num" style="font-size:22px">♩ = ' + e.bpm + '</span>' + ui.stepper('bpm', t('set.tempo')) + '</div><div class="cellcol">' +
-        seg('bpmq', [60, 80, 100, 120, 140].map((k) => [k, k]), e.bpm, t('set.tempo')) + '</div></div><p class="ftr">' + t('ftr.tempo') + '</p>' +
+        seg('bpmq', [60, 80, 100, 120, 140].map((k) => [k, k]), e.bpm, t('set.tempo')) + '</div></div>' +
       '<div class="hdr">' + t('set.strict') + '</div><div class="group"><div class="cellcol">' + seg('st', Object.keys(STRICT).map((k) => [k, t('strict.' + k) + ' ±' + STRICT[k]]), e.strict, t('set.strict')) + '</div></div>' +
       '<div class="group" style="margin-top:12px"><div class="cell"><span class="grow">' + t('set.click') + '</span>' + ui.sw('click', e.click, t('set.click')) + '</div>' +
         (!M.compound ? '<div class="cell"><span class="grow">' + t('set.swing') + '</span>' + ui.sw('swing', e.swing, t('set.swing')) + '</div>' : '') +
-        '<div class="cell"><span class="grow">' + t('set.tapSound') + '</span>' + ui.sw('tapSound', e.tapSound, t('set.tapSound')) + '</div></div><p class="ftr">' + t('ftr.click') + '</p>' +
+        '<div class="cell"><span class="grow">' + t('set.tapSound') + '</span>' + ui.sw('tapSound', e.tapSound, t('set.tapSound')) + '</div></div>' +
       '<div class="hdr">' + t('set.sound') + '</div><div class="group"><div class="cellcol">' + seg('snd', SOUNDS.map((k) => [k, t('snd.' + k)]), e.sound, t('set.sound')) + '</div></div>' +
       '<div class="hdr">' + t('d.pulse') + '</div><div class="group"><div class="cellcol">' + seg('gap', GAPS.map((k) => [k, k]), e.gap, t('set.gap')) + '<div class="segcap">' + t('set.gap') + '</div></div></div>' +
       '<div class="hdr">' + t('d.poly') + '</div><div class="group"><div class="cellcol">' + seg('poly', POLY.map((k) => [k, k]), e.poly, t('d.poly')) + '</div></div>' +
-      '<div class="group" style="margin-top:12px"><button class="cell" data-cal><span class="grow">' + t('cal.title') + '</span>' + ui.icons.chev + '</button></div><p class="ftr">' + t('ftr.cal') + '</p>';
+      '<div class="group" style="margin-top:12px"><button class="cell" data-cal><span class="grow">' + t('cal.title') + '</span>' + ui.icons.chev + '</button></div>';
   };
   ui.sheet(body, (el, sh) => {
     const re = () => { ctx.store.save(); sh.update(); stopRun(); fresh(); render(); };
@@ -649,7 +649,7 @@ function statsSheet() {
     (weak.cells.length || weak.beats.length ? '<div class="card"><div class="ch"><span>' + t('st.weak') + '</span><span></span></div>' +
       weak.cells.map((x) => '<div class="hrow"><span class="n ryweak">' + (CELLS[x.id] ? scoreSVG(cellNotation(x.id), { clef: null, line: true, up: true, unit: 11, label: '' }) : '') + '</span><span class="hb"><i style="width:' + Math.round(x.p * 100) + '%;background:var(--red)"></i></span><span class="num l2" style="font-size:13px">' + Math.round(x.p * 100) + '%</span></div>').join('') +
       weak.beats.map((x) => '<div class="hrow"><span class="n">' + t('st.beat', { n: x.beat + 1 }) + '</span><span class="l2" style="font-size:14px">' + t(x.ms < 0 ? 'rush' : 'drag', { ms: Math.abs(x.ms) }) + '</span></div>').join('') + '</div>' : '') +
-    '<p class="ftr">' + t('st.ftr') + '</p>');
+    '');
 }
 
 // Темп жестом: провести по кнопке темпа влево/вправо (шаг — 1 удар в минуту на 6 px)
@@ -675,7 +675,7 @@ function tempoDrag(el) {
 function tempoSheet() {
   const { t, ui } = ctx, e = EC();
   ui.sheet(() => ui.snav(t('set.tempo')) + '<div style="text-align:center;font-size:56px;font-weight:300;margin:8px 0" class="num">♩ = ' + e.bpm + '</div><div class="group"><div class="cell"><span class="grow">' + t('set.tempo') + '</span>' +
-    ui.stepper('bpm', t('set.tempo')) + '</div><div class="cellcol">' + ui.seg('bpmq', [60, 80, 100, 120, 140].map((v) => [v, v]), e.bpm, t('set.tempo')) + '</div></div><p class="ftr">' + t('ftr.tempo') + '</p>',
+    ui.stepper('bpm', t('set.tempo')) + '</div><div class="cellcol">' + ui.seg('bpmq', [60, 80, 100, 120, 140].map((v) => [v, v]), e.bpm, t('set.tempo')) + '</div></div>',
   (el, sh) => el.addEventListener('click', (ev) => {
     const s = ev.target.closest('[data-step="bpm"]'), q = ev.target.closest('[data-seg="bpmq"] [data-v]');
     if (s) e.bpm = Math.max(40, Math.min(200, e.bpm + +s.dataset.d)); else if (q) e.bpm = +q.dataset.v; else return;

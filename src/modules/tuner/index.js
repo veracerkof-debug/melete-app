@@ -4,6 +4,7 @@
 // в секунду, а стрелка, точка и полосы движутся плавно между ними (экспоненциальное сглаживание по кадрам).
 // Микрофон включается сам, пока окно тюнера открыто.
 import './tuner.css';
+import '../../ui/nview.css';
 import ru from './i18n/ru.json';
 import uz from './i18n/uz.json';
 import en from './i18n/en.json';
@@ -25,15 +26,25 @@ let R = null;
 const D = { c: 0, m: null, a: 0, ph1: 0, ph2: 0, t: 0 };
 const tuned = new Set(); // настроенные струны (номера) в режиме новичка
 let okSince = 0, okSi = -1, colors = null;
+// Абзац про колки — однократная подсказка (разбор экранов 14.12.2026): показывается в первое открытие тюнера по строю и до закрытия окна,
+// дальше не занимает место на рабочем экране. null — ещё не решено в этом открытии (ctx.tipOnce ставит отметку «показано»)
 
+// Новичок или любитель со струнным инструментом в профиле: сразу «по строю» (слово автора 27.11.2026); выбор человека сильнее
+const STR = ['guitar', 'bass', 'ukulele', 'violin', 'cello', 'banjo', 'mandolin'];
+function defaultByTuning() {
+  try { const p = ctx.profile || {}; return ['beginner', 'amateur'].includes(p.level) && (p.instruments || []).some((x) => STR.includes(x)); } catch { return false; }
+}
 const st = () => {
   const s = normalizeTuner(ctx.store.all());
   // строи — только в режиме новичка (раньше был отдельный переключатель «настраивать по строю»)
-  s.beginner ??= !!s.useTuning;
+  s.beginner ??= !!s.useTuning || defaultByTuning();
   return s;
 };
 const tol = () => TOL[st().tol] ?? 5;
-const tuning = () => { const s = st(); return s.beginner ? curTuning({ ...s, useTuning: true }) : null; };
+let warnNow = false; // подсказка про колки показана в этот раз (см. view)
+// «Профи» (слово автора 27.11.2026): настройки по строю нет совсем — только хроматический тюнер и подпись «Хроматический · 440 Гц»
+const isPro = () => ((ctx && ctx.profile) || {}).level === 'pro';
+const tuning = () => { const s = st(); return s.beginner && !isPro() ? curTuning({ ...s, useTuning: true }) : null; };
 const tuningName = (tn) => (tn.custom ? tn.name : ctx.t(tn.nameKey));
 
 function arcD(cx, cy, r, a0, a1) {
@@ -90,6 +101,28 @@ function micNote() {
   return '<div class="tnomic" role="alert"><span>' + t(micErr === 'denied' ? 'micDenied' : 'micNone') + '</span><button class="link" data-x="tretry">' + t('micRetry') + '</button></div>';
 }
 
+// Новичок (макет Н5): большая нота, «чисто», шкала низко/высоко, ряд струн, подсказка «дальше»; движок и показания те же
+const isBegLevel = () => ((ctx && ctx.profile) || {}).level === 'beginner';
+function hintText(tn) {
+  const { t } = ctx, n = tn.names.length, num = (i) => n - i, last = [...tuned].pop();
+  const next = tn.names.map((_, i) => i).find((i) => !tuned.has(i));
+  if (next === undefined) return t('nb.allDone');
+  if (last === undefined) return t('nb.start', { n: num(next) });
+  return t('nb.next', { n: num(last), m: num(next) });
+}
+function updHint() {
+  const e = q('tbhint'), tn = tuning();
+  if (e && tn) e.textContent = hintText(tn);
+}
+function begView(tn) {
+  const { t, ui } = ctx;
+  return '<div class="tbeg">' + ui.icb('data-x="tset"', ui.icons.gear, t('settings'), 'sm tgear') +
+    '<div class="ncard nhero tbhero">' + noteHTML() + '<div id="tcent" class="tcent nchip" aria-live="polite">' + t('play') + '</div>' +
+    '<div class="tbsc">' + barHTML() + '<div class="tbl"><span>' + t('nb.low') + '</span><span>' + t('nb.high') + '</span></div></div></div>' +
+    (tn ? '<div class="tbbot"><div class="nlbl">' + t('strings') + '</div>' + stringsHTML(tn) + '<div class="nmut tbhint" id="tbhint" aria-live="polite">' + hintText(tn) + '</div></div>' : '') +
+    micNote() + '</div>';
+}
+
 function view() {
   const { t, ui } = ctx, s = st(), tn = tuning(), style = s.style; // стрелка или стробоскоп
   const cents = '<div id="tcent" class="tcent" aria-live="polite">' + t('play') + '</div>';
@@ -97,10 +130,14 @@ function view() {
   // слово автора 26.11.2026: в уменьшенном окне — стробоскоп; в самом маленьком — только нота и цифры (зелёные, когда нота взята точно)
   if (size === 'quarter') return '<div class="tq">' + noteHTML() + strobeHTML() + hz + micNote() + '</div>';
   if (size === 'strip') return '<div class="ts">' + noteHTML() + hz + micNote() + '</div>';
+  if (size === 'full' && isBegLevel()) return begView(tn);
   const vis = style === 'strobe' ? strobeHTML() : '<div class="tgw">' + gaugeSVG() + '</div>';
-  // в половине окна — короткое напоминание, чтобы шкале хватило места
-  const warn = tn ? '<div class="twarn" role="note">' + WARN + '<span>' + t(size === 'half' ? 'warnShort' : 'warn') + '</span></div>' : '';
-  const mode = '<div class="tmode">' + ui.esc(tn ? t('beginner') + ' · ' + tuningName(tn) : t('chromatic')) + ' · ' + t('hz', { f: s.a4 }) + '</div>';
+  // в половине окна — короткое напоминание, чтобы шкале хватило места. Показывается один раз (разбор экранов 14.12.2026:
+  // абзац про колки висел на рабочем экране всегда): в первый открытый раз по строю — и до конца этого раза, потом не появляется
+  if (tn && !s.warnSeen) { s.warnSeen = true; warnNow = true; ctx.store.save(); }
+  const warn = tn && warnNow ? '<div class="twarn" role="note">' + WARN + '<span>' + t(size === 'half' ? 'warnShort' : 'warn') + '</span></div>' : '';
+  // переключатель режима прямо на экране (разбор 27.11.2026): «По строю» (струны выбранного инструмента) или «Хроматический»
+  const mode = isPro() ? '<div class="tmode tmpro"><span class="tmhz num">' + ui.esc(t('chromatic') + ' · ' + t('hz', { f: s.a4 })) + '</span></div>' : '<div class="tmode"><div class="tmodesw" role="group" aria-label="' + ui.esc(t('modeSw')) + '"><button type="button" data-x="tmode" data-v="beg" aria-pressed="' + !!tn + '">' + ui.esc(tn ? tuningName(tn) : t('byTuning')) + '</button><button type="button" data-x="tmode" data-v="chrom" aria-pressed="' + !tn + '">' + ui.esc(t('chromatic')) + '</button></div><span class="tmhz num">' + ui.esc(t('hz', { f: s.a4 })) + '</span></div>';
   return '<div class="tclean ' + size + ' st-' + style + (tn ? ' beg' : '') + (s.hzTop ? ' hzt' : '') + '">' + ui.icb('data-x="tset"', ui.icons.gear, t('settings'), 'sm tgear') + mode + warn +
     '<div class="tvis">' + vis + '</div>' + noteHTML() + cents + hz + (tn ? stringsHTML(tn) : '') + micNote() + '</div>';
 }
@@ -135,18 +172,18 @@ function centsText(c, ok, tn) {
     const x = r >= 100 ? t('tones', { n: num(r / 100, 1) }) : tnum('cents', r);
     return t(c < 0 ? 'lower' : 'higher', { x });
   }
-  return (c > 0 ? '+' : '−') + tnum('cents', r);
+  return (c > 0 ? '+' : '−') + tnum('cents', r) + ' · ' + t(c < 0 ? 'dirLow' : 'dirHigh'); // число и слово вместе (не только знак)
 }
 
 // Текст — по показаниям (14 раз в секунду), движение — в кадрах
 function showText() {
   const nE = q('tnote');
   if (!nE) return;
-  const { t, num } = ctx, cE = q('tcent'), hE = q('thz'), oE = q('toct'), w = q('tnoteW'), tn = tuning();
+  const { t, num } = ctx, cE = q('tcent'), hE = q('thz'), oE = q('toct'), w = q('tnoteW'), tn = tuning(), beg = !!host.querySelector('.tbeg');
   if (!R) {
     nE.textContent = '—';
     if (oE) oE.textContent = '';
-    if (cE) { cE.textContent = micErr ? '' : t('play'); cE.className = 'tcent'; }
+    if (cE) { cE.textContent = micErr ? '' : t('play'); cE.className = 'tcent' + (beg ? ' nchip' : ''); }
     if (hE) { hE.textContent = t('hzNone'); hE.classList.remove('ok'); }
     if (w) w.classList.remove('ok');
     host.querySelectorAll('.tsb').forEach((b) => b.classList.remove('near'));
@@ -154,7 +191,7 @@ function showText() {
   }
   nE.textContent = R.note;
   if (oE) oE.textContent = R.oct;
-  if (cE) { cE.textContent = centsText(R.cents, R.ok, tn); cE.className = 'tcent' + (R.ok ? ' ok' : R.cents < 0 ? ' flat' : ' sharp'); }
+  if (cE) { cE.textContent = beg && R.ok ? t('nb.clean') : centsText(R.cents, R.ok, tn); cE.className = 'tcent' + (beg ? ' nchip' : '') + (R.ok ? ' ok' : R.cents < 0 ? ' flat' : ' sharp'); }
   if (hE) hE.textContent = tn ? t('hzTarget', { f: num(R.f, 1), target: num(R.targetHz, 1) }) : t('hz', { f: num(R.f, 1) });
   if (hE) hE.classList.toggle('ok', R.ok);
   if (w) w.classList.toggle('ok', R.ok);
@@ -170,6 +207,7 @@ function markTuned() {
     tuned.add(R.si);
     const b = host && host.querySelector('.tsb[data-v="' + R.si + '"]');
     if (b) { b.classList.add('done'); b.setAttribute('aria-label', b.getAttribute('aria-label') + ', ' + ctx.t('tuned')); }
+    updHint();
   }
 }
 
@@ -323,15 +361,14 @@ function settingsSheet() {
   const body = () => {
     const tn = tuning();
     return ui.snav(t('set.title')) +
-      '<div class="group" style="margin-top:4px"><div class="cell"><span class="grow">' + t('beginner') + '</span>' + ui.sw('tbeg', s.beginner, t('beginner')) + '</div>' +
-      (s.beginner ? '<button class="cell" data-tpk><span class="grow">' + t('set.tuning') + '</span><span class="val">' + ui.esc(tn ? tuningName(tn) : t('set.noTuning')) + '</span>' + ui.icons.chev + '</button>' : '') + '</div>' +
-      '<p class="ftr">' + t(s.beginner ? 'set.begOn' : 'set.begOff') + '</p>' +
-      '<div class="group"><div class="cell"><span class="grow">' + t('set.hzTop') + '</span>' + ui.sw('thzt', !!s.hzTop, t('set.hzTop')) + '</div></div>' +
+      // «Режим новичка» здесь убран (разбор экранов 14.12.2026): это тот же переключатель «По строю / Хроматический» на экране тюнера;
+      // пояснительные абзацы под ним и под чувствительностью тоже убраны (правило 3 от 12.12.2026)
+      (s.beginner ? '<div class="group" style="margin-top:4px"><button class="cell" data-tpk><span class="grow">' + t('set.tuning') + '</span><span class="val">' + ui.esc(tn ? tuningName(tn) : t('set.noTuning')) + '</span>' + ui.icons.chev + '</button></div>' : '') +
+      '<div class="group"' + (s.beginner ? '' : ' style="margin-top:4px"') + '><div class="cell"><span class="grow">' + t('set.hzTop') + '</span>' + ui.sw('thzt', !!s.hzTop, t('set.hzTop')) + '</div></div>' +
       ('<div class="hdr">' + t('set.view') + '</div><div class="tstys" role="group" aria-label="' + t('set.view') + '">' +
       STYLES.map((k) => '<button class="tsty' + (s.style === k ? ' on' : '') + '" data-tsty="' + k + '" aria-pressed="' + (s.style === k) + '"><span class="tsi ' + k +
         '"><i></i><i></i><i></i></span><b>' + t('style.' + k) + '</b></button>').join('') + '</div>') +
-      '<div class="hdr">' + t('set.sens') + '</div><div class="group"><div class="cellcol">' + ui.seg('tsens', Object.keys(SENS).map((k) => [k, t('sens.' + k)]), s.sens || 'normal', t('set.sens')) +
-      '<div class="segcap">' + t('sens.hint') + '</div></div></div>' +
+      '<div class="hdr">' + t('set.sens') + '</div><div class="group"><div class="cellcol">' + ui.seg('tsens', Object.keys(SENS).map((k) => [k, t('sens.' + k)]), s.sens || 'normal', t('set.sens')) + '</div></div>' +
       '<div class="hdr">' + t('set.tol') + '</div><div class="group">' + Object.keys(TOL).map((k) => '<button class="cell" data-ttol="' + k + '" aria-pressed="' + (s.tol === k) +
         '"><span class="grow"><div class="ttl">' + t('tol.' + k) + '</div><div class="st">' + t('tol.' + k + '.d') + '</div></span>' + (s.tol === k ? ui.icons.check : '') + '</button>').join('') + '</div>' +
       '<div class="hdr">' + t('a4.title') + '</div><div class="group"><button class="cell" data-ta4><span class="grow">A4</span><span class="val">' + t('hz', { f: s.a4 }) + '</span>' + ui.icons.chev + '</button></div>';
@@ -350,13 +387,7 @@ function settingsSheet() {
       changed();
     });
     el.addEventListener('change', (e) => {
-      if (e.target.dataset.sw === 'thzt') { s.hzTop = e.target.checked; changed(); return; }
-      if (e.target.dataset.sw !== 'tbeg') return;
-      s.beginner = e.target.checked;
-      if (s.beginner && (!s.tuning || s.tuning === 'chrom')) s.tuning = 'g_std';
-      lock = null;
-      tuned.clear();
-      changed();
+      if (e.target.dataset.sw === 'thzt') { s.hzTop = e.target.checked; changed(); }
     });
   });
 }
@@ -370,7 +401,7 @@ function tuningPicker(after) {
     '<div class="hdr">' + t('pick.mine') + '</div><div class="group">' + s.customs.map((c) => '<div class="cell"><button class="grow" data-tun="' + c.id +
       '" style="text-align:left;min-width:0"><div class="ttl">' + ui.esc(c.name) + '</div><div class="st">' + c.midis.map(mName).join(' ') + '</div></button><button class="link" data-cedit="' +
       c.id + '" style="font-size:15px;margin-right:8px">' + t('pick.edit') + '</button>' + (s.tuning === c.id ? ui.icons.check : '') + '</div>').join('') +
-    '<button class="cell act" data-cedit="new">' + t('pick.new') + '</button></div><p class="ftr">' + t('pick.ftr') + '</p>';
+    '<button class="cell act" data-cedit="new">' + t('pick.new') + '</button></div>';
   ui.sheet(body, (el, sh) => el.addEventListener('click', (e) => {
     const tb = e.target.closest('[data-tun]');
     if (tb) { s.tuning = tb.dataset.tun; lock = null; tuned.clear(); ctx.store.save(); sh.close(); render(); if (after) after(); return; }
@@ -390,7 +421,7 @@ function customEditor(id, after) {
       t('custom.remove') + '" style="color:var(--red);font-size:22px;width:28px">⊖</button><span class="grow">' + t('custom.string', { n: midis.length - i }) +
       '</span><span class="val num" style="color:var(--ink);margin-right:6px;min-width:3ch">' + mName(m) + '</span><span class="stepper"><button data-k="dn" data-i="' + i +
       '" aria-label="' + t('custom.down') + '">−</button><button data-k="up" data-i="' + i + '" aria-label="' + t('custom.up') + '">+</button></span></div>').join('') +
-    (midis.length < 12 ? '<button class="cell act" data-k="add">' + t('custom.add') + '</button>' : '') + '</div><p class="ftr">' + t('custom.ftr') + '</p>' +
+    (midis.length < 12 ? '<button class="cell act" data-k="add">' + t('custom.add') + '</button>' : '') + '</div>' +
     (ex ? '<div class="group" style="margin-top:24px"><button class="cell danger center" data-k="del">' + t('custom.delete') + '</button></div>' : '');
   ui.sheet(body, (el, sh) => {
     const re = () => { name = el.querySelector('#cname').value; sh.update(); };
@@ -428,6 +459,13 @@ function bind() {
     if (!x) return;
     const a = x.dataset.x;
     if (a === 'tset') settingsSheet();
+    else if (a === 'tmode') {
+      const s = st(), on = x.dataset.v === 'beg';
+      if (s.beginner === on) return;
+      s.beginner = on;
+      if (on && (!s.tuning || s.tuning === 'chrom')) s.tuning = 'g_std';
+      lock = null; tuned.clear(); ctx.store.save(); render();
+    }
     else if (a === 'tretry') micStart();
     else if (a === 'tstr') {
       // нажатие на струну: опорный звук и настройка только этой струны; повторное — снова автоопределение
@@ -447,7 +485,7 @@ export default {
     return c.t('status', { tuning: tn ? (tn.custom ? tn.name : c.t(tn.nameKey)) : c.t('chromatic'), a4: s.a4 });
   },
   mount(el, c, sz = 'full') {
-    host = el; ctx = c; size = sz;
+    host = el; ctx = c; size = sz; warnNow = false;
     render();
     bind();
     ro = new ResizeObserver(() => sizeCanvas());

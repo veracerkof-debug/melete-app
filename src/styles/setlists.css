@@ -1,0 +1,258 @@
+/* Сет-листы: редактор, история, выбор песен в библиотеке (src/core/screens/setlists.js). Слово автора 29.11.2026;
+   экран составления переработан 13.12.2026 по макету автора. Размеры раскладки — от ширины экрана (var(--vw)), шрифты, радиусы,
+   цвета — токены (src/styles/tokens.css). */
+
+/* ---- редактор: один экран. Сверху название, «дата · время», цель, тип и итог; в середине список; внизу действия ---- */
+.sheet.sleditor{height:94%;max-height:94%;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+@media (min-width:700px){.sheet.sleditor{height:88%;max-height:88%}}
+.sltop{flex:none;display:flex;flex-direction:column;gap:6px;padding-bottom:4px}
+.slname{display:flex;align-items:center;height:var(--hit);padding:0 14px;border-radius:var(--r-3);background:var(--cell)}
+.slname:focus-within{background:color-mix(in srgb,var(--cell) 78%,var(--tint) 22%)}
+.slname input{width:100%;min-width:0;border:0;outline:0;background:none;color:var(--ink);font-size:var(--fs-6);font-weight:700;padding:0}
+.slname input::placeholder{color:var(--l2);font-weight:600}
+.slplates{display:flex;gap:6px;min-width:0}
+.slplate{min-width:0;min-height:44px;padding:0 13px;border-radius:var(--r-3);background:var(--cell);color:var(--ink);display:flex;align-items:center;gap:8px;font-size:var(--fs-4);font-weight:700;white-space:nowrap;text-align:left}
+.slplate.dt{flex:1}.slplate.goal{flex:none}.slplates.one .slplate{flex:1}
+.slplate span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.slplate svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--tint);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.slplate.none span{color:var(--l2)}
+.slstrip.hscroll{display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:4px 16px;scrollbar-width:none}
+.slstrip::-webkit-scrollbar{display:none}
+.slkind{position:relative;flex:none;height:32px;padding:0 12px 0 10px;border-radius:var(--r-pill);background:var(--fill);color:var(--ink);display:flex;align-items:center;gap:7px;font-size:var(--fs-3);font-weight:700;white-space:nowrap}
+.slkind::after,.slwarn::after{content:"";position:absolute;inset:-4px 0}
+.slkind i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.slkind.on{background:color-mix(in srgb,var(--tint) 30%,transparent)}
+.slsum2{padding:2px 0 2px}
+.slsumr{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:0 2px 6px;min-width:0}
+.slsumt{font-size:var(--fs-4);font-weight:700}
+.slwarn{position:relative;flex:none;height:26px;padding:0 10px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold);display:flex;align-items:center;gap:5px;font-size:var(--fs-2);font-weight:700;white-space:nowrap}
+.slwarn.on{background:color-mix(in srgb,var(--gold) 32%,transparent)}
+.slwarn svg,.slnc svg,.slhint svg{flex:none;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.slleft{margin-left:auto;font-size:var(--fs-2);font-weight:700;color:var(--l2);white-space:nowrap}
+.slleft.over{color:var(--gold)}
+.slbarv{display:flex;gap:3px;height:7px}
+.slbarv:empty{background:var(--fill);border-radius:var(--r-1)}
+.slbarv i{min-width:3px;border-radius:var(--r-1);transition:opacity .15s}
+.slbarv i.dim{opacity:.25}
+
+.slscroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -16px;padding:6px 16px 12px}
+.slrows{display:flex;flex-direction:column;gap:6px}
+.slrow{position:relative;border-radius:var(--r-3);transition:opacity .15s}
+.slrow.dim{opacity:.28}
+.slund{position:absolute;inset:0;border-radius:var(--r-3);background:var(--red);display:flex;align-items:center;justify-content:flex-end;padding-right:22px;color:white;font-size:var(--fs-4);font-weight:700}
+.slrow:not(.swiping) .slund{visibility:hidden}
+.sltrk{position:relative;border-radius:var(--r-3);background:var(--cell);touch-action:pan-y;transition:transform .18s ease}
+.slrow.swiping .sltrk{transition:none}
+.slrow.x .sltrk{background:color-mix(in srgb,var(--cell) 55%,var(--bg))}
+.slline{display:flex;align-items:center}
+.slrow.song .slline{min-height:clamp(58px,calc(17 * var(--vw)),70px)}
+.slrow.x .slline{min-height:clamp(42px,calc(11.8 * var(--vw)),50px)}
+.slgrip{flex:none;width:36px;align-self:stretch;display:flex;align-items:center;justify-content:center;color:var(--l3);cursor:grab;border-radius:var(--r-3)}
+.slgrip svg{width:18px;height:18px}
+.slgrip:focus-visible{outline:2px solid var(--tint);outline-offset:-2px}
+.sln{flex:none;width:20px;margin-right:2px;font-size:var(--fs-5);font-weight:700;color:var(--l2);text-align:center}
+.slmn{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:0 6px;text-align:left;color:inherit;background:none}
+.slmn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-6);font-weight:700}
+.slrow.x .slmn b{font-size:var(--fs-5);font-weight:600;color:color-mix(in srgb,var(--ink) 75%,transparent)}
+.slsub{display:flex;align-items:center;gap:6px;min-width:0;margin-top:2px;font-size:var(--fs-3);font-weight:600;color:var(--l2)}
+.slrow.x .slsub{font-size:var(--fs-2);margin-top:0}
+.slst{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slnc{flex:none;display:inline-flex;align-items:center;gap:3px;color:var(--gold);font-weight:700;white-space:nowrap}
+.slkeyb{flex:none;min-width:46px;height:40px;margin-right:10px;padding:0 10px;border-radius:var(--r-3);background:var(--fill);color:var(--ink);font-size:var(--fs-5);font-weight:700;white-space:nowrap}
+.slkeyb.chg{background:color-mix(in srgb,var(--tint) 30%,transparent)}
+.slkeyb.none{color:var(--l2);font-weight:500}
+.slxic{flex:none;margin-right:12px;color:var(--tint);opacity:.8}
+.slxic svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.slxp{display:flex;flex-direction:column;gap:6px;padding:0 12px 12px}
+.slfld{display:block;width:100%;box-sizing:border-box;border:0;border-radius:var(--r-2);background:var(--fill);color:var(--ink);font-size:var(--fs-5);line-height:1.4;padding:10px 12px;outline:0;resize:none}
+.slfld:focus{background:var(--fill2)}
+.slfld::placeholder{color:var(--l2)}
+.slxa,.slacts2{display:flex;gap:8px}
+.slpasst{margin:4px 0;font-family:Georgia,"Noto Serif",serif;font-size:var(--fs-4);line-height:1.5;color:var(--l2);white-space:pre-wrap}
+.slempty{text-align:center;padding:40px 10px;color:var(--l2);font-size:var(--fs-5);line-height:1.45}
+.slb{flex:1;min-width:0;min-height:var(--hit-min);padding:0 var(--sp-4);border-radius:var(--r-pill);background:var(--fill);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:var(--fs-4);font-weight:700;white-space:nowrap}
+.slb.danger{flex:none;color:var(--red)}
+.slb.fill{background:var(--tint);color:var(--on-tint)}
+.slb[disabled]{opacity:.4}
+
+.slbot{flex:none;display:flex;flex-direction:column;gap:8px;margin:0 -16px;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:.5px solid var(--sep)}
+.slsmall{display:flex;gap:6px}
+.slchipb{height:38px;padding:0 14px 0 11px;border-radius:var(--r-pill);background:var(--cell);color:var(--l2);display:flex;align-items:center;gap:7px;font-size:var(--fs-3);font-weight:700;white-space:nowrap}
+.slchipb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.slmainb{display:flex;gap:8px;align-items:center}
+.slbig{height:clamp(48px,calc(14.4 * var(--vw)),56px);padding:0 20px 0 16px;border-radius:var(--r-pill);background:var(--cell);color:var(--ink);box-shadow:0 0 0 1px var(--sep);display:flex;align-items:center;justify-content:center;gap:8px;font-size:var(--fs-6);font-weight:700;white-space:nowrap}
+.slbig svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.slbig.songs{flex:none}.slbig.songs svg{stroke:var(--tint)}
+.slbig.go{flex:1;min-width:0;background:var(--tint);color:var(--on-tint);box-shadow:none}.slbig.go svg{fill:currentColor;stroke:none}
+.slbig.more{flex:none;width:clamp(48px,calc(14.4 * var(--vw)),56px);padding:0}
+.slbig.add{width:100%;box-shadow:none;background:var(--fill2);color:var(--l2)}
+.slbig.add.on{background:var(--tint);color:var(--on-tint)}
+html:has(.sleditor) .toast.act{top:auto;bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+
+/* ---- шторка настроек песни и отрывка ---- */
+.sheet.slsheet{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+.slsh{display:flex;flex-direction:column;gap:10px;padding-top:6px}
+.slshh{display:flex;align-items:baseline;gap:10px;padding:0 2px;min-width:0}
+.slshh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-7);font-weight:800}
+.slshh span{font-size:var(--fs-3);font-weight:600;color:var(--l2);white-space:nowrap}
+.slcap{padding:0 2px;font-size:var(--fs-1);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--l2)}
+.slcap span{font-weight:600}
+.slkeys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.slk{position:relative;height:44px;padding:0;border-radius:var(--r-3);background:var(--fill);color:var(--ink);font-size:var(--fs-5);font-weight:700}
+.slk i{position:absolute;right:6px;top:6px;width:5px;height:5px;border-radius:50%;background:var(--tint)}
+.slk.on{background:var(--tint);color:var(--on-tint)}.slk.on i{background:var(--on-tint)}
+.slpair{display:flex;gap:8px}
+.slstep{flex:1;min-width:0;background:var(--fill);border-radius:var(--r-3);padding:6px 6px 6px}
+.slstep>div{display:flex;align-items:center}
+.slstep .slcap{display:block;padding:2px 6px 0}
+.slstep button{flex:none;width:44px;height:44px;border-radius:var(--r-pill);background:none;color:var(--ink);font-size:var(--fs-7);font-weight:600}
+.slstep.sm button{width:var(--hit-min);height:var(--hit-min)}
+.slstep button[disabled]{opacity:.35}
+.slstep b{flex:1;min-width:0;text-align:center;font-size:var(--fs-6);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slseg{display:flex;gap:3px;background:var(--fill);border-radius:var(--r-3);padding:3px}
+.slseg button{flex:1;min-width:0;height:40px;border-radius:var(--r-2);background:none;color:var(--ink);font-size:var(--fs-4);font-weight:700;padding:0 6px}
+.slseg button.on{background:var(--tint);color:var(--on-tint)}
+.slhint{margin:0;padding:10px 12px;border-radius:var(--r-3);font-size:var(--fs-3);font-weight:600;line-height:1.35;color:var(--l2)}
+.slhint.warn{display:flex;gap:8px;align-items:flex-start;background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold);font-weight:700}
+.slhint.warn svg{margin-top:2px}
+.slprev{border-radius:var(--r-3);background:var(--fill);padding:12px 14px;min-height:72px;max-height:max(96px,calc(24 * var(--vh)));overflow:auto;font-family:Georgia,"Noto Serif",serif;font-size:var(--fs-5);line-height:1.5}
+.slprev.err{display:flex;flex-direction:column;align-items:flex-start;gap:8px;color:var(--gold);font-family:var(--font);font-size:var(--fs-4);font-weight:600}
+.slprev p{margin:0}
+.slpref{display:block;margin-bottom:4px;font-family:var(--font);font-size:var(--fs-2);font-weight:700;color:var(--tint-text)}
+.slpreview{white-space:pre-wrap}
+.slpair.tri .slstep{padding:4px 4px}
+@media (max-width:400px){.slpair.tri{flex-wrap:wrap}.slpair.tri .slstep:first-child{flex:1 1 100%}}
+.slb.sec{flex:none}
+.slacts2 .slb.fill{white-space:normal;line-height:1.2;padding-top:6px;padding-bottom:6px}
+
+/* ---- шторка-библиотека песен ---- */
+.sheet.sllibsheet{background:var(--bg)}
+.sllibh{flex:none}
+.slhead2{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 0 0 4px}
+.slhead2 b{font-size:var(--fs-7);font-weight:800}
+.slx2{width:44px;height:44px;border-radius:50%;background:var(--fill);color:var(--ink);display:flex;align-items:center;justify-content:center}
+.slx2 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.slsearch{display:flex;height:46px;margin-bottom:4px}
+.slsearch input{min-width:0;width:100%}
+.slcats.hscroll{padding-top:6px;padding-bottom:6px}
+.slcat{flex:none;height:34px;padding:0 13px;border-radius:var(--r-pill);background:var(--fill);color:var(--ink);font-size:var(--fs-3);font-weight:700;white-space:nowrap}
+.slcat.on{background:color-mix(in srgb,var(--tint) 30%,transparent)}
+.slcat span{margin-left:6px;color:var(--l2)}
+.slselr{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 4px}
+.slselr .link{font-size:var(--fs-4);font-weight:700;min-height:40px}
+.slselr .link[disabled]{opacity:.4}
+.slgrpb{flex:none;height:30px;padding:0 12px;border-radius:var(--r-pill);background:var(--fill);color:var(--ink);font-size:var(--fs-2);font-weight:700}
+.slcnt{margin-left:auto;font-size:var(--fs-3);font-weight:700;color:var(--l2);white-space:nowrap}
+.sllist{padding-top:2px}
+.slletter{position:sticky;top:-6px;z-index:1;margin:0 -16px;padding:6px 20px 2px;font-size:var(--fs-1);font-weight:700;letter-spacing:.04em;color:var(--tint-text);background:var(--bg)}
+.slsong{display:flex;align-items:center;gap:12px;width:100%;min-height:clamp(54px,calc(15 * var(--vw)),62px);margin-bottom:6px;padding:6px 14px;border-radius:var(--r-3);background:var(--cell);color:var(--ink);text-align:left}
+.slsg{flex:1;min-width:0}
+.slsg b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-6);font-weight:700}
+.slsg .slsub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slkt{flex:none;min-width:24px;text-align:right;font-size:var(--fs-3);font-weight:700;color:var(--l2)}
+.slplayed{flex:none;font-size:var(--fs-2);color:var(--l2)}
+.slbox{flex:none;width:26px;height:26px;border-radius:50%;box-sizing:border-box;border:2px solid var(--l3);display:grid;place-items:center}
+.slbox svg{width:14px;height:14px;fill:none;stroke:var(--on-tint);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.slsong.on .slbox,.slsong.in .slbox{background:var(--tint);border-color:var(--tint)}
+.slsong.on .slbox svg,.slsong.in .slbox svg{opacity:1}
+.slsong.in{opacity:.55;cursor:default}
+.slbot.lib{padding-top:14px}
+
+/* ---- низкие окна (телефон лёжа): шапка и действия плотнее, список листается вместе с шапкой ---- */
+@media (max-height:660px){
+  .sheet.sleditor{height:97%;max-height:97%}.sleditor .snav{min-height:44px}
+  .slname{height:44px}.slplate{min-height:40px}.slbig{height:48px}.slbig.more{width:48px}.slchipb{height:34px}
+  .slbot{gap:6px;padding-top:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  .slrow.song .slline{min-height:56px}
+}
+@media (max-height:520px){
+  .sheet.sleditor{overflow-y:auto}
+  .sleditor .slscroll{flex:none;overflow:visible;min-height:50vh}
+  .sleditor .slbot{position:sticky;bottom:0;flex-direction:row;align-items:center}
+  .sleditor .slmainb{flex:1}
+  .sheet.sllibsheet{overflow:hidden}
+  .sllibsheet .slscroll{flex:1;min-height:0;overflow-y:auto}
+  .sllibsheet .slbot{flex-direction:column}
+}
+
+/* ---- история ---- */
+/* история */
+.slhtop{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.slhtop .slsearch{flex:1;margin:0}
+.slnew{min-height:44px;flex:none;display:inline-flex;align-items:center;gap:6px}
+.slnew svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.slh{border-top:.5px solid var(--sep)}
+.slh:first-child{border-top:0}
+.slh.cur{background:color-mix(in srgb,var(--tint) 10%,var(--cell))}
+.slh.open{background:color-mix(in srgb,var(--tint) 8%,var(--cell))}
+.slh.past .slhmain b{font-weight:500}
+.slhr{display:flex;align-items:center}
+.slhmain{flex:1;min-width:0;display:flex;align-items:center;min-height:56px;padding:6px 14px;text-align:left;color:inherit}
+.slhmain .grow{min-width:0}
+.slhmain b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slhmain .bksub{display:block;font-size:13px;color:var(--l2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slhgo{margin-right:6px;min-width:44px;min-height:44px}
+.slhadd{width:44px;display:grid;place-items:center;color:var(--tint)}
+.slhadd svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.slhx{padding:0 14px 12px}
+.slhsongs{margin:0 0 10px;padding-left:22px;font-size:14px;color:var(--ink)}
+.slhsongs li{padding:2px 0}
+.slhsongs i{font-style:normal;color:var(--l2);margin-left:8px;font-size:12px}
+
+/* ---- библиотека песен: строка «Выбрать · Сет-листы», выбор нескольких ---- */
+/* библиотека песен: строка «Выбрать · Сет-листы», выбор нескольких */
+.slbarlib{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 var(--sp-4,16px)}
+.slbarlib .link{min-height:44px;padding:0 2px}
+.selbar{flex-wrap:wrap}
+.selbar .link{min-height:40px}
+.selacts{flex-wrap:wrap}
+.selacts .slsel{flex:1 1 100%;background:var(--tint);color:var(--on-tint);font-weight:700;min-height:48px}
+.selacts .cell{min-height:44px}
+.songplayed{margin-top:12px}
+/* на карточке песни: «Играли: N раз» */
+.slplays .l2{font-size:14px}
+.stile3.curkey{outline:2px solid var(--tint);outline-offset:-2px}
+.slsepc{flex:none;width:1px;align-self:stretch;margin:4px 2px;background:var(--sep)}
+.selacts .cell:not(.slsel){flex:1 1 0;min-width:0;padding-left:6px;padding-right:6px;font-size:14px}
+.slhtop{min-width:0}.slhtop .slsearch{flex:1 1 0;min-width:0;width:auto}.slhtop .slsearch input{min-width:0;width:100%}.slhtop .slnew{padding-left:12px;padding-right:14px}
+.slsearch{height:44px}.slsearch input{min-width:0;width:100%}
+.slhx .slacts{display:grid;grid-template-columns:1fr 1fr}.slhx .slacts [data-slhcopy]{grid-column:1/-1}.slhx .slacts .btn{white-space:normal}
+
+/* экран песен (слово автора 01.12.2026): поиск — значок, раскрывается по касанию; сет-листы — малая кнопка; «выбрать все» — кружок-галочка */
+.slsrow{margin-top:14px;gap:8px}
+.slsrow .search{margin:0;flex:none;width:100%;max-width:100%;transition:width .2s}
+.slsrow .search:not(:focus-within):has(input:placeholder-shown){width:42px;padding:0;justify-content:center;cursor:pointer}
+.slsrow .search:not(:focus-within):has(input:placeholder-shown) input{width:0;flex:none;padding:0}
+.slsrow .search:not(:focus-within):has(input:placeholder-shown) svg{width:20px;height:20px}
+.slsrow .search:has(input:placeholder-shown):not(:focus-within){width:42px}
+.slsrow .sortsel{flex:1;min-width:0}
+.slbtn{flex:none;margin-left:auto}
+.selallb{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.selbox{width:22px;height:22px;border-radius:50%;border:2px solid var(--tint);box-sizing:border-box;display:inline-block;position:relative;flex:none}
+.selallb.on .selbox{background:var(--tint)}
+.selallb.on .selbox::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid var(--bg,white);border-width:0 2px 2px 0;transform:rotate(45deg)}
+
+/* история: те же размеры строк и чипов, что в редакторе; ничего не обрезается */
+.slhmain{min-height:clamp(52px,calc(15 * var(--vw)),62px)}
+.slhmain .bksub{font-size:var(--fs-3)}
+.slhtop .slnew{min-height:44px}
+.slhx .slacts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.slhx .slacts .btn{min-height:var(--hit-min);font-size:var(--fs-4);padding:0 12px;white-space:normal;text-align:center}
+.slhsongs li{display:flex;gap:8px;align-items:baseline;min-width:0}
+@media (max-width:360px){.slnew span{display:none}.slnew{width:44px;padding:0;justify-content:center}}
+.slhtop .slsearch input::placeholder{text-overflow:ellipsis}
+/* Вложения к песне (места Писания и заметки, 14.12.2026): значок-скрепка с числом в строке песни и шторка «Вложения» */
+.slattb{flex:none;display:inline-flex;align-items:center;gap:3px;min-width:40px;height:40px;margin-right:6px;padding:0 8px;border-radius:var(--r-3);background:transparent;color:var(--tint-text,var(--tint));font-size:var(--fs-3);font-weight:700}
+.slattb svg,.slatts .slb svg,.slattbtn svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.slattl{display:flex;flex-direction:column;gap:8px}
+.slattc{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:var(--r-3);background:var(--fill)}
+.slattc .slfld{background:var(--bg2,var(--bg))}
+.slatth{display:flex;align-items:center;gap:6px;min-width:0}
+.slatth b{flex:1;min-width:0;font-size:var(--fs-5);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slatth .slfld{flex:1;min-width:0}
+.slatth .slxic{margin-right:4px}
+.slattx{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:var(--l2)}
+.slattx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.slattp{max-height:40vh;overflow:auto;font-family:Georgia,"Noto Serif",serif;font-size:var(--fs-5);line-height:1.5}
+.slattp p{margin:0 0 .5em}
+.slattp sup{font-size:.65em;font-weight:700;color:var(--tint-text,var(--tint));margin-right:.2em}

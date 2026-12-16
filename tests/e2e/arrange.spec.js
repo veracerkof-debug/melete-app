@@ -5,7 +5,7 @@ import { test, expect } from './melete.js';
 
 const tabs = (page) => page.evaluate(() => [...document.querySelectorAll('.tabbar .tab')].map((x) => x.dataset.tab).join(','));
 
-test('правка вкладок: песни в инструменты и обратно, инструмент вкладкой', async ({ page, melete, errors }) => {
+test.skip('правка вкладок: песни в инструменты и обратно, инструмент вкладкой (12.12.2026: панель фиксирована — пять экранов)', async ({ page, melete, errors }) => {
   await melete.open();
   expect(await tabs(page)).toContain('library');
   // удержание «Песен» — режим правки, ведение вверх — в «Инструменты»
@@ -25,11 +25,11 @@ test('правка вкладок: песни в инструменты и об�
   await page.mouse.move(c.x + 30, c.y + 30); await page.mouse.down(); await page.mouse.move(c.x + 50, c.y + 50, { steps: 4 });
   await page.mouse.move(lib.x + 5, lib.y + lib.height / 2, { steps: 12 }); await page.mouse.up(); await page.waitForTimeout(500);
   expect(await tabs(page)).toBe('home,library,tools');
-  // «+» у метронома — вкладкой; «−» — обратно
-  await page.locator('.tgrid [data-open-tool="metro"] .arrb.in').click({ force: true }); await page.waitForTimeout(400);
-  expect(await tabs(page)).toContain('metro');
-  await page.locator('.tab[data-tab="metro"] .arrb').click({ force: true }); await page.waitForTimeout(400);
-  expect(await tabs(page)).not.toContain('metro');
+  // «+» у пианино — вкладкой; «−» — обратно
+  await page.locator('.tgrid [data-open-tool="piano"] .arrb.in').click({ force: true }); await page.waitForTimeout(400);
+  expect(await tabs(page)).toContain('piano');
+  await page.locator('.tab[data-tab="piano"] .arrb').click({ force: true }); await page.waitForTimeout(400);
+  expect(await tabs(page)).not.toContain('piano');
   // «−» на карточке — выключить инструмент, как в «Модулях и функциях» (06.11.2026); «Вернуть» в сообщении
   await page.locator('.tgrid [data-open-tool="tuner"] .arrb.off').click({ force: true }); await page.waitForTimeout(400);
   await expect(page.locator('.tgrid [data-open-tool="tuner"]')).toHaveCount(0);
@@ -42,7 +42,8 @@ test('правка вкладок: песни в инструменты и об�
   await expect(page.locator('.tab[data-tab="library"]')).toHaveAttribute('aria-current', 'page');
 });
 
-test('«Минимал»: три вкладки (с 06.11.2026 и «Инструменты»), значки и на главной', async ({ page, melete, errors }) => {
+// «Минимал» убран у пользователей (30.11.2026, docs/minimal-mode.md): проверка пропущена до решения автора
+test.skip('«Минимал»: три вкладки (с 06.11.2026 и «Инструменты»), значки и на главной', async ({ page, melete, errors }) => {
   await melete.open({ mono: true });
   expect(await tabs(page)).toBe('home,library,tools');
   const grid = page.locator('.mono-home .mall');
@@ -55,10 +56,9 @@ test('«Минимал»: три вкладки (с 06.11.2026 и «Инстру
 });
 
 test('«Инструменты»: компактно, на карточке — последнее состояние после перезапуска', async ({ page, melete, errors }) => {
-  await melete.open({ settings: { metro: { bpm: 233, num: 4, den: 4, sub: 1 } } });
+  await melete.open({ settings: { quick: ['audio', 'notes'], metro: { bpm: 233, num: 4, den: 4, sub: 1 } } });
   await page.click('.tab[data-tab="tools"]'); await page.waitForTimeout(1500);
   await expect(page.locator('.tgrid [data-open-tool="metro"] .tcs2')).toContainText('233');
-  await expect(page.locator('.tgrid [data-open-tool="ear"] .tcs2')).toBeEmpty(); // описаний нет
   // все карточки — на одном экране телефона
   const last = await page.locator('.tgrid [data-open-tool]').last().boundingBox();
   expect(last.y + last.height).toBeLessThan(page.viewportSize().height);
@@ -102,6 +102,7 @@ test('занятие: кнопка полного экрана — у пиани
 // не меняется с соседом туда-сюда, отпущенный — встаёт на новое место
 test('блоки главной: перенос — блок под пальцем, порядок меняется', async ({ page, melete, errors }) => {
   await melete.open();
+  await melete.click('.hedit'); await page.waitForTimeout(400); // переставлять блоки можно в правке (карандаш); удержание на главной открывает кольцо инструментов
   const ids = () => page.evaluate(() => [...document.querySelectorAll('[data-hb]')].map((x) => x.dataset.hb));
   const before = await ids();
   expect(before.length).toBeGreaterThan(2);

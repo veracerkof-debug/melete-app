@@ -45,6 +45,7 @@ public class VoicePlugin extends Plugin {
     private volatile String endReason = null;
     private Thread recThread, playThread;
     private File recFile;
+    private volatile Mp3Sink mp3; // MP3 параллельно с WAV (Mp3Sink): страница просит при старте (mp3: true)
     private static final long MIN_FREE = 40L * 1024 * 1024; // меньше — запись не начинается и бережно останавливается
     private int recRate = 48000, recCh = 1;
     private long recFrames = 0;
@@ -350,7 +351,10 @@ public class VoicePlugin extends Plugin {
         final AudioRecord first = cap ? capRec : open(src, dev, chMask);
         if (first == null) { releaseComm(); call.reject("unavailable"); return; }
         final AudioRecord mic = cap ? capMic : null;
-        recFile = new File(d, "rec-" + System.currentTimeMillis() + ".wav");
+        final String stem = "rec-" + System.currentTimeMillis();
+        recFile = new File(d, stem + ".wav");
+        final Mp3Sink sink = !monitor && Boolean.TRUE.equals(call.getBoolean("mp3", false)) ? Mp3Sink.open(new File(d, stem + ".mp3"), recRate, recCh, 320) : null;
+        mp3 = sink;
         recFrames = 0; recording = true; paused = false; ended = false; endReason = null;
         final boolean btIn = bt;
         recThread = new Thread(() -> {
@@ -393,7 +397,7 @@ public class VoicePlugin extends Plugin {
                     }
                     int peak = 0; double sum = 0;
                     for (int i = 0; i < n; i++) { int v = Math.abs(buf[i]); if (v > peak) peak = v; sum += (double) buf[i] * buf[i]; bytes[2 * i] = (byte) (buf[i] & 0xff); bytes[2 * i + 1] = (byte) ((buf[i] >> 8) & 0xff); }
-                    if (!paused && !monitor) { out.write(bytes, 0, n * 2); recFrames += n / recCh; }
+                    if (!paused && !monitor) { out.write(bytes, 0, n * 2); recFrames += n / recCh; if (sink != null) sink.offer(buf, n); }
                     long now = System.currentTimeMillis();
                     if (!monitor && now - lastHdr > 1000) {
                         lastHdr = now;
@@ -443,6 +447,7 @@ public class VoicePlugin extends Plugin {
         if (first.getRoutedDevice() != null) r.put("dev", devJson(first.getRoutedDevice()));
         r.put("raw", !cap && src == MediaRecorder.AudioSource.UNPROCESSED);
         r.put("capture", cap);
+        r.put("mp3", sink != null); // MP3 параллельно с WAV включён
         call.resolve(r);
     }
 
@@ -459,6 +464,13 @@ public class VoicePlugin extends Plugin {
         try { if (recThread != null) recThread.join(3000); } catch (InterruptedException e) { /* ну и ладно */ }
         ended = false;
         JSObject r = new JSObject();
+        final Mp3Sink sink = mp3; mp3 = null;
+        if (sink != null) { // хвост кодирования (запас очереди — до минуты, кодировщик быстрее записи в десятки раз)
+            boolean ok = sink.finish(20000);
+            File mf = new File(recFile.getParentFile(), recFile.getName().replaceAll("\\.wav$", ".mp3"));
+            if (ok && mf.exists() && mf.length() > 0 && !monitor) { r.put("mp3Path", mf.getName()); r.put("mp3Size", mf.length()); }
+            else r.put("mp3Fail", true); // кодировщик отстал или сорвался: MP3 стёрт, остаётся WAV (страница закодирует после стопа)
+        }
         r.put("path", recFile.getName());
         r.put("size", recFile.length());
         r.put("sec", recFrames / (double) recRate);
@@ -520,7 +532,12 @@ public class VoicePlugin extends Plugin {
     }
 
     @PluginMethod
-    public void remove(PluginCall call) { fileOf(call).delete(); call.resolve(); }
+    public void remove(PluginCall call) {
+        File f = fileOf(call);
+        f.delete();
+        if (f.getName().endsWith(".wav")) new File(f.getParentFile(), f.getName().replaceAll("\\.wav$", ".mp3")).delete(); // MP3 той же записи уходит вместе с исходником
+        call.resolve();
+    }
 
     // Полный путь и размер файла записи: страница читает длинную запись напрямую (Capacitor.convertFileSrc), без моста base64
     @PluginMethod
@@ -539,6 +556,9 @@ public class VoicePlugin extends Plugin {
         for (File d : new File[] { dir(), oldDir() }) {
             File[] fs = d.listFiles();
             if (fs != null) for (File f : fs) {
+                // MP3 без своего WAV (исходник убран, а MP3 остался после сбоя) — мусор: стереть, не копить
+                if (f.getName().startsWith("rec-") && f.getName().endsWith(".mp3") && !(recording && recFile != null && f.getName().equals(recFile.getName().replaceAll("\\.wav$", ".mp3")))
+                    && !new File(f.getParentFile(), f.getName().replaceAll("\\.mp3$", ".wav")).exists()) { f.delete(); continue; }
                 if (!f.getName().startsWith("rec-") || !f.getName().endsWith(".wav") || f.length() <= 44) continue;
                 if (recording && recFile != null && f.getName().equals(recFile.getName())) continue; // пишется сейчас
                 JSObject o = new JSObject();

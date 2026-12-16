@@ -56,6 +56,20 @@ describe('раздача в своей сети', () => {
     expect((await call(ctx, 'song', { g: gid, id: 's1' })).json.files).toEqual([]);
   });
 
+  it('сет-лист: вложения к песне (места Писания, заметки) видны гостю, только в раздаче сет-листа', async () => {
+    const ev = ctx.app.store.state.events[0];
+    ev.stage.s1.att = [{ id: 'a1', kind: 'bible', ref: 'Ин 3:16', text: 'Ибо так возлюбил Бог мир…' }, { id: 'a2', kind: 'note', title: '', text: 'Вступление тихо\nпотом все' }];
+    const { gid } = (await call(ctx, 'join', {}, { name: 'А' })).json;
+    expect((await call(ctx, 'song', { g: gid, id: 's1' })).json.att).toBeUndefined(); // раздаются все песни — сет-листа нет
+    ctx.cfg.scope = 'set'; ctx.cfg.set = 'e1';
+    const set = (await call(ctx, 'set', { g: gid })).json;
+    expect(set.items.find((x) => x.id === 's1').att).toBe(2);
+    expect(set.items.find((x) => x.id === 's2').att).toBeUndefined();
+    const song = (await call(ctx, 'song', { g: gid, id: 's1' })).json;
+    expect(song.att).toEqual([{ kind: 'bible', ref: 'Ин 3:16', text: 'Ибо так возлюбил Бог мир…' }, { kind: 'note', title: '', text: 'Вступление тихо\nпотом все' }]);
+    expect((await call(ctx, 'song', { g: gid, id: 's2' })).json.att).toBeUndefined();
+  });
+
   it('песня: текст с аккордами и тональность; личного нет', async () => {
     const { gid } = (await call(ctx, 'join', {}, { name: 'А' })).json;
     const s = (await call(ctx, 'song', { g: gid, id: 's1' })).json;

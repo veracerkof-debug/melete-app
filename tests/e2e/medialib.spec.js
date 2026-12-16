@@ -42,8 +42,9 @@ test('медиатека: форматы записи — одна строка,
   });
   await melete.free('F', ['audio']); await page.waitForTimeout(1200);
   await expect(page.locator('.mlist .mlrow')).toHaveCount(1);
-  await expect(page.locator('.mlist .mlrow small')).toContainText(' + FLAC');
+  await expect(page.locator('.mlist .mlrow small')).not.toContainText('FLAC'); // подпись строки — длительность · песня (разбор экранов 14.12.2026)
   await page.locator('.mlist [data-x="mlmenu"]').click(); await page.waitForTimeout(500);
+  await expect(page.locator('.sheet .mlfacts')).toContainText(' + FLAC'); // форматы — в шапке меню файла
   await expect(page.locator('.sheet [data-m="fdel"]')).toHaveCount(2);
   page.once('dialog', (d) => d.accept());
   await page.locator('.sheet [data-m="fdel"][data-f="cvtest1"]').click();
@@ -51,5 +52,25 @@ test('медиатека: форматы записи — одна строка,
   await page.waitForTimeout(800);
   expect(await page.evaluate(() => !!window.__melete.files.get('cvtest1'))).toBe(false);
   expect(await page.evaluate(() => window.__melete.files.list('audio').length)).toBe(1);
+  expect(errors).toEqual([]);
+});
+// Прокрутка списка медиатеки не сбрасывается перерисовкой (отчёт автора 03.12.2026: на сотнях файлов кидало наверх)
+test('медиатека: прокрутка списка не сбрасывается при событии базы и при выборе', async ({ page, melete, errors }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open({ settings: { upOk: 2 } });
+  await melete.free('F', ['audio']); await page.waitForTimeout(1200);
+  const info = await page.evaluate(async () => {
+    const app = window.__melete || window.app; if (!app || !app.files) return null;
+    for (let i = 0; i < 80; i++) await app.files.add({ id: 'sc' + i, name: 'Файл ' + i + '.wav', size: 3, type: 'audio/wav', kind: 'audio', songs: [], created: Date.now() - i, blob: new Blob(['abc'], { type: 'audio/wav' }) });
+    return true;
+  });
+  test.skip(!info, 'нет доступа к app из страницы');
+  await page.waitForTimeout(800);
+  const sc = await page.evaluate(() => { const l = document.querySelector('.medlib'); let e = l; while (e && e.scrollHeight <= e.clientHeight + 5) e = e.parentElement; if (!e) return null; e.scrollTop = 900; e.setAttribute('data-sc', '1'); return e.scrollTop + ':' + e.className + ':' + (e.id||''); });
+  expect(parseInt(sc)).toBeGreaterThan(300);
+  await page.evaluate(() => { const app = window.__melete || window.app; return app.files.save(app.files.list('audio')[0]); });
+  await page.waitForTimeout(700);
+  const after = await page.evaluate(() => (document.querySelector('.medlib') || {}).scrollTop || -1);
+  expect(after).toBeGreaterThan(300);
   expect(errors).toEqual([]);
 });

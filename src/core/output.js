@@ -189,7 +189,9 @@ export function createOutput({ device, audio, save = () => {}, enabled = true, l
     const r = rx.served.get(e.n);
     if (!r || !r.methods.includes(e.f)) return;
     const fn = r.origs[e.f];
-    if (typeof fn === 'function') fn(...(Array.isArray(e.a) ? e.a : []));
+    if (typeof fn !== 'function') return;
+    rin++; // пришло с другого устройства: движок играет сам (inRaw) и дальше ничего не пересылает
+    try { fn(...(Array.isArray(e.a) ? e.a : [])); } finally { rin--; }
   }
   function rxHalt(cat) { rx.served.forEach((r) => { if (r.cat === cat) safe(() => r.drop && r.drop()); }); }
 

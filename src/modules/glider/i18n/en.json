@@ -4,8 +4,6 @@
   "padRole": "playing surface",
   "padAria": "Glider {range}: moving left lowers the pitch, right raises it; up — {fx}",
   "settings": "Glider settings",
-  "octDown": "Octave down",
-  "octUp": "Octave up",
   "noAudio": "Sound isn’t available in this browser",
   "sound": "Sound",
   "pre.app": "Same as piano",
@@ -121,5 +119,12 @@
   "tab.notes": "Notes",
   "tab.fx": "Effects",
   "tab.look": "Look",
-  "fxLead": "A ready set in one tap. Below, each effect: the switch turns it on, tapping the name opens the details."
+  "fxLead": "A ready set in one tap. Below, each effect: the switch turns it on, tapping the name opens the details.",
+  "rk.lo": "Lowest",
+  "rk.hi": "Highest",
+  "rk.less": "A semitone lower",
+  "rk.more": "A semitone higher",
+  "rk.aria": "Range: drag the edges or the middle",
+  "rk.oct": "{n} oct.",
+  "rk.ftr": "The edges move separately, the middle shifts the whole range; a tap outside moves the nearest edge."
 }

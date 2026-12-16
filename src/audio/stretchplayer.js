@@ -7,7 +7,10 @@
 // loadedmetadata / play / pause / ended / error — модуль медиатеки обращается к обоим одинаково.
 // Дорожки записи (вокал, ударные, бас…) живут внутри узла как Int16, смесь с громкостями считает сам узел на каждом
 // кванте (правка 5 в копии библиотеки) — смена громкости дорожки мгновенна, без пересведения и без разрыва звука.
+import { log } from '../core/log.js';
 import { isHeld } from './context.js';
+import { decodeLogged } from './decode.js';
+import { createMt, attachMtApi, transferOf } from './mtcore.js';
 let loading = null;
 const lib = () => loading || (loading = import('./vendor/signalsmith-stretch.mjs').then((m) => m.default));
 
@@ -74,7 +77,7 @@ export async function createStretchPlayer(c, dest) {
       db = 20 * Math.log10(Math.sqrt(e / buf.length) + 1e-9);
     } catch (e) { err = String((e && e.message) || e); }
     finally {
-      try { stopAll(); await A.node.dropBuffers(); } catch { /* */ }
+      try { stopAll(); await A.node.dropBuffers(); } catch (e) { log('audio', 'замер: буферы растяжки не сброшены — ' + (e && (e.name || e.message) || e), 'w'); }
       try { A.node.disconnect(an); } catch { /* */ }
       A.g.gain.value = was;
     }
@@ -84,7 +87,7 @@ export async function createStretchPlayer(c, dest) {
   const toI16 = (f) => { const o = new Int16Array(f.length); for (let i = 0; i < f.length; i++) { const v = f[i]; o[i] = v >= 1 ? 32767 : v <= -1 ? -32768 : (v * 32767) | 0; } return o; };
   const yieldUI = () => new Promise((r) => setTimeout(r, 0));
   async function decodeI16(blob) {
-    const buf = await c.decodeAudioData(await blob.arrayBuffer());
+    const buf = await decodeLogged(c, await blob.arrayBuffer(), 'плеер с темпом', blob.type);
     const CH = Math.min(2, buf.numberOfChannels), L = toI16(buf.getChannelData(0));
     await yieldUI();
     const R = CH > 1 ? toI16(buf.getChannelData(1)) : L.slice();
@@ -93,6 +96,7 @@ export async function createStretchPlayer(c, dest) {
     return { L, R, len: buf.length };
   }
   async function reset() {
+    if (mt) { try { mt.cancel(true); } catch { /* */ } mt = null; } // мультитрек: отмена загрузки, память дорожек уходит вместе с буферами узла
     parts = null; gains = {}; names = [];
     playing = false; pos = 0; posAt = now(); ended = false;
     stopAll();
@@ -151,14 +155,44 @@ export async function createStretchPlayer(c, dest) {
     return dur;
   };
   p.setMix = (g) => {
+    if (mt) { mt.setGains(g); return; } // мультитрек: громкости по ключам, уровни слева/справа считает mtcore
     gains = { ...gains, ...g };
     if (!parts) return;
     A.node.setGains(names.map((k) => (gains[k] == null ? 1 : gains[k])));
   };
   p.hasParts = () => !!parts;
-  p.dropParts = () => { parts = null; gains = {}; names = []; };
+  p.dropParts = () => { if (mt) { mt.cancel(); mt = null; } parts = null; gains = {}; names = []; };
+  // ── Мультитрек: N дорожек разом (docs/tech/audio.md, «Мультитрек: движок и память») ──
+  // items: [{ key, blob, dur, mono?, level? }]; opts: { gains, tracks:{key:{g,pan,mute}}, solo:[…], onProgress(i, n),
+  // readyAfter (число дорожек, после которых вернуть управление; остальные догружаются), budgetMB, releaseMs, how }
+  // События плеера: mtstatus (detail — статус: n, audible, full, reduced, skipped, failed, usedMB…), mterror {key, reason}
+  let mt = null;
+  const mtBackend = {
+    name: 'растяжка',
+    alloc: async (n, len) => { const d = await A.node.allocParts(n, len); dur = d; return d; },
+    put: async (i, k, part) => { const d = await A.node.putPart(i, part, transferOf(part)); if (d > dur) dur = d; return d; },
+    drop: (i) => A.node.dropPart(i),
+    levels: (gL, gR) => A.node.setGains(gL, gR),
+    release() {},
+  };
+  const mtEmit = (type, detail) => p.dispatchEvent(Object.assign(new Event(type), { detail }));
+  p.loadMulti = async (items, opts = {}) => {
+    const my = ++gen;
+    await reset();
+    if (my !== gen) return 0;
+    const m = createMt({ c, backend: mtBackend, emit: mtEmit });
+    mt = m; parts = true; names = [];
+    let d;
+    try { d = await m.load(items, opts); } catch (e) { if (my === gen) fire('error'); throw e; }
+    if (my !== gen || mt !== m) return 0;
+    dur = d || dur;
+    await refreshLatency();
+    fire('loadedmetadata');
+    return dur;
+  };
+  attachMtApi(p, () => mt);
   p.setPitch = (s = 0, cents = 0, f = false) => { semi = (+s || 0) + (+cents || 0) / 100; formant = !!f; sched({ semitones: semi, formantCompensation: formant }); };
   p.latency = () => lat;
-  p.destroy = () => { gen++; try { stopAll(); A.node.disconnect(); A.g.disconnect(); } catch { /* */ } };
+  p.destroy = () => { gen++; if (mt) { try { mt.cancel(true); } catch { /* */ } mt = null; } try { stopAll(); A.node.disconnect(); A.g.disconnect(); } catch { /* */ } };
   return p;
 }

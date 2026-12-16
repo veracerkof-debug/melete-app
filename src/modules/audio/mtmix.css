@@ -1,0 +1,80 @@
+/* Мультитрек: вид «Дорожки» (mtmix.js) — полосы с волнами, как в студии: шапка слева, общая шкала времени, один бегунок.
+   Цвета — токены темы и палитры (без #hex); «Жидкое стекло» — через --gv-*. */
+.pstems.mt{display:flex;flex-direction:column;overflow:hidden;padding:0;min-height:200px}
+.mtmix{display:flex;flex-direction:column;gap:6px;min-height:0;flex:1;width:100%}
+.mtmix.full{--mth:112px;--mtlh:68px}
+.mtmix.half{--mth:104px;--mtlh:52px}
+.mtbar{display:flex;align-items:center;gap:6px;flex:none;min-width:0}
+.mtpre{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;padding:2px 0;scrollbar-width:none}
+.mtpre::-webkit-scrollbar{display:none}
+.mtp{flex:none;min-height:40px;white-space:nowrap}
+.mtpadd{color:var(--tint-text)}
+.mtbox{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;position:relative;border-radius:var(--r-2);scrollbar-width:thin}
+.mtin{position:relative;display:flex;flex-direction:column;min-width:100%}
+/* шкала времени: липнет к верху, её подпись-угол — к левому краю */
+.mtrul{position:sticky;top:0;z-index:7;display:flex;height:22px;flex:none;background:var(--cell);touch-action:pan-x}
+.mtrh{position:sticky;left:0;z-index:2;flex:none;width:var(--mth);background:inherit}
+.mtrt{position:relative;flex:1;min-width:0;overflow:hidden}
+.mtrt span{position:absolute;top:0;height:100%;padding-left:4px;border-left:1px solid var(--sep);font-size:12px;line-height:22px;color:var(--l2);white-space:nowrap}
+/* полоса */
+.mtlane{--mc:var(--l2);position:relative;display:flex;flex:none;height:var(--mtlh);border-bottom:1px solid var(--sep);color:var(--ink)}
+.mtlane[data-cls=drums]{--mc:var(--c-tech)}
+.mtlane[data-cls=bass]{--mc:var(--tint)}
+.mtlane[data-cls=guitar]{--mc:var(--c-read)}
+.mtlane[data-cls=keys]{--mc:var(--c-ear)}
+.mtlane[data-cls=vocals]{--mc:var(--ok)}
+.mtlane[data-cls=choir]{--mc:color-mix(in srgb,var(--ok) 60%,var(--c-ear))}
+.mtlane[data-cls=strings]{--mc:color-mix(in srgb,var(--c-ear) 55%,var(--ok))}
+.mtlane[data-cls=click],.mtlane[data-cls=guide],.mtlane[data-cls=other]{--mc:var(--l2)}
+.mthd{position:sticky;left:0;z-index:6;flex:none;width:var(--mth);box-sizing:border-box;padding:2px 4px 2px 6px;display:grid;column-gap:4px;row-gap:0;align-items:center;
+  grid-template-columns:1fr;grid-template-rows:1fr auto;grid-template-areas:"nm" "ms";background:var(--cell);border-right:1px solid var(--sep)}
+.mtic{display:none}
+.mtnm{grid-area:nm;display:flex;align-items:center;gap:6px;min-width:0;min-height:30px;text-align:left;font-weight:600;font-size:13px;color:inherit;background:var(--fill2);border-radius:var(--r-1);touch-action:manipulation;padding:0 8px;margin-top:4px}
+.mtnm::before{content:"";flex:none;width:8px;height:8px;border-radius:var(--r-1);background:var(--mc)}
+.mtnt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mtwarn{display:none;color:var(--red);flex:none}
+.mtwarn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mtlane.err .mtwarn{display:inline-flex}
+.mtlane.err .mtnt{color:var(--red)}
+.mtmsb{grid-area:ms;display:flex;gap:6px;padding:4px 0}
+.mtb{position:relative;flex:1;min-width:0;height:28px;border-radius:var(--r-1);font-weight:700;font-size:13px;color:var(--ink);background:var(--fill2);touch-action:manipulation}
+.mtb::after{content:"";position:absolute;inset:-6px -2px}
+.mtm[aria-pressed=true]{background:var(--red);color:var(--on-tint)}
+.mts[aria-pressed=true]{background:var(--tint);color:var(--on-tint)}
+/* волна — блок цвета класса, как клип в студии; рисуется один раз на полосу (canvas), без перерисовки по кадрам */
+.mtwv{position:relative;flex:1;min-width:0;margin:3px 4px 3px 3px;border-radius:var(--r-2);overflow:hidden;color:var(--mc);background:color-mix(in srgb,var(--mc) 15%,var(--cell));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mc) 40%,transparent);touch-action:pan-y;cursor:pointer}
+.mtwv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mtlane.add .mtwv{box-shadow:inset 0 0 0 1px var(--mc),inset 0 0 0 3px color-mix(in srgb,var(--mc) 18%,transparent)}
+.mtlane.mu .mtwv{opacity:.4}
+.mtlane.mu .mtnt{opacity:.55}
+.mtlane.sil .mtwv{opacity:.45}
+.mtlane.sl .mthd{box-shadow:inset 3px 0 0 var(--tint)}
+/* бегунок: один элемент, двигается transform */
+.mtph{position:absolute;top:0;bottom:0;left:0;width:2px;margin-left:-1px;z-index:5;background:var(--tint);pointer-events:none;will-change:transform;transform:translate3d(-9999px,0,0)}
+.mtph::before{content:"";position:absolute;top:0;left:-4px;border:5px solid transparent;border-top-color:var(--tint);border-bottom:0}
+.mtadd{flex:none;width:40px;height:40px}
+.mtadd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.mtstat{flex:none;font-size:13px;text-align:center}
+.mtstat:empty{display:none}
+/* quarter / strip: только наборы и общая громкость */
+.mtmix.mini{flex:none;gap:4px}
+.mtmaster{display:flex;align-items:center;gap:6px;min-height:40px}
+.mtmi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mtmaster input{flex:1;min-width:60px;accent-color:var(--tint)}
+.pane.strip .mtmix.mini,.srow2 .mtmix.mini{flex-direction:row;align-items:center}
+.pane.strip .mtmix.mini .mtpre,.srow2 .mtmix.mini .mtpre{flex:1;min-width:0}
+.pane.strip .mtmaster,.srow2 .mtmaster{flex:0 0 96px}
+/* «Жидкое стекло»: шапка — плитка с кромкой, волна — кромка; текст по --ink */
+html[data-glass] .mthd{box-shadow:var(--gv-tile)}
+html[data-glass] .mtlane.sl .mthd{box-shadow:var(--gv-tile),inset 3px 0 0 var(--tint)}
+html[data-glass] .mtwv{box-shadow:var(--gv-edge)}
+html[data-glass] .mtrt span{color:var(--ink)}
+@media (prefers-reduced-transparency:reduce){.mthd,.mtrul{background:var(--cell)}}
+/* низкое окно (телефон в альбомной ориентации): полосы ниже — дорожек видно больше */
+@media (max-height:480px){
+  .mtmix.full{--mtlh:46px}
+  .mtb{height:24px}
+  .mtnm{min-height:22px}
+}
+/* шторка дорожки: ползунки на всю ширину */
+.cellcol input[data-sheetvol],.cellcol input[data-sheetpan]{width:100%;accent-color:var(--tint)}

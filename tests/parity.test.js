@@ -62,7 +62,9 @@ describe('сверка с прототипом', () => {
   });
 
   it('пустое состояние', () => {
-    expect(blank()).toEqual(JSON.parse(JSON.stringify(L.blank())));
+    const want = JSON.parse(JSON.stringify(L.blank()));
+    want.settings.scale = '10'; // сознательное отличие от прототипа (слово автора 14.12.2026): шкала выученности по умолчанию 1–10
+    expect(blank()).toEqual(want);
   });
 
   it('цвет надписи и шкала выученности', () => {

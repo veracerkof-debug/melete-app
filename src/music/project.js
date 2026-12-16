@@ -1,7 +1,8 @@
 // Студия: проект песни по образцу FL Studio Mobile — плейлист: дорожки (инструменты) и клипы на таймлайне.
 // Чистые функции, без звука и DOM.
 // Дорожка: { id, kind: 'notes' | 'chords' | 'drums' | 'audio', name, color, inst, vol, pan (−1…1), mute, solo, oct, mode, arp, fx }.
-// Клип: { id, tr, at, len, data, gain (0…2), mute, loop, start, semi, rate } — на дорожке tr с доли at длиной len долей;
+// Клип: { id, tr, at, len, data, gain (0…2), mute, loop, start, semi, rate, name?, color? } — на дорожке tr с доли at длиной len долей;
+// name и color — свои у клипа (14.12.2026; нет — как у дорожки);
 // содержимое data — по роду дорожки, кусок на data.bars тактов. loop — кусок повторяется по кругу на всю длину клипа
 // (ритм: растянул — звучит дальше), иначе клип «сплошной» — кусок растёт вместе с клипом, дальше написанного — тишина
 // (соло-партия). start — с какой доли куска начинается клип (разрезали или обрезали начало — ничего не стёрто: потянул
@@ -67,6 +68,83 @@ export function newProject(patch = {}) {
 }
 // spb — точная длина доли, с (петля лупера: такты ровно в длину петли, темп не обязательно целый)
 export const secPerBeat = (p) => (p.spb > 0 ? p.spb : 60 / p.bpm);
+
+/* ---------- карта темпа (смена темпа по ходу песни, 14.12.2026) ---------- */
+// p.tempo = [{ t, bpm }] — с доли t (целой, от 1) играет темп bpm; до первой точки — p.bpm. Время клипов, нот, петли и
+// маркеров — в долях, поэтому смена темпа ничего не сдвигает на столе: сетка — те же доли, а звук (метроном, ноты,
+// записи) идёт по карте. Смены — ступенькой с начала доли (плавного разгона нет). Петля лупера (p.spb) — без карты.
+export const TEMPO_MAX = 64;
+const tempoPts = (p) => (p.spb > 0 || !Array.isArray(p.tempo) ? [] : p.tempo);
+export const hasTempoMap = (p) => tempoPts(p).length > 0;
+// Темп в доле b (уд./мин)
+export function bpmAt(p, b) {
+  if (p.spb > 0) return 60 / p.spb;
+  let v = p.bpm;
+  for (const q of tempoPts(p)) { if (q.t <= b + 1e-9) v = q.bpm; else break; }
+  return v;
+}
+// Длина доли в доле b, с
+export const spbAt = (p, b) => (p.spb > 0 ? p.spb : 60 / bpmAt(p, b));
+// Доля → секунды от начала песни (до нуля — по начальному темпу)
+export function beatSec(p, b) {
+  const pts = tempoPts(p);
+  let s = 0, at = 0, spb = secPerBeat(p);
+  if (b <= 0 || !pts.length) return b * spb;
+  for (const q of pts) { if (q.t >= b) break; s += (q.t - at) * spb; at = q.t; spb = 60 / q.bpm; }
+  return s + (b - at) * spb;
+}
+// Секунды от начала песни → доля
+export function secBeat(p, sec) {
+  const pts = tempoPts(p);
+  let acc = 0, at = 0, spb = secPerBeat(p);
+  if (sec <= 0 || !pts.length) return sec / spb;
+  for (const q of pts) { const seg = (q.t - at) * spb; if (acc + seg > sec) break; acc += seg; at = q.t; spb = 60 / q.bpm; }
+  return at + (sec - acc) / spb;
+}
+// Секунды между долями a и b
+export const secBetween = (p, a, b) => beatSec(p, b) - beatSec(p, a);
+// Точки карты в порядок: целые доли от 1, темп 20…300, без двух в одной доле
+export function normalizeTempo(a, maxT) {
+  const seen = new Set();
+  const out = (Array.isArray(a) ? a : []).filter((q) => q && Number.isFinite(+q.t) && Number.isFinite(+q.bpm))
+    .map((q) => ({ t: Math.max(1, Math.min(maxT, Math.round(+q.t))), bpm: Math.max(20, Math.min(300, Math.round(+q.bpm))) }))
+    .sort((x, y) => x.t - y.t).filter((q) => { if (seen.has(q.t)) return false; seen.add(q.t); return true; }).slice(0, TEMPO_MAX);
+  return out.length ? out : null;
+}
+// Поставить смену темпа в доле t (целой; в той же доле — заменить). → точка или null (предел, начало песни)
+export function setTempoPoint(p, t, bpm) {
+  const T = Math.round(t);
+  if (T < 1) return null;
+  const pts = (p.tempo || []).filter((q) => q.t !== T);
+  if (pts.length >= TEMPO_MAX) return null;
+  const q = { t: T, bpm: Math.max(20, Math.min(300, Math.round(+bpm || p.bpm))) };
+  pts.push(q); pts.sort((x, y) => x.t - y.t);
+  p.tempo = pts;
+  return q;
+}
+export function removeTempoPoint(p, t) {
+  p.tempo = (p.tempo || []).filter((q) => q.t !== Math.round(t));
+  if (!p.tempo.length) delete p.tempo;
+}
+export const tempoPointAt = (p, t, tol = 0.5) => (p.tempo || []).find((q) => Math.abs(q.t - t) <= tol) || null;
+// Ход проигрывания по карте: счёт долей от старта (до петли — как есть, дальше — круги петли loop) ↔ секунды от доли 0.
+// off — доля песни, с которой идёт счёт (один клип по кругу: его начало). Без карты — ровно счёт × длина доли.
+export function playTimeline(p, loop, off = 0) {
+  const S0 = beatSec(p, off), S = (b) => beatSec(p, off + b) - S0, B = (s) => secBeat(p, S0 + s) - off;
+  const Lb = loop.b - loop.a, Sa = S(loop.a), L = S(loop.b) - Sa;
+  return {
+    loopSec: L,
+    // секунды от доли 0 до доли счёта n
+    sec(n) { if (n < loop.a || L <= 0 || Lb <= 0) return S(n); const k = Math.floor((n - loop.a) / Lb), r = n - loop.a - k * Lb; return Sa + k * L + (S(loop.a + r) - Sa); },
+    // доля счёта по секундам от доли 0
+    beat(s) { if (s < Sa || L <= 0 || Lb <= 0) return B(s); const k = Math.floor((s - Sa) / L), r = s - Sa - k * L; return loop.a + k * Lb + (B(Sa + r) - loop.a); },
+    // длина d долей с доли b счёта (в пределах круга), с; длина доли там
+    len: (b, d) => S(b + d) - S(b),
+    spb: (b) => spbAt(p, off + b),
+    // секунды между долями песни (не счёта)
+    abs: (a, b) => beatSec(p, b) - beatSec(p, a),
+  };
+}
 // Длина куска содержимого в долях (у записи — не задана: 0)
 export const dataBeats = (p, d) => (d && d.bars ? d.bars * p.num : 0);
 export const clipsOf = (p, tr) => p.clips.filter((c) => c.tr === tr.id).sort((a, b) => a.at - b.at);
@@ -119,12 +197,16 @@ export function normalizeProject(p) {
     c.rate = Math.max(0.25, Math.min(4, +c.rate || 1));
     if (tr.kind === 'audio' || tr.kind === 'drums') c.semi = 0;
     if (tr.kind === 'audio') c.rate = 1;
+    if (c.name) c.name = String(c.name).slice(0, 30); else delete c.name;
+    if (!COLORS.includes(c.color)) delete c.color;
     fitPiece(p, tr, c);
     return c;
   }).sort((a, b) => a.at - b.at);
   const maxB = SONG_BARS_MAX * p.num, snapQ = (x) => Math.max(0, Math.min(maxB, Math.round((+x || 0) * 64) / 64));
   p.region = p.region && Number.isFinite(+p.region.a) && Number.isFinite(+p.region.b) && +p.region.b - +p.region.a >= STEP ? { a: snapQ(p.region.a), b: snapQ(p.region.b) } : null;
   if (p.region && p.region.b <= p.region.a) p.region = null;
+  p.tempo = normalizeTempo(p.tempo, maxB);
+  if (!p.tempo) delete p.tempo;
   p.marks = (Array.isArray(p.marks) ? p.marks : []).filter((m) => m && Number.isFinite(+m.t)).map((m) => ({ t: snapQ(m.t), name: String(m.name || '').slice(0, 30) })).sort((a, b) => a.t - b.t).slice(0, 64);
   delete p.bars; delete p.loop; delete p.patterns; delete p.song; delete p.cur;
   return p;
@@ -275,8 +357,8 @@ export function resizeClip(p, c, len, grid = 1) {
 export function trimClipStart(p, c, at, grid = 1) {
   const g = grid > 0 ? grid : 1 / TQ, end = c.at + c.len, audio = c.data && c.data.fileId !== undefined;
   let nat = Math.max(0, Math.min(end - g, snapBeat(at, grid)));
-  if (audio) nat = Math.max(nat, tq(c.at - (c.data.off || 0) / secPerBeat(p))); // раньше начала файла — нечего открыть
-  if (audio) c.data.off = Math.max(0, (c.data.off || 0) + (nat - c.at) * secPerBeat(p));
+  if (audio) nat = Math.max(nat, tq(secBeat(p, beatSec(p, c.at) - (c.data.off || 0)))); // раньше начала файла — нечего открыть
+  if (audio) c.data.off = Math.max(0, (c.data.off || 0) + secBetween(p, c.at, nat));
   else c.start = tq((c.start || 0) + (nat - c.at) * (c.rate || 1));
   c.at = nat; c.len = end - nat;
 }
@@ -287,12 +369,14 @@ export function pasteClip(p, src, tr, at, grid = 1) {
   c.gain = src.gain == null ? 1 : src.gain; c.mute = false;
   if (src.loop != null) c.loop = !!src.loop;
   c.start = src.start || 0; c.semi = src.semi || 0; c.rate = src.rate || 1;
+  if (src.name) c.name = src.name;
+  if (src.color) c.color = src.color;
   c.at = Math.min(SONG_BARS_MAX * p.num - c.len, c.at);
   p.clips.push(c); p.clips.sort((a, b) => a.at - b.at);
   return c;
 }
 // Слепок клипа для буфера обмена (род дорожки — чтобы вставлять только на такую же)
-export const clipCopy = (p, c) => ({ kind: trackOf(p, c).kind, len: c.len, gain: c.gain, loop: c.loop, start: c.start || 0, semi: c.semi || 0, rate: c.rate || 1, data: JSON.parse(JSON.stringify(c.data)) });
+export const clipCopy = (p, c) => ({ kind: trackOf(p, c).kind, len: c.len, gain: c.gain, loop: c.loop, start: c.start || 0, semi: c.semi || 0, rate: c.rate || 1, ...(c.name ? { name: c.name } : {}), ...(c.color ? { color: c.color } : {}), data: JSON.parse(JSON.stringify(c.data)) });
 // Петля: отрезок [a, b) в долях (по сетке), не короче шага; a ≥ b или не числа — снять
 export function setRegion(p, a, b, grid = 1) {
   const A = snapBeat(Math.min(a, b), grid), B = snapBeat(Math.max(a, b), grid);
@@ -368,7 +452,7 @@ export function splitClip(p, c, t, grid = 1) {
   const cut = snapBeat(t, grid);
   if (cut <= c.at || cut >= c.at + c.len || p.clips.length >= CLIPS_MAX) return null;
   const n = { ...c, id: 'cl' + uid(), at: cut, len: c.at + c.len - cut, data: JSON.parse(JSON.stringify(c.data)) };
-  if (n.data.fileId !== undefined) n.data.off = (c.data.off || 0) + (cut - c.at) * secPerBeat(p);
+  if (n.data.fileId !== undefined) n.data.off = (c.data.off || 0) + secBetween(p, c.at, cut);
   else n.start = tq((c.start || 0) + (cut - c.at) * (c.rate || 1)); // вторая часть — с того же места куска, ничего не стёрто
   c.len = cut - c.at;
   p.clips.push(n); p.clips.sort((a, b) => a.at - b.at);
@@ -390,13 +474,71 @@ export function cutRange(p, a, b) {
     if (Array.isArray(pts)) tr.auto[k] = pts.filter((x) => x.t < a || x.t >= b).map((x) => (x.t >= b ? { ...x, t: tq(x.t - d) } : x));
   }));
   if (Array.isArray(p.marks)) p.marks = p.marks.filter((m) => m.t < a || m.t >= b).map((m) => (m.t >= b ? { ...m, t: tq(m.t - d) } : m));
+  if (Array.isArray(p.tempo)) { // смены темпа: после отрезка — влево; внутри — последняя встаёт на его начало (дальше играет тот же темп)
+    const inside = p.tempo.filter((q) => q.t >= a && q.t < b).at(-1);
+    let pts = [...p.tempo.filter((q) => q.t < a), ...(inside ? [{ t: a, bpm: inside.bpm }] : []), ...p.tempo.filter((q) => q.t >= b).map((q) => ({ ...q, t: q.t - d }))];
+    pts = pts.filter((q, k) => !pts.slice(k + 1).some((z) => Math.round(z.t) === Math.round(q.t))); // в одной доле — позднее
+    const head = pts.filter((q) => q.t < 0.5).at(-1); // на самое начало песни — это начальный темп
+    if (head) p.bpm = head.bpm;
+    p.tempo = normalizeTempo(pts.filter((q) => q.t >= 0.5), SONG_BARS_MAX * p.num);
+    if (!p.tempo) delete p.tempo;
+  }
   if (p.region) setRegion(p);
   p.clips.sort((x, y) => x.at - y.at);
   return before - p.clips.length;
 }
+/* ---------- группа клипов (выделение рамкой и касаниями) ---------- */
+
+// Клипы, задетые прямоугольником: доли [a, b) и ряды дорожек r0…r1 (рамка выделения) → id
+export function clipsInBox(p, a, b, r0, r1) {
+  const A = Math.min(a, b), B = Math.max(a, b), R0 = Math.min(r0, r1), R1 = Math.max(r0, r1);
+  return p.clips.filter((c) => { const i = p.tracks.findIndex((t) => t.id === c.tr); return i >= R0 && i <= R1 && c.at + c.len > A && c.at < B; }).map((c) => c.id);
+}
+// Перенести группу: group — [{ c, at0, row0, tr0 }] (место до переноса); сдвиг dt долей и dRow рядов. Группа не уходит
+// раньше нуля (сдвиг влево — до упора первого клипа); клип, чей новый ряд другого рода, остаётся на своей дорожке
+export function moveClips(p, group, dt, dRow = 0) {
+  if (!group.length) return 0;
+  const shift = Math.max(-Math.min(...group.map((x) => x.at0)), dt);
+  group.forEach((x) => { const to = p.tracks[x.row0 + dRow], from = trackOf(p, x.c); moveClip(p, x.c, x.at0 + shift, to && from && to.kind === from.kind ? to.id : x.tr0, 0); });
+  p.clips.sort((x, y) => x.at - y.at);
+  return shift;
+}
+// Повторить группу следом: копии всех — сразу за концом группы, расстановка между ними та же (один клип — как dupClip).
+// → копии (сколько поместилось до предела клипов)
+export function dupClips(p, cs) {
+  if (!cs.length) return [];
+  const a0 = Math.min(...cs.map((c) => c.at)), span = Math.max(...cs.map((c) => c.at + c.len)) - a0, out = [];
+  cs.slice().sort((x, y) => x.at - y.at).forEach((c) => {
+    if (p.clips.length >= CLIPS_MAX || c.at + span + c.len > SONG_BARS_MAX * p.num + 1e-9) return;
+    const n = { ...c, id: 'cl' + uid(), at: tq(c.at + span), data: JSON.parse(JSON.stringify(c.data)) };
+    p.clips.push(n); out.push(n);
+  });
+  p.clips.sort((x, y) => x.at - y.at);
+  return out;
+}
+
+/* ---------- растяжение записи (time-stretch, новый файл со скоростью rate) ---------- */
+
+// Клип-запись после растяжения файла в rate раз (2 — вдвое быстрее): место в файле, дубли и длина на столе — под новую
+// скорость; длина — по карте темпа (тот же звук становится в rate раз короче по времени)
+export function stretchedClip(p, c, rate) {
+  const r = Math.max(0.25, Math.min(4, +rate || 1)), sec = secBetween(p, c.at, c.at + c.len) / r;
+  c.data.off = (c.data.off || 0) / r;
+  if (Array.isArray(c.data.takes)) c.data.takes = c.data.takes.map((x) => Math.round((x / r) * 1e4) / 1e4);
+  c.len = Math.max(1 / TQ, tq(secBeat(p, beatSec(p, c.at) + sec) - c.at));
+  return c;
+}
+// «Ровно в такты»: скорость, с которой то, что звучит в клипе, займёт ближайшее целое число тактов (не меньше такта).
+// → { rate, bars } или null (уже ровно или нужно растянуть больше чем вдвое)
+export function fitBarsRate(p, c) {
+  const bars = Math.max(1, Math.round(c.len / p.num)), target = bars * p.num;
+  const rate = secBetween(p, c.at, c.at + c.len) / secBetween(p, c.at, c.at + target);
+  if (!Number.isFinite(rate) || Math.abs(rate - 1) < 0.002 || rate < 0.5 || rate > 2) return null;
+  return { rate: Math.round(rate * 1e4) / 1e4, bars };
+}
 // Сдвинуть клип на ms миллисекунд (тонкая подгонка, мимо сетки)
 export function nudgeClip(p, c, ms) {
-  c.at = tq(Math.max(0, Math.min(SONG_BARS_MAX * p.num - c.len, c.at + ms / 1000 / secPerBeat(p))));
+  c.at = tq(Math.max(0, Math.min(SONG_BARS_MAX * p.num - c.len, secBeat(p, beatSec(p, c.at) + ms / 1000))));
 }
 
 /* ---------- ноты (содержимое d = { bars, notes }) ---------- */
@@ -558,7 +700,8 @@ export function songNotes(p, onlyClip = null) {
 export function projectEvents(p, onlyClip = null) {
   const spb = secPerBeat(p), ev = [];
   let id = 0;
-  songNotes(p, onlyClip).forEach((n) => { if (n.tr.mute) return; const g = 'n' + id++; ev.push({ t: n.t * spb, k: 'on', id: g, m: n.m, v: Math.min(1, n.v * n.tr.vol * (n.gain || 1)) }); ev.push({ t: (n.t + n.d) * spb, k: 'off', id: g }); });
+  const T = onlyClip ? (b) => b * spb : (b) => beatSec(p, b); // песня — по карте темпа
+  songNotes(p, onlyClip).forEach((n) => { if (n.tr.mute) return; const g = 'n' + id++; ev.push({ t: T(n.t), k: 'on', id: g, m: n.m, v: Math.min(1, n.v * n.tr.vol * (n.gain || 1)) }); ev.push({ t: T(n.t + n.d), k: 'off', id: g }); });
   return ev.sort((a, b) => a.t - b.t || (a.k === 'off' ? -1 : 1));
 }
 
