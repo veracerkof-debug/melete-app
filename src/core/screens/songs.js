@@ -177,14 +177,17 @@ export function libraryHTML(app, view) {
     if (x.head) return headHTML(x.head, sv.mode);
     const { s, st: ss } = x, edges = edgeColors(L, s);
     const sub = [s.artist, sv.min && !st.toolsOnly && ss.total ? fmtDur(ss.total) : ''].filter(Boolean).join(' · ');
+    // теги — цветные точки в строке исполнителя (16.12.2026: полоса цвета у края карточки выглядела криво); без тега — точек нет
+    const dots = '<span class="sedge" aria-hidden="true">' + edges.map((c) => '<i' + (c === 'var(--l3)' ? ' class="z"' : '') + ' style="background:' + c + '"></i>').join('') + '</span>';
+    const tagged = edges[0] !== 'var(--l3)', stl = dk ? esc(sub || noArtist) : sub || tagged ? dots + (sub ? '<span class="stt">' + esc(sub) + '</span>' : '') : '';
     return '<button class="stile3' + (sel && sel.has(s.id) ? ' sel' : '') + (prevId === s.id ? ' cur' : '') + '" data-song="' + s.id + '"' + (sel ? ' role="checkbox" aria-checked="' + sel.has(s.id) + '"' : '') + '>' +
-      '<span class="sedge" aria-hidden="true">' + edges.map((c) => '<i style="background:' + c + '"></i>').join('') + '</span>' + (dk ? rowKeyHTML(s) : '') +
-      '<div class="grow"><div class="ttl">' + esc(s.title) + '</div><div class="st">' + esc(sub || (dk ? noArtist : '') || '\u00a0') + '</div></div>' + (dk ? rowColsHTML(s) : '') +
+      (dk || !stl ? dots : '') + (dk ? rowKeyHTML(s) : '') +
+      '<div class="grow"><div class="ttl">' + esc(s.title) + '</div>' + (stl ? '<div class="st">' + stl + '</div>' : '') + '</div>' + (dk ? rowColsHTML(s) : '') +
       '<div class="val">' + (sv.key ? '<span class="skey num">' + esc(keyBadge(s)) + '</span>' : '') + (sv.bars ? barsHTML(getPct(s), scaleOf(app.store.state.settings)) : '') + '</div></button>';
   };
   view.moreRows = lazy ? () => { const part = seq.slice(at, at + LAZY_STEP); at += part.length; view.lim = at; return { html: part.map(rowHTML).join(''), done: at >= seq.length }; } : null;
   const rail = gr ? railHTML(gr.rail, sv.mode) : '';
-  return h + archBar + dupBar + selBar + (dk ? '<div class="dlib"><div class="dlist">' : '') + '<div class="slist' + (gr ? ' railed' : '') + '">' + (lazy ? seq.slice(0, at) : seq).map(rowHTML).join('') + (lazy && at < seq.length ? '<div class="slmore" aria-hidden="true"></div>' : '') + '</div>' + rail + (dk ? '</div>' + (sel ? '' : previewHTML(app.store.songById(prevId))) + '</div>' : '') + selAct;
+  return h + archBar + dupBar + selBar + (dk ? '<div class="dlib"><div class="dlist">' : '') + '<div class="slist lib' + (gr ? ' railed' : '') + '">' + (lazy ? seq.slice(0, at) : seq).map(rowHTML).join('') + (lazy && at < seq.length ? '<div class="slmore" aria-hidden="true"></div>' : '') + '</div>' + rail + (dk ? '</div>' + (sel ? '' : previewHTML(app.store.songById(prevId))) + '</div>' : '') + selAct;
 }
 
 /* ---------- карточка песни ---------- */

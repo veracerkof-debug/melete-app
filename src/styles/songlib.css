@@ -22,14 +22,23 @@
 .slchip .cdot{width:9px;height:9px}
 .slchip svg{width:16px;height:16px}
 
-/* карточка: цвет края — теги (у двух тегов — два цвета); жанр больше не красит карточку */
+/* строки (16.12.2026, переосмысление по слову автора): песни раздела — одна скруглённая группа со строками через тонкую линию,
+   как в списках iOS, вместо отдельных карточек с цветной полосой у края; теги — точки перед исполнителем */
+.slist.lib{gap:0}
 .slist>.stile3:not(.sel){background:var(--cell)}
 .slist>.stile3::before{content:none}
-.slist>.stile3{min-height:68px;gap:10px;padding:0 12px 0 16px;contain-intrinsic-size:auto 68px}
-.sedge{position:absolute;left:0;top:0;bottom:0;width:5px;display:flex;flex-direction:column}
-.sedge i{flex:1}
-.stile3 .val{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
-.skey{min-width:34px;height:26px;padding:0 8px;box-sizing:border-box;border-radius:var(--r-2);background:var(--fill);color:var(--ink);font-size:var(--fs-4);font-weight:800;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.slist>.stile3{min-height:62px;gap:12px;padding:8px 14px 8px 16px;contain-intrinsic-size:auto 62px}
+html:not(.desk) .slist.lib>.stile3{border-radius:0}
+html:not(.desk) .slist.lib>.stile3:first-child,html:not(.desk) .slist.lib>:is(.slhd,.swbg:first-child)+.stile3,html:not(.desk) .slist.lib>.slhd+.swbg+.stile3{border-top-left-radius:var(--r-3);border-top-right-radius:var(--r-3)}
+html:not(.desk) .slist.lib>.stile3:last-child,html:not(.desk) .slist.lib>.stile3:has(+ :is(.slhd,.slmore)){border-bottom-left-radius:var(--r-3);border-bottom-right-radius:var(--r-3)}
+html:not(.desk) .slist.lib>.stile3+.stile3::after,html:not(.desk) .slist.lib>.stile3+.swbg+.stile3::after{content:"";position:absolute;left:16px;right:0;top:0;height:1px;transform:scaleY(.5);transform-origin:0 0;background:var(--sep);pointer-events:none}
+html:not(.desk) .slist.lib:not(.railed)>.stile3:first-child{margin-top:4px}
+.stile3 .sedge{display:inline-flex;gap:3px;align-items:center;flex:none;margin-right:6px;vertical-align:1px}
+.stile3>.sedge{display:none}
+.sedge i{width:7px;height:7px;border-radius:50%;display:block}
+.sedge i.z{display:none}
+.stile3 .val{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.skey{min-width:32px;height:24px;padding:0 8px;box-sizing:border-box;border-radius:var(--r-pill);background:var(--fill);color:var(--ink);font-size:var(--fs-3);font-weight:700;display:flex;align-items:center;justify-content:center;white-space:nowrap}
 .sbars{display:flex;gap:2px;align-items:flex-end;height:9px}
 .sbars i{width:4px;border-radius:2px;background:var(--fill2)}
 .sbars i:nth-child(1){height:4px}.sbars i:nth-child(2){height:5px}.sbars i:nth-child(3){height:6px}.sbars i:nth-child(4){height:7px}.sbars i:nth-child(5){height:9px}
@@ -37,24 +46,26 @@
 .sbars.ten{gap:1px}.sbars.ten i{width:3px}
 .sbars.ten i:nth-child(n){height:4px}.sbars.ten i:nth-child(n+3){height:5px}.sbars.ten i:nth-child(n+5){height:6px}.sbars.ten i:nth-child(n+7){height:7px}.sbars.ten i:nth-child(n+9){height:9px}
 .sbars.pct{height:auto;font-size:var(--fs-2);font-weight:700;color:var(--tint-text)}
-.slist>.stile3 .ttl{font-size:var(--fs-6);font-weight:700}
-.slist>.stile3 .st{font-size:var(--fs-3);font-weight:600;margin-top:2px}
+.slist>.stile3 .ttl{font-size:var(--fs-6);font-weight:650;line-height:1.25}
+.slist>.stile3 .st{font-size:var(--fs-3);font-weight:500;margin-top:3px;line-height:1.2}
 html.desk .sedge,:root[data-style="mono"] .sedge{display:none}
 
-/* заголовки разделов — липнут к верхнему краю */
-.slhd{position:sticky;top:0;z-index:2;height:30px;display:flex;align-items:center;gap:8px;padding:0 4px;background:var(--bg);font-size:var(--fs-3);font-weight:800;letter-spacing:.3px;color:var(--tint-text)}
-.slhd.tgm{color:var(--ink)}
-.slhd b{color:var(--l2);font-weight:700}
+/* заголовки разделов — липнут к верхнему краю; буква — над первой строкой группы */
+.slhd{position:sticky;top:0;z-index:2;height:34px;display:flex;align-items:flex-end;gap:6px;padding:0 16px 6px;background:var(--bg);font-size:var(--fs-3);font-weight:700;letter-spacing:.02em;color:var(--l2)}
+.slhd:first-child{height:28px}
+.slhd>span{color:var(--ink)}
+.slhd.tgm>span{color:var(--ink)}
+.slhd b{color:var(--l3);font-weight:600}
 
-/* полоса букв: слева, с отступом от края — край экрана остаётся системному «Назад» */
-.slist.railed{padding-left:50px}
-.arail{position:fixed;left:max(16px,env(safe-area-inset-left,0px));width:36px;display:flex;flex-direction:column;align-items:stretch;touch-action:none;user-select:none;-webkit-user-select:none;z-index:15}
-.arail>span{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;font-size:var(--fs-1);font-weight:800;line-height:1;color:var(--l3);transition:transform .08s}
-.arail>span.has{color:var(--ink)}
-.arail>span.on{color:var(--tint-text);transform:scale(1.4)}
-.arail>span i{width:10px;height:10px;border-radius:50%;display:block}
+/* полоса букв: узкая колонка слева, с отступом от края — край экрана остаётся системному «Назад» */
+.slist.railed{padding-left:26px}
+.arail{position:fixed;left:max(12px,env(safe-area-inset-left,0px));width:26px;display:flex;flex-direction:column;align-items:stretch;touch-action:none;user-select:none;-webkit-user-select:none;z-index:15}
+.arail>span{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;line-height:1;color:var(--l3);transition:transform .08s}
+.arail>span.has{color:var(--tint-text)}
+.arail>span.on{color:var(--ink);transform:scale(1.35)}
+.arail>span i{width:8px;height:8px;border-radius:50%;display:block}
 @media (max-height:560px){.arail:not(.tgm)>span:nth-child(even):not(.on){visibility:hidden}}
-.abub{position:fixed;left:64px;min-width:58px;height:58px;margin-top:-29px;padding:0 14px;box-sizing:border-box;border-radius:var(--r-4);background:var(--tint);color:var(--on-tint);font-size:var(--fs-8);font-weight:800;display:flex;align-items:center;justify-content:center;z-index:16;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+.abub{position:fixed;left:52px;min-width:58px;height:58px;margin-top:-29px;padding:0 14px;box-sizing:border-box;border-radius:var(--r-4);background:var(--tint);color:var(--on-tint);font-size:var(--fs-8);font-weight:800;display:flex;align-items:center;justify-content:center;z-index:16;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
 .abub[hidden]{display:none}
 
 /* шторка «Вид списка» */

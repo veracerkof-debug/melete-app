@@ -1,0 +1,15 @@
+# Сквозные проверки экранов, вид которых правится (запускаются в shots.yml после снимков)
+tests/e2e/songcats.spec.js
+tests/e2e/songrail.spec.js
+tests/e2e/songarchive.spec.js
+tests/e2e/rvchip.spec.js
+tests/e2e/desksongs.spec.js
+tests/e2e/notebook.spec.js
+tests/e2e/nbbar.spec.js
+tests/e2e/notebookgraph.spec.js
+tests/e2e/notebookmedia.spec.js
+tests/e2e/livenotes.spec.js
+tests/e2e/livenotes2.spec.js
+tests/e2e/songs.spec.js
+tests/e2e/songsel.spec.js
+tests/e2e/songswipe.spec.js
