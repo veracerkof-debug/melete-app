@@ -1,0 +1,53 @@
+# Снимки экранов для правок вида (tests/shots/): список песен и «Блокнот» в светлой и тёмной теме — артефакт «shots».
+name: Shots (look)
+
+on:
+  push:
+    branches: ['claude/*-look', 'claude/*-look-*']
+  workflow_dispatch:
+
+permissions:
+  contents: write   # снимки кладутся в ветку claude/shots-store (артефакты не всем удобно скачивать)
+
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Снимки
+        run: mkdir -p shots && npx playwright test -c tests/shots/shots.config.js
+        env:
+          CI: 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
+          retention-days: 14
+      - name: Снимки в ветку claude/shots-store (папка — имя ветки)
+        if: always()
+        run: |
+          d=$(echo "$GITHUB_REF_NAME" | tr '/' '_')
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          if git ls-remote --exit-code origin refs/heads/claude/shots-store >/dev/null; then
+            git fetch -q --depth=1 origin claude/shots-store && git worktree add -q --detach /tmp/st FETCH_HEAD
+          else
+            git worktree add -q --orphan -b shots-store /tmp/st
+          fi
+          rm -rf "/tmp/st/$d" && mkdir -p "/tmp/st/$d" && cp shots/*.png "/tmp/st/$d/"
+          cd /tmp/st && git add -A && git commit -qm "Снимки: $GITHUB_REF_NAME ${GITHUB_SHA::7}" && git push -q origin HEAD:refs/heads/claude/shots-store
+      # сквозные проверки тех экранов, что правились (список — tests/shots/related.txt; полный прогон — e2e.yml)
+      - name: Связанные проверки
+        if: always()
+        run: |
+          npx playwright test $(grep -v '^#' tests/shots/related.txt | grep -v '^$' | tr '\n' ' ')
+          npx playwright test tests/e2e/adapt.spec.js -g 'песни — теги'
+        env:
+          CI: 1
