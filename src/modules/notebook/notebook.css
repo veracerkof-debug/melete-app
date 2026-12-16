@@ -346,7 +346,7 @@ mark.hl{border-radius:var(--r-1);color:inherit;padding:0 1px}
 .nbb.h3 .nbv,.nbb.h3 .nbt{font-size:calc(var(--fs-6) * var(--nbfs));font-weight:700;padding-top:var(--sp-2)}
 .nbb.quote .nbx{border-left:3px solid color-mix(in srgb,var(--tint) 70%,transparent);padding-left:var(--sp-3);margin:2px 0}
 .nbb.quote .nbv,.nbb.quote .nbt{font-style:normal;color:var(--l2)}
-.nbb.callout .nbx{background:color-mix(in srgb,var(--tint) 10%,var(--cell));border-radius:var(--r-3);padding:var(--sp-2) var(--sp-3);margin:4px 0;box-shadow:inset 3px 0 0 color-mix(in srgb,var(--tint) 65%,transparent)}
+.nbb.callout .nbx{background:color-mix(in srgb,var(--tint) 13%,var(--cell));border-radius:var(--r-3);padding:var(--sp-2) var(--sp-3);margin:4px 0}
 .nbb.code .nbx,.nbb.chords .nbx{background:var(--cell);border-radius:var(--r-3);padding:var(--sp-2) var(--sp-3);margin:4px 0;box-shadow:inset 0 0 0 1px var(--sep)}
 .nbch{background:none;padding:0}
 .nbhr hr{margin:var(--sp-2) 0}
@@ -359,7 +359,7 @@ mark.hl{border-radius:var(--r-1);color:inherit;padding:0 1px}
 .nbchip{font-size:var(--fs-4);padding:1px var(--sp-2)}
 .nbtail{padding:var(--sp-5) 0 0 26px}
 .nbtail .nbsec,.nbl>.nbsec,.nbside .nbsec{text-transform:none;letter-spacing:0;font-size:var(--fs-3);font-weight:700;color:var(--l2)}
-.nbtail .nbsec{padding:var(--sp-3) var(--sp-4) var(--sp-2)}
+.nbtail .nbsec{padding:var(--sp-3) var(--sp-1) var(--sp-2)}
 .nbsubs .nbadd{min-height:48px;padding:0 var(--sp-4);border-radius:0;position:relative;color:var(--tint-text);font-weight:600}
 .nbsubs .nbadd svg{width:20px;height:20px}
 .nbb.sub .nbsubs{margin:4px 0}
