@@ -27,7 +27,7 @@ const PAGES = [
   { id: 'p5', title: 'Заметки с урока', createdAt: NOW - 5e6, updatedAt: NOW - 2e6, blocks: [b('p', 'Кисть расслабить, локоть не поднимать.')] },
 ];
 
-async function shot(page, name) { await page.waitForTimeout(500); await page.screenshot({ path: ROOT + 'shots/' + name + '.png' }); }
+async function shot(page, name) { await page.waitForTimeout(500); await page.evaluate(() => document.querySelectorAll('.toast, .toasts, [role="status"].show').forEach((x) => x.remove())); await page.screenshot({ path: ROOT + 'shots/' + name + '.png' }); }
 
 for (const theme of ['light', 'dark']) {
   test('снимки ' + theme, async ({ page, melete }) => {

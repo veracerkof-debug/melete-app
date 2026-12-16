@@ -25,6 +25,13 @@ jobs:
         run: mkdir -p shots && npx playwright test -c tests/shots/shots.config.js
         env:
           CI: 1
+      # сквозные проверки тех экранов, что правились (список — tests/shots/related.txt; полный прогон — e2e.yml)
+      - name: Связанные проверки
+        if: always()
+        run: |
+          npx playwright test $(grep -v '^#' tests/shots/related.txt | grep -v '^$' | tr '\n' ' ')
+        env:
+          CI: 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:

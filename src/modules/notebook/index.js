@@ -192,13 +192,20 @@ function listBody() {
   const all = pages();
   if (!all.length) return templateIds(ctx.church, hasEvents()).map((id) => '<div class="nbc" role="button" tabindex="0" data-tpl="' + id + '"><div class="nbct"><b>' + esc(tplName(id)) + '</b></div></div>').join('');
   const list = searchPages(order === 'own' ? treeOrder(all) : sortPages(all), q);
-  return list.length ? list.map(cardHTML).join('') : '<div class="nbnone">' + esc(T('noMatch')) + '</div>';
+  if (!list.length) return '<div class="nbnone">' + esc(T('noMatch')) + '</div>';
+  // страницы — скруглёнными группами со строками через тонкую линию (16.12.2026); закреплённые — своей группой сверху
+  const grp = (ps) => '<div class="nbgrp">' + ps.map(cardHTML).join('') + '</div>', sec = (k) => '<div class="nbsec">' + esc(T(k)) + '</div>';
+  const pin = q || order === 'own' ? [] : list.filter((p) => p.pinned), rest = pin.length ? list.filter((p) => !p.pinned) : list;
+  return (pin.length ? sec('side.fav') + grp(pin) + (rest.length ? sec('side.pages') : '') : '') + (rest.length ? grp(rest) : '');
 }
 function renderList() {
   root.dataset.view = 'list';
-  main.innerHTML = '<div class="nbhead">' + ctx.ui.icb('data-x="side"', I.menu, T('side.open'), 'nbmenu') + '<label class="nbsearch"><input type="search" data-f="q" value="' + esc(q) + '" placeholder="' + esc(T('search')) + '" aria-label="' + esc(T('search')) + '" enterkeyhint="search" autocomplete="off"></label>' +
-    (pages().length > 1 ? ctx.ui.icb('data-x="order" aria-pressed="' + (order === 'own') + '"', I.sort, T(order === 'own' ? 'order.own' : 'order.recent'), 'nbord' + (order === 'own' ? ' on' : '')) : '') +
-    ctx.ui.icb('data-x="graph"', I.graph, T('graph.title')) + ctx.ui.icb('data-x="new"', I.plus, T('new')) + '</div><div class="nbl" data-list>' + listBody() + '</div>';
+  // шапка (16.12.2026): «Блокнот N» крупно, справа порядок, связи и «+»; ниже — поиск во всю ширину
+  const n = pages().length;
+  main.innerHTML = '<div class="nbhead"><div class="nbhrow">' + ctx.ui.icb('data-x="side"', I.menu, T('side.open'), 'nbmenu') + '<div class="nbht"><span>' + esc(T('name')) + '</span>' + (n ? '<b class="num">' + n + '</b>' : '') + '</div>' +
+    (n > 1 ? ctx.ui.icb('data-x="order" aria-pressed="' + (order === 'own') + '"', I.sort, T(order === 'own' ? 'order.own' : 'order.recent'), 'nbord' + (order === 'own' ? ' on' : '')) : '') +
+    ctx.ui.icb('data-x="graph"', I.graph, T('graph.title')) + ctx.ui.icb('data-x="new"', I.plus, T('new'), 'nbplus') + '</div>' +
+    (n ? '<label class="nbsearch">' + I.search + '<input type="search" data-f="q" value="' + esc(q) + '" placeholder="' + esc(T('search')) + '" aria-label="' + esc(T('search')) + '" enterkeyhint="search" autocomplete="off"></label>' : '') + '</div><div class="nbl" data-list>' + listBody() + '</div>';
 }
 function refreshList() { const l = root.querySelector('[data-list]'); if (l) l.innerHTML = listBody(); }
 
@@ -221,10 +228,10 @@ function topHTML(p) {
 }
 function progHTML(p) {
   const { done, total } = doneCount(p);
-  return total ? '<span class="nbprog' + (done === total ? ' all' : '') + '" data-prog><i style="width:' + Math.round(done / total * 100) + '%"></i><b>' + esc(T('tasks', { done, total })) + '</b></span>' : '<span data-prog></span>';
+  return total ? '<span class="nbprog' + (done === total ? ' all' : '') + '" data-prog><span class="nbpt"><i style="width:' + Math.round(done / total * 100) + '%"></i></span><b>' + esc(T('tasks', { done, total })) + '</b></span>' : '<span data-prog></span>';
 }
 function headHTML(p) {
-  return '<div class="nbhd"><button type="button" class="nbic" data-x="icon" aria-label="' + esc(T('icon.title')) + '">' + pageIcon(p) + '</button>' +
+  return '<div class="nbhd' + (p.icon ? ' em' : '') + '"><button type="button" class="nbic" data-x="icon" aria-label="' + esc(T('icon.title')) + '">' + pageIcon(p) + '</button>' +
     '<input class="nbtitle" data-f="title" value="' + esc(p.title) + '" placeholder="' + esc(T('titlePh')) + '" aria-label="' + esc(T('titlePh')) + '" maxlength="' + LIMITS.title + '" enterkeyhint="next" autocomplete="off"' + (read ? ' readonly' : '') + '></div>' + progHTML(p);
 }
 
