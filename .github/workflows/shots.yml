@@ -25,14 +25,6 @@ jobs:
         run: mkdir -p shots && npx playwright test -c tests/shots/shots.config.js
         env:
           CI: 1
-      # сквозные проверки тех экранов, что правились (список — tests/shots/related.txt; полный прогон — e2e.yml)
-      - name: Связанные проверки
-        if: always()
-        run: |
-          npx playwright test $(grep -v '^#' tests/shots/related.txt | grep -v '^$' | tr '\n' ' ')
-          npx playwright test tests/e2e/adapt.spec.js -g 'песни — теги'
-        env:
-          CI: 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -51,3 +43,11 @@ jobs:
           fi
           rm -rf "/tmp/st/$d" && mkdir -p "/tmp/st/$d" && cp shots/*.png "/tmp/st/$d/"
           cd /tmp/st && git add -A && git commit -qm "Снимки: $GITHUB_REF_NAME ${GITHUB_SHA::7}" && git push -q origin HEAD:refs/heads/claude/shots-store
+      # сквозные проверки тех экранов, что правились (список — tests/shots/related.txt; полный прогон — e2e.yml)
+      - name: Связанные проверки
+        if: always()
+        run: |
+          npx playwright test $(grep -v '^#' tests/shots/related.txt | grep -v '^$' | tr '\n' ' ')
+          npx playwright test tests/e2e/adapt.spec.js -g 'песни — теги'
+        env:
+          CI: 1

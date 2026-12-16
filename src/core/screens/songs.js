@@ -179,10 +179,12 @@ export function libraryHTML(app, view) {
     const sub = [s.artist, sv.min && !st.toolsOnly && ss.total ? fmtDur(ss.total) : ''].filter(Boolean).join(' · ');
     // теги — цветные точки в строке исполнителя (16.12.2026: полоса цвета у края карточки выглядела криво); без тега — точек нет
     const dots = '<span class="sedge" aria-hidden="true">' + edges.map((c) => '<i' + (c === 'var(--l3)' ? ' class="z"' : '') + ' style="background:' + c + '"></i>').join('') + '</span>';
-    const tagged = edges[0] !== 'var(--l3)', stl = dk ? esc(sub || noArtist) : sub || tagged ? dots + (sub ? '<span class="stt">' + esc(sub) + '</span>' : '') : '';
+    // без исполнителя — точки после названия, строка одна; без тега — точек нет (пустой .sedge остаётся скрытым у края)
+    const tagged = edges[0] !== 'var(--l3)', inSub = !dk && tagged && !!sub, inTtl = !dk && tagged && !sub;
+    const stl = dk ? esc(sub || noArtist) : sub ? (inSub ? dots : '') + '<span class="stt">' + esc(sub) + '</span>' : '';
     return '<button class="stile3' + (sel && sel.has(s.id) ? ' sel' : '') + (prevId === s.id ? ' cur' : '') + '" data-song="' + s.id + '"' + (sel ? ' role="checkbox" aria-checked="' + sel.has(s.id) + '"' : '') + '>' +
-      (dk || !stl ? dots : '') + (dk ? rowKeyHTML(s) : '') +
-      '<div class="grow"><div class="ttl">' + esc(s.title) + '</div>' + (stl ? '<div class="st">' + stl + '</div>' : '') + '</div>' + (dk ? rowColsHTML(s) : '') +
+      (inSub || inTtl ? '' : dots) + (dk ? rowKeyHTML(s) : '') +
+      '<div class="grow"><div class="ttl">' + esc(s.title) + (inTtl ? dots : '') + '</div>' + (stl ? '<div class="st">' + stl + '</div>' : '') + '</div>' + (dk ? rowColsHTML(s) : '') +
       '<div class="val">' + (sv.key ? '<span class="skey num">' + esc(keyBadge(s)) + '</span>' : '') + (sv.bars ? barsHTML(getPct(s), scaleOf(app.store.state.settings)) : '') + '</div></button>';
   };
   view.moreRows = lazy ? () => { const part = seq.slice(at, at + LAZY_STEP); at += part.length; view.lim = at; return { html: part.map(rowHTML).join(''), done: at >= seq.length }; } : null;

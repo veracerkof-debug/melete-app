@@ -34,6 +34,7 @@ html:not(.desk) .slist.lib>.stile3:last-child,html:not(.desk) .slist.lib>.stile3
 html:not(.desk) .slist.lib>.stile3+.stile3::after,html:not(.desk) .slist.lib>.stile3+.swbg+.stile3::after{content:"";position:absolute;left:16px;right:0;top:0;height:1px;transform:scaleY(.5);transform-origin:0 0;background:var(--sep);pointer-events:none}
 html:not(.desk) .slist.lib:not(.railed)>.stile3:first-child{margin-top:4px}
 .stile3 .sedge{display:inline-flex;gap:3px;align-items:center;flex:none;margin-right:6px;vertical-align:1px}
+.stile3 .ttl>.sedge{margin:0 0 0 8px;vertical-align:2px}
 .stile3>.sedge{display:none}
 .sedge i{width:7px;height:7px;border-radius:50%;display:block}
 .sedge i.z{display:none}
