@@ -17,7 +17,7 @@ export function layoutRail(root) {
   const top = Math.max(8, list.getBoundingClientRect().top), tb = document.querySelector('.tabbar');
   const bottom = tb && getComputedStyle(tb).display !== 'none' ? Math.max(0, window.innerHeight - tb.getBoundingClientRect().top) : 0;
   r.style.top = top + 'px';
-  r.style.left = Math.max(16, Math.round(list.getBoundingClientRect().left)) + 'px'; // на планшете и в альбомной — у самого списка, не у края окна
+  r.style.left = Math.max(12, Math.round(list.getBoundingClientRect().left) - 4) + 'px'; // на планшете и в альбомной — у самого списка, не у края окна
   r.style.height = Math.max(96, window.innerHeight - top - bottom - 8) + 'px';
 }
 

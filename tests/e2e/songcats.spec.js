@@ -10,14 +10,14 @@ test('песни: категории переехали в теги — чипы
   await melete.open({ settings: { lib }, songs: [mk('a', 'Альфа', 'c1'), mk('b', 'Бета', 'c1'), mk('c', 'Гамма', 'c2'), mk('d', 'Дельта', null)] });
   await openLib(page);
   await expect(page.locator('button.stile3')).toHaveCount(4);
-  // «Сет-листы», «Все», Церковь, Работа, «Без тега» (неиспользуемая категория «Пусто» тегом не стала)
-  await expect(page.locator('.slchips .slchip')).toHaveCount(5);
+  // «Все», Церковь, Работа, «Без тега» (неиспользуемая категория «Пусто» тегом не стала); «Сет-листы» — сегмент над поиском с 14.12.2026
+  await expect(page.locator('.slchips .slchip')).toHaveCount(4);
   await expect(page.locator('.slchips .slchip', { hasText: 'Пусто' })).toHaveCount(0);
   const db = await page.evaluate(() => JSON.parse(localStorage.getItem('practice.v1')));
   expect(db.songs.find((s) => s.id === 'a').cat).toBe('c1'); // категории не потеряны
   expect(db.settings.lib.cats.length).toBe(3);
   expect(db.settings.lib.tags.some((x) => x.name === 'Церковь')).toBe(true);
-  // цвет края: у песни с тегом — цвет тега, у песни без тега — нейтральный
+  // цвет точки тега (16.12.2026: точки вместо края): у песни с тегом — цвет тега, у песни без тега — нейтральный (скрыт)
   const edge = (title) => page.locator('button.stile3', { hasText: title }).locator('.sedge i').first().evaluate((e) => getComputedStyle(e).backgroundColor);
   expect(await edge('Альфа')).toBe('rgb(86, 113, 152)');
   expect(await edge('Дельта')).not.toBe('rgb(86, 113, 152)');

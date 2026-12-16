@@ -48,5 +48,6 @@ jobs:
         if: always()
         run: |
           npx playwright test $(grep -v '^#' tests/shots/related.txt | grep -v '^$' | tr '\n' ' ')
+          npx playwright test tests/e2e/adapt.spec.js -g 'песни — теги'
         env:
           CI: 1
