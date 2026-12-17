@@ -3,7 +3,7 @@
 // Чистые функции без DOM и сети: разбор ссылок и ответов в один «кадр». Опрос — feedsrc.js, экран — screens/feed.js.
 //
 // Кадр: { src: 'holyrics'|'deixis', kind, title, text, ref, next, slide: { n, total } | null, img: { path } | { data } | null,
-//         key, bpm, time, songId, countdown: { endsAt, remainingMs, running, label, format, afterZero } | null }
+//         key, bpm, time, songId, countdown: { endsAt, remainingMs, running, label, format, afterZero } | null, sc? — новый вид Библии Deixis }
 //   kind: 'text' — слова (песня, текст, объявление), 'verse' — Писание, 'image', 'pdf', 'book', 'video', 'countdown',
 //         'blank' — пусто (ничего не показано или «очистить»), 'black' — чёрный экран, 'logo' — заставка, 'screen' — показ экрана
 //         компьютера, 'quiz', 'other'.
@@ -37,7 +37,7 @@ const isHtml = (s) => /<[a-z][\s\S]*>/i.test(String(s || ''));
 const txt = (s) => (isHtml(s) ? htmlText(s) : clean(s));
 
 // Подпись кадра: изменился — экран перерисовывается; тот же — ничего не трогается (опрос идёт часто)
-export const frameSig = (f) => (f ? JSON.stringify([f.src, f.kind, f.title, f.text, f.ref, f.next, f.slide, f.img && (f.img.path || (f.img.data || '').length), f.key, f.bpm, f.time, f.countdown && [f.countdown.endsAt, f.countdown.remainingMs, f.countdown.running]]) : '');
+export const frameSig = (f) => (f ? JSON.stringify([f.src, f.kind, f.title, f.text, f.ref, f.next, f.slide, f.img && (f.img.path || (f.img.data || '').length), f.key, f.bpm, f.time, f.countdown && [f.countdown.endsAt, f.countdown.remainingMs, f.countdown.running], f.sc || null]) : '');
 
 const blankFrame = (src, kind = 'blank', extra = {}) => ({ src, kind, title: '', text: '', ref: '', next: '', slide: null, img: null, key: null, bpm: null, time: null, songId: null, countdown: null, ...extra });
 
@@ -103,14 +103,34 @@ export const deixisStateUrl = (link, rev = null, token = '') => link.base + '/vi
 // Картинка кадра Deixis: путь из кадра (img.path) → полный адрес с ключом и шириной (Deixis уменьшает сам)
 export const deixisImgUrl = (link, path, w = 0) => link.base + path + (path.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(link.key) + (w > 0 ? '&w=' + Math.round(w) : '');
 
-// Слайд Deixis (Content) → { kind, title, text, ref, img, countdown }
+// Новый вид Библии Deixis 0.10.79 (PR 20 deixis-app, «Вид Библии»): переводы друг под другом через черту, внизу (или вверху) общий
+// адрес на двух языках, мелко — короткие названия переводов и часть длинного стиха «1/2»; выравнивание и предел кегля — из слайда.
+// Узнаётся по новым полям (Deixis пишет их всегда, пусть null: encodeDefaults). Слайды без них, «рядом в две колонки» и с адресом
+// у каждого перевода — прежним видом (адрес сверху, тексты подряд). → { blocks: [{ text, label }], ref, modules, part, top, align, size } | null
+//   align: 'left' | 'center' | 'right' (слайд, иначе тема слайдов); size: предел кегля в зале, доля меньшей стороны (A− 0,055 … A+ 0,085), null — «Авто»
+const SC_NEW = ['modules', 'part', 'align', 'sizeLimit'];
+const SC_ALIGN = { LEFT: 'left', CENTER: 'center', RIGHT: 'right' };
+function deixisScripture(c, blocks) {
+  if (!SC_NEW.some((k) => k in c) || c.sideBySide || !blocks.length || blocks.some((b) => b && clean(b.ref))) return null;
+  const size = +c.sizeLimit;
+  return {
+    blocks: blocks.map((b) => ({ text: clean(b && b.text), label: clean(b && b.label) })).filter((b) => b.text),
+    ref: clean(c.ref), modules: clean(c.modules), part: clean(c.part), top: c.refPosition === 'TOP',
+    align: SC_ALIGN[c.align] || SC_ALIGN[c.style && c.style.align] || 'center',
+    size: size > 0 && size < 1 ? size : null,
+  };
+}
+
+// Слайд Deixis (Content) → { kind, title, text, ref, img, countdown, sc }
 function deixisContent(c, bookRev = '') {
   if (!c || typeof c !== 'object') return { kind: 'blank' };
   switch (c.type) {
     case 'text': return { kind: 'text', text: clean(c.text), ref: clean(c.ref) };
     case 'scripture': {
       const blocks = Array.isArray(c.blocks) ? c.blocks : [];
-      return { kind: 'verse', text: blocks.map((b) => clean(b && b.text)).filter(Boolean).join('\n\n'), ref: clean(c.ref || (blocks[0] && blocks[0].ref)) };
+      const f = { kind: 'verse', text: blocks.map((b) => clean(b && b.text)).filter(Boolean).join('\n\n'), ref: clean(c.ref || (blocks[0] && blocks[0].ref)) };
+      const sc = deixisScripture(c, blocks);
+      return sc ? { ...f, sc } : f;
     }
     case 'image': return c.file && c.file.sha256 ? { kind: 'image', title: clean(c.file.name), img: { path: '/view/file/' + c.file.sha256 } } : { kind: 'other' };
     case 'pdf': return c.file && c.file.sha256 ? { kind: 'pdf', title: clean(c.file.name), img: { path: '/view/page/' + c.file.sha256 + '/' + Math.max(0, Math.round(+c.page || 0)) } } : { kind: 'other' };

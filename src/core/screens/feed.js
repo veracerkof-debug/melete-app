@@ -37,6 +37,62 @@ export const feedReady = (app) => {
 let cur = null;
 export const feedNow = () => cur;
 
+// что сейчас — словами, когда слов на слайде нет
+const label = (f) => {
+  if (!f) return t('feed.wait');
+  if (f.kind === 'black') return t('feed.k.black');
+  if (f.kind === 'blank') return t('feed.k.blank');
+  if (f.kind === 'logo') return t('feed.k.logo');
+  if (['image', 'pdf', 'book', 'video', 'screen', 'quiz'].includes(f.kind)) return t('feed.k.' + f.kind) + (f.title ? ' · ' + f.title : '');
+  return '';
+};
+
+// Новый вид Библии Deixis (f.sc, feed.js: deixisScripture) — как веб-экран зрителей Deixis (view.html): переводы друг под другом через
+// тонкую черту, строка адреса внизу (или вверху) мельче, рядом ещё мельче — названия переводов и часть стиха «1/2»
+export function verseHTML(sc) {
+  const row = sc.ref || sc.part ? '<div class="fdscr">' + esc(sc.ref) + ((sc.modules || sc.part) ? '<small>' + esc([sc.modules, sc.part].filter(Boolean).join(' · ')) + '</small>' : '') + '</div>' : '';
+  const blocks = sc.blocks.map((b) => '<div class="fdscb"><div>' + esc(b.text) + '</div>' + (b.label ? '<div class="fdlb">' + esc(b.label) + '</div>' : '') + '</div>').join('<div class="fddv" aria-hidden="true"></div>');
+  return '<div class="fdsc" data-al="' + esc(sc.align) + '"' + (sc.size ? ' data-cap="' + sc.size + '"' : '') + '>' + (sc.top ? row : '') + '<div class="fdscv">' + blocks + '</div>' + (sc.top ? '' : row) + '</div>';
+}
+
+// Тело экрана для кадра f: заголовок (место, номер слайда), тональность и темп, слова или картинка, отсчёт, следующий слайд.
+// view — 'text' | 'full', offset — поправка часов Deixis для отсчёта
+export function frameHTML(f, { view = 'text', offset = 0 } = {}) {
+  const sc = f && f.kind === 'verse' && f.sc && f.sc.blocks.length ? f.sc : null;
+  const head = !sc && f && (f.ref || f.title) && f.kind !== 'black' ? '<div class="fdhead">' + esc(f.kind === 'verse' ? f.ref || f.title : f.title) + (f.slide ? '<span class="num">' + f.slide.n + '/' + f.slide.total + '</span>' : '') + '</div>' : '';
+  const meta = f ? metaLine(f) : '';
+  const full = view === 'full' && f && f.img && f.img.data;
+  let main;
+  if (f && f.kind === 'countdown') main = '<div class="fdcd num" data-cd>' + esc(countdownText(f.countdown, countdownLeft(f.countdown, offset))) + '</div>' + (f.countdown.label ? '<div class="fdlbl">' + esc(f.countdown.label) + '</div>' : '');
+  else if (full) main = '<img class="fdimg" alt="' + esc(f.title || f.text.slice(0, 60)) + '" src="' + esc(f.img.data) + '">';
+  else if (sc) main = verseHTML(sc);
+  else if (f && f.text) main = '<div class="fdtext"><div class="fdlyr">' + esc(f.text) + '</div></div>';
+  else main = '<div class="fdempty' + (f && f.kind === 'black' ? ' black' : '') + '">' + esc(label(f)) + '</div>';
+  return head + (meta ? '<div class="fdmeta num">' + esc(meta) + '</div>' : '') + main +
+    (f && f.next && !full ? '<div class="fdnext"><span>' + esc(t('feed.next')) + '</span>' + esc(f.next.split('\n').slice(0, 2).join(' / ')) + '</div>' : '');
+}
+
+// Предел кегля из «Вида Библии» (A−, A, A+ — доля меньшей стороны в зале) — той же долей от своего потолка A−/A+: A+ — сам потолок
+const SC_CAP_REF = 0.085;
+// Подогнать слова под экран: песня и старое Писание — stageFont по строкам; новый вид Библии — подбором кегля по настоящей вёрстке
+// (переводы, черта и строка адреса вместе, без прокрутки и без разрыва слов), потолок — fs
+export function fitFrame(el, fs) {
+  const sc = el.querySelector('.fdsc');
+  if (sc) {
+    const cap = sc.dataset.cap ? Math.max(FS_MIN, Math.round(fs * Math.min(1, +sc.dataset.cap / SC_CAP_REF))) : fs;
+    const fits = (px) => { sc.style.fontSize = px + 'px'; return sc.scrollHeight <= sc.clientHeight + 1 && sc.scrollWidth <= sc.clientWidth + 1; };
+    if (fits(cap)) return;
+    let lo = 12, hi = cap;
+    for (let i = 0; i < 12 && hi - lo > 0.5; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+    sc.style.fontSize = Math.floor(lo) + 'px';
+    return;
+  }
+  const box = el.querySelector('.fdtext'), ly = el.querySelector('.fdlyr');
+  if (!box || !ly) return;
+  const cs = getComputedStyle(ly), k = parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) || 1.3;
+  ly.style.fontSize = stageFont(ly.textContent, box.clientWidth - 8, box.clientHeight - 8, fs, k) + 'px';
+}
+
 // Открыть экран зала. way — откуда открыли (для журнала: «сцена», «выбор сцены»)
 export function openFeed(app, way = 'кнопка') {
   if (!feedAvail()) { toast(t('feed.na')); return; }
@@ -57,35 +113,9 @@ export function openFeed(app, way = 'кнопка') {
     '<div class="fdtabs" role="tablist">' + ['text', 'full'].map((v) => '<button role="tab" data-fdv="' + v + '" aria-selected="' + (d.view === v) + '">' + esc(t('feed.v.' + v)) + '</button>').join('') + '</div>' +
     '<button class="sgic txt" data-fdfs="-4" aria-label="' + esc(t('stage.smaller')) + '">A−</button><button class="sgic txt" data-fdfs="4" aria-label="' + esc(t('stage.bigger')) + '">A+</button>' +
     '<button class="sgic" data-fd="set" aria-label="' + esc(t('feed.settings')) + '">' + GEAR + '</button></div>';
-  // что сейчас — словами, когда слов на слайде нет
-  const label = (f) => {
-    if (!f) return t('feed.wait');
-    if (f.kind === 'black') return t('feed.k.black');
-    if (f.kind === 'blank') return t('feed.k.blank');
-    if (f.kind === 'logo') return t('feed.k.logo');
-    if (['image', 'pdf', 'book', 'video', 'screen', 'quiz'].includes(f.kind)) return t('feed.k.' + f.kind) + (f.title ? ' · ' + f.title : '');
-    return '';
-  };
   const statusHTML = () => S.st.id === 'error' ? '<div class="fdwarn" role="status"><b>' + esc(t('feed.err.' + (S.st.reason || 'net'), { src: srcName() })) + '</b><span>' + esc(t('feed.tip.' + (S.st.reason || 'net'))) + '</span></div>' : '';
-  const body = () => {
-    const f = S.frame;
-    const head = f && (f.ref || f.title) && f.kind !== 'black' ? '<div class="fdhead">' + esc(f.kind === 'verse' ? f.ref || f.title : f.title) + (f.slide ? '<span class="num">' + f.slide.n + '/' + f.slide.total + '</span>' : '') + '</div>' : '';
-    const meta = f ? metaLine(f) : '';
-    const full = d.view === 'full' && f && f.img && f.img.data;
-    let main;
-    if (f && f.kind === 'countdown') main = '<div class="fdcd num" data-cd>' + esc(countdownText(f.countdown, countdownLeft(f.countdown, S.offset))) + '</div>' + (f.countdown.label ? '<div class="fdlbl">' + esc(f.countdown.label) + '</div>' : '');
-    else if (full) main = '<img class="fdimg" alt="' + esc(f.title || f.text.slice(0, 60)) + '" src="' + esc(f.img.data) + '">';
-    else if (f && f.text) main = '<div class="fdtext"><div class="fdlyr">' + esc(f.text) + '</div></div>';
-    else main = '<div class="fdempty' + (f && f.kind === 'black' ? ' black' : '') + '">' + esc(label(f)) + '</div>';
-    return head + (meta ? '<div class="fdmeta num">' + esc(meta) + '</div>' : '') + main +
-      (f && f.next && !full ? '<div class="fdnext"><span>' + esc(t('feed.next')) + '</span>' + esc(f.next.split('\n').slice(0, 2).join(' / ')) + '</div>' : '');
-  };
-  const fit = () => {
-    const box = el.querySelector('.fdtext'), ly = el.querySelector('.fdlyr');
-    if (!box || !ly) return;
-    const cs = getComputedStyle(ly), k = parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) || 1.3;
-    ly.style.fontSize = stageFont(ly.textContent, box.clientWidth - 8, box.clientHeight - 8, d.fs, k) + 'px';
-  };
+  const body = () => frameHTML(S.frame, { view: d.view, offset: S.offset });
+  const fit = () => fitFrame(el, d.fs);
   const render = () => {
     if (!S.el) return;
     el.classList.toggle('black', !!(S.frame && S.frame.kind === 'black'));
