@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { htmlText, holyricsWebUrl, holyricsWebText, frameFromHolyrics, parseDeixisLink, deixisStateUrl, deixisImgUrl, frameFromDeixis, countdownLeft, countdownText, metaLine, frameSig } from '../src/core/feed.js';
 import { createFeed } from '../src/core/feedsrc.js';
+import * as BIBLE from './fixtures/deixis-bible.js';
 
 // «Экран зала»: разбор ответов Holyrics и Deixis в один кадр (feed.js) и опрос с подменённой сетью (feedsrc.js)
 describe('Holyrics: веб-вывод', () => {
@@ -59,6 +60,34 @@ describe('Deixis', () => {
     expect(r.rev).toBe(7);
     expect(r.offset).toBe(500);
     expect(r.frame).toMatchObject({ kind: 'verse', ref: 'Пс 22', text: 'Господь — Пастырь мой\n\nя ни в чём не буду нуждаться', next: 'Аминь' });
+  });
+  it('новый вид Библии (Deixis 0.10.79): переводы друг под другом, общий адрес на двух языках, названия переводов', () => {
+    const f = frameFromDeixis(BIBLE.state(BIBLE.stacked)).frame;
+    expect(f).toMatchObject({ kind: 'verse', ref: 'От Иоанна 3:16 · John 3:16' });
+    expect(f.text.split('\n\n')).toHaveLength(2); // прежний текст кадра остаётся: «Дальше:» и подпись кадра
+    expect(f.sc).toEqual({
+      blocks: [{ text: BIBLE.stacked.blocks[0].text, label: '' }, { text: BIBLE.stacked.blocks[1].text, label: '' }],
+      ref: 'От Иоанна 3:16 · John 3:16', modules: 'RST · KJV', part: '', top: false, align: 'center', size: null,
+    });
+  });
+  it('новый вид Библии: часть длинного стиха, выравнивание и размер из слайда; адрес сверху; названия под текстом', () => {
+    const f = frameFromDeixis(BIBLE.state(BIBLE.split)).frame;
+    expect(f.sc).toMatchObject({ part: '2/2', align: 'left', size: 0.055, modules: 'RST · KJV' });
+    const top = frameFromDeixis(BIBLE.state({ ...BIBLE.stacked, refPosition: 'TOP', align: null, style: { align: 'RIGHT' }, modules: null, blocks: [{ text: 'a', label: 'RST' }, { text: 'b', label: 'KJV' }] })).frame.sc;
+    expect(top).toMatchObject({ top: true, align: 'right', modules: '', blocks: [{ text: 'a', label: 'RST' }, { text: 'b', label: 'KJV' }] });
+    // другая часть того же стиха — другой кадр (экран перерисуется)
+    expect(frameSig(frameFromDeixis(BIBLE.state({ ...BIBLE.split, part: '1/2' })).frame)).not.toBe(frameSig(f));
+  });
+  it('старые слайды Писания — прежним видом: рядом в две колонки, без новых полей, адрес у каждого перевода', () => {
+    const side = frameFromDeixis(BIBLE.state(BIBLE.sideBySide)).frame;
+    expect(side.sc).toBeUndefined();
+    expect(side).toMatchObject({ kind: 'verse', ref: 'Пс 22:1', text: BIBLE.sideBySide.blocks[0].text + '\n\n' + BIBLE.sideBySide.blocks[1].text });
+    // новый Deixis, но «рядом» — тоже прежний вид
+    expect(frameFromDeixis(BIBLE.state({ ...BIBLE.stacked, sideBySide: true })).frame.sc).toBeUndefined();
+    // адрес у каждого перевода — прежний вид, адрес — первого
+    const per = frameFromDeixis(BIBLE.state({ ...BIBLE.stacked, ref: null, modules: null, blocks: [{ text: 'a', ref: 'Ин 3:16 · RST' }, { text: 'b', ref: 'John 3:16 · KJV' }] })).frame;
+    expect(per.sc).toBeUndefined();
+    expect(per.ref).toBe('Ин 3:16 · RST');
   });
   it('режимы: чёрный, заставка, «очистить»; картинка и PDF — путь для запроса', () => {
     expect(frameFromDeixis({ rev: 1, state: { mode: 'BLACK' } }).frame.kind).toBe('black');

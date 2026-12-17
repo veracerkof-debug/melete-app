@@ -28,3 +28,17 @@
 .fdnext span{color:var(--l3);margin-right:8px}
 .fdseg{margin:0 16px 12px}
 .fdok{margin:0 16px;color:var(--red);font-size:14px;min-height:1em}
+/* Новый вид Библии Deixis (frameHTML: verseHTML) — как веб-экран зрителей Deixis: переводы друг под другом через тонкую черту
+   (30 % ширины, цвет текста на 30 %), строка адреса мельче, названия переводов и часть «1/2» ещё мельче. Кегль ставит fitFrame
+   на .fdsc, всё остальное — в em от него; адрес не мельче 15 px, названия — 13 px, чтобы читались при длинном стихе. */
+.fdsc{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:.6em;overflow:hidden;text-align:center;font-weight:600;line-height:1.3}
+.fdsc[data-al="left"]{text-align:left}
+.fdsc[data-al="right"]{text-align:right}
+.fdscv{display:flex;flex-direction:column;gap:.6em}
+.fdscb>div:first-child{white-space:pre-wrap;overflow-wrap:normal}
+.fddv{flex:none;height:max(1px,.3vmin);width:30%;margin:0 auto;background:currentColor;opacity:.3}
+.fdsc[data-al="left"] .fddv{margin-left:0}
+.fdsc[data-al="right"] .fddv{margin-right:0}
+.fdlb{font-size:max(13px,.5em);font-weight:500;color:var(--l2)}
+.fdscr{flex:none;font-size:max(15px,.55em);font-weight:500;color:var(--l2)}
+.fdscr small{font-size:.72em;margin-left:.6em;color:var(--l3)}
