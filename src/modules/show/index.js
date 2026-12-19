@@ -79,7 +79,7 @@ function ensureEng() {
 }
 function ensureDeck() {
   const en = ensureEng(); if (!en) return null;
-  if (!deck) { deck = createShowDeck({ dest: en.duckNode, getBlob: blobOf, getParts: partsOf });
+  if (!deck) { deck = createShowDeck({ dest: en.duckNode, getBlob: blobOf, getParts: partsOf, getDur: (id) => { const f = fileOf(id); return (f && f.dur) || 0; } });
     shareOut('media', 'show.deck', deck, ['start', 'stop', 'pause', 'resume', 'seek', 'setLevel', 'setNorm', 'setShift', 'setTrim', 'setEq', 'setTempo'], { ret: { start: () => Promise.resolve(0), resume: () => Promise.resolve() }, drop: () => deck.stop(0.3) });
   }
   if (!unsubDeck) { unsubDeck = deck.subscribe(() => deskPaint(true)); deck.setTrim(S.deckLevel); }
@@ -289,6 +289,7 @@ async function freePlay(id) {
 }
 function freeShift(d) {
   const n = S.free; if (!n || S.cur !== n.id) return;
+  if (pitchlessNote(n)) return;
   n.shift = Math.max(-12, Math.min(12, (n.shift || 0) + d));
   if (deck) deck.setShift(n.shift);
   if (bed && bed.state.pad && S.bed.pad.tonic == null) bed.padTonic(bedTonic(n));
@@ -735,6 +736,13 @@ function onInput(e) {
 
 /* ---------- основной трек ---------- */
 
+// Длинная запись идёт потоком — тональность не сдвигается: сказать один раз на запись, а не молчать (отчёт автора: «час песни»)
+let pitchlessTold = '';
+function pitchlessNote(n) {
+  if (!deck || !deck.state.pitchless || pitchlessTold === (n && n.file)) return deck && deck.state.pitchless;
+  pitchlessTold = n ? n.file : ''; ctx.ui.toast(t('desk.longNoShift')); ctx.log('длинная запись идёт потоком: сдвиг тональности недоступен · ' + String((fileOf(n.file) || {}).name || n.file).slice(0, 40), 'w');
+  return true;
+}
 async function startNumber(n, from = 0) {
   S.cur = n.id; save();
   applyBed(n).catch((e) => ctx.logErr(e));
@@ -743,6 +751,7 @@ async function startNumber(n, from = 0) {
     if (!d) { render(); return; }
     if (S.norm.on && !loudOf(n.file)) await Promise.race([ensureLoud(n.file), new Promise((r) => setTimeout(r, 4000))]); // без измерения не задерживаем больше 4 с
     try { await d.start({ file: n.file, level: n.level, fadeIn: n.fadeIn, fadeOut: n.fadeOut, shift: n.shift, from, normDb: normDb(n), eq: n.eq, tempo: n.tempo, prog: n.prog, mix: n.mix, parts: needParts(n) && !!partsOf(n.file) }); } catch (e) { ctx.logErr(e); ctx.ui.toast(t('desk.trackErr')); }
+    if (n.shift) pitchlessNote(n);
     const nx = M.nextNumber(S); if (nx && nx.kind === 'track' && nx.file) d.prepare(nx.file, needParts(nx) && !!partsOf(nx.file), nx.mix); // следующий — заранее, «ГО» не ждёт
     if (nx && nx.kind === 'track' && nx.file) ensureLoud(nx.file);
   }

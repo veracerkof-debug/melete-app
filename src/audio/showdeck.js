@@ -9,11 +9,12 @@ import { faderGain, eqGains } from '../music/show.js';
 import { dbGain } from './loudness.js';
 import { createStretchPlayer, stretchAvailable } from './stretchplayer.js';
 import { createBufferPlayer } from './bufferplayer.js';
+import { createElPlayer, isLong } from './elplayer.js';
 
 const CLICK = 0.012;
 const realPlayer = (c, dest) => (stretchAvailable() ? createStretchPlayer(c, dest) : createBufferPlayer(c, dest));
 
-export function createShowDeck({ dest, getBlob, getParts = () => null, makePlayer = realPlayer, now = () => dest.context.currentTime }) {
+export function createShowDeck({ dest, getBlob, getParts = () => null, getDur = () => 0, makePlayer = realPlayer, makeLong = createElPlayer, now = () => dest.context.currentTime }) {
   const c = dest.context;
   // фейдер трека → эквалайзер номера (три полосы, создаются один раз; пресет меняет только усиление, плавно) → выход
   const trim = c.createGain(); trim.gain.value = 1;
@@ -36,9 +37,12 @@ export function createShowDeck({ dest, getBlob, getParts = () => null, makePlaye
     slot.ready = (async () => {
       const blob = getBlob(fileId);
       if (!blob) throw new Error('нет файла');
-      if (!slot.player) slot.player = await makePlayer(c, slot.env);
+      // длинная запись (час игры) — потоком из <audio>, а не в память целиком: без сдвига тональности, но без вылета (audio/elplayer.js)
+      const long = isLong(getDur(fileId), blob.size, typeof navigator !== 'undefined' ? navigator.deviceMemory : 0);
+      if (slot.player && !!slot.player.pitchless !== long) { try { slot.player.destroy && slot.player.destroy(); } catch { /* */ } slot.player = null; }
+      if (!slot.player) slot.player = long ? await makeLong(c, slot.env) : await makePlayer(c, slot.env);
       const pb = parts && slot.player.loadParts ? getParts(fileId) : null;
-      if (pb && Object.keys(pb).length) { await slot.player.loadParts(pb, mix); slot.withParts = true; } else await slot.player.load(blob);
+      if (!long && pb && Object.keys(pb).length) { await slot.player.loadParts(pb, mix); slot.withParts = true; } else await slot.player.load(blob);
       if (slot.file !== fileId) return null;
       slot.loadedFile = fileId;
       slot.player.addEventListener && slot.player.addEventListener('ended', () => { if (slot === active) { slot.opts = slot.opts && { ...slot.opts, ended: true }; emit(); } });
@@ -134,7 +138,7 @@ export function createShowDeck({ dest, getBlob, getParts = () => null, makePlaye
     get state() {
       const s = active;
       if (!s || !s.player) return { file: null, playing: false, time: 0, dur: 0 };
-      return { file: s.file, playing: playing(s) && !s.fading, fading: s.fading, time: s.player.currentTime || 0, dur: s.player.duration || 0, ended: !!s.player.ended };
+      return { file: s.file, pitchless: !!s.player.pitchless, playing: playing(s) && !s.fading, fading: s.fading, time: s.player.currentTime || 0, dur: s.player.duration || 0, ended: !!s.player.ended };
     },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
     dispose() { api.stop(0.2); setTimeout(() => { slots.forEach((s) => { try { s.player && s.player.destroy && s.player.destroy(); s.env.disconnect(); s.norm.disconnect(); } catch { /* */ } }); try { trim.disconnect(); } catch { /* */ } subs.clear(); }, 400); },

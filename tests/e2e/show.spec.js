@@ -286,11 +286,12 @@ test('свободно: список медиатеки с тональност�
     const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), blob = new Blob([bin], { type: 'audio/wav' });
     const F = window.__melete.files;
     await F.add({ id: 'fa1', name: 'Песня Альфа', size: blob.size, type: 'audio/wav', songs: [], created: Date.now(), blob, video: false, dur: 3, ana: { pc: 9, minor: true, bpm: 92, v: 99 } });
+    await F.add({ id: 'fa3', name: 'Гамма часовая', size: blob.size, type: 'audio/wav', songs: [], created: Date.now(), blob, video: false, dur: 3600, ana: { pc: 2, minor: false, bpm: 70, v: 99 } });
     await F.add({ id: 'fa2', name: 'Бета без разбора', size: blob.size, type: 'audio/wav', songs: [], created: Date.now(), blob, video: false, dur: 4 });
   }, wavB64());
   const T = '.session .pane[data-tool="show"] ';
   await page.click(T + '[data-page="free"]'); await page.waitForTimeout(500);
-  await expect(page.locator(T + '.shfrow')).toHaveCount(2);
+  await expect(page.locator(T + '.shfrow')).toHaveCount(3);
   await expect(page.locator(T + '.shfrow[data-fplay="fa1"] .shfmt')).toContainText('Am');
   await expect(page.locator(T + '.shfrow[data-fplay="fa1"] .shfmt')).toContainText('92');
   await expect(page.locator(T + '.shfrow[data-fplay="fa1"] .shfmt')).toContainText('0:03');
@@ -301,5 +302,10 @@ test('свободно: список медиатеки с тональност�
   await expect(page.locator(T + '#shfk')).toContainText('Am');
   await page.click(T + '[data-fshift="1"]'); await page.waitForTimeout(300);
   await expect(page.locator(T + '#shfk')).toContainText('+1');
+  // часовая запись идёт потоком: играет, а сдвиг тональности честно отказывает (без падения)
+  await page.click(T + '.shfrow[data-fplay="fa3"]'); await page.waitForTimeout(1500);
+  await expect(page.locator(T + '#shfnt')).toContainText('Гамма');
+  await page.click(T + '[data-fshift="1"]'); await page.waitForTimeout(300);
+  await expect(page.locator('.toast')).toContainText(/Длинная запись|long recording|Uzun/i);
   expect(errors).toEqual([]);
 });

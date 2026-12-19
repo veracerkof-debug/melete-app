@@ -361,5 +361,6 @@
   "free.up": "Up a semitone",
   "free.empty": "No recordings in the library yet",
   "free.emptyText": "Add recordings in the Library; they appear here with key, tempo and length.",
-  "free.nokey": "key not detected"
+  "free.nokey": "key not detected",
+  "desk.longNoShift": "A long recording streams: its key cannot be shifted (tempo can)"
 }
