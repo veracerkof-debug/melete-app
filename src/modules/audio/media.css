@@ -1,6 +1,6 @@
 /* Медиатека, новое (не из прототипа): видео, тайм-коды, выбор нескольких файлов */
 #medHold{display:none}
-.vidbox{position:relative;flex:1;min-height:0;width:100%;border-radius:var(--r-3);background:#000;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.vidbox{position:relative;flex:1;min-height:0;width:100%;border-radius:0;background:transparent;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .vidbox video{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
 .vidbox:focus-visible{outline:3px solid var(--tint);outline-offset:2px}
 .vidbox.f{min-height:120px}

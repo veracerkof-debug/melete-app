@@ -176,7 +176,7 @@ button.cell:active{background:var(--fill)}
 .toast.act{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 18px;text-align:left}
 .toastbtn{flex:none;min-height:40px;padding:0 14px;border-radius:999px;background:var(--tint);color:var(--on-tint);font-weight:600}
 /* Клавиатура: у элементов-«кнопок» и колёс, где обводка снята, фокус виден (касанием не показывается) */
-[role="button"][tabindex]:focus-visible,.mwheel:focus-visible,.whwrap:focus-visible,.pdfv:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+[role="button"][tabindex]:focus-visible,.whwrap:focus-visible,.pdfv:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
 
 /* Настройки (панель и шторки): цели касания не меньше 40 px (правило 7, docs/design-system.md): переключатели видов и малые круглые кнопки */
 .panel .seg button,.sheet .seg button{min-height:40px}
