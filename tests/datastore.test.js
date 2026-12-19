@@ -161,7 +161,7 @@ describe('шаги формата данных', () => {
 
   it('данные новее кода (откат сборки) — формат не понижается, незнакомое не трогается', () => {
     const logs = [];
-    const st = { version: 1, songs: [], sessions: [], schema: SCHEMA + 5, future: { x: 1 }, settings: { trainSplit: true, calmColors: true, tabsBibleMid: true } };
+    const st = { version: 1, songs: [], sessions: [], schema: SCHEMA + 5, future: { x: 1 }, settings: { trainSplit: true, calmColors: true, tabsBibleMid: true, studioOffDone: true } };
     expect(migrate(st, STEPS, (m) => logs.push(m))).toMatchObject({ newer: true, changed: false });
     expect(st.schema).toBe(SCHEMA + 5);
     expect(st.future).toEqual({ x: 1 });

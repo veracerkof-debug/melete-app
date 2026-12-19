@@ -84,3 +84,12 @@ test('смахивание: «Песни» — по списку и по пол�
   expect(await cur()).toBe('notebook');
   expect(errors).toEqual([]);
 });
+
+test('студия выключена по умолчанию (19.12.2026), лупер остаётся в «Инструментах»', async ({ page, melete }) => {
+  test.setTimeout(60_000);
+  await melete.open({ settings: { studioOffDone: false } });
+  expect(((await melete.settings()).off || {}).studio).toBe(true);
+  await melete.tab('tools');
+  expect(await melete.count('.tgrid [data-open-tool="studio"]')).toBe(0);
+  expect(await melete.count('.tgrid [data-open-tool="looper"]')).toBe(1);
+});

@@ -24,6 +24,8 @@ export const STEPS = [
   { id: 'songCatsToTags', run: (s) => migrateCatsToTags(s, (m) => log('data', m)).changed },
   // инструменты, ставшие вкладками, — обратно в «Инструменты» и веер (14.12.2026: панель закреплена, «Сделать вкладкой» убрано)
   { id: 'tabModsBack', run: (s) => tabModsBack(s.settings) },
+  // «Студия» выключена один раз (слово автора 19.12.2026: это уже работа DAW, шестой принцип). Данные и код целы; вернуть — «Функции» в настройках
+  { id: 'studioOff', run: (s) => { if (s.settings.studioOffDone) return false; s.settings.studioOffDone = true; (s.settings.off ||= {}).studio = true; return true; } },
 ];
 export const SCHEMA = STEPS.length;
 
