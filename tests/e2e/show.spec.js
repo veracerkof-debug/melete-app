@@ -160,7 +160,7 @@ test('фон: шум своим файлом, наплыв, пэд на квин
   // ГО запускает номер и включает его шум (шторка «Программа» закрывается)
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   await page.click(T + '[data-x="pp"]');
-  await expect(page.locator(T + '.shbar [data-vol="master"]')).toHaveCount(1);
+  await expect(page.locator(T + '.shbar [data-knob="master"]')).toHaveCount(1);
   await page.click(T + '[data-page="pads"]'); await page.click(T + '[data-x="bedsheet"]');
   await expect(page.locator('.sheet .shnoise.on')).toHaveCount(1, { timeout: 8000 });
   expect(errors).toEqual([]);
@@ -172,16 +172,23 @@ test('громкость: общая — ползунок внизу «Эфир�
   await page.waitForFunction(() => !document.querySelector('.session .modload'), null, { timeout: 15_000 });
   const T = '.session .pane[data-tool="show"] ';
   await page.click(T + '[data-page="pads"]');
-  await expect(page.locator(T + '[data-knob]')).toHaveCount(0); // крутилок на экране больше нет
-  await page.locator(T + '[data-vol="master"]').fill('70');
+  // 19.12.2026: громкости — крутилки в нижней полосе (Общая крупнее) и в шторке «Звук»; касание ничего не меняет, стрелки — по единице
+  await expect(page.locator(T + '.shbar [data-knob]')).toHaveCount(4); // общая, трек, фон, звуки
+  const kn = (k) => page.locator(T + '.shbar [data-knob="' + k + '"]');
+  const v0 = +(await kn('master').getAttribute('aria-valuenow'));
+  await kn('master').click(); await page.waitForTimeout(100); // касание без движения — громкость та же
+  expect(+(await kn('master').getAttribute('aria-valuenow'))).toBe(v0);
+  await kn('master').focus(); for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+ArrowDown');
+  expect(+(await kn('master').getAttribute('aria-valuenow'))).toBe(Math.max(0, v0 - 30));
   await page.click(T + '[data-page="desk"]');
-  await expect(page.locator(T + '[data-vol="master"]')).toHaveValue('70'); // то же значение на другой странице
+  expect(+(await kn('master').getAttribute('aria-valuenow'))).toBe(Math.max(0, v0 - 30)); // то же значение на другой странице
+  const p0 = +(await kn('pads').getAttribute('aria-valuenow'));
   await page.click(T + '[data-x="levels"]');
-  await expect(page.locator('.sheet [data-vol]')).toHaveCount(3); // трек, фон, звуки
-  await page.locator('.sheet [data-vol="pads"]').fill('84');
+  await expect(page.locator('.sheet [data-knob]')).toHaveCount(3); // трек, фон, звуки
+  await page.locator('.sheet [data-knob="pads"]').focus(); await page.keyboard.press('Shift+ArrowDown');
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   const sh = (await melete.toolsNow()).show;
-  expect(sh.master).toBe(70); expect(sh.level).toBe(84);
+  expect(sh.master).toBe(Math.max(0, v0 - 30)); expect(sh.level).toBe(Math.max(0, p0 - 10));
   expect(errors).toEqual([]);
 });
 
@@ -222,19 +229,17 @@ test('нормализация и громкости номера: запись 
   expect(errors).toEqual([]);
 });
 
-test('пульт: «стоп всем» — только двойное касание; избранные пады на «Эфире» включаются в настройках', async ({ page, melete, errors }) => {
+test('пульт: «Стоп» наверху; избранные пады на «Эфире» включаются в настройках', async ({ page, melete, errors }) => {
   await melete.open();
   await melete.free('F', ['show']);
   await page.waitForFunction(() => !document.querySelector('.session .modload'), null, { timeout: 15_000 });
   const T = '.session .pane[data-tool="show"] ';
   await page.click(T + '[data-x="evnew"]'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   await page.click(T + '[data-page="desk"]');
-  // одно касание заряжает и сходит само; два подряд — гасят
-  await page.click(T + '[data-x="panic"]');
-  await expect(page.locator(T + '.shpanic.armed')).toHaveCount(1);
-  await expect(page.locator(T + '.shpanic.armed')).toHaveCount(0, { timeout: 4000 });
-  await page.click(T + '[data-x="panic"]'); await page.click(T + '[data-x="panic"]');
-  await expect(page.locator(T + '.shpanic.armed')).toHaveCount(0);
+  // «Стоп» — маленькая красная кнопка наверху (19.12.2026); внизу аварийной двойной кнопки больше нет
+  await expect(page.locator(T + '.shstopt')).toHaveCount(1);
+  await expect(page.locator(T + '[data-x="panic"]')).toHaveCount(0);
+  await page.click(T + '.shstopt');
   // избранные пады: по умолчанию нет, плитка включает колонку справа
   await expect(page.locator(T + '.shfavs')).toHaveCount(0);
   await page.click(T + '[data-x="set"]'); await page.click('.sheet [data-tg="deskPads"]');

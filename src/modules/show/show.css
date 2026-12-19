@@ -363,3 +363,18 @@
 .shtabs{margin-right:auto}
 .shtop .shprogb{margin-left:0}
 .shbanks .add:last-child{margin-left:auto}
+
+/* 19.12.2026: нижняя полоса сцены — крутилки (Общая крупнее), «Стоп» — маленькая красная кнопка наверху */
+.shbrowk{gap:2px}
+.shbar .shkn{flex:1;min-width:0}
+.shbar .shknob{width:calc(46px * var(--lz, 1));height:calc(46px * var(--lz, 1))}
+.shbar .shknob b{font-size:13px}
+.shbar .shkn.main .shknob{width:calc(60px * var(--lz, 1));height:calc(60px * var(--lz, 1))}
+.shbar .shkn.main .shknob b{font-size:17px}
+.shbar .shkn.main .shknob .kv{stroke:var(--tint)}
+.shbar .shkl{font:600 11px/1 var(--font);color:var(--l2);white-space:nowrap}
+.shbar .shsnd{flex:none}
+.shstopt{flex:none;height:32px;padding:0 12px;border-radius:var(--r-2);background:var(--red);color:var(--bg);font:800 12px/1 var(--font);white-space:nowrap}
+.shstopt:active{transform:scale(.96)}
+.shtop .grow{flex:1;min-width:4px}
+.shlvk{border-top:0;padding:10px 4px 6px}.shlvk .shknob{width:64px;height:64px}

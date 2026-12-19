@@ -6,6 +6,7 @@
   "edit": "Edit",
   "editDone": "Done",
   "stopAll": "Stop all",
+  "stopAllShort": "Stop",
   "stopAllAsk": "Stop all sounds?",
   "level": "Sounds level",
   "emptyPad": "Add sound",

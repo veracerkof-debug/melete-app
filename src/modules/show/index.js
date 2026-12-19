@@ -252,7 +252,7 @@ function padsBlocks() {
   const foot = (h) => '<div class="shfoot">' + h + barHTML() + '</div>'; // закреплённые пэды и громкости всегда внизу, даже когда страница прокручивается
   // закреплённые пэды — только занятые (в правке — все); под ними «Ведущий» (пока держат, всё тише на 10 дБ) и «Стоп звуки»
   const dockCells = d ? (edit ? d.pads.map((p, i) => [p, i]) : d.pads.map((p, i) => [p, i]).filter(([p]) => filled(p))) : [];
-  const duckRow = '<div class="shduckrow">' + duckBtn() + '<button class="shstop" data-x="stopall">' + esc(t('stopAll')) + '</button></div>';
+  const duckRow = '<div class="shduckrow">' + duckBtn() + '</div>'; // «Стоп все» — наверху экрана (слово автора 19.12.2026)
   blocks.push({ id: 'dock', html: foot(BIG.mixBig(bigD, 'pads', 'dock') + '<div class="shnowp" id="shnowp" hidden></div>' + (dockCells.length ? '<div class="shdock" style="--c:' + Math.max(1, Math.min(d.cols, dockCells.length)) + '">' + dockCells.map(([p, i]) => padCell(p, i, true)).join('') + '</div>' : '') + duckRow) });
   return blocks;
 }
@@ -299,8 +299,8 @@ function bedHTML() {
 }
 const KNOBS = [['master', 'desk.master'], ['deck', 'desk.track'], ['bed', 'desk.bed'], ['pads', 'desk.sounds']];
 // Крутилки громкости внизу каждой страницы, кроме «Пульта» (там фейдеры): общая, трек, фон, звуки — всегда под рукой
-function knobHTML(k, lb) {
-  const v = volOf(k); return '<div class="shkn"><div class="shknob" data-knob="' + k + '" role="slider" tabindex="0" aria-label="' + esc(t(lb)) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + v + '">' +
+function knobHTML(k, lb, main = false) {
+  const v = volOf(k); return '<div class="shkn' + (main ? ' main' : '') + '"><div class="shknob" data-knob="' + k + '" role="slider" tabindex="0" aria-label="' + esc(t(lb)) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + v + '">' +
     '<svg viewBox="0 0 44 44" aria-hidden="true"><path class="kt" pathLength="100" stroke-dasharray="99 100" d="M9.98 34.02A17 17 0 1 1 34.02 34.02"/><path class="kv" pathLength="100" stroke-dasharray="' + v * 0.99 + ' 100" d="M9.98 34.02A17 17 0 1 1 34.02 34.02"/></svg><b>' + v + '</b></div><span class="shkl">' + esc(t(lb)) + '</span></div>';
 }
 // Нижняя полоса «Эфира»: одна кнопка пауза/играть и общие крутилки рядом («ГО» и «Дальше» убраны — переход смахиванием по номеру)
@@ -323,15 +323,17 @@ function panic() {
 function barHTML() {
   const n = M.currentNumber(S), own = !!(deck && n && n.kind === 'track' && deck.state.file === n.file && deck.state.playing);
   const cells = Array.from({ length: METER_N }, () => '<i></i>').join('');
-  return '<div class="shstrip shbar" role="group" aria-label="' + esc(t('desk.levels')) + '"><div class="shmeter" aria-hidden="true">' + cells + '</div><div class="shbrow">' +
-    '<label class="shhf"><i data-vfill="master" style="width:' + S.master + '%"></i><span>' + esc(t('desk.master')) + '</span><em class="num" data-vols="master">' + S.master + '</em><input type="range" class="shmr" data-vol="master" min="0" max="100" value="' + S.master + '" aria-label="' + esc(t('desk.master')) + '"></label>' +
+  // Слово автора 19.12.2026: фейдер слишком чувствительный и «взрывался» от касания края — громкости крутилками прямо в нижней полосе:
+  // «Общая» (Main) крупнее остальных, рядом «Трек», «Фон», «Звуки»; остальное — «Звук» (шторка). Аварийный «Стоп» — наверху экрана
+  return '<div class="shstrip shbar" role="group" aria-label="' + esc(t('desk.levels')) + '"><div class="shmeter" aria-hidden="true">' + cells + '</div><div class="shbrow shbrowk">' +
+    KNOBS.map(([k, lb], i) => knobHTML(k, lb, i === 0)).join('') +
     '<button class="shsnd" data-x="levels" aria-label="' + esc(t('desk.levels')) + '">' + esc(t('desk.sound')) + '</button>' +
-    '<button class="shpanic' + (panicAt ? ' armed' : '') + '" data-x="panic" aria-label="' + esc(t('desk.panic')) + '">' + esc(panicAt ? t('desk.panicAgain') : '■') + '</button>' +
     '<button class="shplay' + (own ? ' on' : '') + '" id="shpp" data-x="pp" aria-label="' + esc(t(own ? 'desk.pause' : 'desk.play')) + '">' + esc(own ? '❚❚' : '▶') + '</button></div></div>';
 }
 // Шторка «Звук» (слово автора 26.11.2026): на экране только общая громкость, остальные уровни — здесь; нажал, подправил, закрыл
 function levelsSheet() {
-  const row = ([k, lb]) => '<div class="sslider"><div class="ssl"><span>' + esc(t(lb)) + '</span><b class="num" data-vols="' + k + '">' + volOf(k) + '</b></div><input type="range" class="range" data-vol="' + k + '" min="0" max="100" value="' + volOf(k) + '" aria-label="' + esc(t(lb)) + '"></div>';
+  // громкости — крутилками (слово автора 19.12.2026), в шторке «Общая» не повторяется: она в нижней полосе
+  const row = ([k, lb]) => knobHTML(k, lb);
   const chips = (attr, vals, cur, fmt) => '<div class="shchips">' + vals.map((v) => '<button class="shchip' + (v === cur ? ' on' : '') + '" ' + attr + '="' + v + '" aria-pressed="' + (v === cur) + '">' + esc(fmt(v)) + '</button>').join('') + '</div>';
   ctx.ui.sheet(() => '<div class="shprog"><div class="hdr">' + esc(t('desk.levels')) + '</div><div class="group sgroup" style="margin-top:6px">' + KNOBS.slice(1).map(row).join('') + '</div>' +
     '<div class="hdr">' + esc(t('lv.stop')) + '</div>' + chips('data-sf', [1, 2, 4, 8], S.stopFade, (v) => t('lv.sec', { n: v })) +
@@ -339,6 +341,8 @@ function levelsSheet() {
     '<div class="hdr">' + esc(t('lv.next')) + '</div>' + chips('data-auto', [0, 1], S.auto ? 1 : 0, (v) => t(v ? 'lv.nextAuto' : 'lv.nextWait')) + '</div>', (el, sh) => {
     el.addEventListener('input', onInput);
     el.addEventListener('change', onChange);
+    el.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('[data-knob]')) onKnobDown(e); });
+    el.addEventListener('keydown', onKey);
     el.addEventListener('click', (e) => {
       const g = (s) => e.target.closest(s); let b;
       if ((b = g('[data-sf]'))) S.stopFade = +b.dataset.sf;
@@ -489,6 +493,7 @@ function render() {
   host.innerHTML = '<div class="shw' + (edit ? ' editing' : '') + '"><div class="shtop"><div class="shtabs" role="tablist">' +
     PAGES.map((k) => '<button role="tab" data-page="' + k + '" class="' + (S.page === k ? 'on' : '') + '" aria-selected="' + (S.page === k) + '">' + esc(t('page.' + k)) + '</button>').join('') + '</div>' +
     (S.page === 'pads' ? '' : '<button class="shchip shprogb" data-x="progsheet" aria-label="' + esc(t('page.prog')) + '">' + I.list + '<span>' + esc(t('page.prog')) + '</span></button>') +
+    '<span class="grow"></span><button class="shstopt" data-x="stopall" aria-label="' + esc(t('stopAllAsk')) + '">■ ' + esc(t('stopAllShort')) + '</button>' +
     (ctx.outputUi ? ctx.outputUi.btn('shout') : '') + ctx.ui.icb('data-x="layedit"', I.pen, t('lay.edit'), 'plain') + ctx.ui.icb('data-lock', I.lock, t('lock.aria'), 'plain') + ctx.ui.icb('data-x="set"', I.gear, t('settings'), 'plain') + '</div>' + (tm.s ? '<div class="shtmrow"><span class="shtimer' + (tm.over ? ' over' : '') + '" id="shtm">' + esc(tm.s) + '</span></div>' : '') + '<div class="shbody">' + (S.page === 'pads' ? padsHTML() : deskHTML()) + '</div>' +
     (locked ? '<div class="shlock" role="dialog" aria-label="' + esc(t('lock.aria')) + '"><button data-unlock><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>' + esc(t('lock.hold')) + '</span></button></div>' : '') + '</div>';
   const list = host.querySelector('.shlist');
@@ -715,26 +720,36 @@ function fdSet(k, v) {
   else { S.level = v; if (eng) eng.setLevel(v); }
   if (!host) return;
   host.querySelectorAll('[data-fader="' + k + '"]').forEach((tr) => { tr.style.setProperty('--v', v + '%'); tr.setAttribute('aria-valuenow', v); });
-  host.querySelectorAll('[data-knob="' + k + '"]').forEach((kn) => { kn.setAttribute('aria-valuenow', v); kn.querySelector('.kv').setAttribute('stroke-dasharray', v * 0.99 + ' 100'); kn.querySelector('b').textContent = v; });
+  document.querySelectorAll('[data-knob="' + k + '"]').forEach((kn) => { kn.setAttribute('aria-valuenow', v); kn.querySelector('.kv').setAttribute('stroke-dasharray', v * 0.99 + ' 100'); kn.querySelector('b').textContent = v; });
   host.querySelectorAll('[data-fv="' + k + '"]').forEach((o) => { o.textContent = v; });
   document.querySelectorAll('input[data-vol="' + k + '"]').forEach((i) => { i.value = v; });
   document.querySelectorAll('[data-vols="' + k + '"]').forEach((o) => { o.textContent = v; });
   document.querySelectorAll('[data-vfill="' + k + '"]').forEach((f) => { f.style.width = v + '%'; });
   host.querySelectorAll('[data-fo="' + k + '"]').forEach((o) => { o.textContent = M.dbText(v) + ' ' + t('db'); });
 }
-// Крутилка: тянуть вверх-вниз (140 px — весь ход); двойное касание — на 0 и обратно; стрелки на клавиатуре — по единице
+// Крутилка: тянуть вверх-вниз (медленно — 340 px на весь ход, быстро — 140); двойное касание — на 0 и обратно; стрелки на клавиатуре — по единице
 function onKnobDown(e) {
   const kn = e.target.closest && e.target.closest('[data-knob]'); if (!kn) return;
   const k = kn.dataset.knob, now = performance.now();
   if (fdTap.k === 'knob' + k && now - fdTap.t < 320) { const c0 = volOf(k); if (c0 > 0) { fdPrev[k] = c0; fdSet(k, 0); } else fdSet(k, fdPrev[k] || 85); fdTap = { k: '', t: 0 }; save(); return; }
   fdTap = { k: 'knob' + k, t: now };
   try { kn.setPointerCapture(e.pointerId); } catch { /* */ }
-  let y0 = e.clientY, v0 = volOf(k), moved = false, glob = false, ht = 0;
+  let y0 = e.clientY, v0 = volOf(k), moved = false, glob = false, ht = 0, cv = v0, py = e.clientY, pt = performance.now(), act = false;
   const target = () => (k === 'deck' && songKnob() && !glob ? 'nlevel' : k);
   // «Трек» песни: удержать без движения — крутилка переходит к общей громкости трека (песня остаётся как есть); отпустить — снова песня
-  if (k === 'deck' && songKnob()) ht = setTimeout(() => { if (moved) return; glob = true; kn.dataset.glob = '1'; kn.classList.add('glob'); y0 = lastY; v0 = S.deckLevel; fdSet('deck', v0); if (S.ui.buzz) buzz(); }, 450);
+  if (k === 'deck' && songKnob()) ht = setTimeout(() => { if (moved) return; glob = true; kn.dataset.glob = '1'; kn.classList.add('glob'); y0 = lastY; v0 = S.deckLevel; cv = v0; py = lastY; act = false; fdSet('deck', v0); if (S.ui.buzz) buzz(); }, 450);
   let lastY = e.clientY;
-  const mv = (m) => { lastY = m.clientY; if (Math.abs(m.clientY - y0) > 3 && !glob) moved = true; fdSet(target(), v0 + (y0 - m.clientY) / 1.4); };
+  // Плавно (слово автора 19.12.2026: нужны «малепусенькие движения»): громкость идёт от текущей, а не от места касания; у касания
+  // мёртвая зона 4 px (дрожь пальца и касание ничего не меняют); медленное движение — тонко (3,4 px на 1 %), быстрое — шире (1,4 px на 1 %)
+  const mv = (m) => {
+    const y = m.clientY, tn = performance.now(); lastY = y;
+    if (!act && Math.abs(y - y0) <= 4) { py = y; pt = tn; return; }
+    act = true; if (!glob) moved = true;
+    const dy = py - y, sp = Math.abs(dy) / Math.max(1, tn - pt), kpx = sp > 1.1 ? 1.4 : sp > 0.45 ? 2.2 : 3.4;
+    py = y; pt = tn;
+    cv = Math.max(0, Math.min(100, cv + dy / kpx));
+    fdSet(target(), cv);
+  };
   const up = () => { clearTimeout(ht); kn.removeEventListener('pointermove', mv); kn.removeEventListener('pointerup', up); kn.removeEventListener('pointercancel', up); if (glob) { delete kn.dataset.glob; kn.classList.remove('glob'); const n = songKnob(); if (n) fdSet('nlevel', n.level); } save(); };
   kn.addEventListener('pointermove', mv); kn.addEventListener('pointerup', up); kn.addEventListener('pointercancel', up);
 }
