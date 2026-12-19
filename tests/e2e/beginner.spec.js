@@ -122,3 +122,23 @@ test('ноты новичка: макет Н6, аккорды и табы, пе�
   await expect(page.locator('.nmv .nbpm')).toHaveText('60');
   expect(errs).toEqual([]);
 });
+
+test('«Теория → Аккорды» у новичка: простая библиотека, схема с пальцами, без ступеней и грифа (19.12.2026)', async ({ page, melete, errs }) => {
+  await openTool(page, melete, 'theory');
+  await page.click('[data-x="tsec"][data-v="chords"]'); await page.waitForTimeout(500);
+  await expect(page.locator('.bclib .bccard').first()).toBeVisible();
+  expect(await page.locator('.bclib .bccard').count()).toBe(16);
+  expect(await page.locator('.crwrap, .fret, .sviz').count()).toBe(0); // ни круга ступеней, ни грифа
+  await page.click('.bccard[data-v="Am"]'); await page.waitForTimeout(500);
+  await expect(page.locator('.sheet .bcbig .bgcd')).toBeVisible();
+  expect(await page.locator('.sheet .bcfl li').count()).toBe(3);
+  await expect(page.locator('.sheet [data-bcplay="Am"]')).toBeVisible();
+  expect(errs).toEqual([]);
+});
+
+test('«Теория → Аккорды» у профессионала не меняется: выбор корня и круг ступеней', async ({ page, melete, errs }) => {
+  await openTool(page, melete, 'theory', { profile: { name: 'P', instruments: ['guitar'], level: 'pro', priorHours: 0, createdAt: 1760000000000 } });
+  await page.click('[data-x="tsec"][data-v="chords"]'); await page.waitForTimeout(500);
+  expect(await page.locator('.bclib').count()).toBe(0);
+  await expect(page.locator('[data-x="cpick"]')).toBeVisible();
+});

@@ -13,7 +13,11 @@ export function chordSVG(frets, opts = {}) {
     const x = L + i * gx;
     if (f == null) s += '<text class="bgcd-m" x="' + x + '" y="' + (T - 9) + '" text-anchor="middle">×</text>';
     else if (f === 0) s += '<circle class="bgcd-o' + bad(i) + '" cx="' + x + '" cy="' + (T - 12) + '" r="4.5"/>';
-    else s += '<circle class="bgcd-d' + bad(i) + '" cx="' + x + '" cy="' + (T + (f - base + 0.5) * gy) + '" r="9"/>';
+    else {
+      const cy = T + (f - base + 0.5) * gy;
+      s += '<circle class="bgcd-d' + bad(i) + '" cx="' + x + '" cy="' + cy + '" r="9"/>';
+      if (opts.fingers && opts.fingers[i]) s += '<text class="bgcd-t" x="' + x + '" y="' + (cy + 4.2) + '" text-anchor="middle">' + opts.fingers[i] + '</text>'; // номер пальца (1 — указательный … 4 — мизинец)
+    }
   });
   if (base > 1) s += '<text class="bgcd-n" x="' + (R + 4) + '" y="' + (T + gy * 0.5 + 4) + '">' + base + '</text>';
   return s + '</svg>';

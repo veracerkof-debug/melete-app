@@ -14,6 +14,7 @@ import { chroma } from '../../music/analyze.js';
 import { keyShift, keyTo, diatonic, transposeLine, capoOptions } from '../../music/keycalc.js';
 import { tonicName, keyLabel } from '../../music/transpose.js';
 import { chromaSVG, chordSteps } from '../../ui/chroma.js';
+import { libraryHTML, detailHTML, midisOf } from './begchords.js';
 
 import meta, { ICON } from './meta.js';
 import { cmix } from '../../ui/cmix.js';
@@ -270,7 +271,10 @@ function modesCircleHTML() {
 
 /* ---------- аккорды ---------- */
 
+// Новичок (profile.level === 'beginner') в полном и половинном окне: простая библиотека аккордов вместо ступеней, гамм и грифа (слово автора 19.12.2026)
+const begChords = () => ((ctx.profile || {}).level === 'beginner') && (size === 'full' || size === 'half');
 function chordsHTML() {
+  if (begChords()) return '<div class="swrap bcwrap">' + libraryHTML(ctx) + '</div>';
   const th = TH(), k = chordInfo(th.croot || 0, th.ctype), { t, ui } = ctx, desc = t('chord.' + k.id);
   const notes = '<div class="scnotes">' + k.notes.map((n, i) => '<div><b>' + n + '</b><span>' + k.form[i] + '</span></div>').join('') + '</div>';
   // корень и тип — одной кнопкой «Cm ▾» во всех размерах окна (разбор экранов 14.12.2026), как «C мажор ▾» у гамм
@@ -471,6 +475,13 @@ function act(a, el) {
   switch (a) {
     case 'bookgo': ctx.openIn('book', { book: { ch: el.dataset.v, sec: 'school' } }); break; // раздел уточнит сам учебник по главе
     case 'tsec': th.sec = el.dataset.v; save(); break;
+    case 'bcopen': { const name = el.dataset.v; ctx.log('аккорды новичка: открыт ' + name);
+      ctx.ui.sheet(() => detailHTML(ctx, name), (sh) => sh.addEventListener('click', (e) => {
+        const pl = e.target.closest('[data-bcplay]');
+        if (pl) { const m = midisOf(pl.dataset.bcplay); if (m.length) ctx.audio.playChord(m); else ctx.log('аккорды новичка: нет нот для ' + pl.dataset.bcplay, 'w'); return; }
+        if (e.target.closest('[data-bctrain]')) { ctx.log('аккорды новичка: к тренажёру аккордов'); ctx.openTool('chords'); }
+      }));
+      break; }
     case 'kcfrom': KC().from.pc = +el.dataset.v; save(); break;
     case 'kcto': KC().to = +el.dataset.v; save(); break;
     case 'kcplay': { const k = KC(), from = { ...k.from, sharp: null }, list = el.dataset.k === 'a' ? diatonic(from) : diatonic(keyTo(from, k.to)), c = list[+el.dataset.i];
