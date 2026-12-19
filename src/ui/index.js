@@ -201,7 +201,7 @@ export function sheet(render, init, { onClose, hints } = {}) {
   // Потянуть шторку вниз за полоску сверху или за заголовок (или в любом месте, если она прокручена в начало)
   let drag = null;
   el.addEventListener('pointerdown', (e) => {
-    if (e.button > 0 || e.target.closest('input,textarea,select,[contenteditable],.sw,.seg,[role="slider"],canvas[data-stone],canvas[data-eq]')) return;
+    if (e.button > 0 || e.target.closest('input,textarea,select,[contenteditable],.sw,.seg,[role="slider"],canvas[data-stone],canvas[data-eq],.gx,.knob')) return; // .gx и .knob — графические регуляторы и крутилки: тянут своё, а не шторку (отчёт 19.12.2026)
     const head = e.target.closest('.grab,.snav');
     if (!head && el.scrollTop > 0) return;
     // внутри прокручиваемого списка (чат, длинный текст) тянет не шторку, а список: иначе шторка ползёт за пальцем и отскакивает назад

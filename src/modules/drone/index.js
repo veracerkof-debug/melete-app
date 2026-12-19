@@ -12,7 +12,7 @@ import el from './i18n/el.json';
 import { knobHTML, bindKnobs } from '../../ui/knob.js';
 import { xyHTML, vfHTML, hsHTML, fcHTML, swHTML, bdHTML, mxHTML, bindGfx } from '../../ui/gfx.js'; // графические регуляторы (13.12.2026)
 import { DEV } from '../../core/variants.js'; // приёмы Upperroom — пока только в dev: pre = как было (решение автора 24.10.2026)
-import { FACTORY, SOUNDS, CHORD_SET, LAYERS, DIRS, SENS, CUT_LO, CUT_HI, FACTORY_KEYS, normalizeDrone, applyFactory, markEdit, s2Of, s2volOf } from '../../audio/drone.js';
+import { FACTORY, SOUNDS, CHORD_SET, LAYERS, DIRS, SENS, CUT_LO, CUT_HI, FACTORY_KEYS, normalizeDrone, applyFactory, markEdit, s2Of, s2volOf, swellTail } from '../../audio/drone.js';
 import { TREM_DIV_ORDER } from '../../audio/fx.js';
 import { presetRow, promptName, presetManager } from '../../ui/presets.js';
 
@@ -203,6 +203,7 @@ function droneSheet(tab) {
       (s2Of(d) ? mxHTML(gp('s2vol', 0, 1, 0.01, s2volOf(d)), [t('snd.' + d.sound), t('snd.' + s2Of(d))], t('g.mixHint')) : '') +
     '<div class="group"><div class="cell"><span class="grow">' + t('swell') + '</span><button class="chipc" data-dswell>' + t('swell.go') + '</button></div>' +
       '<div class="cellcol"><span>' + t('swell.len') + '</span><div style="margin-top:8px">' + ui.seg('dswlen', [['4', t('swell.4')], ['8', t('swell.8')]], String(d.swellLen === 8 ? 8 : 4), t('swell.len')) + '</div></div>' +
+      '<div class="cellcol"><span>' + t('swell.tail') + '</span><div style="margin-top:8px">' + ui.seg('dswtail', [['0', t('swell.tail.0')], ['1', t('swell.tail.1')], ['2', t('swell.tail.2')]], String(swellTail(d)), t('swell.tail')) + '</div></div>' +
       '<div class="cell"><span class="grow">' + t('swell.loop') + '</span>' + ui.sw('dswloop', !!d.swellLoop, t('swell.loop')) + '</div>' +
       '<div class="cell"><span class="grow">' + t('soft') + '</span>' + ui.sw('dsoft', !!d.soft, t('soft')) + '</div></div>' : '') +
     '<div class="group" style="margin-top:12px"><button class="cell" data-dfactory>' + t('factory') + '</button></div></div></details>';
@@ -273,6 +274,7 @@ function droneSheet(tab) {
       else if ((b = g('[data-ds]'))) { d.preset = null; d.sound = b.dataset.ds; applyFactory(d, d.sound); changed(); DR().retune(); } // свои правки остаются, остальное — заводское
       else if ((b = g('[data-ds2]'))) { d.preset = null; d.s2 = b.dataset.ds2; changed(); DR().retune(); ctx.log('второй тембр: ' + (d.s2 || 'нет')); }
       else if (g('[data-dswell]')) { unlocked() && DR().swell(); }
+      else if ((b = g('[data-seg="dswtail"] [data-v]'))) { d.swellTail = +b.dataset.v === 2 ? 2 : +b.dataset.v === 1 ? 1 : 0; changed(); ctx.log('вдох: хвост ' + d.swellTail); }
       else if ((b = g('[data-seg="dswlen"] [data-v]'))) { d.swellLen = +b.dataset.v === 8 ? 8 : 4; changed(); }
       else if ((b = g('[data-dch]'))) { d.chord = b.dataset.dch; d.fifth = d.chord !== 'root'; changed(); if (DR().on) DR().swap(); }
       else if ((b = g('[data-seg="dsens"] [data-v]'))) { d.sens = b.dataset.v; changed(); }

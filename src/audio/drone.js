@@ -138,6 +138,11 @@ export const NOTE_K = 0.14; // уровень одной ноты пэда (ра
 export const s2Of = (d) => (d.s2 && d.s2 !== d.sound && d.s2 in AIRS ? d.s2 : '');
 export const s2volOf = (d) => (d.s2vol >= 0 && d.s2vol <= 1 ? +d.s2vol : 0.5);
 const S2_K = 0.7, S2_BRIGHT = 1.25, S2_MAX = 4; // уровень второго тембра, его яркость относительно основного, нот не больше
+// Хвост «вдоха» (19.12.2026, слово автора: «длиннющий хвост — в нём всё потеряется»): 0 — как был (зал), 1 — длинный (~20 с), 2 — огромный (~45 с).
+// Длинные хвосты — временная пара линий задержки с взаимной обратной связью и срезом верха: затухание до −60 дБ за заданное время
+export const swellTail = (d) => (d && (d.swellTail === 1 || d.swellTail === 2) ? d.swellTail : 0);
+export const TAIL_SEC = [0, 20, 45];
+export const tailFeedback = (sec, loop = 0.46) => Math.min(0.97, Math.pow(10, -3 * loop / Math.max(1, sec))); // коэффициент обратной связи на круг задержки
 export const swellSec = (d, bpm) => clamp((d.swellLen === 8 ? 8 : 4) * 60 / (bpm >= 40 && bpm <= 200 ? bpm : 84), 1.5, 12);
 export const isFar = (a, b) => { const x = (((b - a) % 12) + 12) % 12; return x !== 0 && x !== 5 && x !== 7; }; // дальняя тональность: не кварта и не квинта
 
@@ -183,6 +188,7 @@ export function stepped(d, f = d.lvl) {
 export function createDrone({ mixer, getSettings, getA4 = () => 440, getBpm = () => 84 }) {
   // nodes — пэд сетки (одна нота с созвучием); keys — голоса режима «пиано» (нота → голос, все слои, без созвучия)
   let nodes = null, over = {};
+  const swells = new Set(); // идущие «вдохи» ({ out, kill }): выключение пэдов гасит их (отчёт 19.12.2026: вдох звучал после «стоп»)
   let lastPc = null, swellTm = 0, swellN = 0; // lastPc — тональность пэда до смены; swellTm — повтор «вдоха»; swellN — звучащие «вдохи»
   let sf = null, stepTm = 0; // sf — плавающая ступень во время перехода (null — как в настройках)
   const nd = () => stepped(normalizeDrone(getSettings()), sf == null ? undefined : sf);
@@ -354,6 +360,9 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440, getBpm = ()
 
     // Затухание за fade секунд (по умолчанию 1,2 с)
     stop(fade = nd().rel) {
+      // «вдох» не живёт сам по себе: выключили пэды — повтор по кругу снят, идущие «вдохи» гаснут
+      if (swellTm) { cancel(swellTm); swellTm = 0; getSettings().swellLoop = false; }
+      swells.forEach((x) => x.kill());
       if (!nodes) return;
       release(nodes, fade);
       nodes = null;
@@ -477,12 +486,22 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440, getBpm = ()
       try {
         const d = { ...nd(), chord: 'fifth', layers: { 2: false, 3: true, 4: true } }, T = swellSec(d, getBpm()), t = c.currentTime;
         const notes = layeredNotes(d).filter(([, , o]) => o >= 3).slice(0, 4);
-        const m = c.createGain();
+        const m = c.createGain(), mo = c.createGain(); // m — нарастание и обрыв, mo — общий выход «вдоха» (его гасит «стоп»)
         m.gain.setValueAtTime(0.0001, t);
         m.gain.exponentialRampToValueAtTime(Math.max(0.001, level() * 0.8), t + T);
         m.gain.linearRampToValueAtTime(0, t + T + 0.06); // быстрый обрыв (60 мс, без щелчка): хвост — у зала, который уже принял звук
-        m.connect(chainFor(c).inG);
-        const hall = sendToHall(m, 1, wet('cathedral')), rev = sendToReverb(m, 0.6, wet('hall'));
+        m.connect(mo); mo.connect(chainFor(c).inG);
+        const hall = sendToHall(mo, 1, wet('cathedral')), rev = sendToReverb(mo, 0.6, wet('hall'));
+        // длинный/огромный хвост: две линии задержки с взаимной обратной связью, срез верха; вход — после нарастания (мимо обрыва m нельзя: берём сам звук)
+        const tailK = swellTail(d), tailSec = TAIL_SEC[tailK], extra = [];
+        if (tailK) {
+          const fb = tailFeedback(tailSec), d1 = c.createDelay(1), d2 = c.createDelay(1), lp = c.createBiquadFilter(), g1 = c.createGain(), g2 = c.createGain(), snd = c.createGain(), ret = c.createGain();
+          d1.delayTime.value = 0.37; d2.delayTime.value = 0.53; lp.type = 'lowpass'; lp.frequency.value = 2400; g1.gain.value = fb; g2.gain.value = fb;
+          snd.gain.value = 0.55; ret.gain.value = 0.9;
+          m.connect(snd); snd.connect(d1); d1.connect(lp); lp.connect(g1); g1.connect(d2); d2.connect(g2); g2.connect(d1); // кольцо
+          lp.connect(ret); ret.connect(mo);
+          extra.push(d1, d2, lp, g1, g2, snd, ret);
+        }
         const os = [];
         notes.forEach(([n, lvl], i) => {
           const f = mf(n), g = c.createGain();
@@ -491,8 +510,19 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440, getBpm = ()
           os.push(...airVoice(c, g, AIRS[d.sound], f, t, { width: 1, bright: 1.1, fade: T * 0.85, uni: 1, mul: { sub: 0 } }).srcs);
         });
         swellN++;
-        after((T + 5) * 1000, () => { swellN = Math.max(0, swellN - 1); os.forEach((o) => { try { o.stop(); } catch { /* уже */ } }); [m, hall, rev].forEach((x) => { try { x && x.disconnect(); } catch { /* уже */ } }); });
-        jlog('pads', 'вдох: ' + T.toFixed(1) + ' с, нот ' + notes.length + (swellTm ? ', по кругу' : ''));
+        const life = (T + 5 + tailSec) * 1000;
+        const sw = { done: false, kill() { // «стоп»: плавно (0,6 с) убрать «вдох» вместе с хвостом
+          if (sw.done) return;
+          try { mo.gain.cancelScheduledValues(c.currentTime); mo.gain.setTargetAtTime(0, c.currentTime, 0.2); } catch { /* */ }
+          after(1500, sw.end);
+        }, end() {
+          if (sw.done) return; sw.done = true; swells.delete(sw); swellN = Math.max(0, swellN - 1);
+          os.forEach((o) => { try { o.stop(); } catch { /* уже */ } });
+          [m, mo, hall, rev, ...extra].forEach((x) => { try { x && x.disconnect(); } catch { /* уже */ } });
+        } };
+        swells.add(sw);
+        after(life, sw.end);
+        jlog('pads', 'вдох: ' + T.toFixed(1) + ' с, нот ' + notes.length + ', хвост ' + (tailK ? tailSec + ' с' : 'зал') + (swellTm ? ', по кругу' : ''));
         return true;
       } catch (e) { jlog('pads', 'вдох не удался: ' + (e && e.message), 'w'); return false; }
     },
