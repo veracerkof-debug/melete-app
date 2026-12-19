@@ -229,7 +229,15 @@ export function boot(root) {
         const bt = outs.some((o) => V.devKind(o) === 'bt'), wired = outs.some((o) => V.devKind(o) === 'wired');
         C.setOutKind(bt ? 'bt' : wired ? 'wired' : 'phone'); // wired — своя задержка пения (audio/latency.js); буфер — как у телефона
         const made = C.ctxOutKind();
-        if (bt && made && made !== 'bt' && !told) { told = true; log('audio', 'Bluetooth подключён после запуска звука: буфер малый — нужен перезапуск', 'w'); toast(t('snd.btRestart')); }
+        if (bt && made && made !== 'bt' && !told) { told = true; log('audio', 'Bluetooth подключён после запуска звука: буфер малый — нужен перезапуск', 'w');
+          // кнопка «Перезапустить»: идёт запись — не перезапускать (запись не теряется), только сказать; звук после перезапуска начнётся заново
+          toast(t('snd.btRestart'), { action: t('snd.btRestartBtn'), onAction: async () => {
+            const M = await import('../audio/micowner.js');
+            if (M.recording()) { log('audio', 'перезапуск звука отложен: идёт запись', 'w'); toast(t('snd.btRestartBusy')); return; }
+            log('audio', 'перезапуск приложения по кнопке — Bluetooth подключён после запуска звука');
+            try { store.persist(); } catch { /* данные уже сохранены при правках */ }
+            setTimeout(() => location.reload(), 300);
+          } }); }
         else if (made === null) log('audio', 'выход: ' + (bt ? 'Bluetooth — буфер 100 мс' : 'телефон'));
       };
       check();

@@ -2586,6 +2586,8 @@
   "snd.bal": "Medium",
   "snd.smooth": "Safe",
   "snd.btRestart": "Bluetooth connected: restart the app to avoid crackling",
+  "snd.btRestartBtn": "Restart",
+  "snd.btRestartBusy": "Recording in progress — restart after stopping",
   "snd.perf": "Sound quality",
   "snd.full": "Studio",
   "snd.eco": "Lite",

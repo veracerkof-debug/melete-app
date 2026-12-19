@@ -2547,6 +2547,8 @@
   "snd.bal": "Oʻrta",
   "snd.smooth": "Ishonchli",
   "snd.btRestart": "Bluetooth ulandi: ovoz chirsillamasligi uchun ilovani qayta ishga tushiring",
+  "snd.btRestartBtn": "Qayta ishga tushirish",
+  "snd.btRestartBusy": "Yozuv ketmoqda — toʻxtatgandan soʻng qayta ishga tushiring",
   "snd.perf": "Tovush sifati",
   "snd.full": "Studiya",
   "snd.eco": "Yengil",
