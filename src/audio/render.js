@@ -10,7 +10,7 @@ import { loadAirWorklet } from './airsound.js';
 import { createFxChain } from './fx.js';
 import { createSynth, presetOf } from './synth.js';
 import { createSequencer } from './sequencer.js';
-import { secPerBeat, songBeats } from '../music/project.js';
+import { beatSec, songBeats } from '../music/project.js';
 
 // Часы офлайн-расчёта: after / every / cancel по времени контекста; run() — разбудить всё, чему пора
 export function offlineClock(c) {
@@ -79,7 +79,7 @@ function offlineMixer(c, live, out) {
 // p — проект (копия: сведение может менять соло); live — живой микшер; getFile — запись медиатеки по id;
 // a4 — строй; onProgress(0…1). → AudioBuffer (стерео)
 export async function renderProject(p, { live = null, getFile = () => null, a4 = 440, sampleRate = 44100, tail = 2.5, onProgress = null, signal = null } = {}) {
-  const spb = secPerBeat(p), dur = songBeats(p) * spb + tail + 0.1;
+  const dur = beatSec(p, songBeats(p)) + tail + 0.1; // длина песни — по карте темпа
   const c = new OfflineAudioContext(2, Math.max(1, Math.ceil(dur * sampleRate)), sampleRate);
   await Promise.all([loadAirWorklet(c), loadReverbWorklet(c)].map((x) => Promise.resolve(x).catch(() => false)));
   const out = masterChain(c), clock = offlineClock(c), mixer = offlineMixer(c, live, out);

@@ -7,7 +7,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
-const FILES = walk('src').filter((f) => /\.(css|js)$/.test(f) && !f.includes('/vendor/') && !f.includes('src/launcher/') && !f.endsWith('polyfills.js'));
+// пути — через «/» и на Windows, иначе vendor и launcher попадают в подсчёт и числа растут только там
+const FILES = walk('src').map((f) => f.replace(/\\/g, '/')).filter((f) => /\.(css|js)$/.test(f) && !f.includes('/vendor/') && !f.includes('src/launcher/') && !f.endsWith('polyfills.js'));
 const TEXT = new Map(FILES.map((f) => [f, readFileSync(f, 'utf8')]));
 const count = (kind, re) => { let n = 0; for (const [f, s] of TEXT) if (f.endsWith('.' + kind)) n += (s.match(re) || []).length; return n; };
 

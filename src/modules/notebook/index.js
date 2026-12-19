@@ -1,5 +1,8 @@
 // Блокнот музыканта: страницы в дереве (подстраницы, хлебные крошки, боковая колонка, быстрый переключатель, история переходов),
 // блоки (абзац, заголовки, списки, задачи, цитата, выноска, код, сворачиваемый, таблица, подстраницы, аккорды, карточка-ссылка),
+// оформление текста, ссылки [[…]] на страницы/песни/сет-листы/записи (по id, название живое), обратные ссылки, граф связей (graph.js), шаблоны, экспорт и импорт Markdown, режим чтения.
+// блоки (абзац, заголовки, списки, задачи, цитата, выноска, код, сворачиваемый, таблица, подстраницы, аккорды, карточка-ссылка, живой сет-лист,
+// звук, видео и фото заметки — файлы в медиатеке), свой порядок страниц,
 // оформление текста, ссылки на песни/записи/страницы, обратные ссылки, шаблоны, экспорт и импорт Markdown, режим чтения.
 // Данные — ctx.data() (settings.notebook, в резервной копии и в обмене между устройствами); логика без DOM — src/music/notebook*.js.
 // Надёжность: текст пишется в данные на каждое нажатие, на диск уходит через 350 мс, а при уходе со страницы, сворачивании
@@ -13,20 +16,36 @@ import {
   normalizeNotebook, newBlock, newPage, sortPages, searchPages, preview, titleOf, doneCount, plain, encodeRef, refMap, toEdit, fromEdit, segments, keysFor, chordRoles,
   fromTemplate, templateBlocks, templateIds, commandQuery, matchCommands, openedRef, mdShortcut, BLOCK_TYPES, TEXT_TYPES, PLAIN_TYPES, LIMITS, normalizeBlock,
   fixDepth, subtreeEnd, hiddenIds, olNumbers, moveBlock, cloneBlock, ancestors, descendantIds, canMove, movePage, treeRows, treeIndex, removeTree, duplicateTree,
-  backlinks, quickSearch, findInPage, setlistPage, lineOf, findChords, blockText,
+  backlinks, quickSearch, findInPage, setlistPage, lineOf, findChords, blockText, titleResolver, renameRefs, normTitle,
 } from '../../music/notebook.js';
+import { graphModel } from '../../music/notebookgraph.js';
+import { mountGraph } from './graph.js';
+import { setlistBlock, refreshSnap, mediaBlock, mediaId, mediaUses, moveSibling, treeOrder } from '../../music/notebookmedia.js';
 import { parseInline, toggleMark, setLink } from '../../music/notebookfmt.js';
 import { toMarkdown, toText, fromMarkdown, looksLikeMarkdown } from '../../music/notebookmd.js';
+import mediaRu from './i18n/media.ru.json';
+import mediaUz from './i18n/media.uz.json';
+import mediaEn from './i18n/media.en.json';
+
+// Строки вставки (сет-лист, звук, видео, фото) и своего порядка — с самим модулем, не в стартовой загрузке (meta.js грузится при запуске;
+// храповик размера старта — tests/bundle.test.js): дописываются в словари модуля, имеющиеся строки не трогаются
+for (const [l, d] of [['ru', mediaRu], ['uz', mediaUz], ['en', mediaEn]]) {
+  const to = meta.i18n[l] || (meta.i18n[l] = {});
+  for (const k of Object.keys(d)) if (!(k in to)) to[k] = d[k];
+}
 
 const SAVE_MS = 350;
 const STEPS = [0.9, 1, 1.3]; // размер текста: три ступени (средняя — обычный размер; в режиме чтения — на ступень крупнее)
-const GLYPH = { p: '¶', h: 'H', li: '•', ol: '1.', todo: '☑', quote: '❝', callout: 'i', hr: '—', code: '</>', toggle: '▸', table: '▦', sub: '▤', chords: '♯', link: '⧉' };
+const GLYPH = { p: '¶', h: 'H', li: '•', ol: '1.', todo: '☑', quote: '❝', callout: 'i', hr: '—', code: '</>', toggle: '▸', table: '▦', sub: '▤', chords: '♯', link: '⧉', setlist: '♫', media: '●' };
+const OWN_TYPES = ['setlist', 'media']; // блоки со своей ссылкой (сет-лист, запись): превращение в другой тип не стирает их, а добавляет новый блок следом
 const TYPE_ITEMS = [['p'], ['h', 1], ['h', 2], ['h', 3], ['li'], ['ol'], ['todo'], ['quote'], ['callout'], ['toggle'], ['code'], ['chords'], ['table'], ['hr'], ['sub'], ['card']];
 const HL = ['y', 'g', 'b', 'r'];
 
 let host = null, root = null, main = null, side = null, ctx = null, size = 'full', offs = [], timer = 0, dirty = false, sideRaf = 0, ro = null;
 let view = 'list', pid = null, q = '', ed = null, pend = null, tcell = null;
 let hist = [null], hi = 0, openSet = new Set(), recent = [], fs = 1, read = false, find = null, sideOpen = false, wide = false;
+let gv = { folder: null, near: false, ext: true, focus: null, back: null }, gctl = null, renamed = new Set(); // экран «Связи»; переименованные страницы (подписи ссылок — при записи)
+let order = 'recent', urls = new Map(), voice = null, fileAt = null; // порядок списка ('recent' | 'own'); адреса фото; идущая запись звука; куда лягут файлы с камеры
 
 const esc = (s) => ctx.ui.esc(s);
 const T = (k, v) => ctx.t(k, v);
@@ -37,16 +56,38 @@ const cur = () => (pid ? pageById(pid) : null);
 const blockOf = (id) => { const p = cur(); return p ? p.blocks.find((b) => b.id === id) || null : null; };
 const songById = (id) => ctx.songs().find((s) => s.id === id) || null;
 const recById = (id) => { try { return ctx.files.get(id) || null; } catch { return null; } };
+const setlists = () => { try { return ctx.setlists.list() || []; } catch (e) { log('сет-листы не прочитаны (' + (e && e.message || e) + ')', 'w'); return []; } };
+const setById = (id) => setlists().find((l) => l.id === id) || null;
+const pageByTitle = (t) => { const n = normTitle(t); return n ? pages().find((p) => normTitle(p.title) === n) || null : null; };
 const label = (p) => titleOf(p) || T('untitled');
 const isText = (b) => TEXT_TYPES.includes(b.t);
 const log = (m, l) => ctx.log('блокнот: ' + m, l);
 const store = (k, d) => { try { return ctx.store.get(k, d); } catch { return d; } };
 const keep = (k, v) => { try { ctx.store.set(k, v); } catch (e) { log('настройка «' + k + '» не записана (' + (e && e.message || e) + ')', 'w'); } };
+// Живое название объекта ссылки (переименование не ломает ссылки: они по id) → строка или null (объекта нет — останется подпись-кэш)
+function nameOf(kind, id) {
+  if (kind === 'p') { const pg = pageById(id); return pg ? label(pg) : null; }
+  if (kind === 's') { const so = songById(id); return so ? so.title : null; }
+  if (kind === 'l') { const l = setById(id); return l ? l.title || T('untitled') : null; }
+  if (kind === 'r') { const r = recById(id); return r && r.name ? r.name : null; }
+  return null;
+}
+const toEditL = (text) => toEdit(text, nameOf);
+// Правка блока → текст: [[Название]], набранное руками, привязывается к странице/песне/сет-листу с таким названием (код и аккорды — как есть)
+function fromEditB(b, value, map) {
+  if (PLAIN_TYPES.includes(b.t)) return fromEdit(value, map);
+  let R = null;
+  return fromEdit(value, map, (t) => (R || (R = titleResolver({ pages: pages(), songs: ctx.songs(), setlists: setlists(), self: pid })))(t));
+}
 
 /* ---------- запись ---------- */
 
 function flush() {
   clearTimeout(timer); timer = 0;
+  if (renamed.size) { // подписи ссылок на переименованные страницы (показ и так живой; подпись нужна поиску, экспорту и другим устройствам)
+    renamed.forEach((id) => { const pg = pageById(id); if (pg && pg.title.trim()) { const n = renameRefs(pages(), 'p', id, pg.title); if (n) { dirty = true; log('переименование: подписи ссылок обновлены в блоках: ' + n); } } });
+    renamed.clear();
+  }
   if (!dirty) return;
   try { ctx.saveData(); dirty = false; }
   catch (e) { log('запись не удалась (' + (e && (e.name || e.message) || e) + ')', 'e'); ctx.ui.toast(T('save.fail')); }
@@ -57,6 +98,8 @@ function changed(p = cur()) {
   clearTimeout(timer);
   timer = setTimeout(flush, SAVE_MS);
 }
+// Записать без отметки правки страницы (обновился снимок живого сет-листа — это не правка человека, страница не «всплывает» в списке)
+function soon() { dirty = true; clearTimeout(timer); timer = setTimeout(flush, SAVE_MS); }
 const onHide = () => { if (document.visibilityState !== 'visible') flush(); };
 const sideSoon = () => { if (!sideRaf) sideRaf = requestAnimationFrame(() => { sideRaf = 0; if (side) side.innerHTML = sideHTML(); }); };
 
@@ -68,6 +111,12 @@ function segHTML(s) {
   if (s.k === 'song') { const so = songById(s.id); return iconChip('song', s.id, so ? so.title : s.v, !so); }
   if (s.k === 'rec') { const r = recById(s.id); return iconChip('rec', s.id, r && r.name ? r.name : s.v, !r); }
   if (s.k === 'page') { const pg = pageById(s.id); return iconChip('page', s.id, pg ? label(pg) : s.v, !pg, pg && pg.icon ? '<span class="nbem">' + esc(pg.icon) + '</span>' : ''); }
+  if (s.k === 'set') { const l = setById(s.id); return iconChip('set', s.id, l ? l.title || T('untitled') : s.v, !l, I.set); }
+  if (s.k === 'wiki') { // [[Название]] без привязки: есть страница с таким названием — ссылка на неё, нет — чип «создать страницу»
+    const pg = pageByTitle(s.v);
+    if (pg) return iconChip('page', pg.id, label(pg), false, pg.icon ? '<span class="nbem">' + esc(pg.icon) + '</span>' : '');
+    return '<button type="button" class="nbchip wiki" data-wiki="' + esc(s.v) + '" aria-label="' + esc(T('wiki.create', { name: s.v })) + '">' + I.plus + '<span>' + esc(s.v) + '</span></button>';
+  }
   if (s.k === 'chord') return '<span class="nbch" role="button" tabindex="0" data-chord="' + esc(s.v) + '">' + esc(s.v) + '</span>';
   if (s.k === 'date') return '<button type="button" class="nbdate" data-date="' + s.ts + '" data-allday="' + (s.allDay ? 1 : 0) + '">' + esc(s.v) + '</button>';
   return esc(s.v);
@@ -142,13 +191,21 @@ const hasEvents = () => { try { return ctx.calendar.upcoming().length > 0; } cat
 function listBody() {
   const all = pages();
   if (!all.length) return templateIds(ctx.church, hasEvents()).map((id) => '<div class="nbc" role="button" tabindex="0" data-tpl="' + id + '"><div class="nbct"><b>' + esc(tplName(id)) + '</b></div></div>').join('');
-  const list = searchPages(sortPages(all), q);
-  return list.length ? list.map(cardHTML).join('') : '<div class="nbnone">' + esc(T('noMatch')) + '</div>';
+  const list = searchPages(order === 'own' ? treeOrder(all) : sortPages(all), q);
+  if (!list.length) return '<div class="nbnone">' + esc(T('noMatch')) + '</div>';
+  // страницы — скруглёнными группами со строками через тонкую линию (16.12.2026); закреплённые — своей группой сверху
+  const grp = (ps) => '<div class="nbgrp">' + ps.map(cardHTML).join('') + '</div>', sec = (k) => '<div class="nbsec">' + esc(T(k)) + '</div>';
+  const pin = q || order === 'own' ? [] : list.filter((p) => p.pinned), rest = pin.length ? list.filter((p) => !p.pinned) : list;
+  return (pin.length ? sec('side.fav') + grp(pin) + (rest.length ? sec('side.pages') : '') : '') + (rest.length ? grp(rest) : '');
 }
 function renderList() {
   root.dataset.view = 'list';
-  main.innerHTML = '<div class="nbhead">' + ctx.ui.icb('data-x="side"', I.menu, T('side.open'), 'nbmenu') + '<label class="nbsearch"><input type="search" data-f="q" value="' + esc(q) + '" placeholder="' + esc(T('search')) + '" aria-label="' + esc(T('search')) + '" enterkeyhint="search" autocomplete="off"></label>' +
-    ctx.ui.icb('data-x="new"', I.plus, T('new')) + '</div><div class="nbl" data-list>' + listBody() + '</div>';
+  // шапка (16.12.2026): «Блокнот N» крупно, справа порядок, связи и «+»; ниже — поиск во всю ширину
+  const n = pages().length;
+  main.innerHTML = '<div class="nbhead"><div class="nbhrow">' + ctx.ui.icb('data-x="side"', I.menu, T('side.open'), 'nbmenu') + '<div class="nbht"><span>' + esc(T('name')) + '</span>' + (n ? '<b class="num">' + n + '</b>' : '') + '</div>' +
+    (n > 1 ? ctx.ui.icb('data-x="order" aria-pressed="' + (order === 'own') + '"', I.sort, T(order === 'own' ? 'order.own' : 'order.recent'), 'nbord' + (order === 'own' ? ' on' : '')) : '') +
+    ctx.ui.icb('data-x="graph"', I.graph, T('graph.title')) + ctx.ui.icb('data-x="new"', I.plus, T('new'), 'nbplus') + '</div>' +
+    (n ? '<label class="nbsearch">' + I.search + '<input type="search" data-f="q" value="' + esc(q) + '" placeholder="' + esc(T('search')) + '" aria-label="' + esc(T('search')) + '" enterkeyhint="search" autocomplete="off"></label>' : '') + '</div><div class="nbl" data-list>' + listBody() + '</div>';
 }
 function refreshList() { const l = root.querySelector('[data-list]'); if (l) l.innerHTML = listBody(); }
 
@@ -171,10 +228,10 @@ function topHTML(p) {
 }
 function progHTML(p) {
   const { done, total } = doneCount(p);
-  return total ? '<span class="nbprog' + (done === total ? ' all' : '') + '" data-prog><i style="width:' + Math.round(done / total * 100) + '%"></i><b>' + esc(T('tasks', { done, total })) + '</b></span>' : '<span data-prog></span>';
+  return total ? '<span class="nbprog' + (done === total ? ' all' : '') + '" data-prog><span class="nbpt"><i style="width:' + Math.round(done / total * 100) + '%"></i></span><b>' + esc(T('tasks', { done, total })) + '</b></span>' : '<span data-prog></span>';
 }
 function headHTML(p) {
-  return '<div class="nbhd"><button type="button" class="nbic" data-x="icon" aria-label="' + esc(T('icon.title')) + '">' + pageIcon(p) + '</button>' +
+  return '<div class="nbhd' + (p.icon ? ' em' : '') + '"><button type="button" class="nbic" data-x="icon" aria-label="' + esc(T('icon.title')) + '">' + pageIcon(p) + '</button>' +
     '<input class="nbtitle" data-f="title" value="' + esc(p.title) + '" placeholder="' + esc(T('titlePh')) + '" aria-label="' + esc(T('titlePh')) + '" maxlength="' + LIMITS.title + '" enterkeyhint="next" autocomplete="off"' + (read ? ' readonly' : '') + '></div>' + progHTML(p);
 }
 
@@ -201,12 +258,47 @@ function subsHTML(p, forBlock = true) {
 function cardLinkHTML(b) {
   const s = segments(b.text)[0];
   if (!s) return '';
-  const kind = s.k === 'song' ? 'song' : s.k === 'rec' ? 'rec' : 'page';
+  const kind = s.k === 'song' ? 'song' : s.k === 'rec' ? 'rec' : s.k === 'set' ? 'set' : 'page';
   let title = s.v, gone = false, sub = T('kind.' + kind);
   if (kind === 'song') { const so = songById(s.id); gone = !so; if (so) { title = so.title; sub = [so.artist, so.key].filter(Boolean).join(' · ') || sub; } }
   else if (kind === 'rec') { const r = recById(s.id); gone = !r; if (r && r.name) title = r.name; }
+  else if (kind === 'set') { const l = setById(s.id); gone = !l; if (l) { title = l.title || T('untitled'); sub = ctx.tn('songsN', l.n || 0); } }
   else { const pg = pageById(s.id); gone = !pg; if (pg) title = label(pg); }
   return '<button type="button" class="nbc nbcard' + (gone ? ' gone' : '') + '" data-' + kind + '="' + esc(s.id) + '">' + I[kind] + '<div class="nbct"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div></button>';
+}
+// Живой сет-лист: состав берётся из сет-листа при каждом показе (песни, тональности пункта); снимок обновляется тихо — на случай удаления
+// сет-листа и для прежних версий приложения. Удалён — показывается последний снимок с пометкой «удалён».
+const slGet = (id) => { try { return ctx.setlists ? ctx.setlists.get(id) : null; } catch (e) { log('сет-лист не прочитан (' + (e && e.message || e) + ')', 'w'); return null; } };
+function setlistHTML(b) {
+  const sl = slGet(b.sl), gone = !sl;
+  if (sl && refreshSnap(b, sl)) soon();
+  const sn = b.snap, lang = ctx.lang();
+  let when = '';
+  if (sn.start) { try { when = new Date(sn.start).toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'long' }); } catch { /* */ } }
+  const sub = [when, ctx.tn('songsN', sn.songs.length)].filter(Boolean).join(' · ');
+  return '<div class="nbc nbset' + (gone ? ' gone' : '') + '" role="button" tabindex="0" data-sl="' + esc(b.sl) + '">' +
+    '<div class="nbseth">' + I.setlist + '<div class="nbct"><b>' + esc(sn.title || T('tpl.setlist')) + '</b><span>' + esc(sub) + '</span></div>' +
+    (gone ? '<span class="nbsetx">' + esc(T('sl.gone')) + '</span>' : '<span class="nbsetx live">' + esc(T('sl.live')) + '</span>') + '</div>' +
+    (sn.songs.length ? '<ol class="nbsets">' + sn.songs.map((x) => '<li><span>' + esc(x.title) + '</span>' + (x.key ? '<i>' + esc(x.key) + '</i>' : '') + '</li>').join('') + '</ol>' : '') + '</div>';
+}
+// Звук, видео, фото заметки: файл — в медиатеке (IndexedDB), блок ссылается на него. Фото показывается сразу; звук и видео открываются в медиатеке
+const fmtSec = (sec) => { const v = Math.max(0, Math.round(+sec || 0)); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); };
+function urlOf(r) {
+  if (urls.has(r.id)) return urls.get(r.id);
+  let u = '';
+  try { u = URL.createObjectURL(r.blob); } catch (e) { log('фото не показано (' + (e && e.message || e) + ')', 'w'); }
+  if (u) urls.set(r.id, u);
+  return u;
+}
+function mediaHTML(b) {
+  const id = mediaId(b), r = id ? recById(id) : null, name = (r && r.name ? r.name.replace(/\.[a-z0-9]{2,4}$/i, '') : plain(b.text)) || T('media.' + b.mk);
+  if (b.mk === 'photo' && r && r.blob) {
+    const u = urlOf(r);
+    if (u) return '<div class="nbc nbph" role="button" tabindex="0" data-mph="' + esc(id) + '"><img src="' + esc(u) + '" alt="' + esc(name) + '" loading="lazy" decoding="async"></div>';
+  }
+  const ic = b.mk === 'photo' ? I.photo : b.mk === 'video' ? I.video : I.mic;
+  const sub = r ? [T('media.' + b.mk), r.dur ? fmtSec(r.dur) : ''].filter(Boolean).join(' · ') : T(b.mk === 'photo' ? 'media.gonePhoto' : 'media.gone');
+  return '<div class="nbc nbmed' + (r ? '' : ' gone') + '" role="button" tabindex="0" data-mrec="' + esc(id) + '" data-mk="' + esc(b.mk) + '">' + ic + '<div class="nbct"><b>' + esc(name) + '</b><span>' + esc(sub) + '</span></div>' + (r && b.mk !== 'photo' ? '<span class="nbmp">' + I.play + '</span>' : '') + '</div>';
 }
 function viewHTML(b, p) {
   switch (b.t) {
@@ -214,12 +306,14 @@ function viewHTML(b, p) {
     case 'sub': return '<div class="nbv" data-v="' + esc(b.id) + '">' + subsHTML(p) + '</div>';
     case 'table': return tableHTML(b);
     case 'link': return '<div class="nbv" data-v="' + esc(b.id) + '">' + cardLinkHTML(b) + '</div>';
+    case 'setlist': return '<div class="nbv" data-v="' + esc(b.id) + '">' + setlistHTML(b) + '</div>';
+    case 'media': return '<div class="nbv" data-v="' + esc(b.id) + '">' + mediaHTML(b) + '</div>';
     case 'code': return '<pre class="nbv nbcode" data-v="' + esc(b.id) + '">' + esc(b.text) + '</pre><button type="button" class="nbcp" data-copy="' + esc(b.id) + '" aria-label="' + esc(T('copy')) + '">' + I.copy + '</button>';
     case 'chords': return '<pre class="nbv nbchl" data-v="' + esc(b.id) + '">' + chordsHTML(b.text) + '</pre>';
     default: return '<div class="nbv" data-v="' + esc(b.id) + '">' + inlineHTML(b.text) + '</div>';
   }
 }
-const areaHTML = (b) => '<textarea class="nbt' + (PLAIN_TYPES.includes(b.t) ? ' mono' : '') + '" rows="1" data-t="' + esc(b.id) + '" aria-label="' + esc(T('blockPh')) + '" enterkeyhint="enter"' + (PLAIN_TYPES.includes(b.t) ? ' spellcheck="false" autocapitalize="off"' : ' autocapitalize="sentences"') + '>' + esc(toEdit(b.text)) + '</textarea>';
+const areaHTML = (b) => '<textarea class="nbt' + (PLAIN_TYPES.includes(b.t) ? ' mono' : '') + '" rows="1" data-t="' + esc(b.id) + '" aria-label="' + esc(T('blockPh')) + '" enterkeyhint="enter"' + (PLAIN_TYPES.includes(b.t) ? ' spellcheck="false" autocapitalize="off"' : ' autocapitalize="sentences"') + '>' + esc(toEditL(b.text)) + '</textarea>';
 const blockX = (b, p) => (ed && ed.id === b.id && isText(b) ? areaHTML(b) : viewHTML(b, p));
 const blockCls = (b) => 'nbb ' + b.t + (b.t === 'h' ? ' h' + (b.lv || 1) : '') + (b.done ? ' done' : '') + (b.t === 'toggle' && b.open ? ' open' : '') + (ed && ed.id === b.id && !isText(b) ? ' sel' : '') + (find && find.hits.includes(b.id) ? ' hit' + (find.hits[find.i] === b.id ? ' hitcur' : '') : '');
 function blockHTML(b, p, nums) {
@@ -233,7 +327,7 @@ function tailHTML(p) {
   const back = backlinks(pages(), p.id), kids = treeIndex(pages()).kidsOf(p.id);
   let h = '';
   if (kids.length && !p.blocks.some((b) => b.t === 'sub')) h += '<div class="nbsec">' + esc(T('sub.title')) + '</div>' + subsHTML(p, false);
-  if (back.length) h += '<div class="nbsec">' + esc(T('back.title')) + '</div><div class="nbsubs">' + back.map((x) => '<div class="nbc" role="button" tabindex="0" data-open="' + esc(x.page.id) + '">' + pageIcon(x.page) + '<div class="nbct"><b>' + esc(label(x.page)) + '</b><span>' + esc(pathOf(x.page) || preview(x.page, 70)) + '</span></div></div>').join('') + '</div>';
+  if (back.length) h += '<div class="nbsec">' + esc(T('back.title')) + ' · ' + back.length + '</div><div class="nbsubs" data-backs>' + back.map((x) => '<div class="nbc" role="button" tabindex="0" data-open="' + esc(x.page.id) + '">' + pageIcon(x.page) + '<div class="nbct"><b>' + esc(label(x.page)) + '</b><span>' + esc(x.snippet || pathOf(x.page) || preview(x.page, 70)) + '</span></div>' + (x.n > 1 ? '<span class="nbcr off">×' + x.n + '</span>' : '') + '</div>').join('') + '</div>';
   return h ? '<div class="nbtail">' + h + '</div>' : '';
 }
 const findHTML = () => (find ? '<div class="nbfind"><input data-f="find" type="search" value="' + esc(find.q) + '" placeholder="' + esc(T('find.ph')) + '" aria-label="' + esc(T('find.ph')) + '" autocomplete="off"><span class="nbfn" data-fcount></span>' +
@@ -243,7 +337,7 @@ function barHTML() {
   const fmt = [b('b', '<b>B</b>', T('fmt.b')), b('i', '<em>I</em>', T('fmt.i')), b('u', '<u>U</u>', T('fmt.u')), b('s', '<s>S</s>', T('fmt.s')),
     ...HL.map((c) => b('h' + c, '<i class="nbdot hl-' + c + '"></i>', T('fmt.h.' + c))), b('a', I.link, T('fmt.link')), b('fx', I.close, T('fmt.done'))].join('');
   return '<div class="nbbar" role="toolbar" data-bar-box data-mode="edit"><div class="nbbe">' +
-    b('type', '', T('type.p'), 'nbtype') + b('out', I.outdent, T('indent.out')) + b('in', I.indent, T('indent.in')) + b('ref', '<span class="nbbr">[[</span>', T('bar.ref')) + b('cmd', I.cmd, T('bar.cmd')) + b('date', I.date, T('bar.date')) +
+    b('type', '', T('type.p'), 'nbtype') + b('add', I.plus, T('ins.title')) + b('out', I.outdent, T('indent.out')) + b('in', I.indent, T('indent.in')) + b('ref', '<span class="nbbr">[[</span>', T('bar.ref')) + b('cmd', I.cmd, T('bar.cmd')) + b('date', I.date, T('bar.date')) +
     b('more', I.more, T('more.block')) + b('kb', I.kb, T('bar.kb')) + '</div><div class="nbbf">' + fmt + '</div></div>';
 }
 
@@ -259,9 +353,83 @@ function renderPage() {
 function render() {
   applySide();
   side.innerHTML = sideHTML();
-  if (view === 'page' && cur()) renderPage(); else { view = 'list'; pid = null; renderList(); }
+  if (view !== 'graph') dropGraph();
+  if (view === 'graph') renderGraph();
+  else if (view === 'page' && cur()) renderPage(); else { view = 'list'; pid = null; renderList(); }
+}
+
+/* ---------- экран «Связи»: граф ссылок между страницами (модель и раскладка — music/notebookgraph.js, рисование и жесты — graph.js) ---------- */
+
+function openGraph(focus = null) {
+  flush();
+  gv.back = view === 'graph' ? gv.back : { view, pid };
+  gv.focus = focus && pageById(focus) ? focus : null;
+  if (!gv.focus) gv.near = false;
+  if (gv.folder && !pageById(gv.folder)) gv.folder = null;
+  view = 'graph'; ed = null; pend = null; find = null; sideOpen = false;
+  log('экран «Связи» открыт (' + (focus ? 'из страницы' : 'из списка') + '), страниц ' + pages().length);
+  render();
+}
+function graphData() {
+  let songs = [];
+  try { songs = ctx.songs(); } catch (e) { log('песни для графа не прочитаны (' + (e && e.message || e) + ')', 'w'); }
+  return graphModel(pages(), { songs, setlists: setlists(), folder: gv.folder, ext: gv.ext, focus: gv.focus, near: gv.near && !!gv.focus });
+}
+function gchip(x, on, text, dis = false) {
+  return '<button type="button" class="nbgch' + (on ? ' on' : '') + '" data-x="' + x + '" aria-pressed="' + !!on + '"' + (dis ? ' disabled' : '') + '>' + esc(text) + '</button>';
+}
+function graphBar() {
+  const fp = gv.folder && pageById(gv.folder);
+  return gchip('gfolder', !!fp, fp ? label(fp) : T('graph.all')) + gchip('gnear', gv.near, T('graph.near'), !gv.focus) + gchip('gext', gv.ext, T('graph.ext'));
+}
+function renderGraph() {
+  root.dataset.view = 'graph';
+  const fp = gv.focus && pageById(gv.focus);
+  main.innerHTML = '<div class="nbtop">' + ctx.ui.icb('data-x="gback"', I.back, T('nav.back'), 'nbhb') + '<span class="nbgt">' + esc(T('graph.title')) + (fp ? ' · ' + esc(label(fp)) : '') + '</span>' +
+    ctx.ui.icb('data-x="gfit"', I.fit, T('graph.fit')) + '</div><div class="nbgbar" data-gbar>' + graphBar() + '</div>' +
+    '<div class="nbgraph" data-graph role="img" aria-label="' + esc(T('graph.title')) + '"></div><div class="nbgsr" data-gsr></div>';
+  const box = root.querySelector('[data-graph]');
+  if (gctl) { try { gctl.destroy(); } catch { /* */ } }
+  gctl = mountGraph(box, { onTap: graphTap, log: (m) => log(m) });
+  updGraph();
+}
+function updGraph() {
+  if (!gctl) return;
+  const bar = root.querySelector('[data-gbar]');
+  if (bar) bar.innerHTML = graphBar();
+  const m = graphData();
+  gctl.set(m, gv.focus ? 'p:' + gv.focus : null);
+  const box = root.querySelector('[data-graph]');
+  if (box) box.setAttribute('aria-label', T('graph.aria', { n: m.nodes.length, e: m.edges.length }));
+  // список узлов для чтения с экрана и клавиатуры (на экране не виден)
+  const sr = root.querySelector('[data-gsr]');
+  if (sr) sr.innerHTML = m.nodes.length ? m.nodes.map((n) => '<button type="button" data-gnode="' + esc(n.key) + '">' + esc((n.title || T('untitled')) + ' · ' + T('kind.' + n.kind) + ' · ' + T('graph.links', { n: n.deg })) + '</button>').join('') : '';
+  if (box) box.dataset.msg = m.nodes.length ? '' : T('graph.empty');
+}
+function graphTap(n) {
+  if (!n) return;
+  if (n.kind === 'page') nav(n.id);
+  else if (n.kind === 'song') openSong(n.id);
+  else if (n.kind === 'set') openSetlist(n.id);
+}
+function dropGraph() { if (gctl) { try { gctl.destroy(); } catch { /* */ } gctl = null; } }
+function graphBack() {
+  const b = gv.back || { view: 'list', pid: null };
+  gv.back = null;
+  view = b.view === 'page' && b.pid && pageById(b.pid) ? 'page' : 'list';
+  pid = view === 'page' ? b.pid : null;
+  render();
+}
+function folderSheet() {
+  const rows = [{ id: '', label: T('graph.all'), icon: I.home, on: !gv.folder }];
+  treeRows(pages(), new Set(pages().map((x) => x.id))).forEach((r) => { if (r.kids) rows.push({ id: r.p.id, label: ' '.repeat(r.depth) + label(r.p), sub: T('graph.sub', { n: descendantIds(pages(), r.p.id).length }), icon: pageIcon(r.p), on: gv.folder === r.p.id }); });
+  if (rows.length === 1) { ctx.ui.toast(T('graph.noFolders')); return; }
+  listSheet(T('graph.folder'), rows, (id) => { gv.folder = id || null; log('граф: папка ' + (id ? 'выбрана' : 'снята')); updGraph(); });
 }
 function syncTypeBtn() {
+  // панель ввода — только пока блок правится (разбор экранов 14.12.2026: она рисовалась всегда и давала «стопку панелей внизу»;
+  // как в «Заметках» iOS — над клавиатурой во время набора, в чтении внизу только вкладки и «Сейчас»)
+  if (root) root.dataset.editing = ed ? '1' : '0';
   const btn = root.querySelector('[data-bar="type"]');
   if (!btn) return;
   const b = ed && blockOf(ed.id), t = b ? b.t : 'p';
@@ -307,7 +475,7 @@ function activate(id, caret = null) {
   const prev = ed && ed.id !== id ? ed.id : null;
   const b = blockOf(id);
   if (!b || read) return;
-  ed = { id, map: refMap(b.text) };
+  ed = { id, map: refMap(b.text, nameOf) };
   if (prev) renderOne(prev);
   if (b.t === 'table') { const f = root.querySelector('[data-b="' + CSS.escape(id) + '"] [data-tc]'); if (f) f.focus({ preventScroll: true }); syncTypeBtn(); showCmd(null); return; }
   renderOne(id);
@@ -326,7 +494,7 @@ function activate(id, caret = null) {
 function syncText(ta) {
   const b = blockOf(ta.dataset.t);
   if (!b) return;
-  b.text = fromEdit(ta.value, ed && ed.id === b.id ? ed.map : refMap(b.text));
+  b.text = fromEditB(b, ta.value, ed && ed.id === b.id ? ed.map : refMap(b.text, nameOf));
   changed();
 }
 function showCmd(qv) {
@@ -341,7 +509,7 @@ function onInput(e) {
   if (f === 'q') { q = t.value; refreshList(); return; }
   if (f === 'title') {
     const p = cur();
-    if (p) { p.title = t.value.slice(0, LIMITS.title); changed(p); const cc = root.querySelector('[data-cc]'); if (cc) cc.textContent = label(p); sideSoon(); }
+    if (p) { p.title = t.value.slice(0, LIMITS.title); renamed.add(p.id); changed(p); const cc = root.querySelector('[data-cc]'); if (cc) cc.textContent = label(p); sideSoon(); }
     return;
   }
   if (f === 'find') { find.q = t.value; runFind(true); return; }
@@ -356,7 +524,7 @@ function onInput(e) {
   autosize(ta);
   syncText(ta);
   const caret = ta.selectionStart;
-  if (b && !PLAIN_TYPES.includes(b.t) && e.inputType && e.inputType.startsWith('insert') && openedRef(ta.value, caret)) { openPicker(['p', 's', 'r'], { replace: 2, at: caret }); return; }
+  if (b && !PLAIN_TYPES.includes(b.t) && e.inputType && e.inputType.startsWith('insert') && openedRef(ta.value, caret)) { openPicker(['p', 's', 'l', 'r'], { replace: 2, at: caret }); return; }
   showCmd(b && !PLAIN_TYPES.includes(b.t) ? commandQuery(ta.value) : null);
 }
 
@@ -377,8 +545,8 @@ function splitAt(ta) {
     if (d > 0) { b.d = d - 1; if (!b.d) delete b.d; fixDepth(p.blocks); } else { setType(b, 'p'); }
     changed(); renderBlocks(); activate(b.id); return;
   }
-  b.text = fromEdit(val.slice(0, s), map);
-  const rest = fromEdit(val.slice(en), map);
+  b.text = fromEditB(b, val.slice(0, s), map);
+  const rest = fromEditB(b, val.slice(en), map);
   let t = b.t, nd = d, at = i + 1;
   if (t === 'h' || t === 'quote' || t === 'callout') t = 'p';
   if (t === 'toggle') { t = 'p'; if (b.open) nd = d + 1; else at = subtreeEnd(p.blocks, i); }
@@ -399,8 +567,8 @@ function backAtStart(ta) {
     if (ta.value) return false; // перед ним картинка/таблица: непустой текст не склеиваем
     p.blocks.splice(i, 1); ed = null; changed(); renderBlocks(); activate(prev.id); return true;
   }
-  const at = toEdit(prev.text).length;
-  prev.text += fromEdit(ta.value, ed.map);
+  const at = toEditL(prev.text).length;
+  prev.text += fromEditB(prev, ta.value, ed.map);
   p.blocks.splice(i, 1);
   ed = null; changed(); renderBlocks(); activate(prev.id, at);
   return true;
@@ -412,7 +580,7 @@ function moveCaret(ta, dir) {
   if (j < 0) return false;
   const t = p.blocks[j];
   if (!isText(t)) { activate(t.id); return true; }
-  activate(t.id, dir < 0 ? toEdit(t.text).length : 0);
+  activate(t.id, dir < 0 ? toEditL(t.text).length : 0);
   return true;
 }
 function indentBlock(b, dir) {
@@ -509,6 +677,11 @@ function convert(b, t, lv = 1) {
   const p = cur();
   if (!p || !b) return;
   if (b.t === 'table' && b.rows.some((r) => r.some((c) => c.trim()))) { ctx.ui.toast(T('table.keep')); return; }
+  if (OWN_TYPES.includes(b.t)) { // сет-лист и запись не стираются: новый блок — следом
+    const nb = newBlock(t, '', { ...(b.d ? { d: b.d } : {}), ...(t === 'h' && lv > 1 ? { lv } : {}) });
+    p.blocks.splice(p.blocks.indexOf(b) + 1, 0, nb);
+    changed(); ed = null; renderBlocks(); activate(nb.id); return;
+  }
   if (['table', 'hr', 'sub'].includes(t) && b.text.trim()) {
     const nb = newBlock(t, '', b.d ? { d: b.d } : {});
     p.blocks.splice(subtreeEnd(p.blocks, p.blocks.indexOf(b)), 0, nb);
@@ -529,9 +702,12 @@ function runCmd(c) {
   if (c === 'song') openPicker(['s'], { replace: 0, at: 0 });
   else if (c === 'rec') openPicker(['r'], { replace: 0, at: 0 });
   else if (c === 'page') openPicker(['p'], { replace: 0, at: 0 });
-  else if (c === 'card') openPicker(['p', 's', 'r'], { replace: 0, at: 0, card: true });
+  else if (c === 'card') openPicker(['p', 's', 'l', 'r'], { replace: 0, at: 0, card: true });
   else if (c === 'date') insertText(todayText());
   else if (c === 'tpl') templateSheet('insert');
+  else if (c === 'setlist') setlistPick();
+  else if (c === 'voice') recordVoice();
+  else if (c === 'camera') cameraSheet();
 }
 const todayText = () => { const d = new Date(); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0'); };
 
@@ -549,7 +725,7 @@ function insertText(txt, at = null, replace = 0, grow = false) {
 function insertRef(kind, id, title, card = false) {
   const b = ed && blockOf(ed.id);
   if (!b) return;
-  const lab = String(title || '').replace(/[[\]|]/g, ' ').replace(/\s+/g, ' ').trim() || T(kind === 'r' ? 'pick.rec' : kind === 'p' ? 'pick.page' : 'pick.song');
+  const lab = String(title || '').replace(/[[\]|]/g, ' ').replace(/\s+/g, ' ').trim() || T(kind === 'r' ? 'pick.rec' : kind === 'p' ? 'pick.page' : kind === 'l' ? 'pick.set' : 'pick.song');
   if (card) { // карточка-ссылка отдельным блоком
     const p = cur(), tok = encodeRef(kind, id, lab);
     if (b.text.trim() || !isText(b)) { const nb = newBlock('link', tok); p.blocks.splice(subtreeEnd(p.blocks, p.blocks.indexOf(b)), 0, nb); } else { b.t = 'link'; b.text = tok; delete b.done; delete b.lv; delete b.open; }
@@ -606,19 +782,23 @@ function listSheet(title, rows, onPick, extra = '') {
     });
   });
 }
-function pickRows(items, qv) {
+function pickRows(items, qv, create = false) {
   const n = qv.trim().toLowerCase(), list = n ? items.filter((x) => (x.title + ' ' + (x.sub || '')).toLowerCase().includes(n)) : items;
-  return list.slice(0, 200).map((x) => '<div class="nbc" role="button" tabindex="0" data-pick="' + esc(x.id) + '" data-k="' + x.kind + '">' + (x.icon || '') + '<div class="nbct"><b>' + esc(x.title) + '</b>' + (x.sub ? '<span>' + esc(x.sub) + '</span>' : '') + '</div></div>').join('');
+  // «Новая страница „…“»: набранного названия нет среди страниц — создать её и сослаться (как в Obsidian)
+  const mk = create && n && !items.some((x) => x.kind === 'p' && normTitle(x.title) === normTitle(qv)) ? '<div class="nbc nbnew" role="button" tabindex="0" data-pick="" data-k="new">' + I.plus + '<div class="nbct"><b>' + esc(T('pick.newPage', { name: qv.trim().slice(0, LIMITS.title) })) + '</b></div></div>' : '';
+  return mk + list.slice(0, 200).map((x) => '<div class="nbc" role="button" tabindex="0" data-pick="' + esc(x.id) + '" data-k="' + x.kind + '">' + (x.icon || '') + '<div class="nbct"><b>' + esc(x.title) + '</b>' + (x.sub ? '<span>' + esc(x.sub) + '</span>' : '') + '</div></div>').join('');
 }
-function pickSheet(title, items, empty, onPick) {
-  if (!items.length) { ctx.ui.toast(empty); pend = null; return; }
-  ctx.ui.sheet(() => ctx.ui.snav(title) + '<div class="nbpick"><input type="search" data-q placeholder="' + esc(T('pick.search')) + '" aria-label="' + esc(T('pick.search')) + '" autocomplete="off"><div class="nbl" data-pl>' + pickRows(items, '') + '</div></div>', (el, sh) => {
-    const pl = el.querySelector('[data-pl]');
-    el.querySelector('[data-q]').addEventListener('input', (e) => { pl.innerHTML = pickRows(items, e.target.value); });
-    el.addEventListener('click', (e) => { const r = e.target.closest('[data-pick]'); if (!r) return; sh.close(); onPick(items.find((x) => x.id === r.dataset.pick && x.kind === r.dataset.k)); });
+function pickSheet(title, items, empty, onPick, create = null) {
+  if (!items.length && !create) { ctx.ui.toast(empty); pend = null; return; }
+  ctx.ui.sheet(() => ctx.ui.snav(title) + '<div class="nbpick"><input type="search" data-q placeholder="' + esc(T(create ? 'pick.searchNew' : 'pick.search')) + '" aria-label="' + esc(T('pick.search')) + '" enterkeyhint="go" autocomplete="off"><div class="nbl" data-pl>' + (items.length ? pickRows(items, '') : '<div class="nbnone">' + esc(empty) + '</div>') + '</div></div>', (el, sh) => {
+    const pl = el.querySelector('[data-pl]'), inp = el.querySelector('[data-q]');
+    const choose = (r) => { sh.close(); if (r.dataset.k === 'new') create(inp.value.trim()); else onPick(items.find((x) => x.id === r.dataset.pick && x.kind === r.dataset.k)); };
+    inp.addEventListener('input', () => { pl.innerHTML = pickRows(items, inp.value, !!create); });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const f = pl.querySelector('[data-pick]'); if (f) choose(f); } });
+    el.addEventListener('click', (e) => { const r = e.target.closest('[data-pick]'); if (r) choose(r); });
   }, { onClose: () => { const ta = ed && areaOf(ed.id); if (ta) setTimeout(() => ta.focus({ preventScroll: true }), 30); } });
 }
-// Выбор ссылки: страницы, песни, записи (kinds — какие виды показать)
+// Выбор ссылки: страницы, песни, сет-листы, записи (kinds — какие виды показать); со страницами — и «Новая страница „…“» по набранному
 function openPicker(kinds, p = { replace: 0, at: null }) {
   if (!ed) { const pg = cur(); if (!pg) return; activate(pg.blocks.at(-1).id); }
   const ta = ed && areaOf(ed.id);
@@ -626,12 +806,39 @@ function openPicker(kinds, p = { replace: 0, at: null }) {
   let items = [];
   if (kinds.includes('p')) items.push(...sortPages(pages().filter((x) => x.id !== pid)).map((x) => ({ kind: 'p', id: x.id, title: label(x), sub: pathOf(x) || T('kind.page'), icon: pageIcon(x) })));
   if (kinds.includes('s')) items.push(...ctx.songs().map((s) => ({ kind: 's', id: s.id, title: s.title, sub: s.artist || T('kind.song'), icon: I.song })));
+  if (kinds.includes('l')) items.push(...setlists().map((l) => ({ kind: 'l', id: l.id, title: l.title || T('untitled'), sub: T('kind.set') + ' · ' + ctx.tn('songsN', l.n || 0), icon: I.set })));
   if (kinds.includes('r')) {
     try { items.push(...ctx.files.list('audio').filter((r) => r && r.id && r.name).map((r) => ({ kind: 'r', id: r.id, title: r.name, sub: T('kind.rec'), icon: I.rec }))); } catch (e) { log('список записей не прочитан (' + (e && e.message || e) + ')', 'w'); }
   }
   const only = kinds.length === 1 ? kinds[0] : null;
   const card = pend.card;
-  pickSheet(T(only === 's' ? 'pick.song' : only === 'r' ? 'pick.rec' : only === 'p' ? 'pick.page' : 'pick.any'), items, T(only === 's' ? 'pick.noSongs' : only === 'r' ? 'pick.noRecs' : only === 'p' ? 'pick.noPages' : 'pick.none'), (x) => insertRef(x.kind, x.id, x.title, card));
+  const create = kinds.includes('p') ? (name) => { const pg = quickPage(name); if (pg) insertRef('p', pg.id, label(pg), card); else pend = null; } : null;
+  pickSheet(T(only === 's' ? 'pick.song' : only === 'r' ? 'pick.rec' : only === 'p' ? 'pick.page' : only === 'l' ? 'pick.set' : 'pick.any'), items, T(only === 's' ? 'pick.noSongs' : only === 'r' ? 'pick.noRecs' : only === 'p' ? 'pick.noPages' : only === 'l' ? 'pick.noSets' : 'pick.none'), (x) => insertRef(x.kind, x.id, x.title, card), create);
+}
+// Новая страница по названию из ссылки — без перехода на неё (корневая; перенести — меню страницы) → страница или null
+function quickPage(name, via = 'выбор ссылки') {
+  const title = String(name || '').replace(/[[\]|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, LIMITS.title);
+  if (!title) return null;
+  if (pages().length >= LIMITS.pages) { ctx.ui.toast(T('limit.pages')); log('лимит страниц достигнут (' + LIMITS.pages + ')', 'w'); return null; }
+  const pg = newPage(title, null, Date.now());
+  pages().unshift(pg);
+  dirty = true; flush(); sideSoon();
+  log('страница создана из ссылки (способ: ' + via + '), всего ' + pages().length);
+  return pg;
+}
+// Касание чипа [[Название]] без страницы: создать её, привязать такие ссылки текущей страницы к ней и открыть
+function wikiCreate(title) {
+  const ex = pageByTitle(title);
+  const pg = ex || quickPage(title, 'чип [[Название]]');
+  if (!pg) return;
+  const p = cur();
+  if (p) {
+    const tok = encodeRef('p', pg.id, pg.title), want = normTitle(title);
+    let n = 0;
+    p.blocks.forEach((b) => { if (b.text && !PLAIN_TYPES.includes(b.t)) { const nx = b.text.replace(/\[\[([^[\]|\n]{1,120})\]\]/g, (m, t) => (normTitle(t) === want ? (n++, tok) : m)); b.text = nx; } });
+    if (n) { changed(p); flush(); }
+  }
+  nav(pg.id);
 }
 
 function askText(title, initial, btn, onSave, mode = 'text') {
@@ -676,6 +883,200 @@ function insertTemplate(id) {
   if (!p.title.trim() && id !== 'blank') p.title = tplName(id);
   ed = null; changed(); renderPage(); sideSoon();
   log('шаблон «' + id + '» вставлен в страницу, блоков ' + p.blocks.length);
+}
+
+/* ---------- вставка: живой сет-лист, звук, видео, фото ---------- */
+
+// Куда ляжет вставка: страница и блок в момент нажатия (запись и камера возвращаются позже — человек мог уйти на другую страницу)
+const anchorNow = () => ({ pid, bid: ed ? ed.id : null });
+// Вставить блоки после блока-якоря (пустой абзац заменяется); в конце страницы остаётся абзац — писать дальше
+function placeBlocks(nbs, at0 = anchorNow(), via = '') {
+  const p = at0.pid ? pageById(at0.pid) : cur();
+  if (!p || !nbs.length) return false;
+  if (p.blocks.length + nbs.length > LIMITS.blocks) { ctx.ui.toast(T('limit.blocks')); log('вставка не поместилась (' + via + ')', 'w'); return false; }
+  const b = at0.bid ? p.blocks.find((x) => x.id === at0.bid) : null;
+  let at = b ? subtreeEnd(p.blocks, p.blocks.indexOf(b)) : p.blocks.length;
+  if (b && isText(b) && b.t === 'p' && !b.text.trim()) { const i = p.blocks.indexOf(b); p.blocks.splice(i, 1); at = i; }
+  p.blocks.splice(at, 0, ...nbs);
+  if (!isText(p.blocks.at(-1))) p.blocks.push(newBlock('p'));
+  fixDepth(p.blocks);
+  changed(p); flush();
+  if (root && p.id === pid && view === 'page') { if (ed && !p.blocks.some((x) => x.id === ed.id)) ed = null; renderBlocks(); }
+  if (via) log(via + ' → в страницу');
+  return true;
+}
+// Шторка «Вставить» (кнопка «+» на панели): сет-лист, звук, видео и фото, карточка-ссылка
+function insertSheet() {
+  const rows = [
+    { id: 'setlist', label: T('ins.setlist'), icon: I.setlist },
+    { id: 'voice', label: T('ins.voice'), icon: I.mic },
+    { id: 'camera', label: T('ins.camera'), icon: I.photo },
+    { id: 'card', label: T('type.card'), icon: I.card },
+  ];
+  listSheet(T('ins.title'), rows, (k) => {
+    if (k === 'setlist') setlistPick();
+    else if (k === 'voice') recordVoice();
+    else if (k === 'camera') cameraSheet();
+    else if (k === 'card') openPicker(['p', 's', 'r'], { replace: 0, at: null, card: true });
+  });
+}
+// Выбор сет-листа: «Живой» (по умолчанию — ссылка, состав всегда свежий) или «Копия» (снимок: заголовок и песни списком, как раньше)
+function setlistPick() {
+  let list = [];
+  try { list = ctx.setlists ? ctx.setlists.list().filter((x) => x.n > 0) : []; } catch (e) { log('список сет-листов не прочитан (' + (e && e.message || e) + ')', 'w'); }
+  if (!list.length) { ctx.ui.toast(T('setlist.none')); return; }
+  const at0 = anchorNow(), lang = ctx.lang(), edId = ed && ed.id, ta0 = edId && areaOf(edId), caret = ta0 ? ta0.selectionStart : null;
+  let mode = 'live';
+  const when = (x) => { try { return x.start ? new Date(x.start).toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'long' }) : ''; } catch { return ''; } };
+  ctx.ui.sheet(() => ctx.ui.snav(T('ins.setlist')) + '<div class="nbpick">' + ctx.ui.seg('slmode', [['live', esc(T('sl.live'))], ['copy', esc(T('sl.copy'))], ['link', esc(T('sl.link'))]], mode, T('sl.mode')) +
+    '<div class="nbl">' + list.map((x) => '<div class="nbc" role="button" tabindex="0" data-m="' + esc(x.id) + '">' + I.setlist + '<div class="nbct"><b>' + esc(x.title || T('tpl.setlist')) + '</b><span>' + esc([when(x), ctx.tn('songsN', x.n)].filter(Boolean).join(' · ')) + '</span></div></div>').join('') + '</div></div>', (el, sh) => {
+    el.addEventListener('click', (e) => {
+      const v = e.target.closest('[data-seg="slmode"] [data-v]');
+      if (v) { mode = v.dataset.v; el.querySelectorAll('[data-seg="slmode"] [data-v]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === mode))); return; }
+      const m = e.target.closest('[data-m]');
+      if (!m) return;
+      sh.close();
+      if (mode === 'link') insertSetLink(m.dataset.m, edId, caret);
+      else insertSetlist(m.dataset.m, mode, at0);
+    });
+  });
+}
+// «Ссылка»: сет-лист чипом [[Название]] в строке (раньше — отдельная команда «/сет-лист», 15.12.2026 сведена в одну)
+function insertSetLink(id, edId, caret) {
+  const l = setById(id);
+  if (!l) { ctx.ui.toast(T('sl.gone')); return; }
+  const same = ed && ed.id === edId && blockOf(edId);
+  if (!same) { const pg = cur(); if (!pg) return; activate(edId && blockOf(edId) ? edId : pg.blocks.at(-1).id); }
+  pend = { replace: 0, at: same ? caret : null, card: false };
+  insertRef('l', id, l.title || T('untitled'));
+}
+function insertSetlist(id, mode, at0 = anchorNow()) {
+  const sl = slGet(id);
+  if (!sl) { ctx.ui.toast(T('sl.gone')); return; }
+  if (mode === 'copy') {
+    const lang = ctx.lang(), when = sl.start ? new Date(sl.start).toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'long' }) : '';
+    const pg = setlistPage({ title: sl.title }, sl.items.map((x) => ({ id: x.songId, title: x.title, key: x.key, bpm: x.bpm })), T, when);
+    placeBlocks(pg.blocks, at0, 'сет-лист копией: песен ' + sl.items.length);
+  } else placeBlocks([setlistBlock(sl)], at0, 'живой сет-лист: песен ' + sl.items.length);
+}
+function openSetlistBlock(id) {
+  if (!slGet(id)) { ctx.ui.toast(T('sl.goneTap')); log('живой сет-лист: сет-лист удалён, показан снимок'); return; }
+  flush();
+  if (!ctx.openSetlist) return;
+  log('живой сет-лист открыт по касанию');
+  ctx.openSetlist(id, { onClose: () => { if (root && view === 'page') renderBlocks(); } }).catch((e) => { ctx.logErr(e); ctx.ui.toast(T('sl.openFail')); });
+}
+
+// Записать звук прямо в заметку — общей записью приложения (только микрофон): куски сразу на диск, оборванная запись восстанавливается
+// при следующем запуске; готовая — в медиатеку с пометкой «из заметки» (nb), блок ссылается на неё
+async function recordVoice() {
+  const R = ctx.recorder;
+  if (!R) { ctx.ui.toast(T('voice.unsupported')); log('запись звука: записи нет в этой сборке', 'w'); return; }
+  if (voice || R.active) { ctx.ui.toast(T('voice.taken')); log('запись звука: идёт другая запись', 'w'); return; }
+  const at0 = anchorNow(), t0 = performance.now();
+  flush();
+  voice = { at0, done: false, sh: null, timer: 0 };
+  const res = await R.start({ tool: T('name'), only: 'mic', extra: { nb: at0.pid || '', noAuto: true } });
+  log('запись звука: старт (способ: ' + (at0.bid ? 'панель' : 'меню') + ') → ' + res + ' за ' + Math.round(performance.now() - t0) + ' мс');
+  if (res !== 'ok') {
+    if (R.active) { try { await R.stop(); } catch (e) { ctx.logErr(e); } } // микрофон не дали — без звука приложения писать нечего
+    voice = null;
+    ctx.ui.toast(T({ busy: 'voice.busy', taken: 'voice.taken', mic: 'voice.mic', nosound: 'voice.nosound', unsupported: 'voice.unsupported' }[res] || 'voice.fail'));
+    return;
+  }
+  const v = voice;
+  const tick = (el) => {
+    const st = R.state, tm = el.querySelector('[data-vtm]'), lv = el.querySelector('[data-vlv]');
+    if (tm && st) tm.textContent = fmtSec((Date.now() - st.t0) / 1000);
+    if (lv) lv.style.width = Math.max(0, Math.min(100, ((R.meter() + 60) / 60) * 100)) + '%';
+  };
+  v.sh = ctx.ui.sheet(() => ctx.ui.snav(T('ins.voice')) + '<div class="nbpick nbvrec"><div class="nbvtm num" data-vtm>0:00</div><div class="nbvlv" aria-hidden="true"><i data-vlv></i></div>' +
+    '<button type="button" class="nbbtn nbvstop" data-vstop>' + I.stop + '<span>' + esc(T('voice.stop')) + '</span></button></div>', (el) => {
+    el.querySelector('[data-vstop]').addEventListener('click', () => finishVoice('кнопка'));
+    v.timer = setInterval(() => tick(el), 120);
+  }, { onClose: () => finishVoice('шторка закрыта') });
+}
+async function finishVoice(how) {
+  const v = voice;
+  if (!v || v.done) return;
+  v.done = true;
+  clearInterval(v.timer);
+  try { if (v.sh) v.sh.close(); } catch { /* уже */ }
+  let rec = null;
+  try { rec = await ctx.recorder.stop(); } catch (e) { ctx.logErr(e); }
+  voice = null;
+  if (!rec) { ctx.ui.toast(T('voice.short')); log('запись звука: не сохранена (короче секунды или сбой), ' + how, 'w'); return; }
+  log('запись звука: сохранена в медиатеку (' + Math.round(rec.dur || 0) + ' с, ' + Math.round((rec.size || 0) / 1024) + ' КБ, ' + (rec.type || '?') + '), ' + how);
+  if (placeBlocks([mediaBlock(rec, 'audio')], v.at0, 'запись звука')) ctx.ui.toast(T('voice.saved'));
+}
+
+// Видео и фото — камерой телефона (выбор файла с capture: на Android открывается камера) или из галереи; файл — в медиатеку
+function cameraSheet() {
+  const at0 = anchorNow();
+  listSheet(T('ins.camera'), [
+    { id: 'photo', label: T('cam.photo'), icon: I.photo },
+    { id: 'video', label: T('cam.video'), icon: I.video },
+    { id: 'file', label: T('cam.file'), icon: I.page },
+  ], (k) => pickFile(k, at0)); // выбор файла — в том же касании (иначе система не откроет камеру)
+}
+function pickFile(kind, at0) {
+  const inp = root && root.querySelector('[data-nbfile]');
+  if (!inp) return;
+  inp.accept = kind === 'photo' ? 'image/*' : kind === 'video' ? 'video/*' : 'image/*,video/*,audio/*';
+  if (kind === 'file') inp.removeAttribute('capture'); else inp.setAttribute('capture', 'environment');
+  inp.value = '';
+  fileAt = { ...at0, how: kind };
+  log('камера: выбор файла (' + kind + ')');
+  try { inp.click(); } catch (e) { log('выбор файла не открылся (' + (e && e.message || e) + ')', 'w'); ctx.ui.toast(T('media.fail')); }
+}
+async function onFile(e) {
+  const inp = e.target, f = inp.files && inp.files[0];
+  const at0 = fileAt || { ...anchorNow(), how: 'файл' };
+  fileAt = null;
+  if (!f) return;
+  try { await addMediaFile(f, at0); } finally { inp.value = ''; }
+}
+const IMG = /\.(jpe?g|png|webp|heic|heif|gif|avif)$/i, VID = /\.(mp4|m4v|mov|webm|3gp|mkv|ogv)$/i, AUD = /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac)$/i;
+async function addMediaFile(f, at0) {
+  const t0 = performance.now(), type = f.type || '';
+  const mk = /^image\//.test(type) || IMG.test(f.name) ? 'photo' : /^video\//.test(type) || VID.test(f.name) ? 'video' : /^audio\//.test(type) || AUD.test(f.name) ? 'audio' : '';
+  if (!mk) { ctx.ui.toast(T('media.bad')); log('камера: файл не подошёл (' + (type || 'тип неизвестен') + ', ' + Math.round(f.size / 1024) + ' КБ)', 'w'); return; }
+  const now = Date.now(), ext = (/\.([a-z0-9]{2,5})$/i.exec(f.name) || [])[1] || (type.split('/')[1] || '').replace('jpeg', 'jpg').replace('quicktime', 'mov');
+  let d = '';
+  try { d = new Date(now).toLocaleString(ctx.lang(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch { d = new Date(now).toISOString().slice(0, 16); }
+  const rec = { id: 'nb' + now.toString(36) + Math.random().toString(36).slice(2, 5), name: T('media.' + mk) + ' — ' + d + (ext ? '.' + ext.toLowerCase() : ''), size: f.size, type: type || (mk === 'photo' ? 'image/jpeg' : mk === 'video' ? 'video/mp4' : 'audio/mpeg'),
+    songs: [], created: now, blob: f, kind: mk === 'photo' ? 'photo' : 'audio', ...(mk === 'video' ? { video: true } : {}), nb: at0.pid || '', noAuto: true, rtool: T('name') };
+  let ok = false;
+  try { ok = (await ctx.files.add(rec)) !== false; } catch (e) { ctx.logErr(e); }
+  if (!ok) { ctx.ui.toast(T('media.fail')); log('камера: файл не сохранён (' + mk + ', ' + Math.round(f.size / 1024) + ' КБ' + (rec.unsaved ? ', нет места' : '') + ')', 'e'); return; }
+  try { await ctx.files.reread(rec); } catch { /* остаётся выбранный файл */ } // выбранный на Android файл (content://) — заменить копией из базы
+  log('камера: ' + mk + ' сохранено в медиатеку (способ: ' + at0.how + ', ' + type + ', ' + Math.round(f.size / 1024) + ' КБ, ' + Math.round(performance.now() - t0) + ' мс)');
+  placeBlocks([mediaBlock(rec, mk)], at0, mk === 'photo' ? 'фото' : mk === 'video' ? 'видео' : 'звук из файла');
+}
+// Фото на весь экран (касание фото в заметке)
+function photoView(id) {
+  const r = recById(id);
+  if (!r || !r.blob) { ctx.ui.toast(T('media.gonePhoto')); return; }
+  const u = urlOf(r);
+  ctx.ui.sheet(() => ctx.ui.snav(r.name.replace(/\.[a-z0-9]{2,5}$/i, '')) + '<div class="nbpick nbphv"><img src="' + esc(u) + '" alt="' + esc(r.name) + '"></div>', () => {});
+  log('фото открыто');
+}
+// Удалить блок записи: файл без вопроса не удаляется. Запись упомянута ещё где-то в блокноте или её нет — уходит только блок
+function delMedia(b) {
+  const id = mediaId(b), r = id ? recById(id) : null, others = id ? mediaUses(pages(), id, b.id) : 0;
+  if (!r || others) { dropBlock(b); log('блок записи удалён, запись ' + (r ? 'упомянута ещё ' + others + ' раз — оставлена' : 'уже не в медиатеке')); return; }
+  const photo = b.mk === 'photo';
+  listSheet(T(photo ? 'media.delPhoto' : 'media.delAsk'), [
+    { id: 'block', label: T('media.delBlock'), sub: T(photo ? 'media.keepPhoto' : 'media.keepRec') },
+    { id: 'both', label: T(photo ? 'media.delBothPhoto' : 'media.delBoth'), sub: T('media.trash'), danger: true },
+  ], async (k) => {
+    if (k === 'both') {
+      try { await ctx.files.trash([id]); log('блок и ' + (photo ? 'фото' : 'запись') + ' удалены (запись — в корзину медиатеки)'); }
+      catch (e) { ctx.logErr(e); ctx.ui.toast(T('media.fail')); return; }
+      const u = urls.get(id); if (u) { try { URL.revokeObjectURL(u); } catch { /* */ } urls.delete(id); }
+    } else log('блок записи удалён, запись оставлена в медиатеке');
+    dropBlock(b);
+  });
 }
 
 function dateSheet(ts, allDay, blockId) {
@@ -821,14 +1222,30 @@ function iconSheet(p) {
     });
   });
 }
+// Свой порядок: «Выше» / «Ниже» в меню удержания страницы — среди соседей по дереву; список переходит на «Свой порядок»
+function movePageOrder(p, dir) {
+  if (!moveSibling(data(), p.id, dir, Date.now())) { ctx.ui.toast(T(dir < 0 ? 'order.top' : 'order.bottom')); return; }
+  dirty = true; flush();
+  if (order !== 'own') { order = 'own'; keep('order', order); ctx.ui.toast(T('order.on')); }
+  log('порядок страниц: ' + (dir < 0 ? 'выше' : 'ниже') + (p.parent ? ' (подстраница)' : ''));
+  render();
+}
+function setOrder(o) {
+  order = o === 'own' ? 'own' : 'recent'; keep('order', order);
+  ctx.ui.toast(T(order === 'own' ? 'order.on' : 'order.off'));
+  log('порядок списка: ' + (order === 'own' ? 'свой' : 'по правке'));
+  render();
+}
 function pinPage(p) { if (p.pinned) delete p.pinned; else p.pinned = true; changed(p); flush(); render(); log(p.pinned ? 'страница закреплена' : 'закрепление снято'); }
 
 function pageItems(p) {
   return [
     { label: T(p.pinned ? 'unpin' : 'pin'), icon: I.pin, run: () => pinPage(p) },
     { label: T('sub.new'), icon: I.plus, run: () => createPage('blank', 'меню', p.id) },
-    { label: T('rename'), icon: I.pen, run: () => askName(p.title, (name) => { p.title = name.slice(0, LIMITS.title); changed(p); flush(); render(); }) },
+    { label: T('rename'), icon: I.pen, run: () => askName(p.title, (name) => { p.title = name.slice(0, LIMITS.title); renamed.add(p.id); changed(p); flush(); render(); }) },
     { label: T('icon.title'), icon: I.note, run: () => iconSheet(p) },
+    { label: T('order.up'), icon: I.up, run: () => movePageOrder(p, -1) },
+    { label: T('order.down'), icon: I.down, run: () => movePageOrder(p, 1) },
     { label: T('move.title'), icon: I.folder, run: () => moveSheet(p) },
     { label: T('duplicate'), icon: I.copy, run: () => duplicatePage(p) },
     { label: T('delete'), icon: I.trash, danger: true, run: () => removePage(p) },
@@ -859,6 +1276,7 @@ function moreSheet() {
     { id: 'imp', label: T('md.import'), icon: I.page },
     { id: 'md', label: T('share.md'), icon: I.share },
     { id: 'txt', label: T('share.txt'), icon: I.share },
+    { id: 'graph', label: T('graph.show'), icon: I.graph },
     ...pageItems(p).map((it, i) => ({ id: 'p' + i, label: it.label, icon: it.icon, danger: it.danger, run: it.run })),
   ];
   const sizes = '<div class="nbfsr" role="group" aria-label="' + esc(T('fs.title')) + '"><span>' + esc(T('fs.title')) + '</span>' + STEPS.map((s, i) => '<button type="button" data-fs="' + i + '" class="' + (fs === i ? 'on' : '') + '" style="font-size:' + (14 + i * 4) + 'px" aria-label="' + esc(T('fs.' + i)) + '">A</button>').join('') + '</div>';
@@ -875,6 +1293,7 @@ function moreSheet() {
       else if (k === 'tpl') templateSheet('insert');
       else if (k === 'imp') importSheet();
       else if (k === 'md' || k === 'txt') shareAs(p, k);
+      else if (k === 'graph') openGraph(p.id);
       else rows.find((r) => r.id === k).run();
     });
   });
@@ -944,6 +1363,11 @@ function openRec(id) {
   ctx.openIn('audio', { last: { ...last, free: id } });
   log('запись открыта по ссылке');
 }
+function openSetlist(id) {
+  if (!setById(id)) { ctx.ui.toast(T('set.gone')); return; }
+  flush();
+  try { ctx.openStage(id); log('сет-лист открыт по ссылке'); } catch (e) { ctx.logErr(e); }
+}
 function chordTip(c) {
   const r = chordRoles(c);
   ctx.ui.toast(r.length ? T('chord.roles', { c, roles: r.map((x) => T('chord.role', x)).join(' · ') }) : T('chord.none', { c }));
@@ -953,7 +1377,7 @@ function typeSheet() {
   if (!b) { const p = cur(); if (!p) return; activate(p.blocks.at(-1).id); return typeSheet(); }
   const rows = TYPE_ITEMS.map(([t, lv]) => ({ id: t + (lv || ''), label: T(t === 'h' ? 'type.h' + lv : 'type.' + t), icon: '<span class="nbgl">' + (t === 'h' ? 'H' + lv : t === 'card' ? '⧉' : GLYPH[t]) + '</span>', on: t === b.t && (t !== 'h' || (b.lv || 1) === lv) }));
   listSheet(T('type.title'), rows, (id) => {
-    if (id === 'card') { openPicker(['p', 's', 'r'], { replace: 0, at: null, card: true }); return; }
+    if (id === 'card') { openPicker(['p', 's', 'l', 'r'], { replace: 0, at: null, card: true }); return; }
     const it = TYPE_ITEMS.find(([t, lv]) => t + (lv || '') === id);
     if (it) convert(b, it[0], it[1] || 1);
   });
@@ -977,9 +1401,14 @@ function blockSheet() {
   });
 }
 function delBlock(b) {
+  if (b && b.t === 'media') { delMedia(b); return; }
+  dropBlock(b);
+}
+function dropBlock(b) {
   const p = cur();
   if (!p) return;
   const i = p.blocks.indexOf(b);
+  if (i < 0) return;
   if (p.blocks.length > 1) {
     const e = b.t === 'toggle' && !b.open ? subtreeEnd(p.blocks, i) : i + 1;
     p.blocks.splice(i, e - i); fixDepth(p.blocks);
@@ -1003,9 +1432,16 @@ function onClick(e) {
     else if (x === 'read') setRead(false);
     else if (x === 'icon') { const p = cur(); if (p && !read) iconSheet(p); }
     else if (x === 'newsub') { const p = cur(); if (p) createPage('blank', 'блок «подстраницы»', p.id); }
+    else if (x === 'order') setOrder(order === 'own' ? 'recent' : 'own');
     else if (x === 'fprev') stepFind(-1);
     else if (x === 'fnext') stepFind(1);
     else if (x === 'fclose') closeFind();
+    else if (x === 'graph') openGraph(null);
+    else if (x === 'gback') graphBack();
+    else if (x === 'gfit') { if (gctl) gctl.fit(); }
+    else if (x === 'gfolder') folderSheet();
+    else if (x === 'gnear') { if (gv.focus) { gv.near = !gv.near; updGraph(); } }
+    else if (x === 'gext') { gv.ext = !gv.ext; updGraph(); }
     return;
   }
   if (g('.nbscrim')) { sideOpen = false; applySide(); return; }
@@ -1013,13 +1449,19 @@ function onClick(e) {
   if ((el = g('[data-ex]'))) { const id = el.dataset.ex; if (openSet.has(id)) openSet.delete(id); else openSet.add(id); keep('exp', [...openSet].slice(-300)); side.innerHTML = sideHTML(); return; }
   if ((el = g('[data-add]'))) { createPage('blank', 'боковая колонка', el.dataset.add); return; }
   if ((el = g('[data-open]'))) { nav(el.dataset.open); return; }
+  if ((el = g('[data-gnode]'))) { const [k0, ...rest] = el.dataset.gnode.split(':'); graphTap({ kind: k0 === 'p' ? 'page' : k0 === 's' ? 'song' : 'set', id: rest.join(':') }); return; }
   if ((el = g('[data-tpl]'))) { if (el.dataset.tpl === 'setlist') setlistSheet('new', null); else createPage(el.dataset.tpl, 'пустой список'); return; }
   if ((el = g('[data-ck]'))) { const b = blockOf(el.dataset.ck); if (b) { b.done = !b.done; changed(); renderOne(b.id); refreshProg(); } return; }
   if ((el = g('[data-tg]'))) { const b = blockOf(el.dataset.tg); if (b) { b.open = !b.open; changed(); renderBlocks(); } return; }
   if ((el = g('[data-copy]'))) { const b = blockOf(el.dataset.copy); if (b) copyText(plain(b.text)); return; }
+  if ((el = g('[data-sl]'))) { openSetlistBlock(el.dataset.sl); return; }
+  if ((el = g('[data-mph]'))) { photoView(el.dataset.mph); return; }
+  if ((el = g('[data-mrec]'))) { if (el.dataset.mk === 'photo') photoView(el.dataset.mrec); else openRec(el.dataset.mrec); return; }
   if ((el = g('[data-song]'))) { openSong(el.dataset.song); return; }
   if ((el = g('[data-rec]'))) { openRec(el.dataset.rec); return; }
   if ((el = g('[data-page]'))) { nav(el.dataset.page); return; }
+  if ((el = g('[data-set]'))) { openSetlist(el.dataset.set); return; }
+  if ((el = g('[data-wiki]'))) { if (!read || pageByTitle(el.dataset.wiki)) wikiCreate(el.dataset.wiki); return; }
   if ((el = g('[data-chord]'))) { chordTip(el.dataset.chord); return; }
   if ((el = g('[data-keys]'))) { ctx.ui.toast(T('key.hint', { keys: el.dataset.keys })); return; }
   if ((el = g('[data-date]'))) { const bb = g('[data-b]'); dateSheet(el.dataset.date, el.dataset.allday === '1', bb && bb.dataset.b); return; }
@@ -1048,10 +1490,11 @@ function barAct(k) {
   if (k === 'type') typeSheet();
   else if (k === 'in') indentBlock(b, 1);
   else if (k === 'out') indentBlock(b, -1);
-  else if (k === 'ref') openPicker(['p', 's', 'r'], { replace: 0, at: null });
+  else if (k === 'ref') openPicker(['p', 's', 'l', 'r'], { replace: 0, at: null });
   else if (k === 'date') insertText(todayText() + ' ');
   else if (k === 'cmd') { const ta = areaOf(b.id); if (ta && !ta.value) { ta.value = '/'; syncText(ta); } showCmd(ta && commandQuery(ta.value) != null ? commandQuery(ta.value) : ''); }
   else if (k === 'more') blockSheet();
+  else if (k === 'add') insertSheet();
 }
 
 // Панель действий не отнимает фокус у поля — клавиатура остаётся
@@ -1083,13 +1526,16 @@ function mount_(h, c, sz) {
     if (Object.keys(nb.gone).length) data().gone = nb.gone;
   } catch (e) { log('данные не прочитаны, начат пустой блокнот (' + (e && e.message || e) + ')', 'e'); data().pages = []; }
   view = 'list'; pid = null; q = ''; ed = null; pend = null; tcell = null; dirty = false; find = null; read = false; sideOpen = false; hist = [null]; hi = 0;
+  gv = { folder: null, near: false, ext: true, focus: null, back: null }; gctl = null; renamed = new Set();
   const arr = (k) => { const v = store(k, []); return Array.isArray(v) ? v : []; };
   openSet = new Set(arr('exp')); recent = arr('recent').filter((id) => typeof id === 'string' && pageById(id)); fs = Math.max(0, Math.min(2, +store('fs', 1) || 0));
+  order = store('order', 'recent') === 'own' ? 'own' : 'recent'; urls = new Map(); voice = null; fileAt = null;
   host.innerHTML = '';
   root = document.createElement('div');
   root.className = 'nb';
   root.dataset.sz = size;
-  root.innerHTML = '<aside class="nbside" data-side aria-label="' + esc(T('side.title')) + '"></aside><div class="nbscrim"></div><div class="nbmain" data-main></div>';
+  root.innerHTML = '<aside class="nbside" data-side aria-label="' + esc(T('side.title')) + '"></aside><div class="nbscrim"></div><div class="nbmain" data-main></div>' +
+    '<input type="file" data-nbfile hidden aria-hidden="true" tabindex="-1">'; // камера и галерея для заметки (cameraSheet)
   host.appendChild(root);
   side = root.querySelector('[data-side]'); main = root.querySelector('[data-main]');
   root.addEventListener('click', onClick);
@@ -1098,13 +1544,16 @@ function mount_(h, c, sz) {
   root.addEventListener('paste', onPaste);
   root.addEventListener('pointerdown', onPointerDown);
   root.addEventListener('focusin', onFocusIn);
+  root.querySelector('[data-nbfile]').addEventListener('change', onFile);
   document.addEventListener('selectionchange', onSel);
   document.addEventListener('keydown', onDocKey);
   // удержание страницы (в списке, дереве, подстраницах) — меню; удержание маркера блока и ведение — порядок
   onHold(root, '[data-open]', (el) => {
     const p = pageById(el.dataset.open);
     if (!p) return;
-    holdMenu(el, pageItems(p), label(p));
+    const items = pageItems(p);
+    items.splice(items.length - 1, 0, { label: T('graph.show'), icon: I.graph, run: () => openGraph(p.id) }); // «Показать на графе» — перед «Удалить»
+    holdMenu(el, items, label(p));
   });
   const off = dragSort(root, '.nbb', 'data-b', {
     only: (e) => !!(e.target && e.target.closest && e.target.closest('.nbm')) && !read,
@@ -1149,12 +1598,15 @@ export default {
   mount: mount_,
   resize(sz) { size = sz; if (root) { root.dataset.sz = sz; onResize(); } },
   unmount() {
+    if (voice) finishVoice('блокнот закрыт'); // запись не теряется: сохраняется в медиатеку и встаёт в заметку
     flush();
+    urls.forEach((u) => { try { URL.revokeObjectURL(u); } catch { /* */ } }); urls = new Map();
     document.removeEventListener('visibilitychange', onHide);
     document.removeEventListener('selectionchange', onSel);
     document.removeEventListener('keydown', onDocKey);
     window.removeEventListener('pagehide', flush);
     if (ro) { try { ro.disconnect(); } catch { /* */ } ro = null; }
+    dropGraph();
     cancelAnimationFrame(sideRaf); sideRaf = 0;
     offs.forEach((f) => { try { f(); } catch { /* */ } }); offs = [];
     if (root) root.remove();

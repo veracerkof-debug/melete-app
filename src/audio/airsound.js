@@ -22,10 +22,10 @@ export const AIR = {
   choir: { parts: [1, 0.55, 0.4, 0.28, 0.2, 0.14, 0.1, 0.07, 0.05, 0.035], uni: 3, det: 9, drift: 4, breath: 0.05, cut: 9, formant: true, vib: [4.6, 8, 0.9], lvl: 1.6 },
   flute: { parts: [1, 0.1, 0.03], uni: 1, det: 0, drift: 2, breath: 0.07, chiff: 0.22, cut: 8, vib: [5, 13, 0.55], lvl: 0.82 },
   // Рецепты пэдов модуля «Дрон» (29.11.2026). formant — свои форманты [[Гц, Q, доля]]; sub — 16′, vib — медленный дрейф «Leslie»
-  pwarm: { parts: [1, 0.3, 0.12, 0.05, 0.02], uni: 3, det: 5, drift: 2, sub: 0.22, oct: 0.1, breath: 0.028, cut: 3, lvl: 0.9 },
+  pwarm: { parts: [1, 0.3, 0.12, 0.05, 0.02], uni: 3, det: 5, drift: 2, sub: 0.22, oct: 0.1, breath: 0.028, cut: 3, lvl: 0.9, lpFloor: 806 },
   pglass: { parts: [1, 0.04], uni: 2, det: 3, drift: 2, oct: 0.34, breath: 0.012, cut: 5.5, lvl: 0.85 },
   pchoir: { parts: [1, 0.55, 0.4, 0.28, 0.2, 0.14, 0.1, 0.07, 0.05, 0.035], uni: 3, det: 8, drift: 3, breath: 0.045, cut: 8, formant: [[620, 5, 1], [1000, 6, 0.75], [2850, 8, 0.22]], vib: [4.9, 6, 1.1], lvl: 1.6 },
-  porgan: { parts: [1, 0.58, 0.1, 0.07, 0.02], uni: 2, det: 2.5, drift: 1.2, sub: 0.5, cut: 4.2, vib: [0.9, 2.2, 1], lvl: 0.8 },
+  porgan: { parts: [1, 0.58, 0.1, 0.07, 0.02], uni: 2, det: 2.5, drift: 1.2, sub: 0.5, cut: 4.2, vib: [0.9, 2.2, 1], lvl: 0.8, lpFloor: 741 },
   // «Поклонение» (слово автора 05.12.2026: прежние пэды — гул без присутствия): центр звука выше (2–6 гармоники живые, как у хора и струнных),
   // октава вниз почти не добавляется, мерцание — тихое, дальше пэд «дышит» через зал; замер спектра — docs/tech/audio.md («Пэды: спектр»)
   pworship: { parts: [1, 0.5, 0.3, 0.18, 0.1, 0.06], uni: 3, det: 6, drift: 4, sub: 0, oct: 0.1, fifth: 0.04, breath: 0.035, cut: 7, lvl: 0.95 },
@@ -47,6 +47,11 @@ export function loadAirWorklet(c) {
 const WL_ERR = new WeakMap();
 export const airWlState = (c) => (WL.get(c) || 'no') + (WL_ERR.get(c) ? ': ' + WL_ERR.get(c) : '');
 export const airEngine = (c) => (PERF.engine === 'wl' && WL.get(c) === 'ready' ? 'wl' : 'nodes');
+// Срез фильтра голоса: f·cut·bright, но не ниже пола. Пол 700 Гц у тёплого и органа срабатывал почти на всех нотах
+// среднего и нижнего слоя, и «Яркость» там ничего не меняла (замер 15.12.2026). Рецепт с lpFloor: пол тоже идёт за
+// яркостью; при яркости по умолчанию среднего слоя он те же 700 Гц (lpFloor = 700 / множитель яркости по умолчанию)
+export const lpCut = (R, f, bright) => Math.max(R.lpFloor ? R.lpFloor * bright : 700, Math.min(18000, f * (R.cut || 7) * bright));
+
 function airVoiceWl(c, dest, R, f, t, { width, bright, fade, vibIn, body, uni }) {
   const n = uniCap(uni ? Math.min(uni, R.uni) : R.uni);
   const node = new AudioWorkletNode(c, 'melete-airvoice', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { R, f, t, width, bright, fade, body, uni: n } });
@@ -129,7 +134,7 @@ export function airVoice(c, dest, kind, f, t, { width = 1, bright = 1, fade = 2.
   const R = airOf(kind, mul), srcs = [], tr = [], tier = tierNow(); // tr — [параметр, множитель частоты, предел]
   const out = c.createGain(), lp = c.createBiquadFilter(), mix = c.createGain();
   lp.type = 'lowpass';
-  lp.Q.value = 0.3;
+  lp.Q.value = -10.46; // мягкий фильтр без горба, Q 0,3 (в Web Audio Q у lowpass — в дБ: 20·lg 0,3), как в ворклете
   out.gain.value = R.lvl || 1;
   lp.connect(out).connect(dest);
   // основа гаснет к floor за decay секунд, если задано (клавиши под пэдом)
@@ -258,7 +263,7 @@ export function airVoice(c, dest, kind, f, t, { width = 1, bright = 1, fade = 2.
     src.start(t, rnd(0, 3));
     src.stop(t + 0.12);
   }
-  const cutOf = (fq) => Math.max(700, Math.min(18000, fq * R.cut * bright));
+  const cutOf = (fq) => lpCut(R, fq, bright);
   lp.frequency.value = cutOf(f);
   let fNow = f;
   return {

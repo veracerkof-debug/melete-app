@@ -9,6 +9,8 @@ import { log, logErr } from '../log.js';
 import { weekdays } from './common.js';
 import { coreHelp } from '../help.js';
 import { isDesktop, saveFile } from '../desktop.js';
+import { DEV } from '../variants.js';
+import { WEB, SHOWCASE } from '../platform.js';
 
 const Share = Capacitor.isNativePlatform() ? registerPlugin('Share') : null;
 export const SHARE_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 7.5 12 3.5l4 4M6 11H5v9h14v-9h-1"/></svg>';
@@ -111,6 +113,8 @@ export async function sendFiles(list, title = 'Melete', onStep = () => {}) {
   return 'saved';
 }
 
+// Есть ли сопряжённое устройство Melete, куда можно прямо отправить пакет (Melete DEV; точная проверка роли — в шторке отправки)
+const xferHere = () => { if (!DEV || WEB || SHOWCASE) return false; try { const m = JSON.parse(localStorage.getItem('melete.sync')) || {}; return !!(m.pc || Object.keys(m.devs || {}).length); } catch { return false; } };
 // Шторка «Отправить команде». songIds — отмеченные сразу; ev — событие календаря (сет-лист) или null;
 // all — показать все песни для выбора (из списка песен)
 export function shareSheet(app, { songIds = [], ev = null, all = false } = {}) {
@@ -133,7 +137,8 @@ export function shareSheet(app, { songIds = [], ev = null, all = false } = {}) {
     '<div class="hdr">' + t('share.with') + '</div><div class="group"><label class="cell">' + chk('data-sho="tabs"', o.tabs) + '<span class="grow">' + t('share.tabs') + '</span></label>' +
     '<label class="cell">' + chk('data-sho="audio"', o.audio) + '<span class="grow">' + t('share.audio') + '</span></label>' +
     '<div class="cell"><span class="grow l2" data-shsize>…</span></div></div>' +
-    '<p class="ftr">' + t('share.hint') + '</p>', (el) => {
+    '<p class="ftr">' + t('share.hint') + '</p>' +
+    (xferHere() ? '<div class="group"><button class="cell act center" data-sh="dev"' + (on.size ? '' : ' disabled') + '>' + t('xf.toDev') + '</button></div>' : ''), (el) => {
     el.addEventListener('change', (e) => {
       const d = e.target.dataset;
       if (d.shs) { e.target.checked ? on.add(d.shs) : on.delete(d.shs); api.update(); upd(); }
@@ -150,8 +155,11 @@ export function shareSheet(app, { songIds = [], ev = null, all = false } = {}) {
         const songs = list.filter((s) => on.has(s.id)), files = await fl();
         const set = ev && o.set ? ev : null, title = set ? set.title || t('cal.kind.rehearsal') : songs.length === 1 ? songs[0].title : '';
         const u8 = await pack({ songs, files, set, title });
-        log('share', 'отправка: песен ' + songs.length + ', файлов ' + files.length + ', ' + mb(u8.length) + (set ? ', с сет-листом' : ''));
-        const r = await sendFile(u8, shareName(set ? set.title || 'setlist' : songs.length === 1 ? songs[0].title : 'songs'), title || tn('share.songs', songs.length));
+        const dev = b.dataset.sh === 'dev', name = shareName(set ? set.title || 'setlist' : songs.length === 1 ? songs[0].title : 'songs');
+        log('share', (dev ? 'на устройство Melete' : 'отправка') + ': песен ' + songs.length + ', файлов ' + files.length + ', ' + mb(u8.length) + (set ? ', с сет-листом' : ''));
+        // сопряжённое устройство Melete: тот же пакет — прямо туда, с «Принять?» на том устройстве (screens/sendto.js)
+        if (dev) { api.close(); (await import('./sendto.js')).sendPack(app, u8, name); busy = false; return; }
+        const r = await sendFile(u8, name, title || tn('share.songs', songs.length));
         if (r !== 'cancel') { api.close(); if (r === 'saved') toast(t('share.saved')); }
       } catch (err) { logErr('share', err); toast(t('share.fail')); }
       busy = false;

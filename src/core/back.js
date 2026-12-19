@@ -10,8 +10,9 @@ const click = (sel) => { const b = document.querySelector(sel); if (b) { b.click
 // Один шаг «назад». true — что-то закрыто; false — закрывать нечего (пора свернуть приложение)
 export function backStep(app) {
   // уходящие с анимацией (.leaving) уже закрыты — их не трогаем
-  const ask = document.querySelector('.ask:not(#tosGate):not(.leaving)');
-  if (ask && ask.classList.contains('agree')) return true; // согласие с галочкой: «Назад» его не закрывает
+  // окно новой редакции соглашения (#tosUpd), спрятанное на время чтения текста, — не мешает закрыть шторку с текстом
+  const ask = document.querySelector('.ask:not(#tosGate):not(.leaving):not([style*="display: none"])');
+  if (ask && (ask.classList.contains('agree') || ask.id === 'tosUpd')) return true; // согласие: «Назад» его не закрывает
   if (ask) return click('.ask:not(#tosGate):not(.leaving) [data-k="no"]') || (leave(ask, 160), true);
   if (document.getElementById('tosGate')) return false; // соглашение без ответа не закрывается
   if (document.getElementById('onboard')) return click('#onboard [data-obback]') || false;
@@ -23,6 +24,7 @@ export function backStep(app) {
   if (calm && calm.parentElement.calmExit && calm.parentElement.calmExit()) return true; // фокус: «назад» возвращает панель
   if (click('.bwrap.bselm [data-x="bsel0"]')) return true; // Библия: выбор стихов
   if (click('.bwrap.bpure [data-x="bunpure"]')) return true; // Библия во весь экран
+  if (click('.feed [data-fd="x"]')) return true; // экран зала (поверх сцены)
   if (click('.stage [data-sg="exit"]')) return true; // сцена: выход — с подтверждением
   const panel = document.getElementById('panelLayer');
   if (panel) return click('#panelLayer .navrow [data-pp="root"]') || click('#panelLayer [data-act="pclose"]');

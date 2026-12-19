@@ -12,6 +12,9 @@ import { gzipSync } from 'node:zlib';
 
 // Потолки (13.12.2026, сборка dev): подняты на ~3 % от замера, чтобы мелкая правка не краснила тест
 // 14.12.2026: +10 / +3 КБ на библиотеку песен (разделы, полоса букв, перенос категорий в теги; шторки «Вид списка» и «Теги» — по требованию)
+// 14.12.2026, слияние 26 веток разбора экранов и оставшейся работы: каждая по отдельности укладывалась в 2760/988, вместе старт вырос до 2779/994
+// (сумма новых функций главной, настроек, сцены и песен). Потолок поднят один раз до 2780/995; найти, что вынести в import(), — в ROADMAP («Осталось»)
+// 15.12.2026: страница «Устройства» (screens/devices.js и её шторки) грузится при открытии настроек, а не при запуске (−70 КБ) — потолок возвращён к 2760/988
 export const CEIL = { rawKB: 2760, gzKB: 988, files: 120 };
 // Тяжёлые зависимости — по имени файла сборки; плюс общее правило: ни один стартовый файл, кроме точки входа, не больше 400 КБ
 const HEAVY = /^(alphaTab|pdf|pdf\.worker|three\.module|sql-wasm|esm|tasks-vision|vision_bundle|ort|onnxruntime|ffmpeg|stems\.worker|mir\.worker|Bravura|sonivox|guitar-)/i;
@@ -19,7 +22,8 @@ const BIG_KB = 400;
 let out = '', start = [];
 beforeAll(() => {
   out = mkdtempSync(join(tmpdir(), 'melete-bundle-'));
-  execFileSync('npx', ['vite', 'build', '--outDir', out, '--emptyOutDir', '--logLevel', 'error'], { env: { ...process.env, MELETE_CHANNEL: 'dev' }, stdio: 'pipe', timeout: 170_000 });
+  // vite запускается тем же node, без npx: на Windows npx — это npx.cmd, и execFileSync его не находит (spawnSync npx ENOENT)
+  execFileSync(process.execPath, [join('node_modules', 'vite', 'bin', 'vite.js'), 'build', '--outDir', out, '--emptyOutDir', '--logLevel', 'error'], { env: { ...process.env, MELETE_CHANNEL: 'dev' }, stdio: 'pipe', timeout: 170_000 });
   const html = readFileSync(join(out, 'index.html'), 'utf8');
   const entry = /<script[^>]*type="module"[^>]*src="\.\/(assets\/[^"]+)"/.exec(html);
   start = [entry && entry[1], ...[...html.matchAll(/rel="modulepreload"[^>]*href="\.\/(assets\/[^"]+)"/g)].map((m) => m[1])].filter(Boolean);

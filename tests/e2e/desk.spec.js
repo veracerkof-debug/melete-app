@@ -92,8 +92,8 @@ test('обновления: режим и проверка', async ({ page, mele
   await sh.locator('[data-seg="updMode"] [data-v="button"]').click();
   await expect(sh.locator('[data-seg="updMode"] [data-v="button"]')).toHaveAttribute('aria-pressed', 'true');
   await sh.locator('[data-u="check"]').click(); await page.waitForTimeout(800);
-  // собрано у себя (сборка 0) — не обновляется: «установлена последняя»
-  await expect(sh.locator('.ftr')).toContainText(/последняя/);
+  // собрано у себя (сборка 0) — не обновляется: «установлена последняя» (статус — карточкой .updst с 22.11.2026)
+  await expect(sh.locator('.updst')).toContainText(/последняя/);
   await page.screenshot({ path: 'test-results/update-sheet.png' });
   void errors;
 });

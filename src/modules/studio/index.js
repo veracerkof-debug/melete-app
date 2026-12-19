@@ -14,7 +14,7 @@ import ru from './i18n/ru.json';
 import uz from './i18n/uz.json';
 import en from './i18n/en.json';
 import el from './i18n/el.json';
-import { newProject, newTrack, newData, normalizeProject, normalizeData, INSTRUMENTS, COLORS, GRIDS, BARS_MAX, DRUMS, projectEvents, songBars, addClip, dupClip, removeClip, splitClip, cutRange, nudgeClip, clipById, trackOf, clipsOf, dataBeats, isEmptyProject, projectTracks, setRegion, setMark, removeMark, markAt, pasteClip, clipCopy, quantizeNotes, humanizeNotes, secPerBeat, joinClips, clipAt, fitPiece, setTake, notesFromTake } from '../../music/project.js';
+import { newProject, newTrack, newData, normalizeProject, normalizeData, INSTRUMENTS, COLORS, GRIDS, BARS_MAX, DRUMS, projectEvents, songBars, addClip, dupClip, removeClip, splitClip, cutRange, nudgeClip, clipById, trackOf, clipsOf, dataBeats, isEmptyProject, projectTracks, setRegion, setMark, removeMark, markAt, pasteClip, clipCopy, quantizeNotes, humanizeNotes, joinClips, clipAt, fitPiece, setTake, notesFromTake, beatSec, secBeat, secBetween, bpmAt, setTempoPoint, removeTempoPoint, tempoPointAt, dupClips, stretchedClip, fitBarsRate } from '../../music/project.js';
 import { stretchRender } from '../../audio/stretchrender.js';
 import { addPlayedNote } from '../../music/project.js';
 import { loadGM, gmReady, programName, kitName, FAMILIES, KITS } from '../../audio/gm.js';
@@ -129,9 +129,9 @@ function transportHTML(p) {
   const { t, ui } = ctx, playing = seq && seq.playing, canUndo = undo.pid === p.id && undo.stack.length;
   return '<div class="sttop">' +
     ui.icb('data-x="rewind"', I.rewind, t('rewind'), 'sm plain') +
-    ui.icb('data-x="rec"', I.rec, t(rec.busy ? 'rec.stop' : 'rec.title'), 'sm plain strec' + (rec.busy ? ' on' : '')) +
+    ui.icb('data-x="rec"', I.rec, t(rec.busy ? 'rec.stop' : 'rec.toTrack'), 'sm plain strec' + (rec.busy ? ' on' : '')) +
     '<button class="stplay' + (playing ? ' on' : '') + '" data-x="play" aria-label="' + ui.esc(t(playing ? 'stop' : 'play')) + '">' + (playing ? I.stop : I.play) + '</button>' +
-    '<button class="stinfo" data-x="settings" aria-label="' + ui.esc(t('settings')) + '"><b class="num">' + p.bpm + '</b><span>' + ui.esc(keyLabel(p.key) + ' · ' + p.num + '/' + p.den) + '</span><i class="num" id="stpos">1.1</i><em class="stld" id="stld" hidden></em></button>' +
+    '<button class="stinfo" data-x="settings" aria-label="' + ui.esc(t('settings')) + '"><b class="num" id="stbpm">' + bpmAt(p, V.view === 'song' ? V.cursor || 0 : 0) + '</b><span>' + ui.esc(keyLabel(p.key) + ' · ' + p.num + '/' + p.den) + '</span><i class="num" id="stpos">1.1</i><em class="stld" id="stld" hidden></em></button>' +
     ui.icb('data-x="undo"' + (canUndo ? '' : ' disabled'), I.undo, t('undo'), 'sm plain') +
     ui.icb('data-x="more"', I.more, t('more'), 'sm plain') +
     '<div class="stmore" id="stmore" role="menu" hidden></div></div>';
@@ -228,6 +228,8 @@ function render() {
       addTrack: (x, y) => addTrackMenu(anchorAt(x, y)),
       create: (tr, beat) => createClip(tr, beat),
       empty: (tr, beat, x, y) => emptyMenu(anchorAt(x, y), tr, beat),
+      // подсказка жестов плейлиста — один раз, при первом касании пустого места (разбор экранов 14.12.2026; флаг — как tipSeen у «Вокала»)
+      emptyTap: () => { if (st().gestSeen) return; ctx.store.set('gestSeen', 1); ctx.ui.toast(t('pl.gestTip'), { action: t('help.ok') }); },
       ruler: (beat, x, y) => rulerMenu(anchorAt(x, y), beat),
       region: () => { save(); if (seq.playing && !rec.busy) seq.start(pl.cursor); },
       seek: (beat) => { V.cursor = beat; if (seq.playing && !rec.busy) seq.start(beat); },
@@ -247,6 +249,8 @@ function tickPos() {
   if (!host || !seq) return;
   const p = proj(), el = host.querySelector('#stpos'), b = seq.playing ? seq.pos() : (V.view === 'song' ? V.cursor : V.clipPos) || 0; // на паузе — место, откуда продолжится
   if (p && el) el.textContent = b < 0 ? '−' + Math.ceil(-b) : (Math.floor(b / p.num) + 1) + '.' + (Math.floor(b % p.num) + 1); // отсчёт — обратный
+  const bel = p && p.tempo && host.querySelector('#stbpm'); // карта темпа: в транспорте — темп в этом месте песни
+  if (bel) { const v = String(bpmAt(p, V.view === 'song' ? Math.max(0, b) : (clip() ? clip().at : 0) + Math.max(0, b))); if (bel.textContent !== v) bel.textContent = v; }
   if (pl) { pl.pos(b); if (b >= 0) pl.follow(b); }
   if (V.view === 'clip' && clip()) {
     const per = dataBeats(p, clip().data), inData = b >= 0 && per ? b % per : -1;
@@ -335,7 +339,7 @@ function settingsSheet() {
   const step = (k, v, lab) => '<span class="stepper"><button type="button" data-st="' + k + '" data-d="-1" aria-label="' + ui.esc(lab + ' −') + '">−</button><b class="num stv">' + v + '</b><button type="button" data-st="' + k + '" data-d="1" aria-label="' + ui.esc(lab + ' +') + '">+</button></span>';
   const body = () => ui.snav(t('settings')) +
     '<div class="group"><label class="cell"><input class="inp left" data-name maxlength="40" placeholder="' + ui.esc(t('nameHint')) + '" value="' + ui.esc(p.name) + '" aria-label="' + ui.esc(t('pname')) + '"></label></div>' +
-    '<div class="hdr">' + ui.esc(t('tempo')) + '</div><div class="group">' + row(t('bpm'), step('bpm', p.bpm, t('bpm'))) + rowSeg(t('meter'), ui.seg('stnum', [['3', '3/4'], ['4', '4/4'], ['6', '6/8']], String(p.num), t('meter'))) +
+    '<div class="hdr">' + ui.esc(t('tempo')) + '</div><div class="group">' + row(t(p.tempo ? 'tm.start' : 'bpm'), step('bpm', p.bpm, t('bpm'))) + tempoRows(p) + rowSeg(t('meter'), ui.seg('stnum', [['3', '3/4'], ['4', '4/4'], ['6', '6/8']], String(p.num), t('meter'))) +
     '<label class="cell"><span class="grow">' + ui.esc(t('swing')) + '<span class="bksub">' + ui.esc(t('swingHint')) + '</span></span><b class="num" style="min-width:4ch;text-align:right">' + Math.round(p.swing * 100) + '%</b></label><div class="cell"><input type="range" class="strange" min="0" max="1" step="0.05" value="' + p.swing + '" data-swing aria-label="' + ui.esc(t('swing')) + '"></div></div>' +
     '<div class="hdr">' + ui.esc(t('key')) + '</div><div class="hscroll" style="padding:0 4px">' + NAMES.map((n, pc) => '<button class="pill sm" data-key="' + pc + '" aria-pressed="' + (pc === p.key.pc) + '">' + n + '</button>').join('') + '</div>' +
     '<div class="group" style="margin-top:8px"><div class="cellcol">' + ui.seg('stmin', [['0', t('maj')], ['1', t('min')]], p.key.minor ? '1' : '0', t('key')) + '</div></div>' +
@@ -349,6 +353,9 @@ function settingsSheet() {
       let b;
       if ((b = e.target.closest('[data-latm]'))) { b.disabled = true; b.textContent = t('rec.measuring'); rec.measure().then((ms) => { if (ms == null) ctx.ui.toast(t('rec.measureFail')); else { st().recLat = Math.min(500, ms); ctx.store.save(); ctx.ui.toast(t('rec.measured', { ms })); } sh.update(); }); }
       else if ((b = e.target.closest('[data-st="lat"]'))) { st().recLat = Math.max(0, Math.min(500, Math.round(recLat() * 1000) + 5 * +b.dataset.d)); ctx.store.save(); sh.update(); }
+      else if ((b = e.target.closest('[data-tpx]'))) { removeTempoPoint(p, +b.dataset.tpx); save(); seq.audioChanged(); sh.update(); }
+      else if ((b = e.target.closest('[data-tp]'))) { const q = tempoPointAt(p, +b.dataset.tp, 0); if (q) { setTempoPoint(p, q.t, q.bpm + +b.dataset.d * (e.shiftKey ? 10 : 1)); save(); seq.audioChanged(); sh.update(); } }
+      else if (e.target.closest('[data-tpadd]')) { const c0 = pl ? pl.cursor : V.cursor || 0, T = Math.max(p.num, Math.ceil(c0 / p.num) * p.num); if (setTempoPoint(p, tempoPointAt(p, T, 0) ? T + p.num : T, bpmAt(p, T))) { save(); sh.update(); } else ctx.ui.toast(t('tm.max')); }
       else if ((b = e.target.closest('[data-st]'))) { p.bpm = Math.max(20, Math.min(300, p.bpm + +b.dataset.d * (e.shiftKey ? 10 : 1))); save(); sh.update(); }
       else if ((b = e.target.closest('[data-seg="stcnt"] [data-v]'))) { st().countIn = +b.dataset.v; ctx.store.save(); sh.update(); }
       else if ((b = e.target.closest('[data-seg="stnum"] [data-v]'))) { p.num = +b.dataset.v; p.den = p.num === 6 ? 8 : 4; normalizeProject(p); save(); sh.update(); }
@@ -356,6 +363,35 @@ function settingsSheet() {
       else if ((b = e.target.closest('[data-seg="stmin"] [data-v]'))) { p.key.minor = b.dataset.v === '1'; save(); sh.update(); }
       else if ((b = e.target.closest('[data-x2="export"]'))) { sh.close(); setTimeout(() => exportMenu(host.querySelector('.stinfo') || host), 200); }
       else if (e.target.closest('[data-delproj]')) ui.confirm(t('delTitle'), t('delText'), t('delete')).then((ok) => { if (!ok) return; seq.stop(); ctx.projects.remove(p.id); V.view = 'list'; V.pid = null; sh.close(); render(); });
+    });
+  }, { onClose: render });
+}
+// Карта темпа в настройках проекта: смены по ходу песни (такт.доля — темп ±, убрать) и «+ смена с курсора»
+function tempoRows(p) {
+  const { t, ui } = ctx, at = (b) => (Math.floor(b / p.num) + 1) + '.' + (Math.floor(b % p.num) + 1);
+  return (p.tempo || []).map((q) => '<div class="cell sttmrow"><span class="grow">' + ui.esc(t('tm.from', { at: at(q.t) })) + '</span><span class="stepper"><button type="button" data-tp="' + q.t + '" data-d="-1" aria-label="' + ui.esc(t('bpm') + ' −') + '">−</button><b class="num stv">' + q.bpm + '</b><button type="button" data-tp="' + q.t + '" data-d="1" aria-label="' + ui.esc(t('bpm') + ' +') + '">+</button></span>' +
+    ui.icb('data-tpx="' + q.t + '"', I.del, t('tm.remove'), 'sm plain danger') + '</div>').join('') +
+    '<button class="cell act" data-tpadd>' + ui.esc(t('tm.add')) + '</button>';
+}
+// Смена темпа с доли (удержание линейки): темп отсюда до следующей смены; в начале песни — начальный темп проекта
+function tempoSheet(beat) {
+  const { t, ui } = ctx, p = proj(), T = Math.max(0, Math.round(beat)), head = T < 1;
+  const cur = () => (head ? p.bpm : bpmAt(p, T)), at = (Math.floor(T / p.num) + 1) + '.' + (Math.floor(T % p.num) + 1);
+  const body = () => ui.snav(head ? t('tm.start') : t('tm.from', { at })) +
+    '<div class="group"><div class="cell"><span class="grow">' + ui.esc(t('bpm')) + '</span><span class="stnudge">' +
+    [-10, -1].map((d) => '<button type="button" class="lchip" data-tsd="' + d + '" aria-label="' + ui.esc(t('bpm') + ' ' + d) + '">−' + Math.abs(d) + '</button>').join('') +
+    '<b class="num" data-tsv style="min-width:4ch;text-align:center">' + cur() + '</b>' +
+    [1, 10].map((d) => '<button type="button" class="lchip" data-tsd="' + d + '" aria-label="' + ui.esc(t('bpm') + ' +' + d) + '">+' + d + '</button>').join('') + '</span></div>' +
+    (!head && tempoPointAt(p, T, 0) ? '<button class="cell danger center" data-tsx>' + ui.esc(t('tm.remove')) + '</button>' : '') + '</div>' +
+    '<p class="ftr">' + ui.esc(t('tm.hint')) + '</p>';
+  ui.sheet(body, (el, sh) => {
+    el.addEventListener('click', (e) => {
+      let b;
+      if ((b = e.target.closest('[data-tsd]'))) {
+        const v = Math.max(20, Math.min(300, cur() + +b.dataset.tsd));
+        if (head) p.bpm = v; else if (!setTempoPoint(p, T, v)) { ctx.ui.toast(t('tm.max')); return; }
+        save(); seq.audioChanged(); sh.update();
+      } else if (e.target.closest('[data-tsx]')) { removeTempoPoint(p, T); save(); seq.audioChanged(); sh.close(); }
     });
   }, { onClose: render });
 }
@@ -376,21 +412,26 @@ function clipMenu(anchor, c) {
     { icon: I.del, label: t('clip.delete'), danger: true, run: () => { removeClip(p, c); if (V.cid === c.id) V.cid = null; save(); render(); } },
   ], trName(tr) + ' · ' + (Math.floor(c.at / p.num) + 1));
 }
-// Удержание пустого места: новый клип или вставка из буфера (только на дорожку того же рода)
+// Выделить клипы (меню пустого места: вся дорожка или все) — полоса действий над ними
+function selectIds(ids) { if (pl) { pl.selection = ids; pl.draw(); } selBar(ids); }
+// Удержание пустого места: новый клип или вставка из буфера (только на дорожку того же рода), выделить дорожку или всё
 function emptyMenu(anchor, tr, beat) {
   const { t } = ctx, p = proj();
   holdMenu(anchor, [
     { icon: I.plus, label: t('clip.new'), run: () => createClip(tr, beat) },
     ...(tr.kind === 'notes' ? [{ icon: I.file, label: t('take.from'), run: () => takePicker(tr, beat) }] : []),
     ...(clipBuf && clipBuf.some((x) => x.c.kind === tr.kind) ? [{ icon: I.paste, label: t('clip.paste'), run: () => { if (pasteBuf(p, beat, tr).length) { save(); render(); } } }] : []),
+    ...(clipsOf(p, tr).length ? [{ icon: I.copy, label: t('sel.track'), run: () => selectIds(clipsOf(p, tr).map((c) => c.id)) }] : []),
+    ...(p.clips.length ? [{ icon: I.copy, label: t('sel.all'), run: () => selectIds(p.clips.map((c) => c.id)) }] : []),
   ], trName(tr) + ' · ' + (Math.floor(beat / p.num) + 1));
 }
-// Удержание линейки: маркер здесь (или убрать), снять петлю
+// Удержание линейки: маркер здесь (или убрать), смена темпа отсюда, снять петлю
 function rulerMenu(anchor, beat) {
   const { t, ui } = ctx, p = proj(), m = markAt(p, beat, 0.5);
   holdMenu(anchor, [
     m ? { icon: I.del, label: t('mark.remove'), danger: true, run: () => { removeMark(p, m); save(); render(); } }
       : { icon: I.flag, label: t('mark.add'), run: () => ui.sheet(() => ui.snav(t('mark.add')) + '<div class="group"><label class="cell"><input class="inp left" data-mk maxlength="30" placeholder="' + ui.esc(t('mark.name')) + '" aria-label="' + ui.esc(t('mark.name')) + '"></label></div>', (el, sh) => { const inp = el.querySelector('[data-mk]'); setTimeout(() => inp.focus(), 80); inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') sh.close(); }); sh.onClose = () => {}; el.addEventListener('focusout', () => {}); inp.addEventListener('change', () => { setMark(p, beat, inp.value); save(); }); setMark(p, beat, ''); save(); }, { onClose: render }) },
+    { icon: I.click, label: t(tempoPointAt(p, Math.round(beat), 0) ? 'tm.edit' : 'tm.here'), run: () => tempoSheet(beat) },
     ...(p.region ? [{ icon: I.cut, label: t('loop.cut'), danger: true, run: () => { const n = cutRange(p, p.region.a, p.region.b); save(); seq.audioChanged(); render(); ctx.ui.toast(t('loop.cutDone', { n })); } }] : []),
     ...(p.region ? [{ icon: I.loop, label: t('loop.clear'), run: () => { p.region = null; save(); render(); } }] : [{ icon: I.loop, label: t('loop.bar'), run: () => { const b0 = Math.floor(beat / p.num) * p.num; setRegion(p, b0, b0 + p.num, 1); save(); render(); } }]),
   ], (Math.floor(beat / p.num) + 1) + '.' + (Math.floor(beat % p.num) + 1));
@@ -554,7 +595,7 @@ function selAct(k) {
     if (!made.length) { ctx.ui.toast(t('sel.splitHint')); return; }
     done([...V.sel, ...made.map((c) => c.id)]); return;
   }
-  if (k === 'dup') { const made = cs.slice().sort((a, b) => a.at - b.at).map((c) => dupClip(p, c)).filter(Boolean); if (made.length < cs.length) ctx.ui.toast(t('clip.max')); done(made.map((c) => c.id)); return; }
+  if (k === 'dup') { const made = dupClips(p, cs); if (made.length < cs.length) ctx.ui.toast(t('clip.max')); done(made.map((c) => c.id)); return; } // группа — целиком следом за собой
   if (k === 'loop') { const on = !cs.every((c) => c.loop); cs.forEach((c) => { c.loop = on; fitPiece(p, trackOf(p, c), c); }); ctx.ui.toast(t(on ? 'clip.loopOn' : 'clip.onceOn')); done(); return; }
   if (k === 'mute') { const m = !cs.every((c) => c.mute); cs.forEach((c) => { c.mute = m; }); done(); return; }
   if (k === 'copy') { clipBuf = bufOf(p, cs); ctx.ui.toast(t(cs.length > 1 ? 'clip.copiedN' : 'clip.copied', { n: cs.length })); return; }
@@ -577,23 +618,26 @@ function clipEditSheet(c) {
     '<div class="group" style="margin-top:12px"><div class="cellcol">' + ui.seg('celoop', [['1', t('clip.loop')], ['0', t(audio ? 'clip.audioOnce' : 'clip.once')]], c.loop ? '1' : '0', t('clip.mode')) + '</div></div>' +
     '<p class="ftr">' + ui.esc(t(audio ? 'clip.audioLoopHint' : 'clip.loopHint')) + '</p>' +
     // тонкий сдвиг мимо сетки (слово автора 06.11.2026: «тонко донастроить по миллисекундам»)
-    '<div class="group" style="margin-top:12px"><div class="cell"><span class="grow">' + ui.esc(t('clip.nudge')) + '<span class="st l2" style="display:block;font-size:12.5px">' + ui.esc(t('clip.nudgeAt', { ms: Math.round(c.at * secPerBeat(p) * 1000) })) + '</span></span><span class="stnudge">' +
+    '<div class="group" style="margin-top:12px"><div class="cell"><span class="grow">' + ui.esc(t('clip.nudge')) + '<span class="st l2" style="display:block;font-size:12.5px">' + ui.esc(t('clip.nudgeAt', { ms: Math.round(beatSec(p, c.at) * 1000) })) + '</span></span><span class="stnudge">' +
       [-10, -1, 1, 10].map((ms) => '<button type="button" class="lchip" data-cn="' + ms + '" aria-label="' + ui.esc(t('clip.nudge') + ' ' + (ms > 0 ? '+' : '') + ms + ' ' + t('ms')) + '">' + (ms > 0 ? '+' : '−') + Math.abs(ms) + '</button>').join('') + '</span></div></div>' +
     (drums ? '' : '<div class="group"><div class="cell"><span class="grow">' + ui.esc(t('clip.semi')) + '</span>' + stepper('semi', semiTxt(semi), t('clip.semi')) + '</div>') +
     (drums ? '<div class="group">' : '') +
     '<div class="cellcol"><span>' + ui.esc(t('clip.rate')) + '</span>' + ui.seg('cerate', rates.map(([v, l]) => [String(v), l]), String(rate), t('clip.rate')) + '</div>' +
     (audio ? '<button class="cell act center" data-ce="apply"' + (semi === 0 && rate === 1 ? ' disabled' : '') + '>' + ui.esc(t('clip.apply')) + '</button>' : '') +
+    (audio && c.data.fileId && fitBarsRate(p, c) ? '<button class="cell act center" data-ce="bars">' + ui.esc(t('clip.fitBars', { n: ctx.tn('bars', fitBarsRate(p, c).bars) })) + '</button>' : '') +
     (audio && fileBpm() && Math.abs(fileBpm() - p.bpm) >= 0.5 ? '<button class="cell act center" data-ce="fit">' + ui.esc(t('clip.fitTempo', { a: Math.round(fileBpm()), b: p.bpm })) + '</button>' : '') + '</div>' +
     '<p class="ftr">' + ui.esc(t(audio ? 'clip.stretchAudioHint' : 'clip.stretchHint')) + '</p>' +
     '<div class="group"><label class="cell"><span class="grow">' + ui.esc(t('clip.gain')) + '</span><b class="num" data-cgv style="min-width:4ch;text-align:right">' + Math.round((c.gain == null ? 1 : c.gain) * 100) + '%</b></label><div class="cell"><input type="range" class="strange" style="accent-color:' + tr.color + '" min="0" max="2" step="0.01" value="' + (c.gain == null ? 1 : c.gain) + '" data-cg aria-label="' + ui.esc(t('vol')) + '"></div>' +
     (audio ? '<div class="cell"><span class="grow">' + ui.esc(t('clip.fadeIn')) + '</span>' + stepper('fadeIn', c.data.fadeIn || 0, t('clip.fadeIn')) + '</div><div class="cell"><span class="grow">' + ui.esc(t('clip.fadeOut')) + '</span>' + stepper('fadeOut', c.data.fadeOut || 0, t('clip.fadeOut')) + '</div>' : '') + '</div>' +
-    '<div class="group" style="margin-top:12px"><button class="cell" data-ce="more"><span class="grow">' + ui.esc(t('clip.more')) + '</span>' + ui.icons.chev + '</button></div>';
+    '<div class="group" style="margin-top:12px"><button class="cell" data-ce="look"><span class="grow">' + ui.esc(t('clip.look')) + '<span class="bksub">' + ui.esc(c.name || t('clip.lookTr')) + '</span></span><i class="sttrdot" style="--c:' + (c.color || tr.color) + '"></i>' + ui.icons.chev + '</button>' +
+    '<button class="cell" data-ce="more"><span class="grow">' + ui.esc(t('clip.more')) + '</span>' + ui.icons.chev + '</button></div>';
   ui.sheet(body, (el, sh) => {
     el.addEventListener('input', (e) => { if (e.target.matches('[data-cg]')) { c.gain = +e.target.value; p.updatedAt = Date.now(); el.querySelector('[data-cgv]').textContent = Math.round(c.gain * 100) + '%'; } });
     el.addEventListener('change', (e) => { if (e.target.matches('[data-cg]')) { save(); seq.audioChanged(); } });
     el.addEventListener('click', async (e) => {
       let b;
       if ((b = e.target.closest('[data-ce="edit"]'))) { sh.close(); if (audio) filePicker(c); else openClip(c); }
+      else if ((b = e.target.closest('[data-ce="look"]'))) { sh.close(); setTimeout(() => clipLookSheet(c), 220); }
       else if ((b = e.target.closest('[data-ce="more"]'))) { sh.close(); setTimeout(() => clipMenu(host.querySelector('#stsel') || host, c), 220); }
       else if ((b = e.target.closest('[data-seg="celoop"] [data-v]'))) { c.loop = b.dataset.v === '1'; fitPiece(p, tr, c); save(); seq.audioChanged(); sh.update(); if (pl) pl.draw(); selBar(V.sel); }
       else if ((b = e.target.closest('[data-cn]'))) { nudgeClip(p, c, +b.dataset.cn); save(); seq.audioChanged(); sh.update(); if (pl) pl.draw(); }
@@ -605,9 +649,23 @@ function clipEditSheet(c) {
         sh.update(); if (pl) pl.draw();
       } else if ((b = e.target.closest('[data-seg="cerate"] [data-v]'))) { rate = +b.dataset.v; if (!audio) { c.rate = rate; fitPiece(p, tr, c); save(); } sh.update(); if (pl) pl.draw(); }
       else if ((b = e.target.closest('[data-ce="apply"]'))) { b.disabled = true; await stretchClip(c, rate, semi); sh.close(); }
+      else if ((b = e.target.closest('[data-ce="bars"]'))) { const f = fitBarsRate(p, c); if (!f) return; b.disabled = true; await stretchClip(c, f.rate, semi); sh.close(); } // ровно в такты: то, что звучит, — на целое число тактов
       else if ((b = e.target.closest('[data-ce="fit"]'))) { b.disabled = true; await stretchClip(c, p.bpm / fileBpm(), semi); sh.close(); } // под темп проекта: скорость = темп проекта / темп записи
     });
   }, { onClose: () => { if (pl) pl.draw(); } });
+}
+// Название и цвет клипа (свои; пусто — как у дорожки): отличить куплет от припева на столе
+function clipLookSheet(c) {
+  const { t, ui } = ctx, p = proj(), tr = trackOf(p, c);
+  ui.sheet(() => ui.snav(t('clip.look')) +
+    '<div class="group"><label class="cell"><input class="inp left" data-cln maxlength="30" value="' + ui.esc(c.name || '') + '" placeholder="' + ui.esc(trName(tr)) + '" aria-label="' + ui.esc(t('clip.name')) + '"></label></div>' +
+    '<div class="hdr">' + ui.esc(t('tr.color')) + '</div><div class="stcolors"><button class="stcol' + (c.color ? '' : ' on') + '" data-clc="" style="--c:' + tr.color + '" aria-label="' + ui.esc(t('clip.lookTr')) + '"></button>' +
+    COLORS.filter((x) => x !== tr.color).map((x) => '<button class="stcol' + (c.color === x ? ' on' : '') + '" data-clc="' + x + '" style="--c:' + x + '" aria-label="' + x + '"></button>').join('') + '</div>',
+  (el, sh) => {
+    const inp = el.querySelector('[data-cln]');
+    inp.addEventListener('input', () => { const v = inp.value.trim().slice(0, 30); if (v) c.name = v; else delete c.name; save(); });
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-clc]'); if (!b) return; if (b.dataset.clc) c.color = b.dataset.clc; else delete c.color; save(); sh.update(); });
+  }, { onClose: render });
 }
 // Разбор записи после растяжения: времена — короче в rate раз, темп — выше, тональность — на semi
 function anaScaled(a, rate, semi) {
@@ -630,7 +688,7 @@ async function stretchClip(c, rate, semi) {
     const file = { id: 'sp' + Date.now().toString(36), name: r.name.replace(/\.[a-z0-9]+$/i, '') + ' — ' + tag + '.wav', size: wav.length, type: 'audio/wav', kind: 'audio', songs: r.songs || [], created: Date.now(),
       blob: new Blob([wav], { type: 'audio/wav' }), dur: out.duration, peaks: Array.from(pk, (v) => Math.round((v / mx) * 100) / 100), from: r.id, ...(r.ana ? { ana: anaScaled(r.ana, rate, semi) } : {}) };
     await ctx.files.add(file);
-    c.data.fileId = file.id; c.data.off = (c.data.off || 0) / rate; c.len = Math.max(1 / 960, c.len / rate);
+    c.data.fileId = file.id; stretchedClip(p, c, rate); // место в файле, дубли и длина — под новую скорость
     save(); seq.audioChanged(); render();
     ctx.ui.toast(t('clip.stretched'));
   } catch (e) { ctx.logErr(e); ctx.ui.toast(t('err.fail')); }
@@ -704,7 +762,7 @@ function filePicker(c) {
     const b = e.target.closest('[data-file]'); if (!b) return;
     const r = ctx.files.get(b.dataset.file);
     c.data.fileId = b.dataset.file; c.data.off = 0;
-    if (r && r.dur) c.len = Math.max(p.num, Math.ceil(r.dur / (60 / p.bpm) / p.num - 1e-6) * p.num);
+    if (r && r.dur) c.len = Math.max(p.num, Math.ceil((secBeat(p, beatSec(p, c.at) + r.dur) - c.at) / p.num - 1e-6) * p.num); // по карте темпа
     save(); sh.close();
   }), { onClose: render });
 }
@@ -722,7 +780,7 @@ async function processClip(c, what) {
     const base = r.name.replace(/\.[a-z0-9]+$/i, ''), name = base + ' — ' + t(what === 'reverse' ? 'clip.reversed' : 'clip.normalized') + '.wav';
     const file = { id: 'sp' + Date.now().toString(36), name, size: wav.length, type: 'audio/wav', kind: 'audio', songs: r.songs || [], created: Date.now(), blob: new Blob([wav], { type: 'audio/wav' }), dur: buf.duration, peaks: Array.from(pk, (v) => Math.round((v / mx2) * 100) / 100) };
     await ctx.files.add(file);
-    if (what === 'reverse') c.data.off = Math.max(0, buf.duration - (c.data.off || 0) - c.len * secPerBeat(p));
+    if (what === 'reverse') c.data.off = Math.max(0, buf.duration - (c.data.off || 0) - secBetween(p, c.at, c.at + c.len));
     c.data.fileId = file.id;
     save(); render();
   } catch (e) { ctx.logErr(e); ctx.ui.toast(t('err.fail')); }
@@ -730,7 +788,7 @@ async function processClip(c, what) {
 // Экспорт песни целиком: для DAW, .mid в медиатеку, MusicXML в «Табы»
 function exportMenu(anchor) {
   const { t } = ctx;
-  holdMenu(anchor, [{ icon: I.wave, label: t('mixdown'), run: () => rec.mixdown() }, { icon: I.wave, label: t('stems'), run: rec.stems }, { icon: I.share, label: t('exportDaw'), run: exportDaw }, { icon: I.share, label: t('exportMidi'), run: exportMidi }, { icon: I.share, label: t('exportXml'), run: exportXml }], t('export'));
+  holdMenu(anchor, [{ icon: I.wave, label: t('mixdown'), run: () => rec.mixdown() }, { icon: I.wave, label: t('mixdownMp3'), run: () => rec.mixdown('mp3') }, { icon: I.wave, label: t('stems'), run: rec.stems }, { icon: I.share, label: t('exportDaw'), run: exportDaw }, { icon: I.share, label: t('exportMidi'), run: exportMidi }, { icon: I.share, label: t('exportXml'), run: exportXml }], t('export'));
 }
 
 async function exportDaw() {
@@ -738,7 +796,7 @@ async function exportDaw() {
   if (isEmptyProject(p)) { ctx.ui.toast(t('err.empty')); return; }
   let ch = 0;
   const tracks = projectTracks(p).map((tr) => ({ name: tr.name, ch: tr.drums ? 9 : (ch === 9 ? ch += 2 : ch++) % 16, program: tr.program, notes: tr.notes }));
-  const name = (p.name || t('untitled')) + ' (DAW).mid', u8 = writeMidiTracks({ bpm: p.bpm, num: p.num, den: p.den, key: p.key, name: p.name || '', tracks });
+  const name = (p.name || t('untitled')) + ' (DAW).mid', u8 = writeMidiTracks({ bpm: p.bpm, tempos: p.tempo || [], num: p.num, den: p.den, key: p.key, name: p.name || '', tracks });
   const ev = projectEvents(p), rec = { id: 'sd' + Date.now().toString(36), name, size: u8.length, type: 'audio/midi', songs: p.songId ? [p.songId] : [], created: Date.now(), blob: new Blob([u8], { type: 'audio/midi' }), kind: 'midi', tool: 'piano', take: { v: 1, ev }, dur: takeDur(ev) };
   try { await ctx.files.add(rec); } catch (e) { ctx.logErr(e); ctx.ui.toast(t('err.fail')); return; }
   const loops = p.clips.some((c) => c.data.fileId);

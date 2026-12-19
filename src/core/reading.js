@@ -1,9 +1,10 @@
 // Чтение Библии (церковный режим): планы, чтения дня, прочитанные главы. Без DOM.
-// Состояние — settings.bible: { plan, start ('YYYY-MM-DD'), read: { 'GEN.1': ts }, pos: { code, ch } } —
+// Состояние — settings.bible: { plan, start ('YYYY-MM-DD'), read: { 'GEN.1': ts }, pos: { code, ch }, marks: [закладки] } —
 // в общих данных, поэтому попадает в резервную копию. Ритм, как у практики, недельный: пропущенный день
 // не «сгорает», чтения просто ждут.
 import { BOOKS, ALL } from './bible.js';
 import { normReading, normStatus, normOn } from './readnorm.js';
+import { putMark, removeMark, sortMarks } from './biblemarks.js';
 
 const chaptersOf = (codes) => BOOKS.filter((b) => codes.includes(b.code)).flatMap((b) => Array.from({ length: b.chapters }, (_, k) => b.code + '.' + (k + 1)));
 const OT = ALL.filter((k) => !BOOKS.find((b) => b.code === k.split('.')[0]).nt);
@@ -129,6 +130,10 @@ export function createBible(store) {
       return id;
     },
     removeTablePlan(fid) { const b = st(), p = (b.custom || []).find((x) => fid && x.fid === fid); if (p) this.removeCustom(p.id); },
+    // закладки стихов (biblemarks.js): место — в синодальной нумерации
+    marks: (by) => sortMarks(st().marks, by),
+    putMark(m) { const b = st(); b.marks = putMark(b.marks, m); store.settingsChanged(); return b.marks.find((x) => x.code === m.code && x.ch === +m.ch && x.v === +m.v) || null; },
+    removeMark(id) { const b = st(); b.marks = removeMark(b.marks, id); store.settingsChanged(); },
     removeCustom(id) { const b = st(); b.custom = (b.custom || []).filter((x) => x.id !== id); if (b.plan === id) { b.plan = null; b.start = null; } store.settingsChanged(); },
   };
 }

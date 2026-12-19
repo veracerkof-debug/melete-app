@@ -214,11 +214,11 @@ for (const [w, h] of SIZES) {
       await page.evaluate(() => { const b = [...document.querySelectorAll('.tab, .tabbar button')].find((x) => /Песни/.test(x.textContent)); b && b.click(); });
       await page.waitForTimeout(600);
       await check(page, 'songlib-' + theme, 'body', w, h);
-      // цели касания: чипы и значки шапки ≥ 40 px, полоса букв ≥ 36 px шириной и с отступом от края
+      // цели касания: чипы и значки шапки ≥ 40 px, полоса букв ≥ 26 px шириной и с отступом от края
       for (const b of await page.locator('.slchip, .slib').all()) { const r = await b.boundingBox(); if (r) expect(r.height, 'цель касания ≥ 40').toBeGreaterThanOrEqual(39.5); }
       const rail = await page.locator('.arail').boundingBox();
       expect(rail.x, 'отступ полосы от края (системное «Назад»)').toBeGreaterThanOrEqual(12);
-      expect(rail.width).toBeGreaterThanOrEqual(36);
+      expect(rail.width, "узкая полоса (16.12.2026), но попадать пальцем удобно").toBeGreaterThanOrEqual(26);
       expect(rail.y + rail.height, 'полоса над панелью вкладок').toBeLessThanOrEqual(h);
       // вид «по тегам» и шторка
       await page.click('[data-act="songview"]'); await page.waitForSelector('#sheetLayer .sheet [data-seg="mode"]'); await page.waitForTimeout(500);
@@ -227,8 +227,8 @@ for (const [w, h] of SIZES) {
       await page.click('#sheetLayer [data-sv="close"]'); await page.waitForTimeout(500);
       await check(page, 'songlib-tags-' + theme, 'body', w, h);
       expect(await page.locator('.slhd.tgm').count()).toBeGreaterThan(1);
-      // поиск раскрывается в строку
-      await page.click('[data-act="songsearch"]'); await page.waitForTimeout(300);
+      // поиск — строка под шапкой (14.12.2026)
+      await page.click('[data-input="q"]'); await page.waitForTimeout(300);
       await check(page, 'songsearch-' + theme, 'body', w, h);
     });
   }

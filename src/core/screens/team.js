@@ -7,7 +7,7 @@ import { log } from '../log.js';
 import { isDemo } from '../demo.js';
 import { roleOf, canSend } from '../roles.js';
 import { filesFor } from '../share.js';
-import { catChoices, pickSongs, memberState, teamStatus, summaryLine, mbText, waitingOf, removeMember, memberOf } from '../team.js';
+import { catChoices, pickSongs, memberState, teamStatus, summaryLine, mbText, waitingOf, removeMember, memberOf, setLive } from '../team.js';
 
 const IC = {
   team: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0112 0M16 5.5a3 3 0 010 5.5M18 14.5a6 6 0 013 5.5"/></svg>',
@@ -69,7 +69,9 @@ export function teamHTML(app, list, H) {
   const can = top.id !== 'empty' && !T.busy;
   let h = '<div class="tmcard"><div class="tmhead"><span class="tmlogo">' + IC.team + '</span><div class="dvtx"><b class="tmname">' + esc(teamName(team)) + '</b><span class="tmst" data-k="' + stK + '" role="status">' + esc(stText) + '</span></div></div>' +
     '<div class="tmchips">' + chips + '<button class="tmchip act" data-tm="share">' + esc(t('tm.share')) + '</button></div>' +
-    '<button class="dvbtn main tmsend" data-tm="sendall"' + (can && send.st !== 1 ? '' : ' disabled') + '>' + IC.up + '<span>' + esc(send.st === 1 ? t('tm.sending') : send.st === 2 ? '✓ ' + t('tm.sent') : t('tm.sendAll')) + '</span></button></div>';
+    '<button class="dvbtn main tmsend" data-tm="sendall"' + (can && send.st !== 1 ? '' : ' disabled') + '>' + IC.up + '<span>' + esc(send.st === 1 ? t('tm.sending') : send.st === 2 ? '✓ ' + t('tm.sent') : t('tm.sendAll')) + '</span></button>' +
+    // «Вести сцену» (14.12.2026, bandsync.js): сцена этого устройства ведёт участников — та же песня, темп и тональность
+    '<div class="tmswrow tmlive"><span class="dvtx"><b>' + esc(t('band.lead')) + '</b><span class="dvsub">' + esc(t('band.leadSub')) + '</span></span><label class="sw"><input type="checkbox" data-tm="live"' + (team.live ? ' checked' : '') + ' aria-label="' + esc(t('band.lead')) + '"><i></i></label></div></div>';
   if (!rows.length) {
     h += '<div class="dvempty"><span class="dvic big">' + IC.team + '</span><b>' + esc(t('tm.empty')) + '</b><span>' + esc(t('tm.emptySub')) + '</span></div>';
   } else {
@@ -104,6 +106,13 @@ export function teamClick(app, target, ctx, openAdd) {
   else if (a === 'share') shareSheet(app, ctx);
   else if (a === 'add') openAdd();
   else if (a === 'sendall') sendAll(app, ctx);
+  else if (a === 'live') {
+    const on = !T.get().live;
+    T.put(setLive(T.get(), on));
+    log('band', 'лидер: «Вести сцену» ' + (on ? 'включено' : 'выключено') + ' (кнопка; участников ' + T.get().members.length + ')');
+    if (!on && app.band) app.band.hostEnd();
+    ctx.render();
+  }
   else if (a === 'sendone') {
     toast(t('tm.st.sending'));
     T.sendTo(ref, { way: 'кнопка' }).then((r) => { toast(r.ok ? (r.nothing ? t('tm.nothing') : t('tm.sent')) : t(r.reason === 'role' ? 'tm.err.role' : r.reason === 'gone' ? 'tm.err.gone' : 'dv.err.' + (['unreachable', 'key', 'pin', 'off', 'tls', 'addr', 'repair', 'busy', 'mode'].includes(r.reason) ? r.reason : 'unreachable'))); ctx.render(); });

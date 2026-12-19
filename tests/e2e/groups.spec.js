@@ -11,12 +11,13 @@ test('«Инструменты»: плитки групп, без отдельн
   expect(errors).toEqual([]);
 });
 
+// с плитки «Тренажёров» строки отделов нет (14.12.2026, trainers.spec.js) — переключатель проверяется со входа с главной
 test('окно инструмента: общее имя, переключатель отделов, «Ритм» открывается', async ({ page, melete, errors }) => {
-  await melete.open();
-  await melete.tab('train');
-  await page.click('#main [data-open-tool="ear"]'); await page.waitForTimeout(800);
+  await melete.open({ settings: { radial: false, quick: ['metro', 'ear'] } });
+  await page.click('.qgrid [data-open-tool="ear"]'); await page.waitForTimeout(800);
   await expect(page.locator('.tview .stitle2')).toHaveText('Тренажёр');
   await expect(page.locator('.tvgrp [data-tv-grp]')).toHaveCount(3);
+  await page.click('.tview [data-tv="grp"]'); await page.waitForTimeout(250); // отделы — в списке под «Тренажёр ▾» (14.12.2026)
   await page.click('[data-tv-grp="beat"]'); await page.waitForSelector('.rywrap', { timeout: 10_000 });
   await page.waitForTimeout(500); // прежнее окно уходит с анимацией
   await expect(page.locator('.tvgrp [data-tv-grp="beat"]')).toHaveAttribute('aria-pressed', 'true');

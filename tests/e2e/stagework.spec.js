@@ -46,7 +46,7 @@ test('рабочая сцена: без события, список песен,
   // инструменты постоянные: панель звуков всегда на экране
   await expect(page.locator('.sgpad[data-pad]').first()).toBeVisible();
   // замок: касания игнорируются, снимается удержанием
-  await page.click('[data-sg="lock"]'); await page.waitForTimeout(200);
+  await page.click('.stage [data-sg="more"]'); await page.waitForTimeout(300); await page.locator('.hmenu button', { hasText: 'Заблокировать экран' }).click(); await page.waitForTimeout(200);
   await expect(page.locator('.sglock')).toHaveCount(1);
   await page.click('.sglock', { force: true, position: { x: 20, y: 20 } }); // игнорируется
   expect(await melete.text('.sgsong.cur b')).toBe('Вторая');
@@ -55,9 +55,13 @@ test('рабочая сцена: без события, список песен,
   // старт и «стоп всё» удержанием ■
   await page.keyboard.press('Space'); await page.waitForTimeout(800); // старт песни — пробел
   await expect(page.locator('.sgbtn.main.on')).toHaveCount(1); // красная кнопка «стоп» на сцене одна и выглядит всегда одинаково
-  await page.click('[data-sg="panic"]'); await page.waitForTimeout(600); // стоп всё
+  await page.click('[data-sg="panic"]'); await page.waitForTimeout(1600); // стоп всё
   await expect(page.locator('.sgbpm.on')).toHaveCount(0);
+  // тихо — на месте ■ кнопка ▶ (14.12.2026: раньше запуска кнопкой не было); касание снова запускает песню
+  await expect(page.locator('.sgbtn.main[data-sg="play"]')).toHaveCount(1);
+  await page.click('[data-sg="play"]'); await page.waitForTimeout(800);
   await expect(page.locator('.sgbtn.main.on')).toHaveCount(1);
+  await page.click('[data-sg="panic"]'); await page.waitForTimeout(600);
   // состав рабочего сет-листа сохранён в настройках
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('practice.v1')).settings.stageWork.songs)).toEqual(['s1', 's2']);
   expect(errors).toEqual([]);
@@ -243,5 +247,59 @@ test('сцена: кнопки арпеджиатора и глайдера у �
   expect(a.on).toBe(true); expect(a.glide.on).toBe(true);
   await page.click('[data-sgap="arp"]'); await page.waitForTimeout(200);
   await expect(page.locator('[data-sgap="arp"].on')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+// Верхний ряд, ступени пэда и ударные (слово автора 14.12.2026): наверху «Готово» (выход удержанием), выход звука и «⋯»
+test('сцена: «Готово» выходит только удержанием, «⋯» — редкое, ступени пэда, ударные под пэдами фона', async ({ page, melete, errors }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open({ songs: [] });
+  await page.locator('.hstage').scrollIntoViewIfNeeded();
+  await page.locator('.hstage').click(); await page.waitForTimeout(600);
+  if (await page.locator('[data-sgwgo]').count()) await page.click('[data-sgwgo]');
+  await page.waitForTimeout(3000); // плашка веб-версии уходит
+  await expect(page.locator('.sgtop [data-sg="lock"], .sgtop [data-sgfs], .sgtop [data-sg="sets"], .sgtop [data-sg="edit"]')).toHaveCount(0);
+  const dn = await page.locator('.sgdone').boundingBox(); expect(dn.width).toBeGreaterThanOrEqual(44); expect(dn.height).toBeGreaterThanOrEqual(40);
+  // касание «Готово» — только подсказка, сцена на месте
+  await page.click('.sgdone'); await page.waitForTimeout(400);
+  await expect(page.locator('.stage')).toHaveCount(1);
+  // «⋯»: текст крупнее и мельче, замок, сет-листы, состав, правка экрана, выход
+  await page.click('[data-sg="more"]'); await page.waitForTimeout(300);
+  await expect(page.locator('.hmenu button')).toHaveCount(7);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  // ступени пэда: тихо / средне / громко; выбранная подсвечена и сохраняется
+  await expect(page.locator('[data-sgstep]')).toHaveCount(3);
+  await page.click('[data-sgstep="2"]'); await page.waitForTimeout(200);
+  await expect(page.locator('[data-sgstep="2"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => window.__melete.device.drone.lvl)).toBe(2);
+  await page.click('[data-sgstep="0"]'); await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.__melete.device.drone.lvl)).toBe(0);
+  // ударные: пока «Драм-пэды и звуки» показывают набор ударных — строка не дублирует; блок скрыт — четыре плитки под пэдами фона
+  await expect(page.locator('.sgdrums')).toHaveCount(0);
+  await page.evaluate(() => { window.__melete.store.state.settings.layout.stage.hidden.push('pads'); });
+  await page.click('[data-sgstep="1"]'); await page.waitForTimeout(300); // перерисовка
+  await expect(page.locator('.sgdrums .sgpad[data-pad]')).toHaveCount(4);
+  await page.locator('.sgdrums .sgpad.p-kick').dispatchEvent('pointerdown', { pointerId: 9, isPrimary: true }); await page.waitForTimeout(150);
+  await expect(page.locator('.sgdrums .sgpad.p-kick.hit')).toHaveCount(1);
+  // удержание «Готово» — выход
+  await melete.hold('.sgdone', 900); await page.waitForTimeout(600);
+  await expect(page.locator('.stage')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('сцена: удержание строки песни открывает одно меню, а не два (14.12.2026)', async ({ page, melete, errors }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const songs = [{ id: 's1', title: 'Первая', key: 'C', targetBpm: 96, notes: 'C   G\nСлова раз', created: Date.now() }, { id: 's2', title: 'Вторая', key: 'G', targetBpm: 120, notes: 'G   D\nСлова два', created: Date.now() }];
+  await melete.open({ songs });
+  await page.locator('.hstage').scrollIntoViewIfNeeded();
+  await page.locator('.hstage').click(); await page.waitForTimeout(600);
+  await page.click('[data-sgw="s1"]'); await page.click('[data-sgw="s2"]'); await page.waitForTimeout(200);
+  await page.click('[data-sgwgo]'); await page.waitForTimeout(3500);
+  await expect(page.locator('.sgbtn.main[data-sg="play"]')).toHaveCount(1); // тихо — ▶, не ■
+  await page.evaluate(() => { const b = document.createElement('button'); b.dataset.sgt = 'view'; document.querySelector('.stage').appendChild(b); b.click(); b.remove(); }); // вид «список»
+  await page.waitForTimeout(400);
+  await melete.hold('.sgrow[data-sgrow="0"]', 800); await page.waitForTimeout(300);
+  await expect(page.locator('.hmenu')).toHaveCount(1);
   expect(errors).toEqual([]);
 });

@@ -773,8 +773,18 @@ html.arrange .tabbar .tab[data-tab="home"],html.arrange .tabbar .tab[data-tab="t
 .tvhd .ic:not(.on):not(.act):not(.done):active{background:var(--fill)}
 
 /* Объединённый инструмент: переключатель отделов под шапкой окна (groups.js) */
-.tvgrp{margin:4px 12px 2px;width:auto;flex:none}
-.tvgrp button{min-height:40px;font-size:14px}
+/* выбор отдела группы — выпадающий список под названием «Студия ▾» (14.12.2026; раньше — вторая строка под шапкой) */
+.tvgrpmenu{position:absolute;z-index:8;top:calc(52px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);min-width:220px;max-width:calc(100% - 24px);background:var(--cell);border-radius:var(--r-3,12px);box-shadow:0 10px 32px rgba(0,0,0,.22);overflow:hidden;padding:4px 0}
+.tvgrpmenu[hidden]{display:none}
+.tvgrpmenu .cell{width:100%;min-height:44px;font-size:15px;text-align:left}
+.tvgrpmenu .cell+.cell{border-top:.5px solid var(--sep)}
+.tvchk{color:var(--tint);font-weight:700}
+.tvgrpt{display:inline-flex;align-items:center;gap:2px;justify-self:start;max-width:100%}
+.tvcaret{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
+/* разделы модуля («Вокал ▾»: распевки, импровизация, голос) — над отделами группы, отделены полосой */
+.tvsecs[hidden]{display:none}
+.tvsecs .cell+.cell{border-top:.5px solid var(--sep)}
+.tvsecs:not([hidden])+.cell{border-top:6px solid var(--fill)}
 .tview.imm .tvgrpb{position:absolute;z-index:5;top:calc(216px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--cell) 80%,transparent)!important}
 .tview.imm:not(:has(.tvpure)) .tvgrpb{top:calc(164px + env(safe-area-inset-top,0px))}
 .tview.imm .tvgrpb svg{width:20px;height:20px}
@@ -1368,3 +1378,22 @@ html.home-fit, html.home-fit body { overflow: hidden; }
 .stile3 { gap: clamp(10px, 3.6vw, 16px); }
 .stile3 .grow { padding-right: 2px; }
 .stile3 .val { flex: none; }
+
+/* Главная по разбору экранов (14.12.2026): «⋯» в шапке, карточка недели — одна цель, событие дня строкой, строка песни без ▶ */
+.hmore svg{fill:currentColor;stroke:none}
+.hweek1{position:relative}
+.hweek1 .hwgo{position:absolute;inset:0;z-index:1;border-radius:inherit;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;color:var(--l3,var(--l2))}
+.hweek1 .hwgo i{font-style:normal;font-size:22px;line-height:1}
+.hweek1 .hwgo:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+.hweek1 .hbgx{position:relative;z-index:2}
+.htodayev{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border-radius:var(--r-4);background:var(--cell);text-align:left;font-size:15px}
+.htodayev .hteic{color:var(--tint-text);font-size:17px}
+.htodayev .grow{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.htodayev .hcgo{color:var(--l2);font-style:normal}
+.hsr1 .hsrb{padding-left:10px}
+.wkhero{text-align:center;padding:6px 0 14px}
+.wkhero .wkbig{font-size:26px;font-weight:700}
+/* «Настройки → Звук» → «Сигнал без звука»: цвета вспышки (core/screens/sigsettings.js; раньше — в ⚙ метронома) */
+.sigcols{display:flex;flex-wrap:wrap;gap:10px}
+.sigc{width:40px;height:40px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+.sigc.on{box-shadow:0 0 0 3px var(--cell),0 0 0 5px var(--tint)}

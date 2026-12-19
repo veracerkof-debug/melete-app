@@ -42,8 +42,9 @@ test('медиатека: форматы записи — одна строка,
   });
   await melete.free('F', ['audio']); await page.waitForTimeout(1200);
   await expect(page.locator('.mlist .mlrow')).toHaveCount(1);
-  await expect(page.locator('.mlist .mlrow small')).toContainText(' + FLAC');
+  await expect(page.locator('.mlist .mlrow small')).not.toContainText('FLAC'); // подпись строки — длительность · песня (разбор экранов 14.12.2026)
   await page.locator('.mlist [data-x="mlmenu"]').click(); await page.waitForTimeout(500);
+  await expect(page.locator('.sheet .mlfacts')).toContainText(' + FLAC'); // форматы — в шапке меню файла
   await expect(page.locator('.sheet [data-m="fdel"]')).toHaveCount(2);
   page.once('dialog', (d) => d.accept());
   await page.locator('.sheet [data-m="fdel"][data-f="cvtest1"]').click();

@@ -16,9 +16,9 @@ test('медиатека: авто-папки, своя папка, перено
   await add(page);
   await melete.free('F', ['audio']); await page.waitForTimeout(1200);
   const P = '.session ';
-  // авто-папки: непустые видны; запись диктофона в «Все» не мешает
+  // авто-папки: непустые видны; запись диктофона видна и в «Все» (14.12.2026: раньше её там не было, и человек не находил запись)
   for (const n of ['Все', 'Песни', 'Инструменты', 'Диктофон', 'Видео']) await expect(page.locator(P + '.mlcat', { hasText: n }).first()).toBeVisible();
-  await expect(page.locator(P + '.mlrow', { hasText: 'Заметка голосом' })).toHaveCount(0);
+  await expect(page.locator(P + '.mlrow', { hasText: 'Заметка голосом' })).toHaveCount(1);
   await page.locator(P + '.mlcat', { hasText: 'Диктофон' }).click(); await page.waitForTimeout(300);
   await expect(page.locator(P + '.mlrow')).toHaveCount(1);
   await expect(page.locator(P + '.mlrow', { hasText: 'Заметка голосом' })).toHaveCount(1);

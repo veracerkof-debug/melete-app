@@ -20,7 +20,9 @@ concurrency:
 jobs:
   e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    # 14.12.2026: было 90 — проверок стало ~560, и с 13.12 ни один запуск не доходил до конца (отмена по лимиту на ~500-й),
+    # так что падения не печатались и отчёт не выкладывался. Шагу сквозных проверок — свой предел, чтобы отчёт успел выложиться
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
@@ -41,6 +43,7 @@ jobs:
 
       - name: Сквозные проверки
         run: npm run e2e
+        timeout-minutes: 120
         env:
           CI: 1
 
@@ -50,8 +53,8 @@ jobs:
         env:
           CI: 1
 
-      - name: Отчёт (при падении)
-        if: failure()
+      - name: Отчёт (при падении или обрыве)
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report

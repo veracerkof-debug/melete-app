@@ -1,0 +1,428 @@
+<title>Melete, облегчённый интерфейс</title>
+<meta name="claude:search" content="Макет переработки телефонного интерфейса приложения Melete для музыкантов: главная, инструменты, занятие и профиль, сравнение «сейчас» и «предлагается», рабочий прототип, версии pre и dev. Похоже на редизайн-ревью мобильного приложения.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Раскладка: заголовок и выбор экрана сверху; пара телефонов «сейчас / предлагается»; под ними список изменений и замеры.
+   Цвета и шрифт — токены самой Melete (src/styles/tokens.css), чтобы макет читался как её продолжение. */
+:root{
+  --bg:#F3F2EE;--cell:#FFFFFF;--ink:#161514;--l2:#5A5750;--l3:#C6C3BC;
+  --sep:rgba(60,55,45,.15);--fill:rgba(120,115,105,.17);--fill2:rgba(120,115,105,.26);
+  --ok:#5F8568;--tint:#946B3E;--tint-text:#6F5434;--on-tint:#FFFFFF;--red:#A75750;--bar:rgba(248,247,243,.9);
+  --dev:#5B6FA8;--page:#E9E7E1;--frame:#1d1c1a;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,"Segoe UI",Roboto,Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#000;--cell:#1C1C1E;--ink:#fff;--l2:#9A9AA0;--l3:#48484A;--sep:rgba(84,84,88,.55);--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.36);
+  --ok:#6FA37B;--tint:#BC9361;--tint-text:#BC9361;--on-tint:#1A0E00;--red:#B96E65;--bar:rgba(22,22,24,.9);--dev:#8A9BD4;--page:#0d0d0e;--frame:#2a2a2c;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#000;--cell:#1C1C1E;--ink:#fff;--l2:#9A9AA0;--l3:#48484A;--sep:rgba(84,84,88,.55);--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.36);
+  --ok:#6FA37B;--tint:#BC9361;--tint-text:#BC9361;--on-tint:#1A0E00;--red:#B96E65;--bar:rgba(22,22,24,.9);--dev:#8A9BD4;--page:#0d0d0e;--frame:#2a2a2c;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+.page{max-width:1080px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:28px;line-height:1.15;margin:0 0 8px;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:17px;margin:0 0 10px;letter-spacing:-.01em}
+.lead{max-width:62ch;color:var(--l2);margin:0 0 20px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:22px}
+.seg{display:inline-flex;overflow-x:auto;scrollbar-width:none;background:var(--fill);border-radius:12px;padding:3px;gap:2px;max-width:100%}
+.seg button{min-height:40px;padding:0 11px;border-radius:9px;font-weight:600;font-size:14px;color:var(--l2);white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--cell);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.seg.dev button[aria-pressed="true"][data-v="dev"]{color:var(--dev)}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--l2);margin-right:-8px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,376px),1fr));gap:28px 24px;justify-items:center}
+.col{min-width:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.cap{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--l2);display:flex;gap:8px;align-items:center}
+.cap b{color:var(--tint-text)}
+.cap .tagdev{color:var(--dev)}
+.stage{width:calc(376px*var(--k,1));height:calc(756px*var(--k,1))}
+.phone{width:376px;height:756px;transform:scale(var(--k,1));transform-origin:0 0;background:var(--frame);border-radius:44px;padding:8px;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+.scr{position:relative;width:360px;height:740px;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+.sb{height:30px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:6px 24px 0;font-size:12px;font-weight:600}
+.sb i{width:10px;height:10px;border-radius:50%;background:var(--frame);display:block}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.scroll{overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}
+.scroll::-webkit-scrollbar{display:none}
+.num{font-variant-numeric:tabular-nums}
+.l2{color:var(--l2)}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* верхняя полоса */
+.top{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;flex:none;position:relative}
+.av{width:36px;height:36px;border-radius:50%;background:var(--fill);color:var(--tint-text);display:flex;align-items:center;justify-content:center}
+.logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:700;letter-spacing:.08em;font-size:15px;color:var(--ink);display:flex;gap:6px;align-items:center}
+.chip-dev{font:700 10px var(--mono);letter-spacing:.04em;color:var(--dev);border:1px solid var(--dev);border-radius:6px;padding:1px 5px}
+.tb{display:flex;gap:4px}
+.ib{min-width:40px;min-height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:var(--l2);gap:4px}
+/* вкладки */
+.tabbar{flex:none;display:grid;border-top:.5px solid var(--sep);background:var(--bar);padding-bottom:8px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 4px;min-height:52px;color:var(--l2);font-size:11px;font-weight:600;letter-spacing:-.02em}
+.tab svg.i{width:24px;height:24px}
+.tab[aria-current="page"]{color:var(--tint-text)}
+/* карточки до */
+.hl{display:flex;flex-direction:column;gap:10px;padding:4px 12px 14px}
+.card{background:var(--cell);border-radius:20px;padding:14px}
+.rowc{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.big{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.05}
+.ring{--p:.53;width:62px;height:62px;border-radius:50%;background:conic-gradient(var(--tint) calc(var(--p)*360deg),var(--fill) 0);display:flex;align-items:center;justify-content:center;flex:none}
+.ring i{width:48px;height:48px;border-radius:50%;background:var(--cell);display:flex;align-items:center;justify-content:center;font:700 13px var(--font);font-style:normal}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.day{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--l2)}
+.day u{width:24px;height:24px;border-radius:50%;background:var(--fill);display:block;text-decoration:none}
+.day.dn u{background:var(--tint)}.day.today u{box-shadow:0 0 0 2px var(--cell),0 0 0 3.5px var(--tint)}.day.plan u{background:none;border:1.5px dashed var(--l3)}
+.pill{display:inline-flex;gap:4px;align-items:center;font-size:12px;font-weight:600;border-radius:999px;background:var(--fill);padding:3px 9px;color:var(--l2)}
+.sub{font-size:12px;color:var(--l2)}
+.cta{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;border-radius:18px;background:var(--tint);color:var(--on-tint);font-size:17px;font-weight:700;width:100%;box-shadow:0 8px 22px color-mix(in srgb,var(--tint) 30%,transparent)}
+.cta svg.i{fill:currentColor;stroke:none}
+.btn2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;background:var(--tint);color:var(--on-tint);font-weight:600;font-size:16px;width:100%}
+.qg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.qb{aspect-ratio:1;border-radius:18px;background:var(--cell);display:flex;align-items:center;justify-content:center}
+.mi{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
+.mi svg.i{width:24px;height:24px}
+.songs .sr{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 4px}
+.sr .pb{width:36px;height:36px;border-radius:50%;background:var(--fill);color:var(--tint-text);display:flex;align-items:center;justify-content:center;flex:none}
+.sr .pb svg.i{width:18px;height:18px;fill:currentColor;stroke:none}
+.sr .g{flex:1;min-width:0;text-align:left}.sr b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr .m{font-size:12px;color:var(--l2)}
+.hh{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--l2);padding:4px 4px 0}
+.link{color:var(--tint-text);font-weight:600;font-size:13px}
+.more{margin:2px 12px 10px;padding:10px;border-radius:12px;background:var(--fill);font-size:12px;color:var(--l2);text-align:center}
+/* инструменты */
+.tg3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:6px 12px 12px;flex:1}
+.tc{background:var(--cell);border-radius:18px;padding:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;min-width:0}
+.tc .n{font-weight:600;font-size:14px;line-height:1.15}.tc .s{font-size:11px;color:var(--l2);min-height:13px;white-space:nowrap}
+.tg4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px;padding:10px 12px;align-content:start}
+.tt{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;position:relative;min-height:84px}
+.tt .mi{width:52px;height:52px;border-radius:16px}.tt .mi svg.i{width:28px;height:28px}
+.tt .n{font-size:12px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt .live{position:absolute;top:-4px;right:2px;min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:var(--ink);color:var(--bg);font:700 11px var(--font);display:flex;align-items:center;gap:4px}
+.tt .live:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);animation:pu 1.4s infinite}
+@keyframes pu{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.tt .live:before{animation:none}}
+.sep{height:1px;background:var(--sep);margin:2px 12px}
+/* занятие */
+.shd{display:flex;align-items:center;gap:6px;padding:2px 8px;min-height:48px;flex:none}
+.shd .st{font:700 20px var(--font);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 10px;border-radius:12px;background:var(--fill)}
+.shd .st i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:block}
+.shd .st.p i{background:var(--l3)}
+.ttl{flex:1;min-width:0;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stg{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border-radius:12px;background:var(--tint);color:var(--on-tint);font-weight:600;font-size:13px}
+.stg svg.i{width:18px;height:18px}
+.done{width:40px;height:40px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center}
+.ws{flex:1;min-height:0;display:flex;flex-direction:column;gap:2px;padding:0 8px}
+.pane{flex:1;min-height:0;background:var(--cell);border-radius:20px;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative}
+.pane .t{position:absolute;left:14px;top:10px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--l2)}
+.bpm{font:700 56px/1 var(--font);letter-spacing:-.03em}
+.beats{display:flex;gap:8px}.beats i{width:14px;height:14px;border-radius:50%;background:var(--fill2);display:block}.beats i:first-child{background:var(--tint)}
+.nudge{display:flex;gap:10px}.nudge button{width:52px;height:44px;border-radius:14px;background:var(--fill);font-size:20px;font-weight:600}
+.needle{width:150px;height:76px;border-radius:150px 150px 0 0;border:2px solid var(--l3);border-bottom:0;position:relative}
+.needle:after{content:"";position:absolute;left:50%;bottom:0;width:2px;height:68px;background:var(--tint);transform-origin:bottom;transform:rotate(8deg)}
+.dock{flex:none;display:flex;padding:4px 6px 10px;border-top:.5px solid var(--sep);background:var(--bar)}
+.dock button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--l2);min-height:50px;justify-content:center}
+.dock button[aria-current="true"]{color:var(--tint-text)}
+.ptag{position:absolute;right:10px;top:8px}
+/* профиль */
+.cell{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 14px;width:100%;text-align:left;background:var(--cell)}
+.cell+.cell{border-top:.5px solid var(--sep)}
+.cell .v{font-size:13px;color:var(--l2);white-space:nowrap}
+.cell .chev{width:8px;height:13px;fill:none;stroke:var(--l3);stroke-width:2;flex:none}
+.grp{border-radius:16px;overflow:hidden;margin:0 12px 12px}
+.gt{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--l2);padding:6px 28px 6px}
+.sheetTop{width:36px;height:5px;border-radius:3px;background:var(--l3);margin:8px auto 4px}
+.search{margin:6px 12px 12px;min-height:44px;border-radius:12px;background:var(--fill);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--l2);font-size:15px}
+.ico{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
+.ico svg.i{width:18px;height:18px}
+/* карточка «Сейчас» */
+.now{margin:0 12px;background:var(--cell);border-radius:18px;padding:8px 14px;display:flex;align-items:center;gap:12px;min-height:64px;touch-action:pan-y}
+.now .k{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--tint-text)}
+.now b{display:block;font-size:15px;line-height:1.25}
+.now .go{min-height:40px;padding:0 14px;border-radius:12px;background:var(--fill);font-weight:600;font-size:14px;color:var(--tint-text);flex:none}
+.dots{display:flex;gap:5px;justify-content:center;margin-top:6px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--l3);display:block}.dots i.on{background:var(--tint)}
+.wk{margin:0 12px;background:var(--cell);border-radius:20px;padding:10px 14px;display:block;width:calc(100% - 24px);text-align:left}
+.wk .ring{width:56px;height:56px}.wk .ring i{width:43px;height:43px}
+.td{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:.5px solid var(--sep);font-size:13px;min-height:28px}
+.td .st{color:var(--tint-text)}
+.sheetbg{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:5;display:flex;align-items:flex-end}
+.sheet{width:100%;max-height:88%;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding-bottom:16px}
+.sheet h3{margin:6px 16px 8px;font-size:17px}
+/* заметки */
+.notes{margin-top:34px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.n1{background:var(--cell);border-radius:16px;padding:14px 16px;min-width:0}
+.n1 b{display:block;margin-bottom:2px}
+.n1 p{margin:0;color:var(--l2);font-size:14px}
+code,.code{font:12px var(--mono);background:var(--fill);border-radius:6px;padding:1px 6px;color:var(--l2);white-space:nowrap}
+.meas{margin-top:34px;overflow-x:auto;border-radius:16px;background:var(--cell)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th,td{text-align:left;padding:10px 14px;border-bottom:.5px solid var(--sep);vertical-align:top}
+th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--l2)}
+td.a{color:var(--ok);font-weight:700}td.b{color:var(--l2)}
+tr:last-child td{border-bottom:0}
+.ask{margin-top:34px;background:var(--cell);border-radius:20px;padding:18px 20px}
+.ask ol{margin:8px 0 0;padding-left:20px;display:grid;gap:8px}
+.ask small{display:block;color:var(--l2);margin-top:10px}
+.foot{margin-top:28px;color:var(--l2);font-size:13px;max-width:70ch}
+.toast{position:absolute;left:12px;right:12px;bottom:70px;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:13px;z-index:6}
+</style>
+
+<div class="page">
+  <h1>Melete: интерфейс телефона без лишнего</h1>
+  <p class="lead">Четыре экрана переосмыслены по коду: главная, инструменты, занятие, профиль. Слева то, что есть сейчас, справа предложение. Правый телефон рабочий: вкладки, «Начать», шторки и переключатель pre/dev нажимаются.</p>
+
+  <div class="ctl">
+    <span class="lbl">Экран</span>
+    <div class="seg" id="segScreen" role="group" aria-label="Экран"></div>
+    <span class="lbl">Сборка</span>
+    <div class="seg dev" id="segCh" role="group" aria-label="Сборка">
+      <button data-v="pre" aria-pressed="true">Pre</button><button data-v="dev" aria-pressed="false">Dev</button>
+    </div>
+  </div>
+
+  <div class="pair">
+    <div class="col"><div class="cap">Сейчас <span class="tagdev" id="chA"></span></div><div class="stage"><div class="phone"><div class="scr" id="before"></div></div></div></div>
+    <div class="col"><div class="cap"><b>Предлагается</b> <span class="tagdev" id="chB"></span></div><div class="stage"><div class="phone"><div class="scr" id="after"></div></div></div></div>
+  </div>
+
+  <div class="notes" id="notes"></div>
+
+  <div class="meas" id="meas"></div>
+
+  <div class="ask">
+    <h2>Нужно решение автора</h2>
+    <ol>
+      <li><b>«Календарь» уходит с нижней панели</b> (в «Минимале» так уже есть; он остаётся в «Сегодня» на главной). Умолчание: да.</li>
+      <li><b>Серия и лига уходят с главной в статистику.</b> Серии противоречат четвёртому принципу. Умолчание: да.</li>
+      <li><b>В dev всё лишнее — одним пунктом «Разработчик»</b> в профиле, на экранах только метка dev. Умолчание: да.</li>
+    </ol>
+    <small>Если ответ «давай»: делаю по очереди — главная, занятие, профиль, инструменты, каждое отдельным коммитом, сначала в dev. Подписи под значками вкладок остаются (решение 05.11.2026).</small>
+  </div>
+
+  <p class="foot">Состав экранов взят из кода: <code>home.js: homeHTML</code>, <code>tools.js</code>, <code>session.js</code>, <code>panel.js</code>, <code>common.js</code>, строки из <code>ru.json</code>. Числа в таблице посчитаны по коду при всех включённых блоках. На телефоне автора вид не мерился. Песни и расчёты данных в макете условные.</p>
+</div>
+
+<script>
+(function () {
+  var SCREENS = [['home', 'Главная'], ['tools', 'Инструменты'], ['session', 'Занятие'], ['profile', 'Профиль']];
+  var S = { screen: 'home', ch: 'pre', tab: 'home', week: 160, card: 0, ses: { t: 1512, run: true }, sheet: null, more: false, devOpen: false, toast: '' };
+  var timer = 0;
+
+  /* ---------- значки ---------- */
+  var P = {
+    metro: 'M8 21h8l-3-17h-2zM12 14l5-7', tuner: 'M12 6a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 13l3.2-3.6M12 3.5v2', piano: 'M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5zM9 4v16M15 4v16',
+    glider: 'M3 15c3 0 3-6 6-6s3 6 6 6 3-6 6-6', drone: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z', theremin: 'M17 4v16M5 15c2-5 5-5 8 0M5 11c1.5-3 3.5-3 5 0',
+    looper: 'M17 8H8a4 4 0 0 0 0 8h1M7 16h9a4 4 0 0 0 0-8h-1M14 5.5 17 8l-3 2.5', ear: 'M8 9.5a4 4 0 1 1 8 0c0 3-3 3.2-3 6a2 2 0 0 1-4 0', beat: 'M5 19V11M10 19V6M15 19V13M20 19V8',
+    theory: 'M4 7h16M4 11h16M4 15h16M9 18.5a2 2 0 1 0 0-.1M11 18V6', timer: 'M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 9v4l2.5 1.5M9.5 2.5h5',
+    media: 'M4 6h16v12H4zM10 9.5v5l4-2.5z', notes: 'M7.5 3.5h9A2.5 2.5 0 0 1 19 6v12a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 18V6a2.5 2.5 0 0 1 2.5-2.5zM8.5 8h7M8.5 12h7M8.5 16h4',
+    voice: 'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3', spectrum: 'M4 18v-5M8 18V7M12 18v-8M16 18V4M20 18v-6',
+    studio: 'M5 17v-3a7 7 0 0 1 14 0v3M4 15h3.5v5H4zM16.5 15H20v5h-3.5z', songs: 'M10 18V6.5l9-2V16M7.5 20a2.5 2.5 0 1 0 0-.1M16.5 18a2.5 2.5 0 1 0 0-.1', cal: 'M5 6.5h14a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1zM4 11h16M8.5 4v4M15.5 4v4',
+    home: 'M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM12 8.5V12l3 2', tools: 'M7 5v14M12 5v14M17 5v14M5 9h4M10 14h4M15 11h4',
+    play: 'M8 5.5v13l10.5-6.5z', stage: 'M4 5h16v10H4zM8 19h8M12 15v4', down: 'M6 9.5l6 6 6-6', check: 'M5 12.5l4.5 4.5L19 7', dots: 'M6 12h.01M12 12h.01M18 12h.01', user: 'M12 5.5a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zM5.5 19c1.4-3 4-4.4 6.5-4.4s5.1 1.4 6.5 4.4',
+    chat: 'M5 6h14v9H10l-4 3.5V15H5z', out: 'M5 9v6h3.5L13 19V5L8.5 9zM16 9a4 4 0 0 1 0 6', pause: 'M9 6v12M15 6v12', search: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM16 16l4 4', sliders: 'M5 8h9M18 8h1M5 16h2M11 16h8M14 5.5v5M8 13.5v5',
+    sync: 'M5 12a7 7 0 0 1 12-4.5M19 12a7 7 0 0 1-12 4.5M17 4v4h-4M7 20v-4h4', dev: 'M9 8l-4 4 4 4M15 8l4 4-4 4M13 6l-2 12', info: 'M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM12 11v5M12 8v.01', flag: 'M6 20V5M6 5h11l-2 4 2 4H6',
+    bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0', db: 'M5 7c0-1.7 3-3 7-3s7 1.3 7 3-3 3-7 3-7-1.3-7-3zM5 7v10c0 1.7 3 3 7 3s7-1.3 7-3V7', mic: 'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3z', pal: 'M12 4a8 8 0 1 0 0 16c1.2 0 1.8-.8 1.4-1.8-.4-1 .2-2 1.4-2H17a3 3 0 0 0 3-3A8 8 0 0 0 12 4z',
+    bible: 'M7 5.5A1.5 1.5 0 0 1 8.5 4H19v15H8.5A1.5 1.5 0 0 0 7 20.5zM14 7v6M11.5 9.5h5', stat: 'M5 19V11M12 19V5M19 19v-6', wifi: 'M4 9a12 12 0 0 1 16 0M7 12.5a8 8 0 0 1 10 0M10 16a4 4 0 0 1 4 0'
+  };
+  function ic(n, cls) { return '<svg class="i ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + P[n] + '"/></svg>'; }
+  var MODS = [
+    ['metro', 'Метроном', '#B07A3E', '92 уд/мин'], ['tuner', 'Тюнер', '#5F8568', 'A = 440'], ['piano', 'Пианино', '#4F6F8F', 'Пианино'], ['glider', 'Глайдер', '#7A6AA8', 'Строй 12'],
+    ['drone', 'Дрон', '#8A5F7A', 'D · квинта'], ['theremin', 'Терменвокс', '#A75750', 'Камера'], ['looper', 'Лупер', '#3E8C8C', ''], ['ear', 'Слух', '#A8883A', ''],
+    ['beat', 'Ритм', '#B0694A', ''], ['theory', 'Теория', '#6B7F4A', 'Урок 4'], ['timer', 'Помодоро', '#8A7355', '25 / 5'], ['media', 'Медиатека', '#5A6FA0', '38 файлов'],
+    ['notes', 'Ноты', '#7C6A55', ''], ['voice', 'Диктофон', '#A0504F', ''], ['spectrum', 'Спектр', '#4A8A7A', ''], ['studio', 'Студия', '#6A5C9A', '']
+  ];
+  function mi(m) { return '<span class="mi" style="background:' + m[2] + '">' + ic(m[0]) + '</span>'; }
+  function status(l) { return '<div class="sb"><span class="num">9:41</span><i></i><span>' + l + '</span></div>'; }
+
+  /* ---------- общее ---------- */
+  var SONGS = [['Caprice 24', 'Paganini · Am · 96', 'вчера, 24 мин'], ['Giant Steps', 'Coltrane · B · 120', '3 дня назад'], ['Autumn Leaves', 'Gm · 104', 'не играна'], ['Blue Bossa', 'Cm · 132', '5 дней назад']];
+  var devMark = function () { return S.ch === 'dev' ? '<span class="chip-dev">DEV</span>' : ''; };
+  function fmt(min) { var h = Math.floor(min / 60), m = min % 60; return (h ? h + ' ч ' : '') + m + ' мин'; }
+  function ringHTML(p, txt) { return '<span class="ring" style="--p:' + p + '"><i class="num">' + txt + '</i></span>'; }
+  function daysHTML(done) { var wd = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], st = ['dn', 'dn', 'dn', 'today dn', 'plan', 'plan', ''];
+    return '<div class="days">' + wd.map(function (d, i) { return '<span class="day ' + st[i] + '"><u></u>' + d + '</span>'; }).join('') + '</div>'; }
+  function tabBar(list, cur, attr) { return '<nav class="tabbar" style="grid-template-columns:repeat(' + list.length + ',1fr)">' + list.map(function (t) {
+    return '<button class="tab" ' + (attr ? 'data-go="' + t[0] + '"' : '') + (cur === t[0] ? ' aria-current="page"' : '') + '>' + ic(t[2]) + '<span>' + t[1] + '</span></button>'; }).join('') + '</nav>'; }
+  var TABS_OLD = [['home', 'Практика', 'home'], ['library', 'Песни', 'songs'], ['calendar', 'Календарь', 'cal'], ['tools', 'Инструменты', 'tools']];
+  var TABS_NEW = [['home', 'Практика', 'home'], ['library', 'Песни', 'songs'], ['tools', 'Инструменты', 'tools']];
+
+  /* ================= СЕЙЧАС ================= */
+  function oldHome() {
+    var upd = S.ch === 'dev' ? '<div class="card rowc"><span class="mi" style="background:var(--dev)">' + ic('sync') + '</span><div class="grow"><b>Сборка dev-312 готова</b><div class="sub">Обновить приложение</div></div><span class="link">Обновить</span></div>' : '';
+    return status('LTE') + '<div class="body"><div class="top"><span class="av">' + ic('user') + '</span><span class="logo">ΜΕΛΕΤΗ ' + devMark() + '</span><span class="tb"><span class="ib">' + ic('timer') + '</span><span class="ib">' + ic('chat') + '</span></span></div>' +
+      '<div class="scroll hl" style="flex:1">' + upd +
+      '<div class="card rowc"><div class="grow"><b>Повысить уровень до «Продолжающий»?</b><div class="sub">Предложение, можно отказаться</div></div><span class="link">Да</span><span class="link l2">Нет</span></div>' +
+      '<div class="sub" style="padding:2px 6px;font-style:italic">«Медленно — значит плавно, плавно — значит быстро».</div>' +
+      '<div class="card"><div class="rowc">' + ringHTML(.53, '53%') + '<div class="grow"><div class="sub">Эта неделя</div><div class="big num">2 ч 40 мин</div><div class="sub">из 5 ч</div></div><span class="pill">3 дня подряд</span></div>' +
+      daysHTML() + '<div class="td"><b>Сегодня</b><span class="sub">четверг</span></div><div class="td"><span class="num sub">18:00</span><span>Урок с Ольгой</span></div><div class="td"><span class="num sub">20:30</span><span>Группа, репетиция</span></div><div class="td"><span class="st">★</span><span class="grow">Цель дня: Caprice 24</span><span class="sub">›</span></div></div>' +
+      '<div class="card rowc"><span class="mi" style="background:#8A7355">' + ic('stat') + '</span><div class="grow"><b>Лига: Серебро</b><div class="sub">до следующего камня 3 ч</div></div></div>' +
+      '<div class="card rowc"><span class="mi" style="background:#6B7F4A">' + ic('bible') + '</span><div class="grow"><b>Чтение: Псалом 23</b><div class="sub">Продолжить</div></div></div>' +
+      '<div class="card rowc"><span class="mi" style="background:#A8883A">' + ic('ear') + '</span><div class="grow"><b>Учёба: 1 ч 10 мин за неделю</b><div class="sub">учебник, слух, ритм</div></div></div>' +
+      '<div class="card rowc"><span class="mi" style="background:#A0504F">' + ic('flag') + '</span><div class="grow"><b>Домашка от Ольги</b><div class="sub">Гамма Соль мажор, 80 уд/мин</div></div></div>' +
+      '<button class="cta">' + ic('play') + 'Начать «Caprice 24»</button><div class="rowc" style="gap:10px"><span class="btn2" style="background:var(--fill);color:var(--tint-text)">Свободно</span><span class="btn2">' + ic('stage') + 'Сцена</span></div>' +
+      '<div class="qg">' + MODS.slice(0, 4).map(function (m) { return '<span class="qb"><span class="mi" style="background:' + m[2] + '">' + ic(m[0]) + '</span></span>'; }).join('') + '</div>' +
+      '<div class="hh"><span>Продолжить</span><span class="link">Все песни</span></div><div class="songs card" style="padding:6px 10px">' + SONGS.map(function (s) { return '<div class="sr"><span class="pb">' + ic('play') + '</span><div class="g"><b>' + s[0] + '</b><span class="m">' + s[2] + '</span></div><span class="m num">' + s[1].split(' · ').slice(-2).join(' · ') + '</span></div>'; }).join('') + '</div></div>' +
+      tabBar(TABS_OLD, 'home') + '</div>';
+  }
+  function oldTools() {
+    return status('LTE') + '<div class="body"><div class="top"><span class="av">' + ic('user') + '</span><span class="logo">Инструменты ' + devMark() + '</span><span style="width:36px"></span></div><div class="tg3 scroll" style="grid-auto-rows:1fr">' +
+      MODS.map(function (m) { return '<div class="tc">' + mi(m) + '<span class="n">' + m[1] + '</span><span class="s">' + m[3] + '</span></div>'; }).join('') + '</div>' + tabBar(TABS_OLD, 'tools') + '</div>';
+  }
+  function dock(cur) { return '<div class="dock">' + [['metro', 'Метроном'], ['tuner', 'Тюнер'], ['drone', 'Дрон'], ['looper', 'Лупер'], ['notes', 'Ноты']].map(function (d, i) { return '<button' + (i === cur ? ' aria-current="true"' : '') + '>' + ic(d[0]) + '<span>' + d[1] + '</span></button>'; }).join('') + '</div>'; }
+  function panes() { return '<div class="ws"><div class="pane"><span class="t">Метроном</span><div class="bpm num">92</div><div class="beats"><i></i><i></i><i></i><i></i></div><div class="nudge"><button>−</button><button>+</button></div></div><div class="pane"><span class="t">Тюнер</span><div class="needle"></div><div class="bpm num" style="font-size:40px">A 4</div></div></div>'; }
+  function oldSession() {
+    return status('LTE') + '<div class="body"><div class="shd">' + '<span class="ib">' + ic('down') + '</span><span class="st num"><i></i>' + clock() + '</span><span class="ib" style="min-width:32px">' + ic('timer') + '</span><span class="ttl">Свободная практика</span><span class="ib" style="min-width:32px">' + ic('out') + '</span><span class="stg">' + ic('stage') + '</span><span class="done">' + ic('check') + '</span></div>' + panes() + dock(0) + '</div>';
+  }
+  function oldProfile() {
+    var rows = function (a) { return '<div class="grp">' + a.map(function (r) { return '<button class="cell"><span class="ico" style="background:' + r[2] + '">' + ic(r[1]) + '</span><span class="grow">' + r[0] + '</span><svg class="chev" viewBox="0 0 8 13"><path d="M1.5 1.5 6.5 6.5 1.5 11.5"/></svg></button>'; }).join('') + '</div>'; };
+    var dev = S.ch === 'dev' ? '<div class="gt">Dev</div>' + rows([['Варианты', 'dev', '#5B6FA8'], ['Вывод звука', 'out', '#5B6FA8'], ['Связь всех со всеми', 'wifi', '#5B6FA8'], ['Пульт компьютера', 'stage', '#5B6FA8'], ['Компьютер в фоне', 'tools', '#5B6FA8'], ['Диагностика', 'info', '#5B6FA8'], ['Отчёт и идея', 'flag', '#5B6FA8']]) : '';
+    return status('LTE') + '<div class="body"><div class="sheetTop"></div><div class="scroll" style="flex:1"><h3 style="margin:6px 16px 2px;font-size:20px">Моя практика</h3><div class="sub" style="margin:0 16px 10px">142 ч всего · 4 песни</div>' +
+      rows([['Профиль', 'user', '#946B3E'], ['Неделя и цели', 'cal', '#5F8568'], ['Уведомления', 'bell', '#A75750'], ['Статистика', 'stat', '#4F6F8F'], ['Данные', 'db', '#7C6A55']]) +
+      rows([['Вид', 'pal', '#7A6AA8'], ['Вкладки', 'tools', '#3E8C8C'], ['Функции', 'sliders', '#B07A3E']]) +
+      rows([['Звук', 'out', '#B0694A'], ['Талисман', 'user', '#A8883A'], ['Библия', 'bible', '#6B7F4A'], ['ИИ', 'chat', '#5A6FA0'], ['Ученик', 'user', '#8A5F7A'], ['Класс', 'user', '#4A8A7A']]) +
+      rows([['Связь', 'wifi', '#5A6FA0'], ['Google Диск', 'sync', '#5F8568']]) + rows([['Справка', 'info', '#8A7355']]) + dev +
+      '<div class="sub" style="padding:0 20px 8px">версия 1.2' + (S.ch === 'dev' ? '-dev' : '-pre') + ' · Чат тестеров · Разработал Ким Александр · Создано с помощью Claude от Anthropic</div></div></div>';
+  }
+
+  /* ================= ПРЕДЛАГАЕТСЯ ================= */
+  var NOW = function () {
+    var q = [];
+    if (S.ch === 'dev') q.push(['Сборка', 'Сборка dev-312 готова', 'Обновить']);
+    q.push(['Повторить', 'Giant Steps: 3 дня без игры', 'Играть'], ['Домашка от Ольги', 'Гамма Соль мажор, 80 уд/мин', 'Открыть'], ['Уровень', 'Перейти на «Продолжающий»?', 'Да']);
+    return q;
+  };
+  function newHome() {
+    var tabs = TABS_NEW, q = NOW(), c = S.card % q.length, n = q[c];
+    var top = '<div class="top"><button class="av" data-act="profile" aria-label="Профиль и настройки">' + ic('user') + '</button><span class="logo">ΜΕΛΕΤΗ ' + devMark() + '</span><span class="tb"><button class="ib" data-act="chat" aria-label="Чат с ИИ">' + ic('chat') + '</button></span></div>';
+    var wk = '<button class="wk" data-act="stats" aria-label="Неделя: статистика"><div class="rowc">' + ringHTML(Math.min(1, S.week / 300), Math.round(S.week / 3) + '%') + '<div class="grow"><div class="big num" style="font-size:24px">' + fmt(S.week) + '</div><div class="sub">эта неделя, из 5 ч</div></div></div>' + daysHTML() +
+      '<div class="td" data-act="today"><span class="st">★</span><span class="grow">Caprice 24</span><span class="sub">2 события ›</span></div></button>';
+    var now = '<div class="now" data-act="nextcard" role="button" tabindex="0" aria-label="Сейчас: ' + n[1] + '. Смахнуть для следующего"><div class="grow"><span class="k">' + n[0] + ' · ' + (c + 1) + ' из ' + q.length + '</span><b>' + n[1] + '</b></div><span class="go">' + n[2] + '</span></div>';
+    var songs = '<div class="hh" style="margin:0 12px"><span>Продолжить</span><button class="link" data-go="library">Все песни</button></div><div class="songs" style="margin:0 12px">' + SONGS.slice(0, 3).map(function (s, i) { return '<div class="sr" style="border-top:' + (i ? '.5px solid var(--sep)' : '0') + '"><button class="pb" data-act="start" aria-label="Играть ' + s[0] + '">' + ic('play') + '</button><div class="g"><b>' + s[0] + '</b><span class="m">' + s[2] + '</span></div><span class="m num">' + s[1].split(' · ').slice(-2).join(' · ') + '</span></div>'; }).join('') + '</div>';
+    var quick = '<div class="qg" style="grid-template-columns:repeat(5,1fr);gap:8px;margin:0 12px">' + MODS.slice(0, 5).map(function (m) { return '<button data-go="tools" aria-label="' + m[1] + '" style="display:flex;justify-content:center;min-height:44px;align-items:center"><span class="mi" style="background:' + m[2] + ';width:44px;height:44px;border-radius:14px">' + ic(m[0]) + '</span></button>'; }).join('') + '</div>';
+    var cta = '<div style="display:flex;gap:10px;margin:0 12px"><button class="cta" data-act="start" style="flex:1;width:auto">' + ic('play') + 'Начать «Caprice 24»</button><button class="cta" data-act="stage" aria-label="Сцена" style="width:58px;background:var(--fill);color:var(--tint-text);box-shadow:none">' + ic('stage') + '</button></div><button class="link" data-act="start" style="min-height:36px;margin:-4px 0 0;text-align:center">Свободная практика</button>';
+    return status('LTE') + '<div class="body">' + top + '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding-top:0">' + wk + '<div>' + now + '</div>' + songs + '<div style="flex:1"></div>' + quick + cta + '</div>' + tabBar(tabs, 'home', 1) + (S.sheet ? sheetHTML() : '') + (S.toast ? '<div class="toast">' + S.toast + '</div>' : '') + '</div>';
+  }
+  function newLibrary() {
+    return status('LTE') + '<div class="body"><div class="top"><span class="av" style="visibility:hidden"></span><span class="logo">Песни</span><button class="ib" aria-label="Добавить">' + ic('play').replace('M8 5.5v13l10.5-6.5z', 'M12 5v14M5 12h14') + '</button></div><div class="search">' + ic('search') + 'Название, исполнитель, тег</div><div class="scroll" style="flex:1;margin:0 12px">' +
+      SONGS.concat(SONGS).map(function (s, i) { return '<div class="sr" style="border-top:' + (i ? '.5px solid var(--sep)' : '0') + '"><button class="pb" data-act="start">' + ic('play') + '</button><div class="g"><b>' + s[0] + '</b><span class="m">' + s[1] + '</span></div></div>'; }).join('') + '</div>' + tabBar(TABS_NEW, 'library', 1) + '</div>';
+  }
+  function newTools() {
+    var live = { metro: '92', timer: '18' };
+    return status('LTE') + '<div class="body"><div class="top"><button class="av" data-act="profile" aria-label="Профиль">' + ic('user') + '</button><span class="logo">Инструменты ' + devMark() + '</span><span style="width:36px"></span></div><div class="tg4 scroll" style="flex:1">' +
+      MODS.map(function (m) { return '<button class="tt" data-act="tool" data-id="' + m[0] + '">' + (live[m[0]] ? '<span class="live num">' + live[m[0]] + '</span>' : '') + mi(m) + '<span class="n">' + m[1] + '</span></button>'; }).join('') + '</div>' +
+      '<div class="sub" style="text-align:center;padding:0 12px 8px">Недавние выше. Удержание — правка, как раньше</div>' + tabBar(TABS_NEW, 'tools', 1) + '</div>';
+  }
+  function clock() { var t = S.ses.t, h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60, p = function (x) { return (x < 10 ? '0' : '') + x; }; return (h ? h + ':' : '') + p(m) + ':' + p(s); }
+  function newSession() {
+    var menu = S.sheet === 'sesmore' ? '<div class="sheetbg" data-act="close"><div class="sheet" onclick="event.stopPropagation()"><div class="sheetTop"></div><div class="grp" style="margin-top:8px">' + [['Сцена', 'stage'], ['Вывод звука', 'out'], ['Помодоро', 'timer'], ['Свернуть', 'down']].map(function (r) { return '<button class="cell" data-act="close"><span class="ico" style="background:var(--tint)">' + ic(r[1]) + '</span><span class="grow">' + r[0] + '</span></button>'; }).join('') + '</div></div></div>' : '';
+    var fin = S.sheet === 'fin' ? '<div class="sheetbg" data-act="close"><div class="sheet" onclick="event.stopPropagation()"><div class="sheetTop"></div><h3>Завершить занятие?</h3><div class="sub" style="margin:0 16px 12px">В статистику уйдут ' + Math.max(1, Math.round(S.ses.t / 60)) + ' мин</div><div style="display:flex;gap:10px;margin:0 16px"><button class="btn2" data-act="close" style="background:var(--fill);color:var(--ink)">Продолжить</button><button class="btn2" data-act="finish">Завершить</button></div></div></div>' : '';
+    return status('LTE') + '<div class="body"><div class="shd"><button class="ib" data-act="hide" aria-label="Свернуть">' + ic('down') + '</button><button class="st num' + (S.ses.run ? '' : ' p') + '" id="stime" data-act="pause" aria-label="Пауза"><i></i><span id="clk">' + clock() + '</span></button><span class="ttl">Свободная практика</span><button class="ib" data-act="sesmore" aria-label="Ещё: Сцена, вывод, помодоро">' + ic('dots') + '</button><button class="done" data-act="fin" aria-label="Завершить">' + ic('check') + '</button></div>' + panes() + dock(0) + menu + fin + '</div>';
+  }
+  function newProfile() {
+    var arr = '<svg class="chev" viewBox="0 0 8 13"><path d="M1.5 1.5 6.5 6.5 1.5 11.5"/></svg>';
+    var big = function (a) { return '<button class="cell" style="min-height:56px"><span class="ico" style="background:' + a[2] + '">' + ic(a[1]) + '</span><span class="grow">' + a[0] + '</span><span class="v">' + a[3] + '</span>' + arr + '</button>'; };
+    var rest = [['Уведомления', 'bell', '#A75750', 'Выкл.'], ['Статистика', 'stat', '#4F6F8F', 'Серия, лига'], ['ИИ', 'chat', '#5A6FA0', ''], ['Ученик и класс', 'user', '#8A5F7A', ''], ['Библия', 'bible', '#6B7F4A', ''], ['Талисман', 'user', '#A8883A', ''], ['Функции', 'sliders', '#B07A3E', '']];
+    var dev = [['Варианты', 'dev'], ['Вывод звука', 'out'], ['Связь всех со всеми', 'wifi'], ['Пульт компьютера', 'stage'], ['Компьютер в фоне', 'tools'], ['Диагностика', 'info'], ['Отчёт и идея', 'flag']];
+    return status('LTE') + '<div class="body"><div class="sheetTop"></div><div class="scroll" style="flex:1"><div style="margin:4px 16px 8px"><div style="font-size:20px;font-weight:700">Моя практика</div><div class="sub">142 ч всего · 4 песни</div></div>' +
+      '<div class="search" data-act="x">' + ic('search') + 'Найти настройку</div>' +
+      '<div class="grp">' + big(['Неделя и цели', 'cal', '#5F8568', '5 ч']) + big(['Вид и вкладки', 'pal', '#7A6AA8', 'Светлая · 3']) + big(['Звук', 'out', '#B0694A', 'Динамик']) + big(['Данные и Диск', 'sync', '#5F8568', 'Диск вкл.']) + '</div>' +
+      '<div class="grp"><button class="cell" data-act="more"><span class="grow l2" style="font-size:14px">' + (S.more ? 'Свернуть' : 'Ещё · ' + rest.length) + '</span><span class="l2" style="transform:rotate(' + (S.more ? 180 : 0) + 'deg);display:flex">' + ic('down') + '</span></button>' + (S.more ? rest.map(function (r) { return '<button class="cell"><span class="ico" style="background:' + r[2] + '">' + ic(r[1]) + '</span><span class="grow">' + r[0] + '</span><span class="v">' + r[3] + '</span>' + arr + '</button>'; }).join('') : '') + '</div>' +
+      (S.ch === 'dev' ? '<div class="grp"><button class="cell" data-act="dev" style="min-height:56px"><span class="ico" style="background:var(--dev)">' + ic('dev') + '</span><span class="grow">Разработчик</span><span class="chip-dev">DEV</span><span class="v">7</span>' + arr + '</button>' + (S.devOpen ? dev.map(function (r) { return '<button class="cell"><span class="ico" style="background:var(--dev);width:26px;height:26px">' + ic(r[1]) + '</span><span class="grow" style="font-size:14px">' + r[0] + '</span></button>'; }).join('') : '') + '</div>' : '') +
+      '<div class="grp"><button class="cell"><span class="grow l2" style="font-size:14px">Справка · О приложении · версия 1.2' + (S.ch === 'dev' ? '-dev' : '-pre') + '</span>' + arr + '</button></div></div></div>';
+  }
+  function sheetHTML() {
+    if (S.sheet === 'today') return '<div class="sheetbg" data-act="close"><div class="sheet" onclick="event.stopPropagation()"><div class="sheetTop"></div><h3>Сегодня, четверг</h3><div class="grp"><button class="cell"><span class="num l2">18:00</span><span class="grow">Урок с Ольгой</span></button><button class="cell"><span class="num l2">20:30</span><span class="grow">Группа, репетиция</span></button><button class="cell"><span class="st" style="color:var(--tint-text)">★</span><span class="grow">Цель дня: Caprice 24</span><span class="link">Сменить</span></button></div><div style="margin:0 16px"><button class="link" data-go="calendar" data-act="close">Весь календарь ›</button></div></div></div>';
+    if (S.sheet === 'stats') return '<div class="sheetbg" data-act="close"><div class="sheet" onclick="event.stopPropagation()"><div class="sheetTop"></div><h3>Статистика</h3><div class="grp"><button class="cell"><span class="grow">Эта неделя</span><span class="v num">' + fmt(S.week) + '</span></button><button class="cell"><span class="grow">Серия</span><span class="v">3 дня</span></button><button class="cell"><span class="grow">Лига</span><span class="v">Серебро</span></button><button class="cell"><span class="grow">Учёба</span><span class="v">1 ч 10 мин</span></button></div><div class="sub" style="margin:0 16px">Серия и лига здесь, не на главной</div></div></div>';
+    return '';
+  }
+
+  /* ---------- сборка ---------- */
+  function renderBefore() { var f = { home: oldHome, tools: oldTools, session: oldSession, profile: oldProfile }[S.screen]; document.getElementById('before').innerHTML = f(); }
+  function renderAfter() {
+    var el = document.getElementById('after'), f;
+    if (S.screen === 'home') f = S.tab === 'library' ? newLibrary : S.tab === 'tools' ? newTools : newHome;
+    else f = { tools: newTools, session: newSession, profile: newProfile }[S.screen];
+    var sc = el.querySelector('.scroll'), y = sc ? sc.scrollTop : 0;
+    el.innerHTML = f(); var sc2 = el.querySelector('.scroll'); if (sc2 && y) sc2.scrollTop = y;
+    clearInterval(timer);
+    if (S.screen === 'session') timer = setInterval(function () { if (S.ses.run) { S.ses.t++; var c = document.getElementById('clk'); if (c) c.textContent = clock(); } }, 1000);
+  }
+  function renderNotes() {
+    var N = {
+      home: [
+        ['Одна «Сейчас» вместо пяти карточек', 'Обновление, домашка, повтор, уровень, чтение встают в одну очередь, видна одна. Смахнуть — следующая.', 'home.js: updSlot, levelUpHTML, studyCard, homeworkCard, reviewHTML'],
+        ['Неделя занимает 3 строки, а не пол-экрана', 'Кольцо, время и дни. Календарь и цель дня — одной строкой, подробности в шторке «Сегодня».', 'P.week, todayHTML'],
+        ['Серия и лига уходят в статистику', 'Серия давит, это против четвёртого принципа. Камень остаётся в шторке статистики.', 'streakPill, gemRing, gemRow'],
+        ['Всё под большой палец, прокрутки нет', '«Начать» и «Сцена» в одном ряду над вкладками, под ними «Свободная практика» ссылкой. Экран помещается целиком (пункт 1б проверки).', 'P.start, P.quick, P.songs'],
+        ['Шапка: одна кнопка справа', 'Помодоро уходит в «⋯» занятия и в инструменты, на главной остаётся чат.', 'headRight, pomoBtn'],
+        ['Три вкладки', 'Как уже сделано в «Минимале». Календарь живёт в «Сегодня». Большие цели касания и меньше выбора.', 'shell.js: tabsNow']
+      ],
+      tools: [
+        ['Четыре колонки вместо трёх', 'Плитка — значок и название, 16 инструментов видны без прокрутки.', '.tgrid, .tcard2'],
+        ['Строка состояния только у живых', 'Играющий метроном и идущий помодоро — значок-капля с числом. «A = 440» и «38 файлов» не нужны, пока инструмент не играет.', 'tools.js: NO_STATUS, m.status'],
+        ['Недавние сами сверху', 'Порядок по последнему использованию, вручную — удержанием, как сейчас.', 'toolsTab, arrange.js'],
+        ['Профиль доступен и здесь', 'Аватар в углу, как на главной.', 'topbar']
+      ],
+      session: [
+        ['Шапка: 4 элемента вместо 7', 'Свернуть, время, название, «⋯», ✓. Сцена, вывод и помодоро — под «⋯», они нужны редко.', 'session.js: .shd'],
+        ['Время крупно, касание — пауза', 'Жест уже есть, остаётся. Кнопка не нужна.', 'data-s="pause"'],
+        ['«Завершить» подтверждается шторкой', 'Одно нажатие по ✓ случайно закрыло бы занятие. В шторке видно, сколько минут запишется.', 'finish'],
+        ['Нижняя панель без изменений', 'Подписи и значки уже по канонам.', '.sdock']
+      ],
+      profile: [
+        ['Четыре строки со значениями вместо 22 пунктов', 'Видно текущее состояние: «5 ч», «Светлая · 3», «Динамик». Остальное под «Ещё».', 'panel.js: PAGE_GROUPS'],
+        ['Поиск по настройкам', 'Для тех 1–2 %, кто настраивает. Остальным не нужен.', 'новое'],
+        ['Автор, версия, Telegram — в «О приложении»', 'Сейчас это четыре строки внизу каждого открытия.', 'panel.tg, panel.author'],
+        ['Dev: один пункт «Разработчик»', 'Варианты, вывод, связь, пульт компьютера, диагностика, отчёт — внутри. Pre и dev выглядят одинаково, кроме метки DEV у логотипа.', 'variants.js, DEV, diagSheet']
+      ]
+    }[S.screen];
+    document.getElementById('notes').innerHTML = N.map(function (n) { return '<div class="n1"><b>' + n[0] + '</b><p>' + n[1] + '</p><p style="margin-top:6px"><span class="code">' + n[2] + '</span></p></div>'; }).join('');
+  }
+  function renderMeas() {
+    var M = {
+      home: [['Блоков на главной', '≈ 17', '5'], ['Нажимаемых элементов', '≈ 50', '≈ 17'], ['Высота содержимого', '≈ 2,5 экрана', '1 экран'], ['Вкладок', '4 (до 10)', '3']],
+      tools: [['Колонок', '3', '4'], ['Видно без прокрутки', '9–12', '16'], ['Строк состояния', '16', 'только играющие'], ['Цель касания', 'вся плитка', '52 + название']],
+      session: [['Кнопок в шапке', '7', '4 + «⋯»'], ['Случайное завершение', 'возможно', 'через шторку'], ['Кнопка паузы', 'время', 'время (как было)'], ['Нижняя панель', '5', '5']],
+      profile: [['Пунктов на первом экране', '22 (dev: 29)', '4 + «Ещё»'], ['Пункты dev', '7 в общем списке', '1 «Разработчик»'], ['Поиск', 'нет', 'есть'], ['Служебных строк внизу', '4', '1']]
+    }[S.screen];
+    document.getElementById('meas').innerHTML = '<table><thead><tr><th>' + SCREENS.filter(function (s) { return s[0] === S.screen; })[0][1] + '</th><th>Сейчас</th><th>Предлагается</th></tr></thead><tbody>' + M.map(function (r) { return '<tr><td>' + r[0] + '</td><td class="b">' + r[1] + '</td><td class="a">' + r[2] + '</td></tr>'; }).join('') + '</tbody></table>';
+  }
+  function renderCtl() {
+    document.getElementById('segScreen').innerHTML = SCREENS.map(function (s) { return '<button data-s="' + s[0] + '" aria-pressed="' + (S.screen === s[0]) + '">' + s[1] + '</button>'; }).join('');
+    document.querySelectorAll('#segCh button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === S.ch)); });
+    var tag = S.ch === 'dev' ? 'Melete DEV' : 'Melete'; document.getElementById('chA').textContent = S.ch === 'dev' ? tag : ''; document.getElementById('chB').textContent = S.ch === 'dev' ? tag : '';
+  }
+  function all() { renderCtl(); renderBefore(); renderAfter(); renderNotes(); renderMeas(); fit(); }
+  function fit() { document.querySelectorAll('.col').forEach(function (c) { var k = Math.min(1, c.clientWidth / 376); c.querySelector('.stage').style.setProperty('--k', k); c.querySelector('.phone').style.setProperty('--k', k); }); }
+  function toast(m) { S.toast = m; renderAfter(); setTimeout(function () { S.toast = ''; renderAfter(); }, 1800); }
+
+  document.getElementById('segScreen').addEventListener('click', function (e) { var b = e.target.closest('[data-s]'); if (!b) return; S.screen = b.dataset.s; S.tab = 'home'; S.sheet = null; all(); });
+  document.getElementById('segCh').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (!b) return; S.ch = b.dataset.v; all(); });
+  var after = document.getElementById('after'), sx = 0;
+  after.addEventListener('pointerdown', function (e) { sx = e.clientX; });
+  after.addEventListener('pointerup', function (e) { if (e.target.closest('.now') && Math.abs(e.clientX - sx) > 40) { S.card += (e.clientX < sx ? 1 : -1) + NOW().length; renderAfter(); e.target.closest && 0; after._sw = 1; } });
+  after.addEventListener('click', function (e) {
+    if (after._sw) { after._sw = 0; return; }
+    var g = e.target.closest('[data-go]'), a = e.target.closest('[data-act]');
+    if (a && a.dataset.act === 'close' && g) { S.sheet = null; if (g.dataset.go === 'calendar') { toast('Календарь: без изменений в этом заходе'); return; } }
+    if (g && !(a && a.dataset.act === 'close')) { var to = g.dataset.go; if (to === 'calendar') { toast('Календарь: без изменений в этом заходе'); return; } S.screen = to === 'tools' ? 'tools' : 'home'; S.tab = to; S.sheet = null; all(); return; }
+    if (!a) return;
+    var k = a.dataset.act;
+    if (k === 'nextcard') { S.card++; renderAfter(); }
+    else if (k === 'start') { S.screen = 'session'; S.ses = { t: 0, run: true }; S.sheet = null; all(); }
+    else if (k === 'profile') { S.screen = 'profile'; S.sheet = null; all(); }
+    else if (k === 'today' || k === 'stats' || k === 'sesmore' || k === 'fin') { S.sheet = k; renderAfter(); }
+    else if (k === 'close') { S.sheet = null; renderAfter(); }
+    else if (k === 'pause') { S.ses.run = !S.ses.run; renderAfter(); }
+    else if (k === 'hide') { S.screen = 'home'; S.tab = 'home'; all(); }
+    else if (k === 'finish') { S.week += Math.max(1, Math.round(S.ses.t / 60)); S.screen = 'home'; S.tab = 'home'; S.sheet = null; all(); }
+    else if (k === 'more') { S.more = !S.more; renderAfter(); }
+    else if (k === 'dev') { S.devOpen = !S.devOpen; renderAfter(); }
+    else if (k === 'tool') { toast('Откроется «' + (MODS.filter(function (m) { return m[0] === a.dataset.id; })[0] || [0, 'инструмент'])[1] + '»'); }
+    else if (k === 'stage') { toast('Сцена открывается отдельно'); }
+    else if (k === 'chat') { toast('Чат с ИИ без изменений'); }
+  });
+  window.addEventListener('resize', fit);
+  all();
+})();
+</script>

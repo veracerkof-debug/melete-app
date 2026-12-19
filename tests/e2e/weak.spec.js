@@ -21,8 +21,8 @@ test('библиотека песен (2000) под ×4: открытие и п�
   // прокрутка к концу подгружает остальное
   for (let i = 0; i < 12; i++) { await page.evaluate(() => { const l = document.querySelector('.slist'); let e = l; while (e && e.scrollHeight <= e.clientHeight + 5) e = e.parentElement; (e || document.scrollingElement).scrollTop += 6000; }); await page.waitForTimeout(250); }
   expect(await melete.count('.stile3'), 'после прокрутки список вырос').toBeGreaterThan(300);
-  // поиск (кнопка в шапке раскрывает строку)
-  await page.click('[data-act="songsearch"]'); await page.waitForSelector('[data-input="q"]');
+  // поиск — строка под шапкой (14.12.2026)
+  await page.waitForSelector('[data-input="q"]');
   await page.evaluate(() => document.querySelector('[data-input="q"]').focus());
   const t1 = Date.now();
   await page.keyboard.type('номер 17', { delay: 60 });
@@ -52,6 +52,7 @@ test('теория и учебник под ×4: открываются в пр�
   await melete.openTool('theory');
   await page.waitForSelector('.tview, .session .pane, [data-tool="theory"]', { timeout: 20_000 });
   expect(Date.now() - t0, 'открытие теории').toBeLessThan(8000);
+  await page.click('.tview [data-tv="grp"]'); await page.waitForTimeout(250);
   await page.click('[data-tv-grp="book"]'); await page.waitForTimeout(1200);
   expect(await melete.count('[data-tool="book"], .bkch, .book, .tview')).toBeGreaterThan(0);
   expect(await extrasLoaded(page), 'теория и учебник не тянут пэды, пианино, студию').toEqual([]);

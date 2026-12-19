@@ -1,4 +1,4 @@
-// «Оформление» — три вкладки по смыслу (вид · цвета · ещё), «Вкладки» — список «добавить» в две колонки (слово автора 22.11.2026).
+// «Оформление» — три вкладки по смыслу (вид · цвета · ещё) (слово автора 22.11.2026). Страницы «Вкладки» в корне настроек с 14.12.2026 нет.
 import { test, expect } from './melete.js';
 
 test('оформление: вкладки вид / цвета / ещё', async ({ page, melete, errors }) => {
@@ -25,15 +25,22 @@ test('оформление: вкладки вид / цвета / ещё', async 
   void errors;
 });
 
-test('вкладки: список «добавить инструментом» в две колонки', async ({ page, melete, errors }) => {
+test('«Главная и веер»: веер, чувствительность и любимые; порядок значков занятия — в «Занятии» (14.12.2026)', async ({ page, melete, errors }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open();
   await melete.click('.avatar'); await page.waitForTimeout(500);
   await page.click('[data-pp="tabs"]'); await page.waitForTimeout(700);
-  const g = page.locator('.group.dense2').first();
-  await expect(g).toHaveCount(1);
-  const cols = await g.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
-  expect(cols).toBe(2);
+  await expect(page.locator('.large', { hasText: 'Главная и веер' })).toHaveCount(1);
+  await expect(page.locator('[data-tabmk]')).toHaveCount(0); // «вниз вкладкой» больше нет
+  await expect(page.locator('[data-seg="fansens"]')).toHaveCount(1);
+  await page.locator('[data-seg="fansens"] [data-v="high"]').click(); await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__melete.store.state.settings.fanSens)).toBe('high');
+  await page.locator('[data-quickedit]').click(); await page.waitForTimeout(500);
+  await expect(page.locator('.sheet [data-sw="fanon"]')).toHaveCount(1); // та же шторка, что по удержанию значка
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  await page.locator('input[data-psw="radial"]').evaluate((x) => x.click()); await page.waitForTimeout(400);
+  expect(await page.evaluate(() => window.__melete.store.state.settings.radial)).toBe(false);
+  await expect(page.locator('[data-seg="fansens"]')).toHaveCount(0);
   if (process.env.UPD_SHOTS) await page.screenshot({ path: process.env.UPD_SHOTS + '/tabs.png', fullPage: false });
-  void errors;
+  expect(errors).toEqual([]);
 });

@@ -6,30 +6,45 @@ import { dayStart, uid } from '../core/time.js';
 import { stripMarks } from './notebookfmt.js';
 
 // p — абзац, h — заголовок (lv 1–3), li/ol — списки, todo — задача, quote — цитата, callout — выноска, hr — разделитель, code — код,
-// toggle — сворачиваемый блок (дети — следующие блоки глубже него), table — таблица, sub — подстраницы, chords — строки аккордов, link — карточка-ссылка
-export const BLOCK_TYPES = ['p', 'h', 'li', 'ol', 'todo', 'quote', 'callout', 'hr', 'code', 'toggle', 'table', 'sub', 'chords', 'link'];
+// toggle — сворачиваемый блок (дети — следующие блоки глубже него), table — таблица, sub — подстраницы, chords — строки аккордов, link — карточка-ссылка,
+// setlist — живой сет-лист (sl — id события, snap — последний увиденный состав), media — звук, видео или фото заметки (запись медиатеки: text — [[r:id|имя]], mk — вид)
+export const BLOCK_TYPES = ['p', 'h', 'li', 'ol', 'todo', 'quote', 'callout', 'hr', 'code', 'toggle', 'table', 'sub', 'chords', 'link', 'setlist', 'media'];
+export const MEDIA_KINDS = ['audio', 'video', 'photo'];
 export const TEXT_TYPES = ['p', 'h', 'li', 'ol', 'todo', 'quote', 'callout', 'code', 'toggle', 'chords']; // блоки с текстовым полем
 export const PLAIN_TYPES = ['code', 'chords']; // без оформления и ссылок внутри строки (моноширинный текст как есть)
-export const LIMITS = { pages: 500, blocks: 2000, text: 8000, title: 120, depth: 4, rows: 40, cols: 12, cell: 400, icon: 8 };
+export const LIMITS = { pages: 500, blocks: 2000, text: 8000, title: 120, depth: 4, rows: 40, cols: 12, cell: 400, icon: 8, setlist: 200 };
 
 const str = (v, max) => String(v == null ? '' : v).slice(0, max);
 
 /* ---------- страницы и блоки ---------- */
 
-const REF_ONE = /^\[\[([spr]):([^|\]\[]+)\|([^\]\[]*)\]\]$/;
+const REF_ONE = /^\[\[([sprl]):([^|\]\[]+)\|([^\]\[]*)\]\]$/;
 function normRows(rows) {
   let r = Array.isArray(rows) ? rows.filter(Array.isArray).slice(0, LIMITS.rows) : [];
   if (!r.length) r = [['', ''], ['', ''], ['', '']];
   const w = Math.max(1, Math.min(LIMITS.cols, Math.max(...r.map((x) => x.length))));
   return r.map((x) => Array.from({ length: w }, (_, c) => str(x[c], LIMITS.cell)));
 }
+// Снимок сет-листа (на случай удаления и для прежних версий): название, дата, песни с тональностью
+export function normSnap(s) {
+  const o = s && typeof s === 'object' ? s : {};
+  const songs = (Array.isArray(o.songs) ? o.songs : []).filter((x) => x && typeof x === 'object').slice(0, LIMITS.setlist)
+    .map((x) => ({ id: str(x.id, 40), title: str(x.title, LIMITS.title), ...(x.key ? { key: str(x.key, 12) } : {}) }));
+  return { title: str(o.title, LIMITS.title), start: Math.max(0, +o.start || 0), songs };
+}
+// Текст блока-сет-листа для поиска, предпросмотра и прежних версий приложения (они показывают его абзацем)
+export const snapText = (snap) => [snap.title, snap.songs.map((x, i) => (i + 1) + '. ' + x.title + (x.key ? ' (' + x.key + ')' : '')).join(' · ')].filter(Boolean).join(': ').slice(0, LIMITS.text);
 // Блок из сохранённых данных: неизвестный тип — абзац, текст — строка; «выполнено» только у задачи, строки — только у таблицы
 export function normalizeBlock(b, i = 0) {
   if (!b || typeof b !== 'object') return null;
   let t = BLOCK_TYPES.includes(b.t) ? b.t : 'p';
   let text = t === 'table' || t === 'hr' || t === 'sub' ? '' : str(b.text, LIMITS.text);
   if (t === 'link' && !REF_ONE.test(text)) t = 'p';
+  if (t === 'media' && !(REF_ONE.test(text) && text.startsWith('[[r:'))) t = 'p'; // без записи — обычный абзац с тем, что было
+  if (t === 'setlist' && !str(b.sl, 40)) t = 'p';
   const out = { id: str(b.id, 40) || 'b' + i + uid(), t, text };
+  if (t === 'media') out.mk = MEDIA_KINDS.includes(b.mk) ? b.mk : 'audio';
+  if (t === 'setlist') { out.sl = str(b.sl, 40); out.snap = normSnap(b.snap); if (!text) out.text = snapText(out.snap); }
   if (t === 'h') { const lv = Math.max(1, Math.min(3, Math.floor(+b.lv) || 1)); if (lv > 1) out.lv = lv; }
   const d = Math.max(0, Math.min(LIMITS.depth, Math.floor(+b.d) || 0));
   if (d) out.d = d;
@@ -98,10 +113,12 @@ export function moveBlock(blocks, i, dir) {
 export function blockText(b) {
   if (b.t === 'table') return (b.rows || []).map((r) => r.join(' ')).join(' ');
   if (b.t === 'hr' || b.t === 'sub') return '';
+  if (b.t === 'setlist') return snapText(b.snap || normSnap(null));
   return PLAIN_TYPES.includes(b.t) ? plain(b.text) : stripMarks(plain(b.text));
 }
 
-const pageShape = (id, title, blocks, createdAt, updatedAt, parent, icon, pinned) => ({ id, title, blocks, createdAt, updatedAt, ...(parent ? { parent } : {}), ...(icon ? { icon } : {}), ...(pinned ? { pinned: true } : {}) });
+// ord — свой порядок среди соседей по дереву (по умолчанию — время создания: старые данные читаются без миграции)
+const pageShape = (id, title, blocks, createdAt, updatedAt, parent, icon, pinned, ord) => ({ id, title, blocks, createdAt, updatedAt, ...(parent ? { parent } : {}), ...(icon ? { icon } : {}), ...(pinned ? { pinned: true } : {}), ...(Number.isFinite(ord) ? { ord } : {}) });
 export function newPage(title = '', blocks = null, now = Date.now(), extra = {}) {
   const p = extra.parent ? str(extra.parent, 40) : '';
   return pageShape('n' + uid(), str(title, LIMITS.title), blocks && blocks.length ? blocks : [newBlock('p')], now, now, p, str(extra.icon, LIMITS.icon), !!extra.pinned);
@@ -118,7 +135,7 @@ export function normalizePage(p) {
   if (!blocks.length) blocks.push(newBlock('p'));
   fixDepth(blocks);
   const created = +p.createdAt || +p.updatedAt || 0, id = str(p.id, 40), parent = str(p.parent, 40);
-  return pageShape(id, str(p.title, LIMITS.title), blocks, created, +p.updatedAt || created, parent && parent !== id ? parent : '', str(p.icon, LIMITS.icon), !!(p.pinned || p.fav));
+  return pageShape(id, str(p.title, LIMITS.title), blocks, created, +p.updatedAt || created, parent && parent !== id ? parent : '', str(p.icon, LIMITS.icon), !!(p.pinned || p.fav), p.ord == null || p.ord === '' ? NaN : +p.ord);
 }
 // Разорвать циклы «родитель — потомок»: у страницы с наименьшим id в цикле родитель снимается (одинаково на любом устройстве)
 function breakCycles(map) {
@@ -164,14 +181,16 @@ export const sortPages = (pages) => pages.slice().sort((a, b) => (b.pinned ? 1 :
 
 /* ---------- дерево страниц ---------- */
 
-// Дети и корни: родитель, которого нет, считается отсутствующим; порядок — по созданию (дерево не «прыгает» от правок)
+// Место страницы среди соседей: свой порядок (ord), иначе время создания
+export const ordOf = (p) => (Number.isFinite(p.ord) ? p.ord : +p.createdAt || 0);
+const byOrd = (a, b) => ordOf(a) - ordOf(b) || a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1);
+// Дети и корни: родитель, которого нет, считается отсутствующим; порядок — свой (ord) или по созданию (дерево не «прыгает» от правок)
 export function treeIndex(pages) {
   const ids = new Set(pages.map((p) => p.id)), kids = new Map(), roots = [];
   pages.forEach((p) => {
     if (p.parent && p.parent !== p.id && ids.has(p.parent)) { if (!kids.has(p.parent)) kids.set(p.parent, []); kids.get(p.parent).push(p); } else roots.push(p);
   });
-  const by = (a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1);
-  kids.forEach((l) => l.sort(by)); roots.sort(by);
+  kids.forEach((l) => l.sort(byOrd)); roots.sort(byOrd);
   return { kids, roots, kidsOf: (id) => kids.get(id) || [] };
 }
 export const childrenOf = (pages, id) => treeIndex(pages).kidsOf(id);
@@ -196,6 +215,7 @@ export function movePage(nb, id, parent, now = Date.now()) {
   p.updatedAt = now;
   return true;
 }
+// Свой порядок (moveSibling, treeOrder), живой сет-лист и блок записи — в notebookmedia.js: этот файл грузится на старте (слияние устройств)
 // Строки дерева для боковой колонки: [{ p, depth, kids, open }]; open — множество раскрытых id
 export function treeRows(pages, open) {
   const idx = treeIndex(pages), out = [];
@@ -207,7 +227,7 @@ export function treeRows(pages, open) {
   walk(sortPinnedRoots(idx.roots), 0);
   return out;
 }
-const sortPinnedRoots = (roots) => roots.slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+export const sortPinnedRoots = (roots) => roots.slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
 // Удалить страницу вместе с подстраницами; метки gone у каждой (слияние устройств); → число удалённых
 export function removeTree(nb, id, now = Date.now()) {
   const ids = new Set([id, ...descendantIds(nb.pages, id)]);
@@ -232,37 +252,88 @@ export function duplicateTree(nb, id, { suffix = '', now = Date.now() } = {}) {
   nb.pages.push(...made);
   return made[0];
 }
-// Страницы, ссылающиеся на страницу id: [{ page, block }] (первая найденная ссылка в каждой)
+// Страницы, ссылающиеся на страницу id: [{ page, block, n, snippet }] — первый блок со ссылкой, число ссылок, отрывок текста вокруг первой.
+// Ссылка — по id ([[p:id|…]]); ещё не привязанная [[Название]] считается ссылкой, если название совпадает с названием страницы (без регистра).
 export function backlinks(pages, id) {
-  const needle = '[[p:' + id + '|', out = [];
+  const target = pages.find((p) => p.id === id), name = target ? normTitle(target.title) : '', out = [];
   pages.forEach((p) => {
     if (p.id === id) return;
-    const b = p.blocks.find((x) => x.text && x.text.includes(needle));
-    if (b) out.push({ page: p, block: b });
+    let first = null, n = 0;
+    p.blocks.forEach((b) => {
+      if (!b.text || PLAIN_TYPES.includes(b.t)) return;
+      const k = linksIn(b.text).filter((r) => (r.kind === 'p' && r.id === id) || (r.kind === 'w' && name && normTitle(r.title) === name)).length;
+      if (k && !first) first = b;
+      n += k;
+    });
+    if (first) out.push({ page: p, block: first, n, snippet: snippetOf(first.text) });
   });
   return out.sort((a, b) => b.page.updatedAt - a.page.updatedAt);
 }
+// Отрывок блока для «Упоминается в»: текст без разметки, не длиннее n знаков
+export const snippetOf = (text, n = 90) => { const t = stripMarks(plain(text)).replace(WIKI, (m, x) => x.trim()).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+// Сравнение названий для [[Название]]: без регистра, ё = е, лишние пробелы схлопнуты
+export const normTitle = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
 
-/* ---------- ссылки в тексте: [[s:<id>|Название]] — песня, [[r:<id>|Название]] — запись медиатеки, [[p:<id>|Название]] — страница блокнота ---------- */
+/* ---------- ссылки в тексте ----------
+   Ссылка хранится по id, название рядом — только подпись-кэш (живое название берётся при показе и правке, поэтому переименование ссылок не ломает):
+   [[s:<id>|Название]] — песня, [[r:<id>|Название]] — запись медиатеки, [[p:<id>|Название]] — страница блокнота, [[l:<id>|Название]] — сет-лист (событие календаря с песнями).
+   [[Название]] без вида и id — ещё не привязанная ссылка (набрана руками): при выходе из правки привязывается к странице/песне/сет-листу с таким названием,
+   иначе остаётся текстом и показывается чипом «создать страницу». */
 
-const REF = /\[\[([spr]):([^|\]\[]+)\|([^\]\[]*)\]\]/g;
+const REF = /\[\[([sprl]):([^|\]\[]+)\|([^\]\[]*)\]\]/g;
+const WIKI = /\[\[([^[\]|\n]{1,120})\]\]/g; // [[Название]] — не привязанная ссылка
+const ANY = /\[\[([sprl]):([^|\]\[]+)\|([^\]\[]*)\]\]|\[\[([^[\]|\n]{1,120})\]\]/g;
 const cleanTitle = (s) => String(s || '').replace(/[[\]|]/g, ' ').replace(/\s+/g, ' ').trim();
-export const encodeRef = (kind, id, title) => '[[' + (kind === 'r' ? 'r' : kind === 'p' ? 'p' : 's') + ':' + String(id).replace(/[|[\]]/g, '') + '|' + cleanTitle(title) + ']]';
+export const REF_KINDS = ['s', 'r', 'p', 'l'];
+export const encodeRef = (kind, id, title) => '[[' + (REF_KINDS.includes(kind) ? kind : 's') + ':' + String(id).replace(/[|[\]]/g, '') + '|' + cleanTitle(title) + ']]';
 // Текст без разметки ссылок (поиск, заголовок): остаются названия
 export const plain = (text) => String(text || '').replace(REF, (m, k, id, title) => title);
 
-// Для правки ссылки показываются как [[Название]]; соответствие название → ссылка хранится на время правки блока
-export function refMap(text) {
+// Текст для правки: ссылки видны как [[Название]] (живое название — nameOf(вид, id) → строка или null, иначе подпись-кэш);
+// map — название → ссылка на время правки блока; два разных объекта с одним названием различаются « 2», « 3».
+export function editView(text, nameOf = null) {
   const map = {};
-  String(text || '').replace(REF, (m, k, id, title) => { map[title] = m; return m; });
-  return map;
+  const edit = String(text || '').replace(REF, (m, k, id, title) => {
+    const live = nameOf ? nameOf(k, id) : null, base = cleanTitle(live != null && live !== '' ? live : title) || cleanTitle(title) || '?';
+    let l = base, n = 1;
+    while (map[l] && map[l] !== m) l = base + ' ' + (++n);
+    map[l] = m;
+    return '[[' + l + ']]';
+  });
+  return { edit, map };
 }
-export const toEdit = (text) => String(text || '').replace(REF, (m, k, id, title) => '[[' + title + ']]');
-export function fromEdit(edit, map = {}) {
-  return String(edit || '').replace(/\[\[([^[\]|]+)\]\]/g, (m, title) => map[title] || m);
+export const refMap = (text, nameOf = null) => editView(text, nameOf).map;
+export const toEdit = (text, nameOf = null) => editView(text, nameOf).edit;
+// Правка → текст с ссылками: [[Название]] из map — прежняя ссылка; иначе resolve(название) → ссылка или '' (тогда остаётся текстом)
+export function fromEdit(edit, map = {}, resolve = null) {
+  return String(edit || '').replace(/\[\[([^[\]|\n]+)\]\]/g, (m, title) => map[title] || (resolve && resolve(title.trim())) || m);
 }
-// Ссылки блока: [{ kind: 's'|'r'|'p', id, title }]
+// Ссылки блока: [{ kind: 's'|'r'|'p'|'l', id, title }]
 export const refsOf = (text) => [...String(text || '').matchAll(REF)].map((m) => ({ kind: m[1], id: m[2], title: m[3] }));
+// Ссылки блока вместе с не привязанными: [{ kind: 's'|'r'|'p'|'l'|'w', id?, title }] (w — [[Название]])
+export const linksIn = (text) => [...String(text || '').matchAll(ANY)].map((m) => (m[1] ? { kind: m[1], id: m[2], title: m[3] } : { kind: 'w', title: m[4].trim() }));
+// Привязка [[Название]] по названию: страницы (кроме self), потом песни, потом сет-листы — точное совпадение без регистра
+export function titleResolver({ pages = [], songs = [], setlists = [], self = null } = {}) {
+  const idx = new Map();
+  const add = (kind, id, title) => { const k = normTitle(title); if (k && !idx.has(k)) idx.set(k, encodeRef(kind, id, title)); };
+  pages.forEach((p) => { if (p.id !== self) add('p', p.id, p.title); });
+  songs.forEach((s) => add('s', s.id, s.title));
+  setlists.forEach((l) => add('l', l.id, l.title));
+  return (title) => idx.get(normTitle(title)) || '';
+}
+// Переименование: подпись-кэш у ссылок на объект (kind, id) во всех страницах → число изменённых блоков.
+// Время правки страниц не трогается: подпись не данные (показ берёт живое название), а метка времени при обмене устройств
+// перебила бы настоящую правку той же страницы на другом устройстве.
+export function renameRefs(pages, kind, id, title) {
+  const tok = encodeRef(kind, id, title), head = '[[' + kind + ':' + id + '|';
+  let n = 0;
+  pages.forEach((p) => p.blocks.forEach((b) => {
+    if (!b.text || !b.text.includes(head)) return;
+    const next = b.text.replace(REF, (m, k, i) => (k === kind && i === id ? tok : m));
+    if (next !== b.text) { b.text = next; n++; }
+  }));
+  return n;
+}
 
 /* ---------- даты ---------- */
 
@@ -358,14 +429,14 @@ export function chordRoles(chord, n = 4) {
 
 /* ---------- разбор текста блока на части для показа ---------- */
 
-const KIND = { s: 'song', r: 'rec', p: 'page' };
+const KIND = { s: 'song', r: 'rec', p: 'page', l: 'set' };
 // Строка аккордов решается по всей строке без ссылок, дат и оформления («Am F C G завтра в 18:30» — аккорды)
 export function lineOf(text, now = Date.now()) {
   let flat = stripMarks(plain(text));
   parseDates(flat, now).reverse().forEach((d) => { flat = flat.slice(0, d.index) + flat.slice(d.index + d.length); });
   return isChordLine(flat);
 }
-// → [{ k: 'text'|'song'|'rec'|'page'|'chord'|'date', v, id?, ts?, allDay? }]; line — готовый ответ lineOf (когда текст разобран на куски оформления)
+// → [{ k: 'text'|'song'|'rec'|'page'|'set'|'wiki'|'chord'|'date', v, id?, ts?, allDay? }] (wiki — не привязанная [[Название]]); line — готовый ответ lineOf (когда текст разобран на куски оформления)
 export function segments(text, now = Date.now(), line = null) {
   const s = String(text || ''), out = [];
   const isLine = line == null ? lineOf(s, now) : line;
@@ -382,10 +453,10 @@ export function segments(text, now = Date.now(), line = null) {
     if (pos < piece.length) out.push({ k: 'text', v: piece.slice(pos) });
   };
   let pos = 0, m;
-  REF.lastIndex = 0;
-  while ((m = REF.exec(s))) {
+  ANY.lastIndex = 0;
+  while ((m = ANY.exec(s))) {
     flush(s.slice(pos, m.index));
-    out.push({ k: KIND[m[1]], id: m[2], v: m[3] });
+    out.push(m[1] ? { k: KIND[m[1]], id: m[2], v: m[3] } : { k: 'wiki', v: m[4].trim() });
     pos = m.index + m[0].length;
   }
   flush(s.slice(pos));
@@ -491,7 +562,8 @@ export function setlistPage(ev, songs, tr, when = '', now = Date.now(), extra = 
 
 /* ---------- команды «/» и быстрый набор ---------- */
 
-export const COMMANDS = ['h', 'h2', 'h3', 'li', 'ol', 'todo', 'quote', 'callout', 'hr', 'code', 'toggle', 'table', 'sub', 'chords', 'page', 'card', 'song', 'rec', 'date', 'tpl'];
+// «сет-лист» — одна команда (15.12.2026): шторка «Живой / Копия / Ссылка»; прежняя команда 'set' (только ссылка) убрана
+export const COMMANDS = ['h', 'h2', 'h3', 'li', 'ol', 'todo', 'quote', 'callout', 'hr', 'code', 'toggle', 'table', 'sub', 'chords', 'page', 'card', 'song', 'rec', 'setlist', 'voice', 'camera', 'date', 'tpl'];
 // Строка вида «/зап» целиком в блоке → запрос команды (без «/»), иначе null
 export const commandQuery = (text) => { const m = /^\/(\S*)$/.exec(String(text || '')); return m ? m[1].toLowerCase() : null; };
 // Команды, подходящие запросу: tr(ключ) — слово команды; совпадение по началу слова или по латинскому коду

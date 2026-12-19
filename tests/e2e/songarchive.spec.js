@@ -9,7 +9,7 @@ test('песни: в архив из карточки, видна в фильт�
   await page.waitForTimeout(600);
   await expect(page.locator('button.stile3')).toHaveCount(3);
   const hold = async (name) => { const b = await page.locator('button.stile3', { hasText: name }).boundingBox(); await page.mouse.move(b.x + 40, b.y + 20); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up(); await page.waitForTimeout(400); };
-  const more = async (label) => { await page.locator('.sfmore summary').click(); await page.locator('[data-sfact]', { hasText: label }).click(); await page.waitForTimeout(500); };
+  const more = async (label) => { await page.locator('.hmenu button', { hasText: label }).click(); await page.waitForTimeout(500); }; // удержание — одно меню (14.12.2026)
   await hold('Бета'); await more('В архив');
   await expect(page.locator('button.stile3')).toHaveCount(2);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('practice.v1')).songs.find((s) => s.id === 'q1').archived)).toBe(true);

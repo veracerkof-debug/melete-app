@@ -198,7 +198,7 @@
   "notes.n": "Notalar: {n}",
   "notes.listen": "Tinglash",
   "notes.stop": "Toʻxtatish",
-  "notes.toTabs": "«Tablar»da ochish",
+  "notes.toTabs": "«Materiallar»da ochish",
   "notes.toStudio": "Luperga",
   "notes.redo": "Qayta olish",
   "notes.sens": "Sezgirlik",
@@ -213,7 +213,7 @@
   "notes.goPro": "Notalarni olish · ≈ {t}",
   "notes.pcOnly": "Yozuvdan nota va tablarni kompyuter oladi (Windows uchun Melete) — sinxronlash bilan keladi.",
   "notes.hint": "Yozuvdan notalar (.mid) — mediatekaga, uning yoniga. Eng aniq — bitta cholgʻu yoki ovoz: aralashmani avval ajratib, yoʻlakdan olish yaxshi.",
-  "notes.doneHint": "MIDI fayl mediatekada yozuv yonida. «Tablar»da — nota va tabulatura, luperda — partiyalar: tahrirlash, tovushni almashtirish va ustidan chalish.",
+  "notes.doneHint": "MIDI fayl mediatekada yozuv yonida. «Materiallar»da — nota va tabulatura, luperda — partiyalar: tahrirlash, tovushni almashtirish va ustidan chalish.",
   "stems.hq": "Takomillashgan ajratish",
   "stems.hqHint": "Bitta oʻrniga uch oʻtish: yoʻlak chetlari tozaroq, vaqt 4,5 barobar koʻp. Birinchi versiya saqlanadi.",
   "stems.improve": "Takomillashtirish · ≈ {t}",
@@ -256,6 +256,7 @@
   "pv.text": "Matn",
   "pv.chords": "Akkordlar",
   "pv.click": "Yozuv zarblari boʻyicha chertish",
+  "pv.params": "Ijro parametrlari",
   "pv.bar": "{n}-takt",
   "pv.inBeats": [
     "{n} zarbdan keyin",
@@ -441,5 +442,12 @@
   "sp.app": "Ilova tovushi",
   "sp.capturing": "Ilova tovushi olinmoqda: 10 soniya…",
   "sp.silent": "Hech narsa ijro etilmayapti: pedni yoqib, qayta urining",
-  "sp.appBtn": "Ilova tovushi tahlili"
+  "sp.appBtn": "Ilova tovushi tahlili",
+  "lib.opts": "Koʻrsatish va saralash",
+  "lib.show": "Koʻrsatish",
+  "shareDots": "Ulashish…",
+  "share.asIs": "Boricha",
+  "pv.more": "Yana",
+  "shareApp": "Ilova orqali…",
+  "fromNote": "eslatmadan"
 }

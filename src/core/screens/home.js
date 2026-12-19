@@ -10,7 +10,7 @@ import { GEMS, gemOf } from '../mastery.js';
 import { gemSec, levelUpOffer } from '../profile.js';
 import { gemCanvas, mountGems } from '../../ui/gem3d.js';
 import { trackMode } from '../session.js';
-import { isOn, makeTab, TABS_MAX, editTabs, placeTab, setFeature } from '../settings.js';
+import { isOn } from '../settings.js';
 import { weekday, dayKey } from '../time.js';
 import { modules, moduleById } from '../../modules/index.js';
 import { studyCard, studyStepRows } from './study.js';
@@ -31,9 +31,22 @@ function aiBtn(app) {
 const EDIT_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4 9.5-9.5a2 2 0 0 1 3 3L9 18z"/></svg>';
 // Маленькая кнопка «Правка экрана» сверху (слово автора 29.11.2026): блоки главной — порядок, размер, убрать; жест удержания остаётся
 const editBtn = (app) => (app.store.state.settings.toolsOnly || app.store.state.settings.uiStyle === 'mono' ? '' : '<button class="hpomo hedit' + (EDIT ? ' on' : '') + '" data-act="homeedit" aria-label="' + esc(t('lay.edit')) + '" title="' + esc(t('lay.edit')) + '">' + EDIT_IC + '</button>');
-const leftBtns = (app) => editBtn(app) + pomoBtn(app) + aiBtn(app);
+// Шапка как в старом iOS (разбор экранов, 14.12.2026): справа два разных значка вместо трёх одинаковых кружков — лицо маскота (чат)
+// и «⋯» (правка экрана, помодоро). Идущий помодоро остаётся на виду кольцом с минутами — его касание открывает таймер
+const MORE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>';
+const canEdit = (app) => !app.store.state.settings.toolsOnly && app.store.state.settings.uiStyle !== 'mono';
+const canPomo = (app) => { const st = app.store.state.settings; return !!moduleById('timer') && isOn(st, 'timer') && !st.toolsOnly; };
+const moreBtn = (app) => (EDIT ? editBtn(app) : canEdit(app) || canPomo(app) ? '<button class="hpomo hmore" data-act="homemore" aria-haspopup="menu" aria-label="' + esc(t('home.more')) + '" title="' + esc(t('home.more')) + '">' + MORE_IC + '</button>' : '');
+const leftBtns = (app) => (app.pomodoro && app.pomodoro.active() ? pomoBtn(app) : '') + aiBtn(app) + moreBtn(app);
 // Помодоро и чат — справа в шапке (слово автора 25.11.2026: не рядом с профилем); профиль слева, логотип по центру
 const headRight = (app) => '<div class="tbr">' + leftBtns(app) + '</div>';
+// Меню «⋯» в шапке главной: «Правка экрана» и «Помодоро»
+export function homeMoreMenu(app, btn, { edit, pomo }) {
+  const items = [];
+  if (canEdit(app)) items.push({ icon: EDIT_IC, label: t('lay.edit'), run: edit });
+  if (canPomo(app)) items.push({ icon: moduleById('timer').icon, label: t('ses.pomo'), run: pomo });
+  if (items.length) holdMenu(btn, items, t('home.more'));
+}
 
 function pomoBtn(app) {
   const st = app.store.state.settings, po = app.pomodoro, m = moduleById('timer');
@@ -336,6 +349,18 @@ export function homeHTML(app) {
     '<button class="days hdays" data-pp="stats" aria-label="' + esc(t('home.stats')) + '">' + WD.map((d, i) => dayCell(d, i, w.per[i], cats[i], daily, i === today ? ' today' : '', w.per[i] > 0 ? 'done' : wp.off[i] ? 'off' : plan[i] ? 'plan' : 'rest',
       w.per[i] ? fmtDur(w.per[i]) : wp.off[i] ? offText(wp.off[i]) : plan[i] ? t('home.dayPlan') : t('home.dayRest'))).join('') + '</button>' +
     (wp.now ? '<button class="hlink" data-pp="stats">' + esc(offText(wp.now)) + ' ›</button>' : '') + '</div>';
+  // Карточка недели — одна цель касания (разбор экранов, 14.12.2026): вся карточка открывает экран «Неделя» (weekSheet), где
+  // собраны цель и дни, статистика, камень, ударный режим и календарь. Внутренние кнопки остаются для вида, но касание
+  // и клавиатура идут в одну кнопку поверх карточки. В правке главной — как было (там касания блоков всё равно не работают)
+  if (!plain && !EDIT) {
+    P.week = P.week.replace(/<button (?![^>]*data-hbe)/g, '<button tabindex="-1" aria-hidden="true" ').replace(/role="button" tabindex="0"/g, 'aria-hidden="true"')
+      .replace(/<\/div>$/, '<button class="hwgo" data-act="week" aria-label="' + esc(t('wk.aria', { t: fmtDur(w.total), g: fmtDur(goal) })) + '"><i aria-hidden="true">›</i></button></div>');
+    P.week = P.week.replace('class="hcard hweek', 'class="hcard hweek hweek1');
+    // событие сегодня — одна строка под неделей, она же вход в календарь
+    const ev = todayEvents(app);
+    if (ev.length) P.week += '<button class="htodayev" data-tab="calendar" aria-label="' + esc(t('cal.title') + ': ' + t('home.todayEv', { time: ev[0].time, title: ev[0].title })) + '"><span class="hteic" aria-hidden="true">◷</span><span class="grow">' +
+      esc(t('home.todayEv', { time: ev[0].time, title: ev[0].title })) + '</span>' + (ev.length > 1 ? '<i class="hcalmore">+' + (ev.length - 1) + '</i>' : '') + '<i class="hcgo" aria-hidden="true">›</i></button>';
+  }
   P.league = gemIn ? '' : gemRow(app);
   P.reading = ''; // чтение дня — строка виджета «Сегодня» (P.study), слово автора 30.11.2026
   P.today = plain ? '' : courseHTML(app, dayGoal, dayDone); // виджет «Сегодня» — отдельный блок, по умолчанию убран
@@ -364,7 +389,8 @@ export function homeHTML(app) {
     : '<div class="hsl">' + rec.map(({ s, st: ss }) => {
       const sub = plain ? s.artist || '' : ss.last ? relDay(ss.last) + ', ' + fmtDur(ss.total) : t('home.notPlayed');
       const meta = [s.key || '', s.targetBpm || s.currentBpm || ''].filter(Boolean).join(' · ');
-      return '<div class="hsr"><button class="hsrp" data-play="' + s.id + '" aria-label="' + esc(t('home.playSong', { title: s.title })) + '">' + PLAY + '</button><button class="hsrb" data-song="' + s.id + '"><span class="g"><b>' + esc(s.title) +
+      // строка песни — одна цель (разбор экранов, 14.12.2026): касание — занятие с песней, удержание — то же меню, что в «Песнях»
+      return '<div class="hsr hsr1"><button class="hsrb" data-song="' + s.id + '" aria-label="' + esc(t('home.playSong', { title: s.title })) + '"><span class="g"><b>' + esc(s.title) +
         '</b><small>' + esc(sub) + '</small></span>' + tempoPb(s) + (meta ? '<span class="m num">' + esc(meta) + '</span>' : '') + '</button></div>';
     }).join('') + '</div>');
   // «Первое занятие за минуту» (разбор 27.11.2026): пока занятий не было — один вопрос о цели вместо россыпи кнопок;
@@ -439,7 +465,6 @@ const HI = {
   plus: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8M12 8v8"/></svg>',
   edit: '<svg viewBox="0 0 24 24"><path d="M4 7h10M4 12h16M4 17h7"/><circle cx="17" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg>',
   help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.5M12 16.8v.2"/></svg>',
-  tab: '<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 15.5h17M9.2 15.5v4M14.8 15.5v4"/></svg>',
 };
 export function toolHoldMenu(app, btn, rerender, open) {
   const st = app.store.state.settings, id = btn.dataset.openTool, m = moduleById(id);
@@ -448,34 +473,23 @@ export function toolHoldMenu(app, btn, rerender, open) {
   if (btn.closest('.mall')) { holdMenu(btn, [{ icon: HI.open, label: t('hold.open'), run: () => open(id) }, { icon: HI.help, label: t('hold.help'), run: () => showHelp(app, m) }], moduleName(m)); return; } // «Минимал»: порядок — переносом
   const onHome = !!btn.closest('.qgrid'), vis = quickList(st), i = vis.indexOf(id), inQuick = i >= 0;
   const save = (q) => { st.quick = q; app.store.settingsChanged(); rerender(); };
-  // сдвиг среди видимых: меняемся местами с соседом в полном списке (выключенные инструменты остаются на своих местах)
-  const shift = (d) => { const full = (st.quick || QUICK_DEF).slice(), a = full.indexOf(id), b = full.indexOf(vis[i + d]); [full[a], full[b]] = [full[b], full[a]]; save(full); };
+  // меню плитки — четыре строки (разбор экранов 14.12.2026): «Открыть», «В веер» / «Убрать из веера», «Инструкция», «Скрыть».
+  // Порядок — переносом (удержать и вести), на главной ещё «Вся панель»; выключить инструмент совсем — «Настройки → Модули и функции»
+  // (прежние «Левее», «Правее» и красное «Выключить инструмент» рядом с «Убрать из списка» убраны)
   const items = [{ icon: HI.open, label: t('hold.open'), run: () => open(id) }];
-  if (onHome && i > 0) items.push({ icon: HI.left, label: t('hold.left'), run: () => shift(-1) });
-  if (onHome && i < vis.length - 1) items.push({ icon: HI.right, label: t('hold.right'), run: () => shift(1) });
   if (inQuick) items.push({ icon: HI.minus, label: t('hold.unquick'), danger: onHome, run: () => save((st.quick || QUICK_DEF).filter((x) => x !== id)) });
   else items.push({ icon: HI.plus, label: t('hold.quick'), run: () => { if (vis.length >= QUICK_MAX) { toast(t('quick.max', { max: QUICK_MAX })); return; } save((st.quick || QUICK_DEF).concat(id)); toast(t('hold.added')); } });
   if (onHome) items.push({ icon: HI.edit, label: t('hold.edit'), run: () => quickEdit(app, rerender) });
-  // вкладка «Инструменты»: левее, правее, убрать из вкладки
+  items.push({ icon: HI.help, label: t('hold.help'), run: () => showHelp(app, m) });
+  // вкладка «Инструменты»: «Скрыть» — убрать из списка (вернуть — внизу вкладки, как прежде)
   if (!onHome) {
-    const T = toolsTab(st), j = T.shown.indexOf(id);
-    const tmove = (d) => { const a = T.order.indexOf(id), b = T.order.indexOf(T.shown[j + d]); [T.order[a], T.order[b]] = [T.order[b], T.order[a]]; setToolsTab(st, T); app.store.settingsChanged(); rerender(); };
-    if (j > 0) items.splice(1, 0, { icon: HI.left, label: t('hold.left'), run: () => tmove(-1) });
-    if (j >= 0 && j < T.shown.length - 1) items.splice(j > 0 ? 2 : 1, 0, { icon: HI.right, label: t('hold.right'), run: () => tmove(1) });
+    const T = toolsTab(st);
     items.push({ icon: HI.minus, label: t('tools.hide'), danger: true, run: () => { T.off.add(id); setToolsTab(st, T); app.store.settingsChanged(); rerender(); toast(t('tools.hiddenToast')); } });
   }
-  // любой инструмент — вкладкой внизу (обратно — удержание вкладки → «В инструменты»); в «Минимале» вкладок две — без этого
-  if (st.uiStyle !== 'mono') items.push({ icon: HI.tab, label: t('hold.makeTab'), run: () => {
-    const r = TAB_MODULES[id] ? (editTabs(app.store, tabIds(st), id, 'on') ? 'ok' : 'max') : makeTab(app.store, id, tabIds(st)); // «Студия», «Библия» — обратно на своё место внизу
-    if (r === 'max') toast(t('tabs.max', { max: TABS_MAX })); else { toast(t('hold.madeTab')); rerender(); }
-  } });
-  items.push({ icon: HI.help, label: t('hold.help'), run: () => showHelp(app, m) });
-  // выключить инструмент совсем (слово автора 26.11.2026: всё это — на главной, не в настройках); вернуть — «Модули и функции»
-  items.push({ icon: HI.minus, label: t('hold.off'), danger: true, run: () => { setFeature(app.store, id, false); rerender(); toast(t('hold.offToast')); } });
   holdMenu(btn, items, moduleName(m));
 }
 
-// Страница ядра («Песни», «Календарь») карточкой в «Инструментах» или значком «Минимала»: открыть, левее, правее, вниз вкладкой
+// Страница ядра («Песни», «Календарь») карточкой в «Инструментах» или значком «Минимала»: открыть, левее, правее
 function pageHoldMenu(app, btn, rerender) {
   const st = app.store.state.settings, id = btn.dataset.openTool, T = toolsTab(st), j = T.shown.indexOf(id);
   const tmove = (d) => { const a = T.order.indexOf(id), b = T.order.indexOf(T.shown[j + d]); [T.order[a], T.order[b]] = [T.order[b], T.order[a]]; setToolsTab(st, T); app.store.settingsChanged(); rerender(); };
@@ -483,7 +497,6 @@ function pageHoldMenu(app, btn, rerender) {
   if (btn.closest('.mall')) { holdMenu(btn, items, pageName(id)); return; }
   if (j > 0) items.push({ icon: HI.left, label: t('hold.left'), run: () => tmove(-1) });
   if (j >= 0 && j < T.shown.length - 1) items.push({ icon: HI.right, label: t('hold.right'), run: () => tmove(1) });
-  if (st.uiStyle !== 'mono') items.push({ icon: HI.tab, label: t('hold.makeTab'), run: () => { if (placeTab(app.store, tabIds(st), id) === 'max') toast(t('tabs.max', { max: TABS_MAX })); else { toast(t('hold.madeTab')); rerender(); } } });
   holdMenu(btn, items, pageName(id));
 }
 
@@ -521,6 +534,34 @@ export function quickEdit(app, rerender) {
       sh.update();
       rerender();
     });
+  });
+}
+
+// Экран «Неделя» (разбор экранов, 14.12.2026; как «Активность» в iOS): то, что раньше открывалось касанием разных частей
+// карточки недели, — одним списком. Настройки занятия сюда не попадают
+export function weekSheet(app) {
+  const st = app.store.state.settings, w = weekData(app.store.sessions()), wp = weekPlan(st), plan = wp.days.filter(Boolean).length, done = w.per.filter((x) => x > 0).length;
+  const WD = weekdays(), dname = WD.filter((d, i) => wp.days[i]).join(', ');
+  const s = isOn(st, 'streak') ? streakInfo(app.store.sessions(), st) : null, gem = isOn(st, 'mastery') && !homeLayout(st).off.has('league');
+  const ev = todayEvents(app);
+  const cell = (k, name, sub) => '<button class="cell" data-wk="' + k + '"><span class="grow">' + esc(name) + (sub ? '<span class="psub">' + esc(sub) + '</span>' : '') + '</span><span class="val" aria-hidden="true">›</span></button>';
+  const api = sheet(() => snav(t('wk.title')) +
+    '<div class="wkhero"><div class="num wkbig">' + esc(fmtDur(w.total) + ' ' + t('home.of', { goal: fmtDur(wp.goal) })) + '</div>' +
+    (plan ? '<div class="l2">' + esc(t('wk.days', { d: done, n: plan })) + '</div>' : '') + '</div>' +
+    '<div class="group">' + cell('goal', t('wk.goal'), fmtDur(wp.goal) + (dname ? ' · ' + dname : '')) + cell('stats', t('wk.stats'), t('wk.statsSub')) + '</div>' +
+    (gem || s ? '<div class="hdr">' + esc(t('wk.awards')) + '</div><div class="group">' + (gem ? cell('stone', t('stone.title'), fmtDur(leagueHours(app) * 3600)) : '') + (s ? cell('streak', t('streak.title'), tn('streak.weeks', s.weeks)) : '') + '</div>' : '') +
+    '<div class="hdr">' + esc(t('home.today')) + '</div><div class="group">' + cell('cal', t('cal.title'), ev.length ? ev.map((e) => e.time + ' ' + e.title).join(' · ') : t('wk.calNone')) + '</div>');
+  if (!api || !api.el) return;
+  api.el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-wk]');
+    if (!b) return;
+    const k = b.dataset.wk;
+    api.close();
+    if (k === 'goal' && app.openPanel) app.openPanel('week');
+    else if (k === 'stats' && app.openPanel) app.openPanel('stats');
+    else if (k === 'stone') stoneSheet(app);
+    else if (k === 'streak') streakSheet(app);
+    else if (k === 'cal' && app.go) app.go('calendar');
   });
 }
 

@@ -18,7 +18,10 @@ import { sendFile, SHARE_IC } from './share.js';
 
 export const REC_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/></svg>';
 
-export const recButtonHTML = (cls = '') => icb('data-tv="rec"', REC_ICON, t('rec.start'), 'sm tvrec ' + cls);
+// У инструмента со своей записью (manifest.ownRec: студия — ● транспорта пишет в дорожку) общая кнопка подписана «Запись звука приложения»,
+// чтобы две ● на одном экране различались (разбор экранов 14.12.2026)
+const startKey = (mod) => (mod && mod.ownRec ? 'rec.startApp' : 'rec.start');
+export const recButtonHTML = (cls = '', mod = null) => icb('data-tv="rec"', REC_ICON, t(startKey(mod)), 'sm tvrec ' + cls);
 
 const pct = (v) => Math.round(v * 100) + '%';
 const slider = (k, v, min, max, step, label, txt) => '<label class="recsl"><span>' + label + '</span><input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '" data-rsl="' + k + '" aria-label="' + label + '"><b class="num" data-rslv="' + k + '">' + txt + '</b></label>';
@@ -223,7 +226,8 @@ export function bindRec(app, layer, mod, host, name) {
     const b = btn();
     if (!b) return;
     b.classList.toggle('on', !!st);
-    b.setAttribute('aria-label', t(st ? 'rec.open' : 'rec.start'));
+    const lab = t(st ? 'rec.open' : startKey(mod));
+    b.setAttribute('aria-label', lab); b.title = lab;
     let tm = b.querySelector('.rectm');
     if (st) {
       if (!tm) { tm = document.createElement('span'); tm.className = 'rectm num'; b.appendChild(tm); }

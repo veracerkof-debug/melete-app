@@ -35,6 +35,10 @@ button { background: none; border: 0; cursor: pointer; }
 .gaudio audio { width: 100%; }
 .gaudio select { min-height: 40px; border-radius: var(--r-2); border: 0; background: var(--fill); padding: 0 10px; }
 /* аккорды строкой над словами (chordsAbove): моноширинный шрифт держит аккорд над своим слогом; длинная строка — прокрутка вбок, не перенос */
+.gatt { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; }
+.gatt details { background: var(--fill); border-radius: var(--r-2); padding: 8px 12px; }
+.gatt summary { cursor: pointer; font-weight: 600; }
+.gatt p { margin: 8px 0 2px; white-space: pre-wrap; line-height: 1.45; }
 .gtext { margin: 0 -16px; padding: 0 16px; white-space: pre; overflow-x: auto; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace; font-size: var(--fs, 18px); line-height: 1.45; }
 .gtext .chd { color: var(--tint-text); font-weight: 700; }
 .gcenter { min-height: calc(100 * var(--dvh)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 16px; text-align: center; color: var(--l2); }

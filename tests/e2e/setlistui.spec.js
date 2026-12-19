@@ -29,8 +29,7 @@ test('телефон: библиотека → выбрать все → «В с
   await shot(page, 'p1-library');
   const b0 = await page.locator('button.stile3').first().boundingBox(); // выбор — удержанием (кнопки «Выбрать» нет, слово автора 01.12.2026)
   await page.mouse.move(b0.x + 40, b0.y + 20); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up();
-  await page.locator('.sfmore summary').click(); // телефон: удержание — правка песни, выбор в «Ещё»
-  await page.locator('[data-sfact]', { hasText: 'Выбрать несколько' }).click(); await page.waitForTimeout(300);
+  await page.locator('.hmenu button', { hasText: 'Выбрать несколько' }).click(); // удержание — одно меню (14.12.2026) await page.waitForTimeout(300);
   await expect(page.locator('.selbar .selt')).toContainText('1');
   await page.click('[data-act="selall"]'); await page.waitForTimeout(250);
   await expect(page.locator('.selbar .selt')).toContainText('6');
@@ -111,10 +110,10 @@ test('телефон: сцена → «Сет-листы»: переключит
   await expect(page.locator('.stage')).toHaveCount(1);
   expect(await melete.text('.sgsong.cur b')).toBe('Бог верный');
   await page.waitForTimeout(3000);
-  const btn = page.locator('.stage [data-sg="sets"]'), bb = await btn.boundingBox();
+  const btn = page.locator('.stage [data-sg="more"]'), bb = await btn.boundingBox(); // сет-листы — в «⋯» верхнего ряда (14.12.2026)
   expect(bb.width).toBeGreaterThanOrEqual(40); expect(bb.height).toBeGreaterThanOrEqual(40);
   await shot(page, 's1-stage');
-  await btn.click(); await page.waitForTimeout(600);
+  await btn.click(); await page.waitForTimeout(300); await page.locator('.hmenu button', { hasText: 'Сет-листы' }).click(); await page.waitForTimeout(600);
   await expect(page.locator('.slh')).toHaveCount(2);
   await expect(page.locator('.slh.cur')).toHaveCount(1);
   await shot(page, 's2-sets');
@@ -128,7 +127,7 @@ test('телефон: сцена → «Сет-листы»: переключит
   if (await page.locator('.slhtop').count()) { await page.keyboard.press('Escape'); await page.waitForTimeout(500); } // и окно «Сет-листы» под ним
   await expect(page.locator('.sgsong')).toHaveCount(3);
   // выбрать другой — сцена переключается на него
-  await page.click('.stage [data-sg="sets"]'); await page.waitForTimeout(600);
+  await page.click('.stage [data-sg="more"]'); await page.waitForTimeout(300); await page.locator('.hmenu button', { hasText: 'Сет-листы' }).click(); await page.waitForTimeout(600);
   await page.click('.slh:not(.cur) [data-slhopen]'); await page.waitForTimeout(900);
   expect(await melete.text('.sgsong.cur b')).toBe('Тихо я иду');
   await expect(page.locator('.sgsong')).toHaveCount(3);
@@ -145,7 +144,7 @@ test('телефон: рабочая сцена без события — «Со
   await page.click('[data-sgwgo]'); await page.waitForTimeout(900);
   await expect(page.locator('.stage')).toHaveCount(1);
   await page.waitForTimeout(3000);
-  await page.click('.stage [data-sg="sets"]'); await page.waitForTimeout(600);
+  await page.click('.stage [data-sg="more"]'); await page.waitForTimeout(300); await page.locator('.hmenu button', { hasText: 'Сет-листы' }).click(); await page.waitForTimeout(600);
   await expect(page.locator('[data-slwork]')).toBeVisible();
   await page.click('[data-slwork]'); await page.waitForTimeout(700);
   await expect(page.locator('.sleditor .slrow')).toHaveCount(2);
@@ -167,7 +166,7 @@ test('телефон: история — поиск по песне, копия 
   ].map((e) => (e.id === 'h4' ? { ...e, kind: 'goal' } : e)));
   await page.reload(); await page.waitForTimeout(1200);
   await melete.tab('library'); await page.waitForTimeout(500);
-  await page.click('[data-act="setlists"]'); await page.waitForTimeout(600);
+  await page.click('[data-seg="lseg"] [data-v="sets"]'); await page.waitForTimeout(800); // сегмент «Сет-листы» (14.12.2026)
   await expect(page.locator('.slh')).toHaveCount(3);
   await shot(page, 'h1-history');
   // «где играли „Бог верный“»
@@ -196,7 +195,7 @@ test('телефон: история — поиск по песне, копия 
   await expect(page.locator('.sleditor .slrow')).toHaveCount(2);
   expect((await stored(page)).filter((x) => x.title === '').length).toBe(1);
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  await page.click('[data-seg="lseg"] [data-v="songs"]'); await page.waitForTimeout(500);
   // карточка песни: «Играли: N раз» — прошедшие события (h1, h2), не цель и не будущие
   { const sid = await page.locator('button.stile3', { hasText: 'Бог верный' }).getAttribute('data-song'); await page.evaluate((i) => window.__melete.go('library', i), sid); } await page.waitForTimeout(600); // карточка — напрямую
   await expect(page.locator('.slplays')).toContainText('2 раза');

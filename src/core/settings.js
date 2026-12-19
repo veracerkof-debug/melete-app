@@ -246,6 +246,16 @@ export function trainSplit(st) {
   return true;
 }
 
+// Инструменты, сделанные вкладкой (settings.tabMods), пропадали из «Инструментов» и веера, а внизу не появлялись: панель
+// закреплена с 12.12.2026. Один раз (14.12.2026) возвращаем их на место. Ключ tabMods не удаляется: его читают старые копии
+export function tabModsBack(st) {
+  if (st.tabModsBack) return false;
+  st.tabModsBack = true;
+  if (!Array.isArray(st.tabMods) || !st.tabMods.length) return false;
+  st.tabMods = [];
+  return true;
+}
+
 // Раньше «Библия» вставала в конец; один раз переносим её в середину (дальше порядок — как задал человек)
 export function tabsMigrate(settings) {
   const t = settings.tabs;

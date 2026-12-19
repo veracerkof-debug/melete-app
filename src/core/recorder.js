@@ -55,13 +55,15 @@ export function createGate() {
 // app.audio.tap() — отвод звука, app.files — медиатека, app.store.state.settings.rec — настройки. Одна запись за раз.
 // spool — хранилище кусков записи (recspool.js; по умолчанию IndexedDB)
 export function createRecorder(app, { spool = idbBackend(), onDiskFail = null } = {}) {
-  let cur = null, chain = null, silentSince = 0;
+  let cur = null, chain = null, silentSince = 0, over = null;
   const subs = new Set();
   const emit = () => subs.forEach((fn) => fn(cur));
   const prefs = () => {
     const st = app.store.state.settings, p = (st.rec = { ...DEFAULT_PREFS, ...(st.rec || {}) });
     return p;
   };
+  // На время одной записи источники можно задать поверх настроек, не меняя их (блокнот: «Записать звук» — только микрофон)
+  const eff = () => (over ? { ...prefs(), ...over } : prefs());
   const meter = { db: -120, open: false, howl: null }; // уровень микрофона для листа записи
 
   // Цепочка: приложение → appGain → dest; микрофон → micGain → dest, → анализатор, → monGain → gateGain → динамики
@@ -86,7 +88,7 @@ export function createRecorder(app, { spool = idbBackend(), onDiskFail = null } 
     if (head && !headOk(head, m.type || '')) log('rec', 'запись ' + id + ': начало файла не похоже на ' + (m.type || '?') + ' — сохранена как есть', 'w');
     const rec = { id, name: m.name + '.' + extOf(m.type || ''), size: blob.size, type: blob.type, songs: m.songs || [],
       created: Date.now(), blob, kind: 'audio', ...(dur ? { dur } : {}), ...(m.video ? { video: true } : {}),
-      ...(m.tool ? { rtool: m.tool } : {}), ...(m.ses ? { ses: m.ses } : {}), ...extra }; // rtool, ses — откуда запись: инструмент и вид сессии (папки медиатеки)
+      ...(m.tool ? { rtool: m.tool } : {}), ...(m.ses ? { ses: m.ses } : {}), ...(m.extra && typeof m.extra === 'object' ? m.extra : {}), ...extra }; // rtool, ses — откуда запись: инструмент и вид сессии (папки медиатеки); extra — пометки модуля (блокнот: nb)
     try { if ((await app.files.add(rec)) === false) throw new Error(rec.unsaved ? 'нет места' : 'база недоступна'); } catch (e) { log('rec', 'запись ' + id + ' не сохранилась: ' + (e && e.message || e) + ' — куски остаются на диске', 'e'); return null; }
     await spool.drop(id).catch((e) => log('rec', 'запись ' + id + ': куски на диске не убраны — ' + (e && (e.name || e.message) || e), 'w'));
     return rec;
@@ -102,7 +104,7 @@ export function createRecorder(app, { spool = idbBackend(), onDiskFail = null } 
   }
   async function openMicNow(ch) {
     let stream;
-    const p0 = prefs(), E = engine(), want = p0.in;
+    const p0 = eff(), E = engine(), want = p0.in;
     // выбранный вход: Android — маршрут (микрофон страницы берёт звук с него), браузер — deviceId
     if (E.native) await E.route(want);
     const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(!E.native && want ? { deviceId: { exact: want } } : {}) };
@@ -129,7 +131,7 @@ export function createRecorder(app, { spool = idbBackend(), onDiskFail = null } 
       an.getFloatTimeDomainData(buf);
       let s = 0;
       for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
-      const p = prefs(), db = dbOf(Math.sqrt(s / buf.length)), g = gate.step(db, p.gate, performance.now());
+      const p = eff(), db = dbOf(Math.sqrt(s / buf.length)), g = gate.step(db, p.gate, performance.now());
       meter.db = db; meter.open = g.open;
       // сторож тишины: идёт запись с микрофона, а вход молчит до нуля (звонок, чужое приложение) — запись не трогаем, только говорим
       if (cur && p.mic) {
@@ -163,11 +165,12 @@ export function createRecorder(app, { spool = idbBackend(), onDiskFail = null } 
     try { chain.appGain.disconnect(); } catch { /* ignore */ }
     if (prefs().out) setOutput(chain.c, '');
     chain = null;
+    over = null;
   }
   // Громкости — сразу, без щелчков
   function apply() {
     if (!chain) return;
-    const p = prefs(), t = chain.c.currentTime, set = (g, v) => g.gain.setTargetAtTime(v, t, 0.03);
+    const p = eff(), t = chain.c.currentTime, set = (g, v) => g.gain.setTargetAtTime(v, t, 0.03);
     set(chain.appGain, p.app ? p.appVol : 0);
     if (chain.mic) { set(chain.mic.micGain, p.mic ? p.micVol : 0); set(chain.mic.monGain, p.mon ? p.monVol : 0); }
   }
@@ -230,13 +233,51 @@ export function createRecorder(app, { spool = idbBackend(), onDiskFail = null } 
     // Лист закрыт без записи — микрофон отпускается
     disarm() { if (!cur) teardown(); },
 
-    // opts: { tool (название), songs ([id]), video ({ stream, stop } от модуля или null) }
+    // opts: { tool (название), songs ([id]), video ({ stream, stop } от модуля или null), only ('mic' — только микрофон, без звука приложения
+    // и мониторинга, настройки не меняются), extra (пометки в запись медиатеки: { nb: id страницы блокнота, … }) }
     // → 'ok' | 'nosound' | 'unsupported' | 'empty' (оба источника выключены) | 'mic' (микрофон не дали — без него)
-    async start({ tool, songs = [], video = null, midi = null, ask = null } = {}) {
+    async start(o = {}) {
       if (cur) return 'ok';
+      over = o.only === 'mic' && !o.midi ? { app: false, mic: true, mon: false } : null;
+      if (over && chain) apply();
+      const res = await startNow(o);
+      if (!cur) { over = null; if (chain) apply(); }
+      return res;
+    },
+
+    // Остановить и сохранить в медиатеку. → запись файла или null (слишком коротко или не вышло)
+    stop() {
+      const r = cur;
+      if (!r) return Promise.resolve(null);
+      cur = null;
+      emit();
+      if (r.midi) return saveMidi(r);
+      return new Promise((done) => {
+        // запись сохраняется одним путём при любом исходе: обычная остановка; рекордер уже остановился сам (вынули
+        // микрофон — второго onstop не будет, «Стоп» висел бы); stop() бросил — микрофон иначе оставался открытым
+        let fin = false;
+        const finish = async () => {
+          if (fin) return;
+          fin = true;
+          teardown();
+          if (r.claim) r.claim.end();
+          if (r.video) r.video.stop();
+          const dur = (Date.now() - r.t0) / 1000;
+          const blob = await r.take.blob(r.type.split(';')[0]);
+          if (dur < 1 || !blob || !blob.size) { r.take.drop(); done(null); return; }
+          const rec = await saveTake(r.id, blob, { name: recName(r.tool, r.t0), type: r.type, songs: r.songs, video: !!r.video, tool: r.tool, ses: r.ses, extra: r.extra }, dur);
+          done(rec);
+        };
+        r.mr.onstop = () => { finish().catch((e) => { log('rec', 'остановка записи: ' + (e && e.message || e), 'e'); done(null); }); };
+        if (r.mr.state === 'inactive') { r.mr.onstop(); return; }
+        try { r.mr.stop(); } catch (e) { log('rec', 'рекордер не остановился: ' + (e && e.message || e) + ' — сохраняется то, что уже на диске', 'w'); r.mr.onstop(); }
+      });
+    },
+  };
+  async function startNow({ tool, songs = [], video = null, midi = null, ask = null, extra = null } = {}) {
       if (midi) { cur = { midi: [], mod: midi, mvAt: new Map(), tool, songs, t0: Date.now(), p0: performance.now() }; emit(); return 'ok'; }
       if (!canRecord()) return 'unsupported';
-      const p = prefs();
+      const p = eff();
       if (!p.app && !p.mic) return 'empty';
       if (!build()) return 'nosound';
       let res = 'ok', claim = null;
@@ -260,46 +301,16 @@ export function createRecorder(app, { spool = idbBackend(), onDiskFail = null } 
       }
       const t0 = Date.now(), rtype = mr.mimeType || type || (video ? 'video/webm' : 'audio/webm'), id = 'r' + t0.toString(36);
       // куски — сразу на диск (recspool.js): сбой или выгрузка посреди записи не уносят её целиком
-      const take = spoolTake(spool, id, { name: recName(tool, t0), type: rtype, tool, songs, t0, video: !!video, slice: SLICE }, (e) => {
+      const take = spoolTake(spool, id, { name: recName(tool, t0), type: rtype, tool, songs, t0, video: !!video, slice: SLICE, ...(extra ? { extra } : {}) }, (e) => {
         log('rec', 'запись ' + id + ': диск не принимает куски (' + (e && (e.name || e.message) || e) + ') — запись идёт в память', 'e');
         if (onDiskFail) onDiskFail(e);
       });
       mr.ondataavailable = (e) => { if (e.data && e.data.size) { take.add(e.data); } };
-      cur = { mr, take, id, video, tool, songs, t0, type: rtype, claim, ses: (app.active && app.active.type) || null };
+      cur = { mr, take, id, video, tool, songs, t0, type: rtype, claim, extra, ses: (app.active && app.active.type) || null };
       mr.start(SLICE);
       emit();
       return res === 'ok' ? 'ok' : res;
-    },
-
-    // Остановить и сохранить в медиатеку. → запись файла или null (слишком коротко или не вышло)
-    stop() {
-      const r = cur;
-      if (!r) return Promise.resolve(null);
-      cur = null;
-      emit();
-      if (r.midi) return saveMidi(r);
-      return new Promise((done) => {
-        // запись сохраняется одним путём при любом исходе: обычная остановка; рекордер уже остановился сам (вынули
-        // микрофон — второго onstop не будет, «Стоп» висел бы); stop() бросил — микрофон иначе оставался открытым
-        let fin = false;
-        const finish = async () => {
-          if (fin) return;
-          fin = true;
-          teardown();
-          if (r.claim) r.claim.end();
-          if (r.video) r.video.stop();
-          const dur = (Date.now() - r.t0) / 1000;
-          const blob = await r.take.blob(r.type.split(';')[0]);
-          if (dur < 1 || !blob || !blob.size) { r.take.drop(); done(null); return; }
-          const rec = await saveTake(r.id, blob, { name: recName(r.tool, r.t0), type: r.type, songs: r.songs, video: !!r.video, tool: r.tool, ses: r.ses }, dur);
-          done(rec);
-        };
-        r.mr.onstop = () => { finish().catch((e) => { log('rec', 'остановка записи: ' + (e && e.message || e), 'e'); done(null); }); };
-        if (r.mr.state === 'inactive') { r.mr.onstop(); return; }
-        try { r.mr.stop(); } catch (e) { log('rec', 'рекордер не остановился: ' + (e && e.message || e) + ' — сохраняется то, что уже на диске', 'w'); r.mr.onstop(); }
-      });
-    },
-  };
+  }
   setStopper('recorder', () => api.stop()); // запись поверх чужой сначала сохранит эту
   return api;
 }

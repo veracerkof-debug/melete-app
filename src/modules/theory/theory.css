@@ -220,3 +220,16 @@
 .swrap .kclab .seg button{min-height:32px}
 .swrap .kcinp,.swrap .kccapo{min-height:40px;height:40px}
 .swrap .bklink{min-height:40px}
+/* «C мажор ▾» во всех размерах окна (разбор экранов 14.12.2026): кнопка выбора тоники и лада, рядом — шаги и текущий вид */
+.tpick b{font-weight:700}
+.shead2.sfull .tpick{flex:0 1 auto;min-width:120px}
+.shead2 .ssteps{flex:1;min-width:0;font-size:13px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tpbtn.tvw{flex:none;display:inline-flex;align-items:center;gap:6px;padding:0 12px}
+.tpbtn.tvw svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tpbtn.tvw span{color:inherit;font-size:14px}
+.tpbtn.tvw.ic span{display:none}
+.vq .tpick,.vs .tpick{flex:0 1 auto;max-width:100%}
+/* шторка выбора: 12 тоник кругом, в середине — что выбрано */
+.tpring{position:relative;width:min(260px,80vw);aspect-ratio:1;margin:4px auto 14px}
+.tpring .pill{position:absolute;transform:translate(-50%,-50%);min-width:44px;min-height:44px;padding:0 6px}
+.tpring .tpcur{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:17px;text-align:center;max-width:46%}

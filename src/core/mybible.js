@@ -4,18 +4,11 @@
 // и прочие таблицы (комментарии, словари) — пропускаются. В тексте убирается разметка: номера Стронга <S>,
 // морфология <m>, сноски <f>, примечания <n>, заголовки <h>; слова Христа <J> и курсив остаются текстом.
 // Нумерация псалмов — как в самом модуле (в русских — синодальная, в английских — по еврейскому тексту).
-import { BOOKS } from './bible.js';
+import { BOOKS, NUM_OF, CODE_OF } from './bible.js';
 import { sqlite } from './songimport.js';
 
-const NUMS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 190, 220, 230, 240, 250, 260, 290, 300, 310, 330, 340, 350,
-  360, 370, 380, 390, 400, 410, 420, 430, 440, 450, 460, 470, 480, 490, 500, 510, 520, 530, 540, 550, 560, 570, 580, 590, 600, 610, 620,
-  630, 640, 650, 660, 670, 680, 690, 700, 710, 720, 730];
-const ORDER = ['GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', 'JDG', 'RUT', '1SA', '2SA', '1KI', '2KI', '1CH', '2CH', 'EZR', 'NEH', 'EST', 'JOB', 'PSA', 'PRO',
-  'ECC', 'SOL', 'ISA', 'JER', 'LAM', 'EZE', 'DAN', 'HOS', 'JOE', 'AMO', 'OBA', 'JON', 'MIC', 'NAH', 'HAB', 'ZEP', 'HAG', 'ZEC', 'MAL',
-  'MAT', 'MAR', 'LUK', 'JOH', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHI', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB',
-  'JAM', '1PE', '2PE', '1JO', '2JO', '3JO', 'JUD', 'REV'];
-export const NUM_OF = Object.fromEntries(ORDER.map((c, i) => [c, NUMS[i]]));
-export const CODE_OF = Object.fromEntries(ORDER.map((c, i) => [NUMS[i], c]));
+// Номера книг MyBible — в bible.js (лёгкий файл: их берут и чистые функции ссылок без SQLite)
+export { NUM_OF, CODE_OF };
 
 // Текст стиха без разметки MyBible
 export function cleanVerse(s) {

@@ -241,3 +241,18 @@ html:has(.sleditor) .toast.act{top:auto;bottom:calc(150px + env(safe-area-inset-
 .slhsongs li{display:flex;gap:8px;align-items:baseline;min-width:0}
 @media (max-width:360px){.slnew span{display:none}.slnew{width:44px;padding:0;justify-content:center}}
 .slhtop .slsearch input::placeholder{text-overflow:ellipsis}
+/* Вложения к песне (места Писания и заметки, 14.12.2026): значок-скрепка с числом в строке песни и шторка «Вложения» */
+.slattb{flex:none;display:inline-flex;align-items:center;gap:3px;min-width:40px;height:40px;margin-right:6px;padding:0 8px;border-radius:var(--r-3);background:transparent;color:var(--tint-text,var(--tint));font-size:var(--fs-3);font-weight:700}
+.slattb svg,.slatts .slb svg,.slattbtn svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.slattl{display:flex;flex-direction:column;gap:8px}
+.slattc{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:var(--r-3);background:var(--fill)}
+.slattc .slfld{background:var(--bg2,var(--bg))}
+.slatth{display:flex;align-items:center;gap:6px;min-width:0}
+.slatth b{flex:1;min-width:0;font-size:var(--fs-5);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slatth .slfld{flex:1;min-width:0}
+.slatth .slxic{margin-right:4px}
+.slattx{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:var(--l2)}
+.slattx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.slattp{max-height:40vh;overflow:auto;font-family:Georgia,"Noto Serif",serif;font-size:var(--fs-5);line-height:1.5}
+.slattp p{margin:0 0 .5em}
+.slattp sup{font-size:.65em;font-weight:700;color:var(--tint-text,var(--tint));margin-right:.2em}

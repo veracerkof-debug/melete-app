@@ -6,6 +6,7 @@
 import { liveEvents, newEvent, saveEvent } from './calendar.js';
 import { itemOf, setItem, moveSong, setSongs } from './stage.js';
 import { saveSong, emptySong } from './library.js';
+import { keyLabel } from '../music/transpose.js';
 
 const DAY = 86400000;
 const clampBpm = (v) => Math.max(20, Math.min(300, Math.round(+v || 0)));
@@ -19,12 +20,12 @@ export function setlistsOf(state, now = Date.now()) {
   return next.concat(past).map((e) => ({ id: e.id, title: e.title || '', start: at(e), n: (e.songs || []).length }));
 }
 
-// Песни сет-листа для метронома: темп (свой в сет-листе или по песне), размер, целевой и «как играю»
+// Песни сет-листа для метронома: темп (свой в сет-листе или по песне), размер, целевой и «как играю»; key — тональность пункта (с выбором и сдвигом) для блокнота
 export function entriesOf(ev, songById) {
   return setSongs(ev, songById).map((s) => {
     const it = itemOf(ev, s), o = ((ev.stage || {})[s.id]) || {}, m = s.metro || {};
     const num = +o.num || +m.num || 0, den = +o.den || +m.den || 0;
-    return { songId: s.id, title: s.title, artist: s.artist || '', bpm: it.bpm || 0, own: o.bpm != null, num: num && den ? num : 0, den: num && den ? den : 0,
+    return { songId: s.id, title: s.title, artist: s.artist || '', key: it.key ? keyLabel(it.key) : '', bpm: it.bpm || 0, own: o.bpm != null, num: num && den ? num : 0, den: num && den ? den : 0,
       target: +s.targetBpm || 0, current: +s.currentBpm || 0 };
   });
 }

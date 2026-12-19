@@ -20,7 +20,7 @@ export function songKey(song) {
   return d.length ? (tonicIsMinor(d) ? { pc: 9, minor: true, sharp: null, assumed: true } : { pc: 0, minor: false, sharp: null, assumed: true }) : null;
 }
 
-const clampBpm = (v) => Math.max(20, Math.min(300, Math.round(+v || 0)));
+export const clampBpm = (v) => Math.max(20, Math.min(300, Math.round(+v || 0)));
 export const TR_MAX = 6;
 // Капо: аккорды показываются формами на capo ладов ниже, звучит та же тональность (у песни — song.capo, в сет-листе — своё)
 export const CAPO_MAX = 7;
