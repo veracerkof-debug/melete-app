@@ -38,7 +38,7 @@ export const mutedStrings = (name) => { const f = shapeFor(name) || []; return f
 export const openStrings = (name) => { const f = shapeFor(name) || []; return f.map((x, i) => (x === 0 ? 6 - i : 0)).filter(Boolean); };
 export const midisOf = (name) => { const f = shapeFor(name); return f ? notesOf(f).filter((m) => m != null) : []; };
 
-export const diagram = (name) => { const f = shapeFor(name); return f ? chordSVG(f, { fingers: FINGERS[name] || null }) : ''; };
+export const diagram = (name, strings = false) => { const f = shapeFor(name); return f ? chordSVG(f, { fingers: FINGERS[name] || null, strings }) : ''; };
 
 // Список карточек: ctx — модуль (t, ui)
 export function libraryHTML(ctx) {
@@ -53,7 +53,7 @@ export function libraryHTML(ctx) {
 export function detailHTML(ctx, name) {
   const { t, ui } = ctx, rows = fingerRows(name), mute = mutedStrings(name), open = openStrings(name);
   const line = (r) => '<li><b class="bcf">' + r.finger + '</b><span>' + ui.esc(r.barre ? t('bc.fbarre', { f: r.fret, a: r.from, b: r.to }) : t('bc.fin', { s: r.string, f: r.fret })) + '</span></li>';
-  return ui.snav(labelOf(name)) + '<div class="bcdet"><div class="bcword">' + ui.esc(t('bc.w.' + idOf(name))) + '</div><div class="bcbig">' + diagram(name) + '</div>' +
+  return ui.snav(labelOf(name)) + '<div class="bcdet"><div class="bcword">' + ui.esc(t('bc.w.' + idOf(name))) + '</div><div class="bcbig">' + diagram(name, true) + '</div>' +
     '<div class="bchd">' + ui.esc(t('bc.fingers')) + '</div><ul class="bcfl">' + rows.map(line).join('') + '</ul>' +
     (open.length ? '<p class="bcnote"><b>○</b> ' + ui.esc(t('bc.open', { s: open.join(', ') })) + '</p>' : '') +
     (mute.length ? '<p class="bcnote"><b>×</b> ' + ui.esc(t('bc.mute', { s: mute.join(', ') })) + '</p>' : '') +

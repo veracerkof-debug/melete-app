@@ -1,5 +1,5 @@
 // Схема аккорда гитары (SVG) — общая для главной новичка и тренажёра аккордов. Классы .bgcd-* — в ui/screens.css.
-// opts.mark — номера струн (1 — тонкая … 6 — низкая), которые подсветить (не звучат), opts.ok — струны, что звучат верно.
+// opts.strings — подписи строя под схемой (E A D G B e). opts.mark — номера струн (1 — тонкая … 6 — низкая), которые подсветить (не звучат), opts.ok — струны, что звучат верно.
 // Схема аккорда (гитара, 6 значений от низкой струны: null — глушить, 0 — открытая, n — лад) → SVG-строка; цвета — классами .bgcd-*
 export function chordSVG(frets, opts = {}) {
   // Стандартная «вертикальная» схема, как в сборниках аккордов: струны — вертикали (слева низкая, справа тонкая), лады — горизонтали,
@@ -7,7 +7,7 @@ export function chordSVG(frets, opts = {}) {
   // Пропорция узкая и высокая (~3:4), 4 лада (5 — если зажим шире), кружки крупнее, номера пальцев внутри (opts.fingers).
   const pressed = frets.filter((f) => f > 0), lo = pressed.length ? Math.min(...pressed) : 1, hi = pressed.length ? Math.max(...pressed) : 1;
   const base = hi > 4 ? lo : 1, N = hi - base + 1 > 4 ? 5 : 4;
-  const W = 140, L = 30, R = 120, T = 36, gx = (R - L) / 5, gy = 26, B = T + N * gy, H = B + 12, r = 9;
+  const W = 140, L = 30, R = 120, T = 36, gx = (R - L) / 5, gy = 26, B = T + N * gy, H = B + (opts.strings ? 26 : 12), r = 9;
   const bad = (i) => ((opts.mark || []).includes(6 - i) ? ' bad' : '');
   const fg = opts.fingers || null, X = (i) => L + i * gx, Y = (f) => T + (f - base + 0.5) * gy;
   let s = '<svg class="bgcd" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
@@ -33,6 +33,7 @@ export function chordSVG(frets, opts = {}) {
       if (fg && fg[i]) s += '<text class="bgcd-t" x="' + x + '" y="' + (Y(f) + 4) + '" text-anchor="middle">' + fg[i] + '</text>'; // номер пальца (1 — указательный … 4 — мизинец)
     }
   });
+  if (opts.strings) ['E', 'A', 'D', 'G', 'B', 'e'].forEach((n, i) => { s += '<text class="bgcd-l" x="' + X(i) + '" y="' + (B + 17) + '" text-anchor="middle">' + n + '</text>'; }); // строй под схемой
   if (base > 1) s += '<text class="bgcd-n" x="' + (L - 9) + '" y="' + (T + gy * 0.5 + 4.5) + '" text-anchor="end">' + base + '</text>';
   return s + '</svg>';
 }

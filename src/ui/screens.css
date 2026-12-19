@@ -1190,7 +1190,7 @@ html.desk .hstart .hfree{min-height:64px}
 .bgdia{margin:10px auto 6px;max-width:150px}.bgcd{width:100%;height:auto;display:block}
 .bgcd-f,.bgcd-s{stroke:var(--l2);stroke-width:1.2;opacity:.7}.bgcd-f.nut{stroke:var(--ink);stroke-width:5;opacity:1}
 .bgcd-s.bad{stroke:var(--red);stroke-width:2.4;opacity:1}.bgcd-d.bad{fill:var(--red)}.bgcd-o.bad{stroke:var(--red);stroke-width:2.6}
-.bgcd-d,.bgcd-b{fill:var(--tint)}.bgcd-o{fill:none;stroke:var(--ink);stroke-width:1.8}.bgcd-m{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round}.bgcd-n{fill:var(--ink);font-size:13px;font-weight:700}.bgcd-t{fill:var(--on-tint);font-size:12px;font-weight:700;pointer-events:none}
+.bgcd-d,.bgcd-b{fill:var(--tint)}.bgcd-o{fill:none;stroke:var(--ink);stroke-width:1.8}.bgcd-m{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round}.bgcd-n{fill:var(--ink);font-size:13px;font-weight:700}.bgcd-l{fill:var(--l2);font-size:11px;font-weight:600}.bgcd-t{fill:var(--on-tint);font-size:12px;font-weight:700;pointer-events:none}
 .bgchips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0 4px}
 .bgchips button{min-height:40px;min-width:44px;padding:0 12px;border:0;border-radius:var(--r-4);background:var(--fill);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
 .bgchips button[aria-pressed="true"]{background:var(--tint);color:var(--on-tint)}
