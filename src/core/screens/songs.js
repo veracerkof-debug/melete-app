@@ -411,7 +411,7 @@ export function songForm(app, id, onSaved, actions = []) {
     '<div class="hdr">' + t('form.target') + '</div><div class="group"><label class="cell"><span>' + t('form.target') + '</span><input class="inp num" name="targetBpm" type="number" inputmode="numeric" min="20" max="300" placeholder="—" value="' + esc(s.targetBpm ?? '') + '"></label></div>' +
     // Темп и тональность по записи — на устройстве: привязанные к песне файлы или любой файл (он ещё и ложится в медиатеку и в песню)
     '<div class="hdr">' + t('an.title') + '</div><div class="group">' + songAudio(app, id).map((f) => '<button type="button" class="cell act" data-an="' + esc(f.id) + '"><span class="grow" style="text-align:left">' + esc(f.name) + '</span></button>').join('') +
-    '<label class="cell act"><span class="grow">' + t('an.pick') + '</span><input type="file" accept="audio/*" data-anfile hidden></label></div>' +
+    '<label class="cell act"><span class="grow">' + t('an.pick') + '</span><input type="file" accept="audio/*,.m4a,.aac,.opus,.ogg,.oga,.flac,.wav,.aif,.aiff,.mka,.wma,.amr,.3gp,.weba,.mp2" data-anfile hidden></label></div>' +
     '<div id="anres"></div><p class="ftr">' + t('an.note') + '</p>' +
     (actions.length ? '<div class="group">' + actions.map((x, i) => '<button type="button" class="cell act' + (x.danger ? ' danger' : '') + '" data-sfact="' + i + '">' + esc(x.label) + '</button>').join('') + '</div>' : '') +
     '</details></form>';

@@ -30,14 +30,14 @@ test('медиатека: шапка, «⋯» с фильтрами и сорт�
   // строка: тональность значком справа, в подписи нет темпа и тайм-кодов
   const r1 = page.locator(P + '.mlrow', { has: page.locator('[data-id="r1"]') });
   await expect(r1.locator('.mlkey')).toHaveText('G');
-  await expect(r1.locator('.mltxt small')).not.toContainText('92');
+  await expect(r1.locator('.mltxt small')).toContainText('92');
   await expect(r1.locator('.mltxt small')).not.toContainText('тайм-код');
   await expect(page.locator(P + '.mlrow', { has: page.locator('[data-id="r2"]') }).locator('.mlkey')).toHaveCount(0);
   // «⋯»: сортировка по имени — «Альфа» первой
   await expect(page.locator(P + '.mlist .mlrow').first()).toContainText('Бета');
   await melete.click(P + '[data-x="mlopts"]'); await page.waitForTimeout(400);
   await expect(page.locator('.sheet [data-of]')).toHaveCount(3);
-  await expect(page.locator('.sheet [data-os]')).toHaveCount(4);
+  await expect(page.locator('.sheet [data-os]')).toHaveCount(6);
   await expect(page.locator('.sheet [data-otrash]')).toHaveCount(1);
   await melete.click('.sheet [data-os="name"]'); await page.waitForTimeout(300);
   await expect(page.locator(P + '.mlist .mlrow').first()).toContainText('Альфа');

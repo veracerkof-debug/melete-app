@@ -450,5 +450,8 @@
   "share.asIs": "As is",
   "pv.more": "More",
   "shareApp": "Via an app…",
-  "fromNote": "from a note"
+  "fromNote": "from a note",
+  "s.key": "By key",
+  "s.bpm": "By tempo",
+  "bpmN": "{n} bpm"
 }

@@ -449,5 +449,8 @@
   "share.asIs": "Boricha",
   "pv.more": "Yana",
   "shareApp": "Ilova orqali…",
-  "fromNote": "eslatmadan"
+  "fromNote": "eslatmadan",
+  "s.key": "Ton boʻyicha",
+  "s.bpm": "Temp boʻyicha",
+  "bpmN": "{n} urish/daq"
 }

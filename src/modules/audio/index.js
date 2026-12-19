@@ -612,6 +612,11 @@ function stemsSheet() {
 const anaTxt = (x) => { const a = x.ana; if (!a) return ''; return [a.pc != null ? keyName(a.pc, a.minor) : '', a.bpm ? '♩ ' + a.bpm + (a.bpb ? ' · ' + a.bpb + '/4' : '') : ''].filter(Boolean).join(' '); };
 const stemsTxt = (x) => { if (x.stem) return ''; const n = stemsFor(x).length; return n ? ctx.tn('stemsN', n) : ''; };
 // Тональность записи значком справа в строке медиатеки (правило 12.12.2026: главное значение — значком, не в подписи)
+// Сортировка по тональности (до, до♯… — мажор перед минором одной ноты; без разбора — в конец) и по темпу (медленные первыми)
+const keyRank = (x) => { const a = x.ana; return a && a.pc != null ? a.pc * 2 + (a.minor ? 1 : 0) : 99; };
+const byKey = (a, b) => keyRank(a) - keyRank(b) || a.name.localeCompare(b.name);
+const bpmOf = (x) => { const b = x.ana && x.ana.bpm; return b > 0 ? Math.round(b) : 0; };
+const byBpm = (a, b) => (bpmOf(a) || 9999) - (bpmOf(b) || 9999) || a.name.localeCompare(b.name);
 const keyBadge = (x) => { const a = x.ana; return a && a.pc != null ? '<span class="mlkey num" aria-label="' + esc(ctx.t('key.title') + ': ' + keyName(a.pc, a.minor)) + '">' + keyName(a.pc, a.minor) + '</span>' : ''; };
 // Всё о файле одной строкой — в шапке меню файла: длительность, тональность и темп, дорожки, размер, форматы, тайм-коды
 const fileFacts = (x) => { const vs = variantsOf(x), mk = (x.marks || []).length;
@@ -1106,7 +1111,7 @@ const cantWhy = (f) => (f && f.unsaved ? 'cantPlayUnsaved' : f && (f.size || (f.
 function remoteStep(d) {
   let list = tracks().slice();
   if (ML.q) { const q = foldQ(ML.q); list = list.filter((x) => foldQ(x.name).includes(q)); }
-  const so = { date: (a, b) => (b.created || 0) - (a.created || 0), name: (a, b) => a.name.localeCompare(b.name, ctx.lang()), size: (a, b) => (b.size || 0) - (a.size || 0), dur: (a, b) => (b.dur || 0) - (a.dur || 0) };
+  const so = { date: (a, b) => (b.created || 0) - (a.created || 0), name: (a, b) => a.name.localeCompare(b.name, ctx.lang()), size: (a, b) => (b.size || 0) - (a.size || 0), dur: (a, b) => (b.dur || 0) - (a.dur || 0), key: byKey, bpm: byBpm };
   list.sort(so[ML.sort] || so.date);
   if (!list.length) return;
   const i = AU.cur ? list.findIndex((x) => x.id === AU.cur.id) : -1, x = list[(i + d + list.length) % list.length];
@@ -1147,7 +1152,7 @@ function libHTML() {
   if (ff === 'this') list = list.filter((x) => inSong(x, sess));
   else if (ML.f === 'songs') list = list.filter((x) => fileSongs(x).length);
   else if (ML.f === 'free') list = list.filter((x) => !fileSongs(x).length);
-  const so = { date: (a, b) => (b.created || 0) - (a.created || 0), name: (a, b) => a.name.localeCompare(b.name, ctx.lang()), size: (a, b) => (b.size || 0) - (a.size || 0), dur: (a, b) => (b.dur || 0) - (a.dur || 0) };
+  const so = { date: (a, b) => (b.created || 0) - (a.created || 0), name: (a, b) => a.name.localeCompare(b.name, ctx.lang()), size: (a, b) => (b.size || 0) - (a.size || 0), dur: (a, b) => (b.dur || 0) - (a.dur || 0), key: byKey, bpm: byBpm };
   list.sort(so[ML.sort] || so.date);
   const all = tracks(), tot = all.reduce((s, x) => s + (x.size || 0), 0), totd = all.reduce((s, x) => s + (x.dur || 0), 0), sel = ML.sel;
   if (sel) [...sel].forEach((id) => { if (!ctx.files.get(id)) sel.delete(id); });
@@ -1180,7 +1185,7 @@ function libHTML() {
       // подпись — два значения: длительность · песня (разбор экранов 14.12.2026); тональность — значком справа (правило 12.12);
       // темп, дорожки, размер, форматы и тайм-коды — в шапке меню файла (fileFacts)
       const info = (x.nb ? '<span class="mlnb">' + esc(t('fromNote')) + '</span> · ' : '') + (mtm ? mtSub(x, mtInfo(x, stemsFor(x)).n, t, ctx.tn, [x.dur ? fmtT(x.dur) : '', sn.join(', ')])
-        : [x.dur ? fmtT(x.dur) : '', sn.join(', ')].filter(Boolean).join(' · ')); // nb — записано в заметке
+        : [x.dur ? fmtT(x.dur) : '', bpmOf(x) ? t('bpmN', { n: bpmOf(x) }) : '', sn.join(', ')].filter(Boolean).join(' · ')); // nb — записано в заметке; темп — из разбора записи (19.12.2026)
       const kb = keyBadge(x);
       if (sel) {
         const on = sel.has(x.id);
@@ -1852,7 +1857,7 @@ function optsSheet() {
     const row = (attr, on, label) => '<button class="cell act" ' + attr + ' aria-pressed="' + on + '"><span class="grow">' + esc(label) + '</span>' + (on ? ui.icons.check : '') + '</button>';
     return ui.snav(t('lib.opts')) + '<div class="hdr">' + esc(t('lib.show')) + '</div><div class="group">' +
       (sess ? ['this'] : []).concat(['all', 'songs', 'free']).map((k) => row('data-of="' + k + '"', ff === k, t('f.' + k))).join('') + '</div>' +
-      '<div class="hdr">' + esc(t('sort')) + '</div><div class="group">' + ['date', 'name', 'dur', 'size'].map((k) => row('data-os="' + k + '"', (ML.sort || 'date') === k, t('s.' + k))).join('') + '</div>' +
+      '<div class="hdr">' + esc(t('sort')) + '</div><div class="group">' + ['date', 'name', 'key', 'bpm', 'dur', 'size'].map((k) => row('data-os="' + k + '"', (ML.sort || 'date') === k, t('s.' + k))).join('') + '</div>' +
       '<div class="group" style="margin-top:16px"><button class="cell act" data-otrash><span class="grow">' + esc(t('trashTitle')) + '</span><span class="val num">' + (n || '') + '</span></button></div>';
   };
   ui.sheet(body, (el, sh) => el.addEventListener('click', (e) => {
@@ -2321,7 +2326,7 @@ export default {
     ensureEl(c);
     input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'audio/*,video/*,.zip,application/zip';
+    input.accept = 'audio/*,video/*,.zip,application/zip,.m4a,.aac,.opus,.ogg,.oga,.flac,.wav,.aif,.aiff,.mka,.wma,.amr,.3gp,.weba,.mp2,.mp4';
     input.multiple = true;
     input.hidden = true;
     input.addEventListener('change', onFile);
