@@ -93,6 +93,7 @@ const hqOf = (r) => desk && (autoHq(settings()) || !!(r.want && r.want.hq && aut
             if (cp && (f.pc !== r.ana.pc || f.minor !== r.ana.minor)) log('auto', 'тональность уточнена по аккордам: модель ' + a.key.pc + (a.key.minor ? 'm' : '') + ' → ' + f.pc + (f.minor ? 'm' : '') + ' · ' + String(r.name || r.id).slice(0, 40));
             if (cp) { r.ana.pc = f.pc; r.ana.minor = f.minor; r.ana.conf = f.conf; }
             r.ana.alt = { pc: f.alt.pc, minor: f.alt.minor };
+            log('auto', 'тональность: модель ' + a.key.pc + (a.key.minor ? 'm' : '') + ' (' + Math.round((a.key.conf || 0) * 100) + ' %)' + (cp ? ' · по аккордам' : ' · без аккордов') + ' → ' + r.ana.pc + (r.ana.minor ? 'm' : '') + ' (' + Math.round((r.ana.conf || 0) * 100) + ' %), запасная ' + f.alt.pc + (f.alt.minor ? 'm' : '') + ' · ' + String(r.name || r.id).slice(0, 40)); // чтобы «определилось неверно» читалось в журнале
           }
         } catch (e) { log('auto', 'тональность по аккордам не посчитана: ' + (e && e.message), 'w'); }
       } else {
