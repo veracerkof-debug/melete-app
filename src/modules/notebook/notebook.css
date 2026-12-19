@@ -378,3 +378,9 @@ mark.hl{border-radius:var(--r-1);color:inherit;padding:0 1px}
 .nbtn{background:none;padding:0 var(--sp-1);color:var(--l2);font-size:var(--fs-3)}
 .nbta{opacity:.4}
 .nb[data-wide="0"] .nbtr:not(.cur) .nbta{opacity:0}
+
+/* открыт документ: нижняя полоса вкладок убрана (на телефоне), заголовок без рамки фокуса, значок связи сет-листа */
+.nbtitle,.nbtitle:focus,.nbtitle:focus-visible{outline:none;box-shadow:none}
+.nbsetx.live svg{width:16px;height:16px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nbsetx.live{padding:4px}
+.nbkeyrow{padding:var(--sp-3) var(--sp-4);border-radius:var(--r-2);background:var(--fill);margin-bottom:var(--sp-2);font:500 var(--fs-5) var(--font);color:var(--ink);overflow-wrap:anywhere}

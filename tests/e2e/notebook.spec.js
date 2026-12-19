@@ -389,3 +389,26 @@ test('блокнот: страница на 800 блоков открывает�
   expect(await page.evaluate(() => window.__melete.store.state.settings.notebook.pages[0].blocks.length)).toBe(800);
   expect(errors).toEqual([]);
 });
+
+test('блокнот: открыт документ — нижних вкладок нет; пробел не сбрасывает прокрутку; справка по знакам', async ({ page, melete, errors }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open({});
+  await melete.openTool('notebook');
+  await expect(page.locator('.tabbar')).toBeVisible(); // список страниц — с вкладками
+  await page.click('.nb [data-tpl="rehearsal"]'); await page.waitForTimeout(300);
+  await expect(page.locator('.tabbar')).toBeHidden(); // документ — без нижней полосы
+  // длинный абзац: набор пробела не кидает страницу вверх
+  await page.click('.nbb.p .nbx'); await page.waitForTimeout(200);
+  await page.keyboard.type(Array(60).fill('строка').join('\n'));
+  const sc = page.locator('[data-sc]');
+  await sc.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  const y0 = await sc.evaluate((el) => el.scrollTop);
+  await page.keyboard.type(' слово ');
+  expect(await sc.evaluate((el) => el.scrollTop)).toBeGreaterThan(y0 / 2);
+  // справка по знакам — в «⋯»
+  await page.click('[data-x="more"]'); await page.waitForTimeout(300);
+  await page.click('.sheet [data-m="keys"]'); await page.waitForTimeout(300);
+  await expect(page.locator('.sheet .nbkeyrow').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});

@@ -182,7 +182,7 @@ export function createShell(app, root) {
     let ab = root.querySelector('.arrbar');
     if (arrange.on() && !ab) { root.insertAdjacentHTML('beforeend', arrange.barHTML()); } else if (!arrange.on() && ab) ab.remove();
     const tm = tabModuleOf(app.store.state.settings, view.tab);
-    tabFree(tm === 'bible' && !document.documentElement.classList.contains('desk')); // до замера: у скрытой полосы высота 0
+    tabFree((tm === 'bible' || document.documentElement.classList.contains('nbdoc')) && !document.documentElement.classList.contains('desk')); // до замера: у скрытой полосы высота 0
     // на компьютере полоса — слева во всю высоту: снизу её нет (ui/desk.js)
     document.documentElement.style.setProperty('--tabh', (document.documentElement.classList.contains('desk') ? 0 : tabs.parentElement.offsetHeight) + 'px');
     main.classList.remove('wtools'); // «Инструменты» (tools.js) ставят его сами

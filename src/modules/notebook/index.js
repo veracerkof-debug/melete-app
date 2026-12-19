@@ -278,7 +278,7 @@ function setlistHTML(b) {
   const sub = [when, ctx.tn('songsN', sn.songs.length)].filter(Boolean).join(' · ');
   return '<div class="nbc nbset' + (gone ? ' gone' : '') + '" role="button" tabindex="0" data-sl="' + esc(b.sl) + '">' +
     '<div class="nbseth">' + I.setlist + '<div class="nbct"><b>' + esc(sn.title || T('tpl.setlist')) + '</b><span>' + esc(sub) + '</span></div>' +
-    (gone ? '<span class="nbsetx">' + esc(T('sl.gone')) + '</span>' : '<span class="nbsetx live">' + esc(T('sl.live')) + '</span>') + '</div>' +
+    (gone ? '<span class="nbsetx">' + esc(T('sl.gone')) + '</span>' : '<span class="nbsetx live" role="img" aria-label="' + esc(T('sl.live')) + '" title="' + esc(T('sl.live')) + '">' + I.link + '</span>') + '</div>' +
     (sn.songs.length ? '<ol class="nbsets">' + sn.songs.map((x) => '<li><span>' + esc(x.title) + '</span>' + (x.key ? '<i>' + esc(x.key) + '</i>' : '') + '</li>').join('') + '</ol>' : '') + '</div>';
 }
 // Звук, видео, фото заметки: файл — в медиатеке (IndexedDB), блок ссылается на него. Фото показывается сразу; звук и видео открываются в медиатеке
@@ -350,7 +350,14 @@ function renderPage() {
   root.dataset.read = read ? '1' : '0';
   applyFs(); syncTypeBtn(); autosizeAll(); updFind();
 }
+// html.tabfree — общий признак оболочки «нижних вкладок нет»; nbdoc — чтобы оболочка не сняла его при своей перерисовке (shell.js)
+function tabsOff(on) {
+  const h = document.documentElement;
+  h.classList.toggle('nbdoc', on);
+  h.classList.toggle('tabfree', on && !h.classList.contains('desk'));
+}
 function render() {
+  tabsOff(view === 'page' && !!cur()); // открыт документ — нижняя полоса вкладок убрана (место — тексту); список — с вкладками
   applySide();
   side.innerHTML = sideHTML();
   if (view !== 'graph') dropGraph();
@@ -456,7 +463,12 @@ function renderOne(id) {
   autosizeAll();
 }
 function refreshProg() { const p = cur(), el = root.querySelector('[data-prog]'); if (p && el) el.outerHTML = progHTML(p); }
-function autosize(ta) { if (!ta) return; ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
+function autosize(ta) { // высота по тексту; прокрутка страницы не сбивается (сжатие поля на миг укорачивало страницу — и её кидало вверх)
+  if (!ta) return;
+  const sc = ta.closest('[data-sc]'), y = sc ? sc.scrollTop : 0;
+  ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px';
+  if (sc && sc.scrollTop !== y) sc.scrollTop = y;
+}
 const autosizeAll = () => root.querySelectorAll('.nbt').forEach(autosize);
 const areaOf = (id) => root.querySelector('.nbt[data-t="' + CSS.escape(id) + '"]');
 function applyFs() { root.style.setProperty('--nbfs', STEPS[read ? Math.min(2, fs + 1) : fs]); }
@@ -1266,6 +1278,13 @@ function histStep(d) {
     if (!hist[k] || pageById(hist[k])) { hi = k; nav(hist[k] || null, false); return; }
   }
 }
+// Справка по знакам: какие символы в начале строки и в тексте дают заголовок, список, жирный и т. д.
+function keysSheet() {
+  const sec = (k, rows) => '<div class="nbsec">' + esc(T(k)) + '</div>' + rows.map((r) => '<div class="nbkeyrow">' + esc(T('keys.' + r)) + '</div>').join('');
+  ctx.ui.sheet(() => ctx.ui.snav(T('keys.title')) + '<div class="nbpick">' +
+    sec('keys.s1', ['h', 'li', 'ol', 'todo', 'quote', 'code', 'hint']) + sec('keys.s2', ['b', 'i', 'u', 'st', 'hl', 'lnk']) + sec('keys.s3', ['sl', 'ref', 'ch']) + '</div>', () => {});
+  log('справка по знакам открыта');
+}
 function moreSheet() {
   const p = cur();
   if (!p) return;
@@ -1277,6 +1296,7 @@ function moreSheet() {
     { id: 'md', label: T('share.md'), icon: I.share },
     { id: 'txt', label: T('share.txt'), icon: I.share },
     { id: 'graph', label: T('graph.show'), icon: I.graph },
+    { id: 'keys', label: T('keys.row'), icon: I.page },
     ...pageItems(p).map((it, i) => ({ id: 'p' + i, label: it.label, icon: it.icon, danger: it.danger, run: it.run })),
   ];
   const sizes = '<div class="nbfsr" role="group" aria-label="' + esc(T('fs.title')) + '"><span>' + esc(T('fs.title')) + '</span>' + STEPS.map((s, i) => '<button type="button" data-fs="' + i + '" class="' + (fs === i ? 'on' : '') + '" style="font-size:' + (14 + i * 4) + 'px" aria-label="' + esc(T('fs.' + i)) + '">A</button>').join('') + '</div>';
@@ -1294,6 +1314,7 @@ function moreSheet() {
       else if (k === 'imp') importSheet();
       else if (k === 'md' || k === 'txt') shareAs(p, k);
       else if (k === 'graph') openGraph(p.id);
+      else if (k === 'keys') keysSheet();
       else rows.find((r) => r.id === k).run();
     });
   });
@@ -1598,6 +1619,7 @@ export default {
   mount: mount_,
   resize(sz) { size = sz; if (root) { root.dataset.sz = sz; onResize(); } },
   unmount() {
+    tabsOff(false);
     if (voice) finishVoice('блокнот закрыт'); // запись не теряется: сохраняется в медиатеку и встаёт в заметку
     flush();
     urls.forEach((u) => { try { URL.revokeObjectURL(u); } catch { /* */ } }); urls = new Map();
