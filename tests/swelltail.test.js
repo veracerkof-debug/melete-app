@@ -18,3 +18,15 @@ describe('хвост «вдоха» (19.12.2026)', () => {
     expect(tailFeedback(100000)).toBeLessThanOrEqual(0.97);
   });
 });
+
+import { mainK } from '../src/audio/drone.js';
+describe('подмешивание второго тембра (19.12.2026)', () => {
+  it('без второго тембра основной не меняется; с ним — слева как было, справа уходит', () => {
+    expect(mainK({ sound: 'warm', s2vol: 0.9 })).toBe(1);
+    const d = (v) => ({ sound: 'warm', s2: 'glass', s2vol: v });
+    expect(mainK(d(0))).toBe(1);
+    expect(mainK(d(0.5))).toBe(1);
+    expect(mainK(d(0.75))).toBeCloseTo(0.5, 5);
+    expect(mainK(d(1))).toBe(0);
+  });
+});

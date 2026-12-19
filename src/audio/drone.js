@@ -136,6 +136,9 @@ export const NOTE_K = 0.14; // уровень одной ноты пэда (ра
 // октаву выше), «вдох» (реверс-нарастание с обрывом и хвостом зала), «мягкий переход» (дальняя тональность — дольше). Всё выключено
 // по умолчанию; поля d.s2 / d.s2vol / d.soft / d.swellLen / d.swellLoop читаются здесь, в normalizeDrone их нет (старые данные те же)
 export const s2Of = (d) => (d.s2 && d.s2 !== d.sound && d.s2 in AIRS ? d.s2 : '');
+// Подмешивание второго тембра (отчёт 19.12.2026: «не слышно, что меняется»): левая половина шкалы — второй голос нарастает к основному,
+// правая — основной (верхние слои) уходит, и на краю остаётся один второй. Раньше основной не менялся, и на слух разница пропадала
+export const mainK = (d) => (s2Of(d) ? Math.max(0, Math.min(1, 2 * (1 - s2volOf(d)))) : 1);
 export const s2volOf = (d) => (d.s2vol >= 0 && d.s2vol <= 1 ? +d.s2vol : 0.5);
 const S2_K = 0.7, S2_BRIGHT = 1.25, S2_MAX = 4; // уровень второго тембра, его яркость относительно основного, нот не больше
 // Хвост «вдоха» (19.12.2026, слово автора: «длиннющий хвост — в нём всё потеряется»): 0 — как был (зал), 1 — длинный (~20 с), 2 — огромный (~45 с).
@@ -280,9 +283,11 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440, getBpm = ()
     v.voices = [];
     v.lg = {};
     LAYERS.forEach((o) => { const g = c.createGain(); g.gain.value = layerVolOf(d, o); g.connect(tone); v.lg[o] = g; });
-        layeredNotes(d).forEach(([m, lvl, o], i) => {
-      const f = mf(m), g = c.createGain();
-      g.gain.value = lvl * NOTE_K * toneTilt(f);
+        v.mg = []; // основные голоса верхних слоёв: их уровень зависит от подмешивания второго тембра (mainK)
+    layeredNotes(d).forEach(([m, lvl, o], i) => {
+      const f = mf(m), g = c.createGain(), base = lvl * NOTE_K * toneTilt(f);
+      g.gain.value = o >= 3 ? base * mainK(d) : base;
+      if (o >= 3) v.mg.push({ g, base });
       g.connect(v.lg[o]);
       const a = airVoice(c, g, AIRS[d.sound], f, t, { width: (0.3 + d.width * 1.4) * LAYER_W[o], bright: (0.45 + d.bright * 1.1) * LAYER_B[o], fade: att ?? Math.max(2, d.fade * 1.6), uni: i === 0 ? 3 : 2, mul: { sub: subK(f) } });
       os.push(...a.srcs);
@@ -456,6 +461,7 @@ export function createDrone({ mixer, getSettings, getA4 = () => 440, getBpm = ()
         }
         if (v.hallS) v.hallS.gain.setTargetAtTime(Math.max(0.45, d.hall), now, 0.03);
         if (v.s2g) Object.values(v.s2g).forEach((sg) => smooth(sg.gain, s2volOf(d) * S2_K, now));
+        if (v.mg) v.mg.forEach((x) => smooth(x.g.gain, x.base * mainK(d), now));
         // «Air»: уже есть — громкость параметром; ещё нет — создаётся (узлы добавляются, голос не трогаем)
         if (v.air) { smooth(v.air.g.gain, d.air * 0.9, now); v.air.sg.gain.setTargetAtTime(d.air * 0.25, now, 0.03); } else if (d.air > 0.01) v.air = addAir(c, v.g, v.notes, d.air, now, v.os);
         if (v.shim) smooth(v.shim.g.gain, d.shimmer, now); else if (d.shimmer > 0.01) addShimmer(c, { ...v.d, shimmer: d.shimmer }, v.g, now, v);
