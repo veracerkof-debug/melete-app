@@ -2,7 +2,7 @@
 .chmod{display:flex;flex-direction:column;min-height:0;overflow:auto}
 .chwrap{display:flex;flex-direction:column;gap:12px;padding:10px 12px 16px}
 .chfree{display:flex;flex-direction:column;gap:12px}
-.chdia{margin:0 auto;width:min(100%,300px)}
+.chdia{margin:0 auto;width:min(100%,190px)}
 .chdia .bgcd{width:100%;height:auto}
 .chchips{display:flex;flex-wrap:wrap;gap:6px}
 .chchip{min-width:48px;min-height:44px;padding:0 12px;border-radius:var(--r-3);border:1.5px solid var(--sep);background:var(--fill);color:var(--ink);font:700 var(--fs-3) var(--font);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
@@ -33,4 +33,4 @@
 .chbpm b{min-width:2.4em;text-align:center;font-size:var(--fs-4)}
 .chmod[data-size="quarter"] .chhint,.chmod[data-size="quarter"] .chnext{display:none}
 .chmod[data-size="quarter"] .chname{font-size:clamp(28px,9vw,44px)}
-.chmod[data-size="quarter"] .chdia{width:min(100%,180px)}
+.chmod[data-size="quarter"] .chdia{width:min(100%,120px)}

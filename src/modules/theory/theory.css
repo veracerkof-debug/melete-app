@@ -241,10 +241,10 @@
 .bccard{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-3);border:0;border-radius:var(--r-4);background:var(--cell);color:var(--ink);font:inherit;min-height:44px}
 .bccard:active{transform:scale(.98)}
 .bcname{font:800 var(--fs-8) var(--font);letter-spacing:-.01em}.bcname i{font:600 var(--fs-3) var(--font);font-style:normal;color:var(--l2);margin-left:6px}
-.bccard .bgcd{width:100%;max-width:150px}
+.bccard .bgcd{width:100%;max-width:120px}
 .bcdet{padding:0 var(--sp-3) var(--sp-5)}
 .bcword{font:600 var(--fs-6) var(--font);color:var(--l2);text-align:center;margin:var(--sp-2) 0}
-.bcbig .bgcd{width:100%;max-width:300px;margin:0 auto;display:block}
+.bcbig .bgcd{width:100%;max-width:210px;margin:0 auto;display:block}
 .bcfl{list-style:none;margin:0 0 var(--sp-3);padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
 .bcfl li{display:flex;align-items:center;gap:var(--sp-3);font:500 var(--fs-6) var(--font)}
 .bcf{flex:none;width:30px;height:30px;border-radius:50%;background:var(--tint);color:var(--on-tint);display:grid;place-items:center;font:800 var(--fs-6) var(--font)}
