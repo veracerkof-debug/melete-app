@@ -347,5 +347,19 @@
   "big.ch.sus": "Sus",
   "big.ch.hmin": "♭6",
   "big.bank": "Bank sozlamalari",
-  "big.next": "Keyingi"
+  "big.next": "Keyingi",
+  "page.free": "Erkin",
+  "lay.b.lib": "Pleyer",
+  "free.folders": "Media kutubxona papkalari",
+  "free.all": "Hammasi",
+  "free.cat.songs": "Qoʻshiqlar",
+  "free.cat.mt": "Koʻp trek",
+  "free.cat.instr": "Cholgʻular",
+  "free.cat.free": "Mashq",
+  "free.seek": "Oʻtkazish",
+  "free.down": "Yarim ton pastga",
+  "free.up": "Yarim ton yuqoriga",
+  "free.empty": "Kutubxonada hali yozuvlar yoʻq",
+  "free.emptyText": "Yozuvlarni «Media kutubxona»da qoʻshing; bu yerda ular ton, temp va uzunligi bilan chiqadi.",
+  "free.nokey": "ton aniqlanmagan"
 }

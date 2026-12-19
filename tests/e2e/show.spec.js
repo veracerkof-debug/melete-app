@@ -2,6 +2,7 @@
 import { test, expect } from './melete.js';
 
 // WAV 0,6 с, 440 Гц, моно 8 кГц
+const wavB64 = () => wav(3).toString('base64');
 function wav(sec = 0.6) {
   const n = Math.round(8000 * sec), b = Buffer.alloc(44 + n * 2);
   b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
@@ -216,9 +217,9 @@ test('нормализация и громкости номера: запись 
   await expect(page.locator(T + '.shpick.playing')).toHaveCount(1, { timeout: 15_000 }); // трек пошёл — страница перерисована, крутилку не выдернет из-под пальца
   await page.waitForTimeout(400);
   await page.click(T + '[data-x="levels"]');
-  await expect(page.locator('.sheet [data-vol="deck"]')).toBeVisible({ timeout: 10_000 });
-  const v0 = +(await page.locator('.sheet [data-vol="deck"]').inputValue()), v1 = Math.min(100, v0 + 12);
-  await page.locator('.sheet [data-vol="deck"]').fill(String(v1)); // у номера с записью — громкость самой песни
+  await expect(page.locator('.sheet [data-knob="deck"]')).toBeVisible({ timeout: 10_000 });
+  const v0 = +(await page.locator('.sheet [data-knob="deck"]').getAttribute('aria-valuenow')), v1 = Math.min(100, v0 + 10);
+  await page.locator('.sheet [data-knob="deck"]').focus(); await page.keyboard.press('Shift+ArrowUp'); // у номера с записью — громкость самой песни
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   const sh = (await melete.toolsNow()).show, n = sh.events[0].numbers[0];
   expect(n.level).toBe(v1);
@@ -271,5 +272,34 @@ test('звуки умнее: «Сейчас звучат» с ✕, заливк�
   const b = await page.locator(T + '[data-unlock]').boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(1500); await page.mouse.up();
   await expect(page.locator(T + '.shlock')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('свободно: список медиатеки с тональностью, темпом и длиной; касание играет; тональность ±; фон и драм-пэды на странице (19.12.2026)', async ({ page, melete, errors }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open();
+  await melete.free('F', ['show']);
+  await page.waitForFunction(() => !document.querySelector('.session .modload'), null, { timeout: 15_000 });
+  // две записи в медиатеке: одна с разбором (Am, 92 уд/мин), другая без
+  await page.evaluate(async (b64) => {
+    const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), blob = new Blob([bin], { type: 'audio/wav' });
+    const F = window.__melete.files;
+    await F.add({ id: 'fa1', name: 'Песня Альфа', size: blob.size, type: 'audio/wav', songs: [], created: Date.now(), blob, video: false, dur: 3, ana: { pc: 9, minor: true, bpm: 92, v: 99 } });
+    await F.add({ id: 'fa2', name: 'Бета без разбора', size: blob.size, type: 'audio/wav', songs: [], created: Date.now(), blob, video: false, dur: 4 });
+  }, wavB64());
+  const T = '.session .pane[data-tool="show"] ';
+  await page.click(T + '[data-page="free"]'); await page.waitForTimeout(500);
+  await expect(page.locator(T + '.shfrow')).toHaveCount(2);
+  await expect(page.locator(T + '.shfrow[data-fplay="fa1"] .shfmt')).toContainText('Am');
+  await expect(page.locator(T + '.shfrow[data-fplay="fa1"] .shfmt')).toContainText('92');
+  await expect(page.locator(T + '.shfrow[data-fplay="fa1"] .shfmt')).toContainText('0:03');
+  await expect(page.locator(T + '.shdk').first()).toBeVisible(); // фон (пэды) на той же странице
+  await expect(page.locator(T + '.shpads.drm .shpad').first()).toBeVisible(); // драм-пэды
+  await page.click(T + '.shfrow[data-fplay="fa1"]'); await page.waitForTimeout(1200);
+  await expect(page.locator(T + '#shfnow')).toBeVisible();
+  await expect(page.locator(T + '#shfk')).toContainText('Am');
+  await page.click(T + '[data-fshift="1"]'); await page.waitForTimeout(300);
+  await expect(page.locator(T + '#shfk')).toContainText('+1');
   expect(errors).toEqual([]);
 });

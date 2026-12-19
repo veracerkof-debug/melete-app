@@ -193,7 +193,7 @@ export function normalizeShow(s = {}) {
   o.v = 1;
   o.ui = { ...DEFAULT_UI, ...(o.ui || {}) };
   Object.keys(DEFAULT_UI).forEach((k) => { o.ui[k] = !!o.ui[k]; });
-  o.page = pick(o.page === 'bed' ? 'pads' : o.page === 'prog' ? 'desk' : o.page, ['desk', 'pads'], 'desk'); // два экрана; прежние «Программа» и «Фон» — шторки
+  o.page = pick(o.page === 'bed' ? 'pads' : o.page === 'prog' ? 'desk' : o.page, ['desk', 'pads', 'free'], 'desk'); // экраны: «Эфир», «Звуки», «Свободно» (19.12.2026); прежние «Программа» и «Фон» — шторки
   o.bedLevel = clamp(o.bedLevel, 0, 100, 70);            // фейдер фона (пэд и шум вместе)
   o.noises = (Array.isArray(o.noises) ? o.noises : []).filter((x) => x && typeof x.file === 'string').map((x) => ({ id: x.id || uid('s'), name: String(x.name || '').slice(0, 40), file: x.file, level: clamp(x.level, 0, 100, 100) })).slice(0, 40);
   const bd = o.bed && typeof o.bed === 'object' ? o.bed : {}, bp = bd.pad || {}, bn = bd.noise || {};
@@ -246,8 +246,10 @@ export function padById(s, id) {
 }
 
 // Номер, что идёт, и следующий не отыгранный за ним (или первый не отыгранный, если ничего не идёт)
-export function currentNumber(s) { const e = eventOf(s); return e ? e.numbers.find((n) => n.id === s.cur) || null : null; }
+// s.free — «свободный» номер страницы «Свободно» (не из программы и не сохраняется): идёт как обычный номер, но в программу не входит
+export function currentNumber(s) { if (s.free && s.cur === s.free.id) return s.free; const e = eventOf(s); return e ? e.numbers.find((n) => n.id === s.cur) || null : null; }
 export function nextNumber(s) {
+  if (s.free && s.cur === s.free.id) return null;
   const e = eventOf(s); if (!e) return null;
   const i = e.numbers.findIndex((n) => n.id === s.cur);
   return e.numbers.slice(i + 1).find((n) => !n.done) || (i < 0 ? e.numbers.find((n) => !n.done) || null : null);

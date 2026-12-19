@@ -32,7 +32,7 @@ const keyName = (pc, minor) => (minor ? NOTE_m : NOTE_M)[((pc % 12) + 12) % 12] 
 
 let host = null, ctx = null, size = 'full', S = null, eng = null, unsubEng = null, edit = false;
 let meterNode = null, meterT = 0, duckOn = false, master = null, bed = null, unsubBed = null, deck = null, unsubDeck = null, deskT = 0, offs = [], tickT = 0, raf = 0, wake = null;
-const PAGES = ['desk', 'pads']; // два экрана звукаря (слово автора 22.11.2026): «Эфир» и «Звуки»; программа и фон — шторками
+const PAGES = ['desk', 'pads', 'free']; // два экрана звукаря (слово автора 22.11.2026): «Эфир» и «Звуки»; программа и фон — шторками
 let vsheet = null; // открытая шторка «Программа» / «Фон»: { kind, api }
 const held = new Map(); // касание → пад «пока держат»
 
@@ -239,12 +239,12 @@ const shownCells = (pads, cols) => { if (edit) return { cells: pads.map((p, i) =
 // Большой вид (слово автора 29.11.2026): ступень блока (на компьютере в широком и высоком окне — на шаг выше) решает, что он показывает — src/ui/bigview.js
 const bigD = { t: (k, p) => t(k, p), esc, get S() { return S; }, M, tier: (page, id) => effTier(tierOf(scaleOf(layOf(page), id)), envNow()), volOf: (k) => volOf(k), lvTxt: (v) => lvTxt(v), secTxt: (v) => secTxt(v), spdTxt: (v) => spdTxt(v),
   get KNOBS() { return KNOBS; }, partSet: (f) => partSet(f), nextNumber: () => M.nextNumber(S), tcOf: (n) => tcOf(n) };
-function padsBlocks() {
+function padsBlocks(force = false) { // force — драм-пэды показать независимо от настройки (страница «Свободно»)
   const banks = S.banks.filter((x) => !x.pinned), drum = banks.find((x) => x.preset === 'drums'), sound = banks.filter((x) => x !== drum), d = S.ui.dock ? M.dockOf(S) : null;
   let b = M.bankOf(S); if (drum && b && b.id === drum.id) b = sound[0] || null;
   if (!b) b = sound[0] || drum || null;
   const blocks = [{ id: 'bed', html: bedBarHTML() + BIG.bedBig(bigD) }];
-  if (drum && S.ui.drums) blocks.push({ id: 'drums', html: '<div class="shlbl">' + esc(t('pads.drums')) + '</div><div class="shpads drm" style="--c:' + drum.cols + ';--r:' + drum.rows + '">' + drum.pads.map((p, i) => padCell(p, i)).join('') + '</div>' + BIG.bankBig(bigD, 'drums', drum) });
+  if (drum && (S.ui.drums || force)) blocks.push({ id: 'drums', html: '<div class="shlbl">' + esc(t('pads.drums')) + '</div><div class="shpads drm" style="--c:' + drum.cols + ';--r:' + drum.rows + '">' + drum.pads.map((p, i) => padCell(p, i)).join('') + '</div>' + BIG.bankBig(bigD, 'drums', drum) });
   const addAt = b && b !== drum ? shownCells(b.pads, b.cols).addAt : -1;
   blocks.push({ id: 'sounds', html: '<div class="shbanks" role="tablist" aria-label="' + esc(t('bank.title')) + '">' + sound.map((x, i) => '<button role="tab" class="' + (b && x.id === b.id ? 'on' : '') + '" data-bank="' + x.id + '" aria-selected="' + (!!b && x.id === b.id) + '">' + esc(x.name || t('bank.untitled', { n: banks.indexOf(x) + 1 })) + ' <small>' + x.pads.filter(filled).length + '</small></button>').join('') +
     (addAt >= 0 ? '<button class="addsnd" data-x="soundadd" data-cell="' + addAt + '" aria-label="' + esc(t('emptyPad')) + '">' + esc(t('addSnd')) + '</button>' : '') + '<button class="add" data-x="bankadd" aria-label="' + esc(t('bank.new')) + '">' + I.plus + '</button></div>' +
@@ -255,6 +255,72 @@ function padsBlocks() {
   const duckRow = '<div class="shduckrow">' + duckBtn() + '</div>'; // «Стоп все» — наверху экрана (слово автора 19.12.2026)
   blocks.push({ id: 'dock', html: foot(BIG.mixBig(bigD, 'pads', 'dock') + '<div class="shnowp" id="shnowp" hidden></div>' + (dockCells.length ? '<div class="shdock" style="--c:' + Math.max(1, Math.min(d.cols, dockCells.length)) + '">' + dockCells.map(([p, i]) => padCell(p, i, true)).join('') + '</div>' : '') + duckRow) });
   return blocks;
+}
+
+/* ---------- «Свободно»: без слов и сет-листа — проигрыватель медиатеки, фон (пэды), драм-пэды (слово автора 19.12.2026) ---------- */
+// Список записей медиатеки с тональностью, темпом и длиной; касание — играет (свободный номер, в программу не входит); папки — чипами
+let freeCat = 'all';
+const FREE_AUTO = ['songs', 'mt', 'instr', 'free'];
+const freeFiles = () => ctx.files.list('audio').filter((x) => !x.stem && !x.show && !x.dict && !x.video && !/^video\//.test(x.type || ''));
+const keyOfFile = (x, shift = 0) => { const a = x && x.ana; return a && a.pc != null ? keyName(a.pc + shift, a.minor) : ''; };
+function freeLibHTML() {
+  const files = freeFiles(), cats = ctx.folders.cats(files).filter((c) => c.id === 'all' || !c.auto || FREE_AUTO.includes(c.id));
+  if (!cats.some((c) => c.id === freeCat)) freeCat = 'all';
+  const list = files.filter((x) => ctx.folders.inCat(x, freeCat)).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true }));
+  const n = M.currentNumber(S), own = n && S.free && n.id === S.free.id ? n : null;
+  const chips = cats.length > 2 ? '<div class="shchips hscroll shfcats" role="group" aria-label="' + esc(t('free.folders')) + '">' + cats.map((c) => '<button class="shchip' + (c.id === freeCat ? ' on' : '') + '" data-fcat="' + esc(c.id) + '" aria-pressed="' + (c.id === freeCat) + '">' + esc(c.id === 'all' ? t('free.all') : c.name || t('free.cat.' + c.id)) + ' <small>' + c.n + '</small></button>').join('') + '</div>' : '';
+  const row = (x) => { const a = x.ana, k = keyOfFile(x), bpm = a && a.bpm ? Math.round(a.bpm) : 0, on = own && own.file === x.id;
+    return '<button class="shfrow' + (on ? ' cur' : '') + '" data-fplay="' + esc(x.id) + '"><span class="shfnm">' + esc(x.name || '') + '</span><span class="shfmt">' + (k ? '<i>' + esc(k) + '</i>' : '') + (bpm ? '<i>' + bpm + '</i>' : '') + '<i>' + (x.dur ? M.mmss(x.dur) : '') + '</i></span></button>'; };
+  const now = '<div class="shfnow" id="shfnow"' + (own ? '' : ' hidden') + '><div class="shfnr"><b class="shfnt" id="shfnt"></b><span class="shfk" id="shfk"></span></div>' +
+    '<div class="shseek" id="shseek" role="slider" tabindex="0" aria-label="' + esc(t('free.seek')) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="shseekf"></i></div>' +
+    '<div class="shfnc"><span class="num" id="shfti">0:00</span><button class="shfb" data-fshift="-1" aria-label="' + esc(t('free.down')) + '">−</button><button class="shfb" data-fshift="1" aria-label="' + esc(t('free.up')) + '">+</button>' +
+    '<button class="shplay" data-x="pp" aria-label="' + esc(t('desk.play')) + '" id="shfpp">▶</button></div></div>';
+  return '<div class="shfree">' + now + chips + '<div class="shflist" role="list">' + (list.length ? list.map(row).join('') : '<div class="shempty"><b>' + esc(t('free.empty')) + '</b>' + esc(t('free.emptyText')) + '</div>') + '</div></div>';
+}
+const freeBlocks = () => [{ id: 'lib', html: freeLibHTML() }, ...padsBlocks(true).filter((b) => b.id !== 'sounds')];
+const freeHTML = () => arrange(freeBlocks(), layOf('free'), { t, name: (id) => t('lay.b.' + id), grow: ['lib'] });
+async function freePlay(id) {
+  const x = fileOf(id); if (!x) return;
+  const was = S.free && S.free.file === id ? S.free : null;
+  const n = M.newNumber({ kind: 'track', file: id, title: x.name || '', level: S.deckLevel, shift: was ? was.shift : 0, tempo: 1 });
+  if (n.dur == null && x.dur) n.dur = x.dur;
+  S.free = n; ctx.log('свободно: ' + String(x.name || id).slice(0, 40) + ' · ' + (keyOfFile(x) || 'без тональности'));
+  await startNumber(n);
+}
+function freeShift(d) {
+  const n = S.free; if (!n || S.cur !== n.id) return;
+  n.shift = Math.max(-12, Math.min(12, (n.shift || 0) + d));
+  if (deck) deck.setShift(n.shift);
+  if (bed && bed.state.pad && S.bed.pad.tonic == null) bed.padTonic(bedTonic(n));
+  freePaint(true);
+}
+function freePaint(force) {
+  if (!host || S.page !== 'free') return;
+  if (deck) deck.tick();
+  const n = M.currentNumber(S), own = n && S.free && n.id === S.free.id, st = deck ? deck.state : null, mine = own && st && st.file === n.file;
+  const box = host.querySelector('#shfnow');
+  if (box) {
+    box.hidden = !own;
+    if (own) {
+      const f = fileOf(n.file), dur = (mine && st.dur) || (f && f.dur) || 0, time = mine ? st.time : 0, on = !!(mine && st.playing);
+      const set = (id, v) => { const el = host.querySelector('#' + id); if (el && el.textContent !== v) el.textContent = v; };
+      set('shfnt', (f && f.name) || n.title || ''); set('shfk', keyLine2(f, n)); set('shfti', M.mmss(time) + ' / ' + M.mmss(dur));
+      const fill = host.querySelector('#shseekf'); if (fill && dur) { const pc = Math.max(0, Math.min(100, (time / dur) * 100)); fill.style.width = pc + '%'; const sk = host.querySelector('#shseek'); if (sk) sk.setAttribute('aria-valuenow', Math.round(pc)); }
+      const pp = host.querySelector('#shfpp'); if (pp) { pp.textContent = on ? '❚❚' : '▶'; pp.classList.toggle('on', on); }
+    }
+  }
+  const bpp = host.querySelector('#shpp'); if (bpp) { const on = !!(mine && st.playing); bpp.textContent = on ? '❚❚' : '▶'; bpp.classList.toggle('on', on); }
+  host.querySelectorAll('.shfrow').forEach((r) => { const on = !!(own && n.file === r.dataset.fplay); if (r.classList.contains('cur') !== on) r.classList.toggle('cur', on); r.classList.toggle('playing', on && !!(mine && st.playing)); });
+}
+const keyLine2 = (f, n) => { const k = keyOfFile(f, n.shift || 0), sh = n.shift ? ' ' + (n.shift > 0 ? '+' : '−') + Math.abs(n.shift) : ''; return (k || t('free.nokey')) + sh; };
+function onSeekDown(e) {
+  const sk = e.target.closest && e.target.closest('#shseek'); if (!sk || !deck) return;
+  const n = S.free; if (!n || deck.state.file !== n.file) return;
+  const seek = (x) => { const b = sk.getBoundingClientRect(); deck.seek(Math.max(0, Math.min(1, (x - b.left) / b.width)) * deck.state.dur); freePaint(true); };
+  try { sk.setPointerCapture(e.pointerId); } catch { /* */ }
+  seek(e.clientX);
+  const mv = (m) => seek(m.clientX), up = () => { sk.removeEventListener('pointermove', mv); sk.removeEventListener('pointerup', up); sk.removeEventListener('pointercancel', up); };
+  sk.addEventListener('pointermove', mv); sk.addEventListener('pointerup', up); sk.addEventListener('pointercancel', up);
 }
 // «Ведущий»: пока держат — всё тише (S.leadDb); есть и на «Эфире», и на «Звуках»
 const duckBtn = () => '<button class="shduck" data-duck aria-label="' + esc(t('duck.aria')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>' + esc(t('duck.btn')) + '</span></button>';
@@ -490,11 +556,11 @@ function render() {
   if (!host) return;
   const tm = timerText();
   const oldPk = host.querySelector('.shpicks'), pkTop = oldPk ? oldPk.scrollTop : 0, pkCur = S.pickCur; S.pickCur = S.cur;
-  host.innerHTML = '<div class="shw' + (edit ? ' editing' : '') + '"><div class="shtop"><div class="shtabs" role="tablist">' +
+  host.innerHTML = '<div class="shw' + (edit ? ' editing' : '') + '" data-pg="' + S.page + '"><div class="shtop"><div class="shtabs" role="tablist">' +
     PAGES.map((k) => '<button role="tab" data-page="' + k + '" class="' + (S.page === k ? 'on' : '') + '" aria-selected="' + (S.page === k) + '">' + esc(t('page.' + k)) + '</button>').join('') + '</div>' +
-    (S.page === 'pads' ? '' : '<button class="shchip shprogb" data-x="progsheet" aria-label="' + esc(t('page.prog')) + '">' + I.list + '<span>' + esc(t('page.prog')) + '</span></button>') +
+    (S.page !== 'desk' ? '' : '<button class="shchip shprogb" data-x="progsheet" aria-label="' + esc(t('page.prog')) + '">' + I.list + '<span>' + esc(t('page.prog')) + '</span></button>') +
     '<span class="grow"></span><button class="shstopt" data-x="stopall" aria-label="' + esc(t('stopAllAsk')) + '">■ ' + esc(t('stopAllShort')) + '</button>' +
-    (ctx.outputUi ? ctx.outputUi.btn('shout') : '') + ctx.ui.icb('data-x="layedit"', I.pen, t('lay.edit'), 'plain') + ctx.ui.icb('data-lock', I.lock, t('lock.aria'), 'plain') + ctx.ui.icb('data-x="set"', I.gear, t('settings'), 'plain') + '</div>' + (tm.s ? '<div class="shtmrow"><span class="shtimer' + (tm.over ? ' over' : '') + '" id="shtm">' + esc(tm.s) + '</span></div>' : '') + '<div class="shbody">' + (S.page === 'pads' ? padsHTML() : deskHTML()) + '</div>' +
+    (ctx.outputUi ? ctx.outputUi.btn('shout') : '') + ctx.ui.icb('data-x="layedit"', I.pen, t('lay.edit'), 'plain') + ctx.ui.icb('data-lock', I.lock, t('lock.aria'), 'plain') + ctx.ui.icb('data-x="set"', I.gear, t('settings'), 'plain') + '</div>' + (tm.s ? '<div class="shtmrow"><span class="shtimer' + (tm.over ? ' over' : '') + '" id="shtm">' + esc(tm.s) + '</span></div>' : '') + '<div class="shbody">' + (S.page === 'pads' ? padsHTML() : S.page === 'free' ? freeHTML() : deskHTML()) + '</div>' +
     (locked ? '<div class="shlock" role="dialog" aria-label="' + esc(t('lock.aria')) + '"><button data-unlock><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>' + esc(t('lock.hold')) + '</span></button></div>' : '') + '</div>';
   const list = host.querySelector('.shlist');
   if (list) sortable(list, '.shnum', 'data-num', (ids) => { const e = cur(); if (!e) return; const by = new Map(e.numbers.map((n) => [n.id, n])); e.numbers = ids.map((i) => by.get(i)).filter(Boolean); e.updatedAt = Date.now(); save(); render(); });
@@ -506,6 +572,7 @@ function render() {
   clearInterval(meterT); meterT = setInterval(meterPaint, 100);
   clearInterval(deskT); deskT = 0;
   if (S.page === 'desk') { deskPaint(); deskT = setInterval(() => deskPaint(), 100); }
+  else if (S.page === 'free') { freePaint(); deskT = setInterval(() => freePaint(), 200); }
 }
 // «Программа» и «Фон» — не вкладки, а шторки (раньше экраны): те же обработчики, что на странице
 function viewSheet(kind) {
@@ -549,6 +616,7 @@ function onDown(e) {
   if (e.target.closest && e.target.closest('[data-fader]')) { onFaderDown(e); return; }
   if (e.target.closest && e.target.closest('[data-knob]')) { onKnobDown(e); return; }
   if (e.target.closest && e.target.closest('#shwave')) { onWaveDown(e); return; }
+  if (e.target.closest && e.target.closest('#shseek')) { onSeekDown(e); return; }
   const el = e.target.closest && e.target.closest('.shpad[data-pad]');
   if (!el || edit) return;
   const p = M.padById(S, el.dataset.pad);
@@ -573,6 +641,9 @@ function onClick(e) {
   if ((b = g('[data-stop]'))) { if (eng) eng.stop(b.dataset.stop, 0.25); kick(); return; }
   if (g('[data-lock]')) { locked = true; closeSheets(); render(); return; }
   if ((b = g('[data-page]'))) { go(b.dataset.page); return; }
+  if ((b = g('[data-fplay]'))) { freePlay(b.dataset.fplay).catch((er) => ctx.logErr(er)); return; }
+  if ((b = g('[data-fcat]'))) { freeCat = b.dataset.fcat; render(); return; }
+  if ((b = g('[data-fshift]'))) { freeShift(+b.dataset.fshift); return; }
   if ((b = g('[data-bank]'))) { if (S.bank === b.dataset.bank && edit) { bankSheet(M.bankOf(S)); return; } S.bank = b.dataset.bank; save(); render(); preload(); return; }
   if ((b = g('.shpad[data-pad]'))) { const p = M.padById(S, b.dataset.pad); if (p && (edit || !(p.file || p.synth))) padSheet(p); return; }
   if (keyEat && g('.shdk[data-tonic]')) { keyEat = false; return; } // жест уже выбрал созвучие — касание не повторяем
@@ -755,7 +826,7 @@ function onKnobDown(e) {
 }
 function onKey(e) {
   const kn = e.target.closest && e.target.closest('[data-knob]'); if (!kn || !['ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft'].includes(e.key)) return;
-  e.preventDefault(); const k = kn.dataset.knob; fdSet(k, volOf(k) + (e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 10 : 1)); save();
+  e.preventDefault(); const k = kn.dataset.knob, tg = k === 'deck' && songKnob() && !kn.dataset.glob ? 'nlevel' : k; fdSet(tg, volOf(k) + (e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 10 : 1)); save(); // «Трек» у номера с записью — громкость самой песни (как при вращении)
 }
 function onFaderDown(e) {
   const tr = e.target.closest && e.target.closest('[data-fader]'); if (!tr) return;
@@ -1190,7 +1261,7 @@ export default {
     host.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('[data-duck]')) e.preventDefault(); }); // «Ведущий» держат — системное меню не нужно
     if (ctx.outputUi) offs.push(ctx.outputUi.bind(host, { cat: 'media' })); // вывод на другое устройство — та же шторка, что в сессии
     // раскладка: удержать блок — выше / ниже, мельче / крупнее, скрыть (src/ui/layout.js)
-    S.layCtl = bindLayout(host, () => ({ lay: layOf(S.page), ids: S.page === 'pads' ? ['bed', 'drums', 'sounds', 'dock'] : ['event', 'picks', 'wave', 'cues', 'ctl', 'knobs'], name: (id) => t('lay.b.' + id), save, render, t, busy: () => !!(ctx.sounding && ctx.sounding()) }), '.shpad, [data-duck], [data-knob], [data-fader], #shwave, [data-pick], [data-tc], .shbx, input, textarea, [role="slider"]', { gesture: false }); // правка вида — кнопкой «Правка экрана» сверху
+    S.layCtl = bindLayout(host, () => ({ lay: layOf(S.page), ids: S.page === 'pads' ? ['bed', 'drums', 'sounds', 'dock'] : S.page === 'free' ? ['lib', 'bed', 'drums', 'dock'] : ['event', 'picks', 'wave', 'cues', 'ctl', 'knobs'], name: (id) => t('lay.b.' + id), save, render, t, busy: () => !!(ctx.sounding && ctx.sounding()) }), '.shpad, [data-duck], [data-knob], [data-fader], #shwave, [data-pick], [data-tc], .shbx, input, textarea, [role="slider"]', { gesture: false }); // правка вида — кнопкой «Правка экрана» сверху
     // список выступления: влево — плавно перейти к номеру, вправо по проигранному — вернуть; удержать — настройки номера
     offs.push(swipe(host, { min: 50, ok: (e) => { const r = e.target.closest && e.target.closest('[data-pick]'); pickRow = r ? r.dataset.pick : null; return !!r; },
       left: () => { const n = pickRow && pickById(pickRow); if (n) glideTo(n).catch((er) => ctx.logErr(er)); },

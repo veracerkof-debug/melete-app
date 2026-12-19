@@ -378,3 +378,33 @@
 .shstopt:active{transform:scale(.96)}
 .shtop .grow{flex:1;min-width:4px}
 .shlvk{border-top:0;padding:10px 4px 6px}.shlvk .shknob{width:64px;height:64px}
+
+/* «Свободно» (19.12.2026): проигрыватель медиатеки + фон + драм-пэды */
+.shfree{display:flex;flex-direction:column;gap:6px;min-height:0;flex:1}
+.shfnow{background:var(--cell);border-radius:var(--r-3);padding:8px 10px 6px;display:flex;flex-direction:column;gap:6px}
+.shfnr{display:flex;align-items:baseline;gap:8px;min-width:0}
+.shfnt{flex:1;min-width:0;font:700 var(--fs-5) var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shfk{flex:none;font:700 var(--fs-4) var(--font);color:var(--tint)}
+.shseek{position:relative;height:28px;border-radius:var(--r-2);background:var(--fill);overflow:hidden;touch-action:none;cursor:pointer}
+.shseek i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--tint);opacity:.75}
+.shfnc{display:flex;align-items:center;gap:8px}
+.shfnc .num{flex:1;font:600 var(--fs-3) var(--font);color:var(--l2)}
+.shfb{flex:none;width:44px;height:36px;border-radius:var(--r-2);background:var(--fill);color:var(--ink);font:800 18px var(--font)}
+.shfnc .shplay{width:52px;height:36px;border-radius:var(--r-3);margin:0;font-size:16px;flex:none}
+.shfcats{flex:none}
+.shfcats small{opacity:.6;font-size:11px}
+.shflist{display:flex;flex-direction:column;gap:4px;overflow-y:auto;min-height:96px;flex:1}
+.shfrow{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border-radius:var(--r-2);background:var(--cell);color:var(--ink);text-align:left;font:inherit;flex:none}
+.shfrow.cur{outline:2px solid var(--tint);outline-offset:-2px}
+.shfrow.playing .shfnm::before{content:"♪ ";color:var(--tint)}
+.shfnm{flex:1;min-width:0;font:600 var(--fs-4) var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shfmt{flex:none;display:flex;gap:6px}
+.shfmt i{font-style:normal;font:600 var(--fs-2) var(--font);padding:2px 7px;border-radius:var(--r-pill);background:var(--fill);color:var(--l2);font-variant-numeric:tabular-nums}
+.shfmt i:first-child{color:var(--tint)}
+.lyb[data-lb="lib"]{min-height:150px;display:flex;flex-direction:column}
+.lyb[data-lb="lib"] .shfree{flex:1;min-height:0}
+/* «Свободно»: всё на одном экране — клавиши фона в два ряда по шесть, проигрыватель компактнее */
+.shw[data-pg="free"] .shbedkeys{grid-template-columns:repeat(6,1fr)}
+.shw[data-pg="free"] .shdk{min-height:calc(46px * var(--lz, 1))}
+.shw[data-pg="free"] .shfnow{padding:6px 10px 4px;gap:4px}
+.shw[data-pg="free"] .shseek{height:22px}

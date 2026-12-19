@@ -347,5 +347,19 @@
   "big.ch.sus": "Sus",
   "big.ch.hmin": "♭6",
   "big.bank": "Bank settings",
-  "big.next": "Next"
+  "big.next": "Next",
+  "page.free": "Free",
+  "lay.b.lib": "Player",
+  "free.folders": "Library folders",
+  "free.all": "All",
+  "free.cat.songs": "Songs",
+  "free.cat.mt": "Multitrack",
+  "free.cat.instr": "Instruments",
+  "free.cat.free": "Practice",
+  "free.seek": "Seek",
+  "free.down": "Down a semitone",
+  "free.up": "Up a semitone",
+  "free.empty": "No recordings in the library yet",
+  "free.emptyText": "Add recordings in the Library; they appear here with key, tempo and length.",
+  "free.nokey": "key not detected"
 }
