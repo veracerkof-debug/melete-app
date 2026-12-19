@@ -4,9 +4,11 @@
 // Устойчивость: микрофон открывается один раз и держится, пока лупер открыт; каждая операция в try —
 // сбой одной не роняет петлю; ограничение длины (MAX_SEC) защищает память телефона.
 import { micOpen, recBeginAsk, setStopper } from './micowner.js';
+import { openInput } from './capture.js';
 import { getContext } from './context.js';
 import { createFxChain, normalizeFx } from './fx.js';
 import { after, cancel } from './clock.js';
+import { variant } from '../core/variants.js';
 
 export const MAX_SEC = 90, MAX_LAYERS = 12, SLOTS = 4, TAKES_MAX = 8; // дублей слоя — не больше 8 (память: круг до 90 с)
 export const MARGIN_SEC = 1; // первая запись пишется с хвостом на секунду дольше петли: слой можно сдвинуть назад-вперёд
@@ -70,6 +72,7 @@ export function createLooper({ mixer, onChange = () => {}, log = () => {} }) {
   let rec = null; // идёт запись: { start, chunks | buf, pos }
   let shift = 0; // сдвиг записи, с: звук слышен позже, чем задуман, и доходит до микрофона позже
   let monOn = false;
+  let inId = null; // выбранный вход (id из списка устройств; null — по умолчанию системы)
 
   const S = () => slots[cur];
   const emit = () => onChange(api.state);
@@ -100,26 +103,48 @@ export function createLooper({ mixer, onChange = () => {}, log = () => {} }) {
   async function openMic() {
     if (mic) return true;
     const cx = ctxOf();
-    let stream;
-    try { stream = await micOpen({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }, 'looper'); }
-    catch (e) { throw Object.assign(new Error('mic'), { reason: e && e.reason === 'busy' ? 'busy' : e && e.name === 'NotAllowedError' ? 'denied' : 'unavailable' }); }
+    let stream, inp = null;
+    if (inId) { // выбранный вход (на Android — маршрут через движок диктофона); не открылся — не молчать, а писать с микрофона по умолчанию
+      try { inp = await openInput({ in: inId, who: 'looper' }); stream = inp.stream; log('лупер: вход выбран — ' + inId); }
+      catch (e) { if (e && e.reason === 'busy') throw e; log('лупер: выбранный вход не открылся (' + (e && (e.reason || e.message) || e) + ') — вход по умолчанию', 'w'); inp = null; }
+    }
+    if (!stream) {
+      try { stream = await micOpen({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }, 'looper'); }
+      catch (e) { throw Object.assign(new Error('mic'), { reason: e && e.reason === 'busy' ? 'busy' : e && e.name === 'NotAllowedError' ? 'denied' : 'unavailable' }); }
+    }
     const src = cx.createMediaStreamSource(stream);
-    proc = cx.createScriptProcessor(CHUNK, 1, 1);
-    proc.onaudioprocess = (e) => { if (rec) capture(e.inputBuffer.getChannelData(0), e.playbackTime); };
     const sink = cx.createGain();
     sink.gain.value = 0;
+    let how = 'ScriptProcessor';
+    // Вариант «wl» (dev: Профиль → Варианты): захват в AudioWorklet, не в главном потоке — экран не рвёт запись.
+    // Время куска приводится к тому же смыслу, что playbackTime у ScriptProcessor (+ два куска), чтобы привычная поправка осталась верной.
+    if (variant('looperCap') === 'wl' && cx.audioWorklet) {
+      try {
+        await cx.audioWorklet.addModule(new URL('./wl/loopcap.worklet.js', import.meta.url));
+        proc = new AudioWorkletNode(cx, 'melete-loopcap', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit', processorOptions: { size: CHUNK } });
+        const lag = (2 * CHUNK) / cx.sampleRate;
+        proc.port.onmessage = (e) => { if (rec && e.data && e.data.d) capture(e.data.d, e.data.t + lag); };
+        how = 'AudioWorklet';
+      } catch (e) { proc = null; log('лупер: захват в AudioWorklet не вышел (' + (e && (e.name || e.message) || e) + ') — ScriptProcessor', 'w'); }
+    }
+    if (!proc) {
+      proc = cx.createScriptProcessor(CHUNK, 1, 1);
+      proc.onaudioprocess = (e) => { if (rec) capture(e.inputBuffer.getChannelData(0), e.playbackTime); };
+    }
+    log('лупер: захват микрофона — ' + how + ', кусок ' + CHUNK + ', ' + cx.sampleRate + ' Гц');
     src.connect(proc).connect(sink).connect(cx.destination); // процессор молчит без выхода
     mon = cx.createGain();
     mon.gain.value = monOn ? 1 : 0;
     src.connect(mon).connect(out);
-    mic = { stream, src, sink };
+    mic = { stream, src, sink, inp };
     return true;
   }
   function closeMic() {
     if (!mic) return;
     try { mic.stream.getTracks().forEach((t) => t.stop()); } catch { /* */ }
+    if (mic.inp) { try { mic.inp.close(); } catch { /* */ } }
     [mic.src, proc, mic.sink, mon].forEach((n) => { try { n && n.disconnect(); } catch { /* */ } });
-    if (proc) proc.onaudioprocess = null;
+    if (proc) { proc.onaudioprocess = null; if (proc.port) { try { proc.port.onmessage = null; proc.port.postMessage('stop'); } catch { /* */ } } }
     mic = null; proc = null; mon = null;
   }
 
@@ -189,6 +214,8 @@ export function createLooper({ mixer, onChange = () => {}, log = () => {} }) {
         recSec: state === 'rec' && rec ? c.currentTime - rec.start : 0, mon: monOn, mic: !!mic, replace: state === 'dub' && !!(rec && rec.replace), canRedo: api.canRedo };
     },
     setShift(ms) { shift = (+ms || 0) / 1000; },
+    // Вход записи: смена закрывает открытый микрофон (откроется заново на следующей записи); во время записи не трогаем
+    setInput(id) { const n = id || null; if (n === inId) return true; if (rec) return false; inId = n; closeMic(); log('лупер: вход — ' + (n || 'по умолчанию')); return true; },
     setMonitor(on) { monOn = !!on; if (mon) mon.gain.setTargetAtTime(monOn ? 1 : 0, c.currentTime, 0.02); emit(); },
     openMic,
     setAsk(fn) { askFn = fn; },

@@ -9,13 +9,13 @@ const CHUNK = 8192, MAX_SEC = 20 * 60;
 
 // Поток микрофона (или выбранного входа — маршрут Android через движок диктофона), без обработки браузера
 export async function openInput(prefs = {}) {
-  const E = engine(), want = prefs.in || null;
+  const E = engine(), want = prefs.in || null, who = prefs.who || 'studio'; // who — чья запись (audio/micowner.js)
   if (E.native) await E.route(want);
   const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
   let stream;
   const fail = (e) => { if (E.native) E.unroute(); throw Object.assign(new Error('mic'), { reason: e && e.reason === 'busy' ? 'busy' : e && e.name === 'NotAllowedError' ? 'denied' : 'unavailable' }); };
-  try { stream = await micOpen({ audio: { ...raw, ...(!E.native && want ? { deviceId: { exact: want } } : {}) } }, 'studio'); }
-  catch (e0) { if (e0 && e0.reason === 'busy') fail(e0); try { stream = await micOpen({ audio: raw }, 'studio'); } catch (e) { fail(e); } }
+  try { stream = await micOpen({ audio: { ...raw, ...(!E.native && want ? { deviceId: { exact: want } } : {}) } }, who); }
+  catch (e0) { if (e0 && e0.reason === 'busy') fail(e0); try { stream = await micOpen({ audio: raw }, who); } catch (e) { fail(e); } }
   const tr = stream.getAudioTracks()[0], st = tr && tr.getSettings ? tr.getSettings() : {};
   return { stream, channels: Math.max(1, Math.min(2, +st.channelCount || 1)), close() { try { stream.getTracks().forEach((t) => t.stop()); } catch { /* */ } if (E.native) E.unroute(); } };
 }

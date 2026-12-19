@@ -20,7 +20,7 @@ const keep = (m) => { try { localStorage.setItem(KEY, JSON.stringify(m)); } catc
 
 export function initFolder(app) {
   const avail = folderAvailable();
-  let busy = false, stuck = 0, timer = 0, state = { ok: false, name: '' }, last = 0;
+  let heldTold = -1; let busy = false, stuck = 0, timer = 0, state = { ok: false, name: '' }, last = 0;
   const subs = new Set(), emit = () => subs.forEach((fn) => fn());
   const st = () => app.store.state.settings;
 
@@ -72,7 +72,8 @@ export function initFolder(app) {
       } else if (r.waiting) stuck = r.waiting; else stuck = 0;
       if (r.waiting) log('folder', 'в папку ждут повтора: ' + r.waiting + ' файл(ов) (пауза после сбоя записи)');
       if (r.failed) log('folder', 'текст песни не записан в папку, повтор через 30 минут: ' + r.failed[0], 'w');
-      if (r.held) log('folder', 'зеркало придержано — пропало сразу много или все файлы (' + r.held + '): ничего не удалено; если так и задумано — удалить вручную', 'w');
+      if (!r.held) heldTold = -1; // сообщать об одном и том же «придержано» один раз, а не при каждом проходе (отчёт 19.12: 260 повторов закрыли журнал)
+      else if (r.held !== heldTold) { heldTold = r.held; log('folder', 'зеркало придержано — пропало сразу много или все файлы (' + r.held + '): ничего не удалено; если так и задумано — удалить вручную', 'w'); }
       if ((r.read || r.songs || r.texts || r.removedApp) && app.render && !app.openTool) app.render();
       return r;
     } catch (e) { logErr('folder', e); return null; }

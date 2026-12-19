@@ -42,3 +42,13 @@ test('жесты: удвоить, заменить, отменить, верну
   await melete.click('[data-x="stop"]');
   expect(errors).toEqual([]);
 });
+
+test('лупер: «Вход и выход» — шторка открывается, выбор запоминается (19.12.2026)', async ({ page, melete, errors }) => {
+  await melete.open({ tools: { looper: { metro: false } } });
+  await melete.free('F', ['looper']);
+  await melete.click('[data-x="io"]'); await page.waitForTimeout(600);
+  await expect(page.locator('.sheet [data-io="in"]').first()).toBeVisible();
+  await page.locator('.sheet [data-io="in"]').first().click(); await page.waitForTimeout(300);
+  await expect(page.locator('.sheet [data-io="in"]').first()).toContainText('✓');
+  expect(errors).toEqual([]);
+});

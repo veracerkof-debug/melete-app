@@ -85,6 +85,7 @@ function view() {
     ui.icb('data-x="view"', I[curView()], t({ ring: 'viewRing', reels: 'viewReels', parts: 'viewParts' }[curView()]), '', t('cap.view')) +
     ui.icb('data-x="metro"', I.metro, t('metro'), ''+ (withMetro() ? ' on' : ''), t('cap.metro')) +
     ui.icb('data-x="mon"', I.ear, t('mon'), ''+ (S.mon ? ' on' : ''), t('cap.mon')) +
+    (small ? '' : ui.icb('data-x="io"', I.mic, t('io'), '', t('cap.io'))) +
     ui.icb('data-x="undo"', I.undo, t('undo'), '', t('cap.undo')) +
     ui.icb('data-x="stop"', I.stop, t('stop'), '', t('cap.stop')) +
     ui.icb('data-x="save"', I.save, t('save'), '', t('cap.save')) + '</div>';
@@ -425,6 +426,7 @@ function act(x, el) {
     case 'undo': if (arm) { disarm(); render(); } else { ctx.ui.toast(ctx.t(lp.undo() ? 'undone' : 'nothing')); render(); } break;
     case 'save': save(); break;
     case 'metro': st().metro = !withMetro(); ctx.store.save(); render(); break;
+    case 'io': ioSheet(); break;
     case 'mon': lp.setMonitor(!lp.state.mon); if (lp.state.mon) ctx.ui.toast(ctx.t('monOn')); render(); break;
     case 'mute': lp.toggleMute(i); render(); break;
     case 'slot': if (arm) disarm(); lp.select(i); render(); break;
@@ -448,6 +450,37 @@ function takeStep(row, d) {
   if (!L || L.takes < 2) return;
   swallowRow = performance.now();
   lp.setTake(i, (L.take + d + L.takes) % L.takes); render();
+}
+// «Вход и выход» (отчёт автора 19.12.2026: не получалось переключить в лупере). Вход — для записи слоёв (запоминается,
+// Android — маршрут через движок диктофона); выход — где поддержано (AudioContext.setSinkId), на Android — системный (Bluetooth, USB, гарнитура)
+async function ioSheet() {
+  const { t } = ctx, ui = ctx.ui;
+  let devs = { inputs: [], outputs: [] };
+  try { const E = (await import('../../audio/voiceengine.js')).engine(); devs = await E.devices(); } catch (e) { ctx.log('лупер: список устройств не получен (' + (e && (e.message || e.name) || e) + ')', 'w'); }
+  const ins = (devs.inputs || []).filter((d) => d.type !== 'display');
+  let outs = [], canOut = false;
+  try { canOut = !!(ctx.audio.outputs && ctx.audio.outputs.supported()); if (canOut) outs = await ctx.audio.outputs.list(); } catch { /* */ }
+  const row = (kind, id, label, on) => '<button class="cell" data-io="' + kind + '" data-id="' + ui.esc(id) + '"><span class="grow">' + ui.esc(label) + '</span>' + (on ? '<span class="l2">✓</span>' : '') + '</button>';
+  const cur = () => st().inId || '';
+  ui.sheet(() => ui.snav(t('io')) +
+    '<div class="hdr">' + ui.esc(t('ioIn')) + '</div><div class="group">' + row('in', '', t('ioAuto'), !cur()) + ins.map((d) => row('in', String(d.id), d.label || String(d.id), cur() === String(d.id))).join('') + '</div>' +
+    '<div class="hdr">' + ui.esc(t('ioOut')) + '</div>' + (canOut ? '<div class="group">' + row('out', '', t('ioAuto'), !ctx.audio.outputs.id) + outs.map((d) => row('out', d.id, d.label, ctx.audio.outputs.id === d.id)).join('') + '</div>' : '<p class="ftr">' + ui.esc(t('ioOutSys')) + '</p>') +
+    '<p class="ftr">' + ui.esc(t('ioHint')) + '</p>', (el, sh) => {
+    el.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-io]');
+      if (!b) return;
+      const id = b.dataset.id || '';
+      if (b.dataset.io === 'in') {
+        if (!lp.setInput(id)) { ui.toast(t('ioBusy')); return; }
+        st().inId = id; ctx.store.save(); ctx.log('лупер: вход выбран — ' + (id || 'по умолчанию'));
+      } else {
+        const ok = await ctx.audio.outputs.set(id);
+        ctx.log('лупер: выход выбран — ' + (id || 'по умолчанию') + (ok ? '' : ' (не принят)'), ok ? undefined : 'w');
+        if (!ok) ui.toast(t('ioOutFail'));
+      }
+      sh.update();
+    });
+  });
 }
 function metroMenu(anchor) {
   const { t } = ctx;
@@ -607,7 +640,7 @@ export default {
     host = el; ctx = c; size = sz;
     tipNow = false;
     if (!st().tipSeen && (sz === 'full' || sz === 'half')) { st().tipSeen = true; tipNow = true; c.store.save(); } // подсказка — один раз
-    if (!lp) { lp = createLooper({ mixer: c.audio.mixer, onChange: () => { tick(); if (parts) parts.follow(); clickPan(); }, log: c.log }); lp.setAsk(c.mic.askTakeover); }
+    if (!lp) { lp = createLooper({ mixer: c.audio.mixer, onChange: () => { tick(); if (parts) parts.follow(); clickPan(); }, log: c.log }); lp.setAsk(c.mic.askTakeover); if (st().inId) lp.setInput(st().inId); }
     if (!parts) parts = createParts(c, lp, { render: () => render(), barSec: () => barSec(), play: () => { if (lp.state.state === 'idle') main(); } });
     // присланное другим модулем (ctx.openIn('looper', { inbox })) — один раз
     const box = st().inbox; if (box) { delete st().inbox; c.store.save(); setTimeout(() => takeInbox(box), 0); }

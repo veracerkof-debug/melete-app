@@ -140,5 +140,14 @@
   "tip.1": "Bosish — yozish, yana bosish — halqa, keyin har bosish — yangi qatlam",
   "tip.2": "Qatlam paytida ikki marta bosish — almashtirish; ijroda bosib turish — halqani ikki baravar qilish",
   "tip.3": "Tugmani chapga surish — qatlamni bekor qilish, oʻngga — qaytarish",
-  "tip.ok": "Tushunarli"
+  "tip.ok": "Tushunarli",
+  "io": "Audio kirish va chiqish",
+  "cap.io": "Kirish",
+  "ioIn": "Kirish (yozuv)",
+  "ioOut": "Chiqish",
+  "ioAuto": "Standart",
+  "ioOutSys": "Bu yerda chiqish tizimniki: Bluetooth, USB yoki garnituranı Android tanlaydi.",
+  "ioHint": "Yangi kirish keyingi yozuvdan amal qiladi. Bluetoothni ilovani ishga tushirishdan oldin ulang.",
+  "ioBusy": "Yozuv ketmoqda — kirishni almashtirib boʻlmaydi",
+  "ioOutFail": "Qurilma bu chiqishni qabul qilmadi"
 }

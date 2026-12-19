@@ -143,5 +143,14 @@
   "tip.1": "Tap — record, tap again — loop, then each tap — a new layer",
   "tip.2": "Double-tap while layering — replace; hold while playing — double the loop",
   "tip.3": "Swipe the button left — undo a layer, right — redo",
-  "tip.ok": "Got it"
+  "tip.ok": "Got it",
+  "io": "Audio input and output",
+  "cap.io": "Input",
+  "ioIn": "Input (recording)",
+  "ioOut": "Output",
+  "ioAuto": "Default",
+  "ioOutSys": "Output here is the system one: Android picks Bluetooth, USB or a headset.",
+  "ioHint": "A new input applies from the next recording. Connect Bluetooth before starting the app.",
+  "ioBusy": "Recording — the input cannot be changed",
+  "ioOutFail": "The device did not accept this output"
 }
