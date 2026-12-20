@@ -240,5 +240,6 @@
   "g.off": "off",
   "g.parts": "Space in parts",
   "g.mixHint": "Drag the edge: the further right, the less of the second voice",
-  "cuts.band": "Cuts"
+  "cuts.band": "Cuts",
+  "notes.row": "Pad note"
 }

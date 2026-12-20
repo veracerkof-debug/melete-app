@@ -4623,5 +4623,8 @@
   "xi.kind.tab": "ноты",
   "xi.kind.midi": "MIDI",
   "xi.kind.daw": "проект",
-  "xi.kind.melete": "песни"
+  "xi.kind.melete": "песни",
+  "stage.now": "Звучит: {note} · {ch} · {layers}",
+  "stage.now.off": "Фон не звучит",
+  "stage.now.noLayers": "слои выключены"
 }

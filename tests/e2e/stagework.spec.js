@@ -303,3 +303,32 @@ test('сцена: удержание строки песни открывает 
   await expect(page.locator('.hmenu')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+// Играющая нота (макет 13.12.2026, s6): строка «что звучит» над клавишами, звучащая клавиша зелёная; в шторке настроек пэдов —
+// ряд нот, смена слышна сразу и видна на сцене
+test('сцена: строка «что звучит», ряд нот в шторке пэдов', async ({ page, melete, errors }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await melete.open({ songs: [] });
+  await page.locator('.hstage').scrollIntoViewIfNeeded();
+  await page.locator('.hstage').click(); await page.waitForTimeout(600);
+  if (await page.locator('[data-sgwgo]').count()) await page.click('[data-sgwgo]');
+  await page.waitForTimeout(800);
+  await expect(page.locator('.sgnow')).toHaveCount(1);
+  await expect(page.locator('.sgnow')).toContainText('Фон не звучит');
+  const tap = async (sel) => { await page.locator(sel).dispatchEvent('pointerdown', { pointerId: 3, isPrimary: true, clientX: 100, clientY: 100 }); await page.locator(sel).dispatchEvent('pointerup', { pointerId: 3, isPrimary: true, clientX: 100, clientY: 100 }); await page.waitForTimeout(300); };
+  await tap('[data-sgk="7"]');
+  await expect(page.locator('.sgnow.on')).toHaveCount(1);
+  await expect(page.locator('.sgnow')).toContainText('Звучит: G');
+  // шторка настроек пэдов: сверху двенадцать нот, звучащая отмечена; касание другой — пэд переходит на неё
+  await page.click('[data-sgap="set"]'); await page.waitForTimeout(800);
+  await expect(page.locator('#sheetLayer .dnote')).toHaveCount(12);
+  await expect(page.locator('#sheetLayer .dnote[data-dnote="7"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('#sheetLayer [data-dnote="2"]'); await page.waitForTimeout(400);
+  await expect(page.locator('#sheetLayer .dnote[data-dnote="2"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.sgkey.on[data-sgk="2"]')).toHaveCount(1);
+  await expect(page.locator('.sgnow')).toContainText('Звучит: D');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  await page.click('[data-sg="panic"]'); await page.waitForTimeout(500);
+  expect(errors).toEqual([]);
+});

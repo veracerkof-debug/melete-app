@@ -369,5 +369,17 @@
   "keys.title": "Qoʻshiq tonalliklari",
   "keys.add": "Tonallik qoʻshish",
   "keys.drop": "Olib tashlash:",
-  "keys.hint": "Bosing — joriy tonallik boʻladi, matn oʻzi moslashadi. Qolganlari boshqa holatlar uchun saqlanadi."
+  "keys.hint": "Bosing — joriy tonallik boʻladi, matn oʻzi moslashadi. Qolganlari boshqa holatlar uchun saqlanadi.",
+  "aa.title": "Matn koʻrinishi",
+  "aa.size": "Matn oʻlchami",
+  "aa.names": "Akkord nomlari",
+  "aa.solf": "Do Re Mi",
+  "aa.show": "Koʻrsatish",
+  "aa.show.all": "Hammasi",
+  "aa.show.chords": "Faqat akkordlar",
+  "aa.show.text": "Faqat soʻzlar",
+  "aa.deg": "Pogʻonalar",
+  "aa.chords": "Akkordlar",
+  "aa.chordsOn": "Akkordlarni koʻrsatish",
+  "aa.chordsOff": "Akkordlarni yashirish"
 }

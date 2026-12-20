@@ -4595,5 +4595,8 @@
   "xi.kind.tab": "score",
   "xi.kind.midi": "MIDI",
   "xi.kind.daw": "project",
-  "xi.kind.melete": "songs"
+  "xi.kind.melete": "songs",
+  "stage.now": "Playing: {note} · {ch} · {layers}",
+  "stage.now.off": "Pad is off",
+  "stage.now.noLayers": "layers off"
 }

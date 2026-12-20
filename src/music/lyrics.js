@@ -47,6 +47,15 @@ export function trChord(ch, n) {
   });
 }
 
+// Названия аккордов слогами (макет 13.12.2026, «Аа» в «Материалах»): C → До (ru) или Do (uz, en); знаки и вид аккорда остаются.
+// H (немецкая запись) — тоже си
+const SOLF = { ru: ['До', 'Ре', 'Ми', 'Фа', 'Соль', 'Ля', 'Си'], lat: ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'] };
+const SOLF_I = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6, H: 6 };
+export function solfChord(ch, lang = 'ru') {
+  const names = lang === 'ru' ? SOLF.ru : SOLF.lat;
+  return String(ch).replace(/([A-H])(#|♯|b|♭)?/g, (m, L, acc) => names[SOLF_I[L]] + (acc === '#' || acc === '♯' ? '♯' : acc ? '♭' : ''));
+}
+
 // Аккорды могут быть записаны и ступенями (src/music/degrees.js): римскими цифрами — всегда, числами
 // нэшвиллской системы — только если в тексте нет буквенных аккордов (иначе «1» или «2» могли бы быть просто числами)
 const letterChords = (txt) => String(txt || '').split('\n').some((line) =>
@@ -143,12 +152,13 @@ export function markupHTML(txt) {
 }
 
 // view: 'chords' — аккордами в тональности со сдвигом n; 'degrees' — ступенями; 'both' — аккорд и под ним ступень (учить, привыкать).
-export function lyricsHTML(txt, n, key = null, { view = 'chords', style = 'roman', show = 'all' } = {}) {
+export function lyricsHTML(txt, n, key = null, { view = 'chords', style = 'roman', show = 'all', names = 'abc', lang = 'ru' } = {}) {
   txt = fixGlyphs(txt);
   const numbers = !letterChords(txt);
   const asDeg = (x) => (style === 'nash' ? degreeToNash(x) : degreeToRoman(x));
   const degOf = (c) => (CH_RE.test(c) ? (key ? chordToDegree(c, key) : null) : parseDegree(c, { numbers }));
-  const tr = (c) => {
+  const tr = (c) => { const r = tr0(c); return names === 'solf' && /^\(?[A-H]/.test(r) ? solfChord(r, lang) : r; };
+  const tr0 = (c) => {
     if (CH_RE.test(c)) {
       if (view === 'degrees' && key) { const x = chordToDegree(c, key); if (x) return asDeg(x); }
       return key ? transposeChord(c, n, key) : trChord(c, n);

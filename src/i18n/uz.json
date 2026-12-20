@@ -4549,5 +4549,8 @@
   "xi.kind.tab": "nota",
   "xi.kind.midi": "MIDI",
   "xi.kind.daw": "loyiha",
-  "xi.kind.melete": "qoʻshiqlar"
+  "xi.kind.melete": "qoʻshiqlar",
+  "stage.now": "Yangramoqda: {note} · {ch} · {layers}",
+  "stage.now.off": "Fon oʻchiq",
+  "stage.now.noLayers": "qatlamlar oʻchiq"
 }

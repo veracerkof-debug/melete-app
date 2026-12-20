@@ -240,5 +240,6 @@
   "g.off": "o‘chiq",
   "g.parts": "Kenglik qismlar bo‘yicha",
   "g.mixHint": "Chegarani suring: o‘ngga qancha ko‘p bo‘lsa, ikkinchi ovoz shuncha kam",
-  "cuts.band": "Kesimlar"
+  "cuts.band": "Kesimlar",
+  "notes.row": "Pad notasi"
 }

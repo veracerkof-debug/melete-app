@@ -370,5 +370,17 @@
   "keys.title": "Song keys",
   "keys.add": "Add a key",
   "keys.drop": "Remove:",
-  "keys.hint": "Tap to make it the active key: the text adapts. The others are kept for other occasions."
+  "keys.hint": "Tap to make it the active key: the text adapts. The others are kept for other occasions.",
+  "aa.title": "Text view",
+  "aa.size": "Text size",
+  "aa.names": "Chord names",
+  "aa.solf": "Do Re Mi",
+  "aa.show": "Show",
+  "aa.show.all": "All",
+  "aa.show.chords": "Chords only",
+  "aa.show.text": "Lyrics only",
+  "aa.deg": "Degrees",
+  "aa.chords": "Chords",
+  "aa.chordsOn": "Show chords",
+  "aa.chordsOff": "Hide chords"
 }

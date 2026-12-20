@@ -34,7 +34,8 @@ test('занятие с песней: лента по умолчанию — м�
   await melete.click('#tpills [data-dk="mats"]'); await page.waitForTimeout(500);
   // у песни есть материал (текст) — «Материалы» открывают его сразу; в инструменте — кнопка со списком всех материалов песни
   await expect(page.locator('.session .pane[data-group="notes"]')).toHaveCount(1);
-  await page.locator('[data-x="nmats"]').click(); await page.waitForTimeout(600);
+  await page.locator('.notes-root [data-x="nlib"]').click(); await page.waitForTimeout(500); // кнопка списка одна (макет 13.12.2026): «Материалы песни» — первой строкой
+  await page.locator('.sheet [data-x="nmats"]').click(); await page.waitForTimeout(600);
   await expect(page.locator('#sheetLayer .matrow[data-mat]')).toHaveCount(1);
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   // свернуть — над вкладками полоса возврата
