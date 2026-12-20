@@ -98,3 +98,7 @@ html:not(.desk) .slist>.stile3{touch-action:pan-y}
 .swbg.r.arm .swset{opacity:1}
 .swdel{flex:none;width:88px;color:white;font-size:var(--fs-4);font-weight:800;background:none}
 .swbg.r .swdel{display:none}
+/* 20.12.2026: длинный исполнитель + длительность выходили за край на 320–360 px (e2e adapt «песни»): строка сжимается, хвост — многоточием */
+.slist>.stile3 .grow{min-width:0}
+.slist>.stile3 .st{display:flex;align-items:center;min-width:0}
+.slist>.stile3 .stt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -90,7 +90,8 @@ test('тюнер: абзац про колки — один раз, как по�
   await melete.open();
   await melete.tab('tools'); await melete.click('[data-open-tool="tuner"]'); await page.waitForTimeout(1200);
   await expect(page.locator('.tclean .twarn')).toHaveCount(1);
-  expect((await melete.settings()).helpOnce['tip:tuner:pegs']).toBe(true);
+  // отметка «показано» — в настройках тюнера на устройстве (warnSeen; при слиянии 15.12 осталась она, а не helpOnce) — 20.12.2026
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('practice.v1.tools') || '{}').tuner?.warnSeen)).toBe(true);
   await page.reload(); await page.waitForTimeout(1200);
   await melete.tab('tools'); await melete.click('[data-open-tool="tuner"]'); await page.waitForTimeout(1200);
   await expect(page.locator('.tclean')).toHaveCount(1);

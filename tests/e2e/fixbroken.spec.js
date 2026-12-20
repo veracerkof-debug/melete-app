@@ -15,7 +15,7 @@ test('календарь: открывается из «Сет-листов» и
 
 test('инструмент: в меню удержания нет «Сделать вкладкой»; сделанные вкладкой вернулись в «Инструменты»', async ({ page, melete, errors }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await melete.open({ settings: { tabMods: ['metro'] } });
+  await melete.open({ settings: { tabMods: ['metro'], tabModsBack: false } }); // первая загрузка уже отметила шаг tabModsBack — снимаем отметку, чтобы шаг прошёл (20.12.2026)
   await melete.tab('tools'); await page.waitForTimeout(700);
   await expect(page.locator('.tgrid [data-open-tool="metro"]')).toHaveCount(1); // разовый шаг tabModsBack
   expect(await page.evaluate(() => window.__melete.store.state.settings.tabMods)).toEqual([]);

@@ -7,7 +7,7 @@ import { isOn } from '../settings.js';
 import { mountModule, makeCtx, moduleName, trackToolTime, fmtDur, heavyStub } from '../modules.js';
 import { modules, moduleById } from '../../modules/index.js';
 import { IC, tabModsInTools, pagesInTools, isPage, pageName, TAB_ICONS } from './common.js';
-import { showHelp } from '../help.js';
+import { showHelp, hasHelp } from '../help.js';
 import { recButtonHTML, bindRec } from './rec.js';
 import { canRecord } from '../recorder.js';
 import { pureEnter, pureLeave, NEEDS_FULL_BTN } from '../pure.js';
@@ -246,7 +246,8 @@ function openToolViewNow(app, id, onClose, opts = {}) {
     const host = layer.querySelector('.tvhost'), help = () => showHelp(app, mod, host);
     const own = mod.gear ? host.querySelector(mod.gear) : null;
     if (!own) { help(); return; }
-    sheetTail({ label: t('hold.help'), icon: HELP_IC, run: help });
+    // строка «Инструкция» — только когда она есть: у тюнера и таймера инструкций нет (слово автора 21.11.2026), пустая строка ничего не открывала (20.12.2026)
+    if (hasHelp(mod, host)) sheetTail({ label: t('hold.help'), icon: HELP_IC, run: help });
     own.click();
   };
   const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('#sheetLayer .scrim')) { if (pure) setPure(false); else close(); } };

@@ -75,12 +75,11 @@ test('смахивание: «Песни» — по списку и по пол�
   await melete.tab('library'); await page.waitForTimeout(300);
   const demo = page.locator('#main [data-act="demoAdd"]');
   if (await demo.count()) { await demo.first().click(); await page.waitForTimeout(1500); }
-  const fy = await page.evaluate((sel) => { const m = document.querySelector('#main').getBoundingClientRect(), r = document.querySelector(sel).getBoundingClientRect(); return (r.y + r.height / 2 - m.y) / m.height; }, '#main .slist');
-  await melete.swipe('#main', -170, 0, { fy: Math.min(0.9, fy) });
+  // строки песен смахиваются сами («В сет-лист» / «Удалить», 14.12.2026, songswipe.js) — по списку листаем за заголовок раздела (20.12.2026)
+  await melete.swipe('#main .slist .slhd', -170, 0);
   expect(await cur()).not.toBe('library'); // вправо от «Песен» — главная
   await melete.tab('library'); await page.waitForTimeout(300);
-  const fb = await page.evaluate(() => { const m = document.querySelector('#main').getBoundingClientRect(), r = (document.querySelector('#main .slist')).getBoundingClientRect(); return (r.y + r.height / 2 - m.y) / m.height; });
-  await melete.swipe('#main', 170, 0, { fy: fb }); // без полосы чипов — вправо можно сразу; левее «Песен» — «Блокнот» (открываются)
+  await melete.swipe('#main .slist .slhd', 170, 0); // без полосы чипов — вправо можно сразу; левее «Песен» — «Блокнот» (открываются)
   expect(await cur()).toBe('notebook');
   expect(errors).toEqual([]);
 });
