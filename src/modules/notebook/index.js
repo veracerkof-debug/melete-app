@@ -23,6 +23,7 @@ import { mountGraph } from './graph.js';
 import { setlistBlock, refreshSnap, mediaBlock, mediaId, mediaUses, moveSibling, treeOrder } from '../../music/notebookmedia.js';
 import { parseInline, toggleMark, setLink } from '../../music/notebookfmt.js';
 import { toMarkdown, toText, fromMarkdown, looksLikeMarkdown } from '../../music/notebookmd.js';
+import { songAddSheet } from './addsong.js';
 import mediaRu from './i18n/media.ru.json';
 import mediaUz from './i18n/media.uz.json';
 import mediaEn from './i18n/media.en.json';
@@ -711,7 +712,7 @@ function runCmd(c) {
   if (c === 'h' || c === 'h2' || c === 'h3') { convert(b, 'h', c === 'h' ? 1 : +c[1]); return; }
   if (['li', 'ol', 'todo', 'quote', 'callout', 'hr', 'code', 'toggle', 'table', 'sub', 'chords'].includes(c)) { convert(b, c); return; }
   changed(); renderOne(b.id); activate(b.id);
-  if (c === 'song') openPicker(['s'], { replace: 0, at: 0 });
+  if (c === 'song') openSongAdd('команда /', 0);
   else if (c === 'rec') openPicker(['r'], { replace: 0, at: 0 });
   else if (c === 'page') openPicker(['p'], { replace: 0, at: 0 });
   else if (c === 'card') openPicker(['p', 's', 'l', 'r'], { replace: 0, at: 0, card: true });
@@ -734,7 +735,8 @@ function insertText(txt, at = null, replace = 0, grow = false) {
   const c = start + txt.length;
   try { ta.setSelectionRange(c, c); } catch { /* */ }
 }
-function insertRef(kind, id, title, card = false) {
+// tail — подпись после ссылки строкой (« · Am» у песни с тональностью, как в сет-листе-копии)
+function insertRef(kind, id, title, card = false, tail = '') {
   const b = ed && blockOf(ed.id);
   if (!b) return;
   const lab = String(title || '').replace(/[[\]|]/g, ' ').replace(/\s+/g, ' ').trim() || T(kind === 'r' ? 'pick.rec' : kind === 'p' ? 'pick.page' : kind === 'l' ? 'pick.set' : 'pick.song');
@@ -748,7 +750,7 @@ function insertRef(kind, id, title, card = false) {
   while (ed.map[l] && ed.map[l] !== tok) l = lab + ' ' + (++n); // два разных с одним названием
   ed.map[l] = encodeRef(kind, id, l);
   const pe = pend || { at: null, replace: 0 };
-  insertText('[[' + l + ']] ', pe.at, pe.replace);
+  insertText('[[' + l + ']]' + (tail ? ' · ' + tail : '') + ' ', pe.at, pe.replace);
   pend = null;
 }
 
@@ -826,6 +828,14 @@ function openPicker(kinds, p = { replace: 0, at: null }) {
   const card = pend.card;
   const create = kinds.includes('p') ? (name) => { const pg = quickPage(name); if (pg) insertRef('p', pg.id, label(pg), card); else pend = null; } : null;
   pickSheet(T(only === 's' ? 'pick.song' : only === 'r' ? 'pick.rec' : only === 'p' ? 'pick.page' : only === 'l' ? 'pick.set' : 'pick.any'), items, T(only === 's' ? 'pick.noSongs' : only === 'r' ? 'pick.noRecs' : only === 'p' ? 'pick.noPages' : only === 'l' ? 'pick.noSets' : 'pick.none'), (x) => insertRef(x.kind, x.id, x.title, card), create);
+}
+// «Песня» (макет 13.12.2026): шторка «Из библиотеки / Вручную» с панелью тональности (addsong.js); в текст — ссылка и « · тональность»
+function openSongAdd(via, at = null) {
+  if (!ed) { const pg = cur(); if (!pg) return; activate(pg.blocks.at(-1).id); }
+  const ta = ed && areaOf(ed.id);
+  pend = { replace: 0, at: at != null ? at : ta ? ta.selectionStart : null, card: false };
+  songAddSheet({ ctx, T, esc, log, I, via, onPick: (s, key) => insertRef('s', s.id, s.title, false, key),
+    onClose: () => { const a = ed && areaOf(ed.id); if (a) setTimeout(() => a.focus({ preventScroll: true }), 30); } });
 }
 // Новая страница по названию из ссылки — без перехода на неё (корневая; перенести — меню страницы) → страница или null
 function quickPage(name, via = 'выбор ссылки') {
@@ -917,16 +927,18 @@ function placeBlocks(nbs, at0 = anchorNow(), via = '') {
   if (via) log(via + ' → в страницу');
   return true;
 }
-// Шторка «Вставить» (кнопка «+» на панели): сет-лист, звук, видео и фото, карточка-ссылка
+// Шторка «Вставить» (кнопка «+» на панели): песня с тональностью, сет-лист, звук, видео и фото, карточка-ссылка
 function insertSheet() {
   const rows = [
+    { id: 'song', label: T('pick.song'), icon: I.song },
     { id: 'setlist', label: T('ins.setlist'), icon: I.setlist },
     { id: 'voice', label: T('ins.voice'), icon: I.mic },
     { id: 'camera', label: T('ins.camera'), icon: I.photo },
     { id: 'card', label: T('type.card'), icon: I.card },
   ];
   listSheet(T('ins.title'), rows, (k) => {
-    if (k === 'setlist') setlistPick();
+    if (k === 'song') openSongAdd('меню «Вставить»');
+    else if (k === 'setlist') setlistPick();
     else if (k === 'voice') recordVoice();
     else if (k === 'camera') cameraSheet();
     else if (k === 'card') openPicker(['p', 's', 'r'], { replace: 0, at: null, card: true });

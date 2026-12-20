@@ -384,3 +384,20 @@ mark.hl{border-radius:var(--r-1);color:inherit;padding:0 1px}
 .nbsetx.live svg{width:16px;height:16px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nbsetx.live{padding:4px}
 .nbkeyrow{padding:var(--sp-3) var(--sp-4);border-radius:var(--r-2);background:var(--fill);margin-bottom:var(--sp-2);font:500 var(--fs-5) var(--font);color:var(--ink);overflow-wrap:anywhere}
+/* «Песня в заметку» (макет 13.12.2026): вкладки, подсказки группами, тональность справа, панель тональности снизу */
+.nbas .nbasbody{display:flex;flex-direction:column;gap:var(--sp-2);min-height:0}
+.nbaslist{max-height:46vh}
+.nbash{padding:var(--sp-3) var(--sp-2) 0;font:600 var(--fs-3) var(--font);color:var(--l2);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nbash span{text-transform:none;letter-spacing:0;font-weight:500}
+.nbaskb{flex:none;font-style:normal;font:700 var(--fs-4) var(--font);color:var(--l2);min-width:40px;text-align:right}
+.nbasrow.on .nbaskb{color:var(--tint-text)}
+.nbasman{align-self:flex-start}
+.nbasform{display:flex;flex-direction:column;gap:var(--sp-2)}
+.nbasform textarea{min-height:96px;border:0;border-radius:var(--r-3);background:var(--fill);color:var(--ink);padding:var(--sp-3) var(--sp-4);font:inherit;resize:vertical}
+.nbasform textarea::placeholder{color:var(--l2)}
+.nbaskey{display:flex;flex-direction:column;gap:var(--sp-2)}
+.nbaskey:empty{display:none}
+.nbaskh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2) var(--sp-2) 0;font-size:var(--fs-3);color:var(--l2)}
+.nbashint{font:700 var(--fs-4) var(--font);color:var(--tint-text)}
+.nbassr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.nbas .nbbtn:disabled{opacity:.45}
