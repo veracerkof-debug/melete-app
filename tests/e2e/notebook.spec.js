@@ -154,18 +154,19 @@ test('блокнот: широкое окно — постоянная коло�
   await expect(page.locator('.nbside .nbsec').first()).toContainText('Избранное');
   // перенос: «Ветка» под «Другая» (нельзя под своего потомка «Лист»)
   await page.click('[data-x="more"]'); await page.waitForTimeout(300);
-  await page.click('.sheet [data-m="p4"]'); await page.waitForTimeout(300);
+  // с 14.12.2026 в меню страницы перед «Перенести в…» стоят «Выше» и «Ниже» (свой порядок): перенос — p6, копия — p7, удаление — p8 (20.12.2026)
+  await page.click('.sheet [data-m="p6"]'); await page.waitForTimeout(300);
   await expect(page.locator('.sheet [data-m="c"]')).toHaveCount(0);
   await page.click('.sheet [data-m="d"]'); await page.waitForTimeout(400);
   expect(await page.evaluate(() => window.__melete.store.state.settings.notebook.pages.find((p) => p.id === 'b').parent)).toBe('d');
   // копия вместе с подстраницами
   await page.click('[data-x="more"]'); await page.waitForTimeout(300);
-  await page.click('.sheet [data-m="p5"]'); await page.waitForTimeout(500);
+  await page.click('.sheet [data-m="p7"]'); await page.waitForTimeout(500);
   expect(await page.evaluate(() => window.__melete.store.state.settings.notebook.pages.length)).toBe(6); // + «Ветка (копия)» и её «Лист»
   // удаление «Другая» уносит всю ветку (b, c и копию), метки есть у каждой
   await page.click('.nbside .nbtr[data-open="d"]'); await page.waitForTimeout(300);
   await page.click('[data-x="more"]'); await page.waitForTimeout(300);
-  await page.click('.sheet [data-m="p6"]'); await page.waitForTimeout(300);
+  await page.click('.sheet [data-m="p8"]'); await page.waitForTimeout(300);
   await expect(page.locator('.ask')).toContainText('подстраницы');
   await page.click('.ask [data-k="yes"]'); await page.waitForTimeout(500);
   const st = await page.evaluate(() => { const n = window.__melete.store.state.settings.notebook; return { ids: n.pages.map((p) => p.id), gone: Object.keys(n.gone || {}).length }; });

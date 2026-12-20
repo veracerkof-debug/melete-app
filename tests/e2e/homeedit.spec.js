@@ -24,7 +24,7 @@ test('правка главной: камень — в плитке недели
 test('правка главной: нажать блок — панель внизу; размер — числом в данных; «Как было» возвращает', async ({ page, melete, errors }) => {
   await melete.open({ settings: { firstHide: true } });
   await page.waitForSelector('.hblk[data-hb="week"]');
-  await melete.click('.hedit'); await page.waitForTimeout(400);
+  await melete.click('[data-act="homemore"]'); await page.locator('.hmenu button', { hasText: 'Правка экрана' }).click(); await page.waitForTimeout(400); // карандаша .hedit нет — «⋯» → «Правка экрана» (14.12.2026; 20.12.2026)
   await expect(page.locator('.hbedit')).toHaveCount(1);
   await expect(page.locator('.hbctl, .hbgrip')).toHaveCount(0); // поверх блоков ничего нет
   await page.locator('.hblk[data-hb="week"]').click({ position: { x: 20, y: 8 } });

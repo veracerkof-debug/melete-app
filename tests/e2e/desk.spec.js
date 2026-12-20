@@ -19,6 +19,8 @@ const fakeTauri = (page) => page.addInitScript(() => {
       if (cmd === 'guest_status') return { on: false, ips: st.ips, name: 'PC', port: 53320 };
       if (cmd === 'localsend_status') return { on: false, ips: st.ips, alias: 'Melete · PC' };
       if (cmd === 'startup_files') return [];
+      // браузер проверок на Linux (CI — ubuntu): без «да» на update_ok программа считает себя пакетом .deb и обновления не ищет (20.12.2026)
+      if (cmd === 'update_ok') return true;
       return null;
     },
   };
