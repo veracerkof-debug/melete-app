@@ -124,7 +124,7 @@ export function playerBig(c) {
 export function chipsBig(c, chipFn) {
   const tr = c.tier('chips'), Q = (id) => has('stage', 'chips', id, tr), S = c.S, free = !c.item();
   return (Q('view') && !free ? chipFn('view', S.view === 'list', c.t('big.c.list')) : '') + (Q('pad') ? chipFn('pad', c.droneOn(), c.t('big.c.pad')) : '') +
-    (Q('player') ? chipFn('player', !!(S.pl && S.pl.el && !S.pl.el.paused), c.t('big.c.player')) : '') + (Q('pads') ? chipFn('pads', false, c.t('big.c.pads')) : '') + (Q('mix') ? chipFn('mix', false, c.t('stage.mix')) : '');
+    (Q('player') ? chipFn('player', !!(S.pl && S.pl.el && !S.pl.el.paused), c.t('big.c.player')) : '') + (Q('pads') ? chipFn('pads', false, c.t('big.c.pads')) : '');
 }
 
 /* ---------- главный блок: прошлая и следующая песня, таймер ---------- */
@@ -150,13 +150,12 @@ export function padsBig(c, hasSynth) {
   return sec(c, h);
 }
 
-/* ---------- полоса запуска: громкость, которой нет в самой полосе ---------- */
-// «Общая», «Трек», «Фон», «Звуки» — крутилки в самой полосе (решение автора 19.12.2026, на «Сцене» — 20.12.2026); крупный блок добавляет «Клик» —
-// тоже крутилкой, тот же жест (data-sgkn, stage.js), а не ползунком
-const MIXK = ['metro'];
+/* ---------- полоса запуска: все громкости — крутилки в самой полосе ---------- */
+// Шторки «Уровни» больше нет (слово автора 20.12.2026: «Крутилки вообще должны заменить панель звука»): «Клик», «Арп», «Глайд» — тоже в полосе (stage.js).
+// Крупному блоку остаётся её кнопка «Как в приложении» — сброс уровней сцены одним касанием (она же есть в «⋯»)
 export function barBig(c) {
   if (!has('stage', 'bar', 'mixer', c.tier('bar'))) return '';
-  return '<div class="bgx bgmix sgknobs" role="group" aria-label="' + c.esc(c.t('stage.vol')) + '">' + MIXK.map((k) => c.knobHTML(k)).join('') + '</div>';
+  return '<div class="bgx bgmix"><button class="sgic txt" data-bg="mixreset">' + c.esc(c.t('stage.mixResetMenu')) + '</button></div>';
 }
 
 /* ---------- действия ---------- */
@@ -165,6 +164,7 @@ export function bigClick(c, b) {
   const a = b.dataset.bg, S = c.S, app = c.app, audio = c.audio;
   if (!a) return false;
   const [k, v] = a.split(':'), d = drone(c);
+  if (k === 'mixreset') { c.mixReset(); return true; }
   const retune = () => { if (c.droneOn()) c.safe('pad', () => audio.drone.retune()); }; // смена тембра или слоёв — быстрый кроссфейд 0,4 с, без паузы
   const save = () => { if (app.saveDevice) app.saveDevice(); };
   if (k === 'snd') { if (!(v in SOUNDS)) return true; d.preset = null; d.sound = v; applyFactory(d, v); save(); retune(); c.render(); }
