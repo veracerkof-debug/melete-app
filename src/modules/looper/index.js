@@ -47,6 +47,10 @@ const VIEWS = ['ring', 'reels', 'parts']; // «Дорожки» (до 30.10.2026
 const R = 46, C = 2 * Math.PI * R;
 
 let host = null, ctx = null, size = 'full', lp = null, raf = 0, offs = [], arm = null, offBeat = null, parts = null;
+// starting — главная кнопка ждёт микрофон (на Android — долго): второе касание не открывает второй поток и второй отсчёт;
+// gen растёт на «Стоп», смене петли и закрытии окна — запуск, начатый до этого, не продолжается;
+// metroOwn — метроном запустил сам лупер (на отсчёт): «Стоп» и выключение метронома в лупере гасят только такой
+let starting = false, gen = 0, metroOwn = false;
 const peaksCache = new Map(); // слой (номер:версия:точек) → огибающая
 const curView = () => (size === 'strip' ? 'ring' : st().view === 'tracks' ? 'parts' : VIEWS.includes(st().view) ? st().view : 'ring');
 const reelsView = () => curView() === 'reels';
@@ -356,6 +360,7 @@ function layerSheet(i) {
 const fail = (e) => {
   const r = e && e.reason;
   if (r === 'busy') return; // большая надпись «идёт запись» уже показана (core/micbusy.js)
+  if (r === 'cancelled') { ctx.log('лупер: микрофон открылся, когда лупер уже закрыли — запись не начата'); return; } // человек сам закрыл окно
   ctx.ui.toast(ctx.t(r === 'denied' ? 'err.denied' : r === 'unavailable' ? 'err.mic' : r === 'layers' ? 'err.layers' : e && e.message === 'nosound' ? 'err.sound' : 'err.fail'));
   if (!r) ctx.logErr(e);
 };
@@ -364,26 +369,36 @@ const fail = (e) => {
 async function main() {
   if (!ctx.audio.unlock()) { fail(new Error('nosound')); return; }
   const S = lp.state;
-  if (arm) { disarm(); render(); return; }
+  if (arm) { cancelArm('повторное касание'); render(); return; }
+  if (starting) { ctx.log('лупер: касание, пока открывается микрофон, — пропущено'); return; }
   // «Партии»: петля тактами — первое касание запускает её (партии в такт), дальше — слои поверх, как обычно
   if (partsView() && S.state === 'idle' && !S.len && !parts.byRec()) { lp.setLoop(parts.planSec()); lp.play(); render(); return; }
   if (S.state === 'idle' && withMetro() && !S.len) {
-    try { await lp.openMic(); } catch (e) { fail(e); return; }
+    const g = gen, t0 = Date.now();
+    starting = true;
+    try { await lp.openMic(); } catch (e) { fail(e); return; } finally { starting = false; }
+    if (g !== gen || !host || !withMetro() || arm || lp.state.state !== 'idle' || lp.state.len) {
+      ctx.log('лупер: отсчёт не начат — пока открывался микрофон (' + (Date.now() - t0) + ' мс), лупер остановили, сменили петлю, выключили метроном или закрыли окно');
+      render(); return;
+    }
     const m = metro();
     arm = { n: m.running ? 0 : 1 }; // метроном уже идёт — с ближайшего такта, иначе один такт отсчёта
-    if (!m.running) m.start();
+    if (!m.running) { m.start(); metroOwn = true; }
+    const me = arm;
     offBeat = m.onBeat(({ b, ms }) => {
-      if (!arm || b !== 0) return;
+      if (arm !== me || b !== 0) return;
       if (arm.n > 0) { arm.n--; render(); return; }
       const at = ctx.audio.now() + ms / 1000;
       disarm();
-      lp.startRec(at).then(render).catch(fail);
+      starting = true;
+      lp.startRec(at).then(render).catch(fail).finally(() => { starting = false; });
     });
     render();
     return;
   }
   if (S.state === 'idle' && S.len) { lp.play(); render(); return; }
-  try { await lp.tap(withMetro() ? barSec() : 0, null, { takes: partsView() }); } catch (e) { fail(e); }
+  starting = true;
+  try { await lp.tap(withMetro() ? barSec() : 0, null, { takes: partsView() }); } catch (e) { fail(e); } finally { starting = false; }
   render();
 }
 // Касание кнопки: как раньше; второе касание сразу следом во время петли — наложение становится заменой
@@ -396,7 +411,36 @@ async function mainTap() {
   await main();
 }
 function disarm() { arm = null; if (offBeat) { offBeat(); offBeat = null; } }
-function stopAll() { disarm(); lp.stop(); if (withMetro() && metro().running) metro().stop(); render(); }
+// Метроном, запущенный лупером на отсчёт, гасится вместе с отсчётом или остановкой; запущенный самим музыкантом — нет
+function metroOff() { if (metroOwn && metro().running) metro().stop(); metroOwn = false; }
+function cancelArm(why) { if (!arm) return; disarm(); ctx.log('лупер: отсчёт отменён — ' + why); if (lp.state.state === 'idle') metroOff(); }
+// Идущая запись не теряется молча (третий принцип): первая запись становится петлёй сразу, не дожидаясь конца такта
+// (недостающее — тишина), наложение — слоем. true — что-то сохранено
+function keepTake(why) {
+  const s = lp.state.state;
+  if (s === 'rec') {
+    lp.stopRec(withMetro() ? barSec() : 0, true);
+    const ok = lp.state.state === 'play';
+    ctx.log('лупер: ' + why + ' во время первой записи — ' + (ok ? 'запись сохранена петлёй' : 'запись короче четверти секунды, не сохранена'));
+    return ok;
+  }
+  if (s === 'dub') {
+    const n = lp.state.layers.length, repl = lp.state.replace;
+    lp.stopDub();
+    const ok = repl || lp.state.layers.length > n;
+    ctx.log('лупер: ' + why + ' во время ' + (repl ? 'замены — замена сохранена' : 'наложения — ' + (ok ? 'наложение сохранено слоем' : 'в наложении ни звука, слой не добавлен')));
+    return ok;
+  }
+  return false;
+}
+function stopAll() {
+  gen++;
+  cancelArm('стоп');
+  const kept = keepTake('стоп');
+  lp.stop(); metroOff();
+  if (kept) ctx.ui.toast(ctx.t('kept'));
+  render();
+}
 
 async function save() {
   const m = lp && lp.mix();
@@ -415,21 +459,36 @@ async function save() {
   } catch (e) { fail(e); }
 }
 
+// Удвоение петли (удержание кнопки, пока играет). В «Партиях» петля задана тактами: число тактов удваивается вместе
+// с ней — иначе пустая петля вернулась бы к прежней длине, а партии со слоями играли бы вдвое медленнее (parts.js fit)
+function multiply() {
+  const S = lp.state;
+  let was = null;
+  if (S.fixed && parts && !parts.byRec()) {
+    const nb = parts.loopBars() * 2;
+    if (!BARS.includes(nb)) { ctx.log('лупер: удвоение отклонено — уже ' + parts.loopBars() + ' тактов'); ctx.ui.toast(ctx.t('err.maxBars', { n: ctx.tn('bars', BARS[BARS.length - 1]) })); return; }
+    was = st().bars; st().bars = nb; ctx.store.save();
+  }
+  if (lp.multiply(2)) { ctx.ui.toast(ctx.t('multiplied', { n: ctx.tn('bars', Math.max(1, Math.round(lp.state.len / barSec()))) })); render(); return; }
+  ctx.log('лупер: удвоение не вышло — петля ' + S.len.toFixed(2) + ' с, состояние ' + S.state + ' (длиннее ' + MAX_SEC + ' с нельзя)', 'w');
+  if (was != null) { st().bars = was; ctx.store.save(); }
+}
+
 function act(x, el) {
   const i = el && el.dataset.i != null ? +el.dataset.i : -1;
   switch (x) {
     case 'main': if (tipNow) { tipNow = false; render(); } mainTap(); break;
     case 'tipok': tipNow = false; render(); break;
     case 'redo': ctx.ui.toast(ctx.t(lp.redo() ? 'redone' : 'noRedo')); render(); break;
-    case 'multiply': if (lp.multiply(2)) { ctx.ui.toast(ctx.t('multiplied', { n: ctx.tn('bars', Math.max(1, Math.round(lp.state.len / barSec()))) })); render(); } break;
+    case 'multiply': multiply(); break;
     case 'stop': stopAll(); break;
-    case 'undo': if (arm) { disarm(); render(); } else { ctx.ui.toast(ctx.t(lp.undo() ? 'undone' : 'nothing')); render(); } break;
+    case 'undo': if (arm) { cancelArm('отмена'); render(); } else { ctx.ui.toast(ctx.t(lp.undo() ? 'undone' : 'nothing')); render(); } break;
     case 'save': save(); break;
-    case 'metro': st().metro = !withMetro(); ctx.store.save(); render(); break;
+    case 'metro': st().metro = !withMetro(); ctx.store.save(); if (!withMetro()) { gen++; cancelArm('метроном выключен'); metroOff(); } render(); break;
     case 'io': ioSheet(); break;
     case 'mon': lp.setMonitor(!lp.state.mon); if (lp.state.mon) ctx.ui.toast(ctx.t('monOn')); render(); break;
     case 'mute': lp.toggleMute(i); render(); break;
-    case 'slot': if (arm) disarm(); lp.select(i); render(); break;
+    case 'slot': if (i === lp.state.slot) break; gen++; cancelArm('другая петля'); if (keepTake('другая петля')) ctx.ui.toast(ctx.t('kept')); lp.select(i); render(); break;
     case 'view': st().view = VIEWS[(VIEWS.indexOf(curView()) + 1) % VIEWS.length]; ctx.store.save(); render(); break;
     case 'edit': layerSheet(i); break;
     case 'padd': addMenu(el); break;
@@ -624,10 +683,21 @@ function setLen(v) {
 }
 
 // Педаль Bluetooth (как для перелистывания): пробел, Enter, PageDown — кнопка; PageUp — стоп; стрелки — отмена
+// Клавиша досталась другому окну: её уже взял другой инструмент (ноты листают страницу, редактор нот), фокус в чужом
+// окне или панели, поверх открыты ноты во весь экран или редактор нот, в сеансе выбрана другая панель
+function foreign(e) {
+  if (e.defaultPrevented) return true;
+  const mine = (el) => host.contains(el) || el.contains(host);
+  const tg = e.target, w = tg && tg.closest ? tg.closest('[data-tool], .pane') : null;
+  if (w && !mine(w)) return true;
+  if ([...document.querySelectorAll('.ned, .pdffull')].some((el) => !mine(el))) return true;
+  const pane = host.closest('.pane'), f = pane && document.querySelector('.pane.focus');
+  return !!(f && f !== pane);
+}
 function onKey(e) {
-  if (!host || e.target.matches('input, textarea, select')) return;
+  if (!host || e.target.matches('input, textarea, select') || foreign(e)) return;
   const k = e.key;
-  if (k === ' ' || k === 'Enter' || k === 'PageDown') { e.preventDefault(); main(); }
+  if (k === ' ' || k === 'Enter' || k === 'PageDown') { e.preventDefault(); act('main'); }
   else if (k === 'PageUp') { e.preventDefault(); stopAll(); }
   else if (k === 'ArrowUp' || k === 'ArrowLeft') { e.preventDefault(); act('undo'); }
   else if (k === 'ArrowDown' || k === 'ArrowRight') { e.preventDefault(); act('redo'); }
@@ -685,10 +755,10 @@ export default {
   unmount() {
     if (unswipe) { unswipe(); unswipe = null; }
     cancelAnimationFrame(raf);
+    gen++;
     disarm();
     offs.splice(0).forEach((f) => f());
-    if (lp && lp.state.state === 'rec') lp.stop();
-    if (lp && lp.state.state === 'dub') lp.stopDub();
+    if (lp) keepTake('окно закрыто'); // первая запись — петлёй, наложение — слоем; петля звучит дальше
     if (lp && !lp.hasAny && lp.state.state === 'idle') { lp.close(); }
     host = null;
   },
