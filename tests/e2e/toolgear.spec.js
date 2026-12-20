@@ -3,16 +3,27 @@
 import { test, expect } from './melete.js';
 
 const HEAD_COG = '.tview .tvhd [data-tv="cog"]';
+// Таймер (помодоро) — не плитка «Инструментов» (inner, слово автора 06.11.2026): открывается из «⋯» в шапке главной → «Помодоро» (20.12.2026)
+const openT = async (page, melete, id) => {
+  if (id !== 'timer') return melete.openTool(id);
+  await melete.tab('home');
+  await melete.click('[data-act="homemore"]'); await page.waitForTimeout(300);
+  await page.locator('.hmenu button', { hasText: 'Помодоро' }).click(); await page.waitForTimeout(900);
+};
 
 for (const id of ['tuner', 'timer', 'piano']) {
-  test('⚙ в шапке: ' + id + ' — шторка настроек, внизу «Инструкция»', async ({ page, melete, errors }) => {
+  // у тюнера и таймера инструкций нет (слово автора 21.11.2026, guides.js: BASIC) — строки «Инструкция» в шторке ⚙ у них нет (20.12.2026)
+  const noHelp = id === 'tuner' || id === 'timer';
+  test('⚙ в шапке: ' + id + ' — шторка настроек' + (noHelp ? ', без пустой «Инструкции»' : ', внизу «Инструкция»'), async ({ page, melete, errors }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await melete.open();
-    await melete.openTool(id);
+    await openT(page, melete, id);
     await page.waitForSelector('.tview', { timeout: 15_000 });
     await expect(page.locator(HEAD_COG)).toHaveCount(1);
     await page.click(HEAD_COG); await page.waitForTimeout(600);
+    await expect(page.locator('.sheet')).toHaveCount(1); // своя шторка настроек инструмента
     const tail = page.locator('.sheet [data-sheet-tail]');
+    if (noHelp) { await expect(tail).toHaveCount(0); expect(errors).toEqual([]); return; }
     await expect(tail).toHaveCount(1);
     await expect(tail).toContainText('Инструкция');
     await tail.click(); await page.waitForTimeout(700);
@@ -28,7 +39,7 @@ test('⚙ в шапке: в самом окне второй ⚙ спрятан 
   await page.waitForSelector('.tview', { timeout: 15_000 });
   await expect(page.locator('.tview .tvhost [data-x="tset"]').first()).toBeHidden();
   await page.locator('.tview [data-tv="close"]').first().click().catch(() => {}); await page.waitForTimeout(600);
-  await melete.openTool('timer');
+  await openT(page, melete, 'timer');
   await page.waitForSelector('.tview[data-tool="timer"]', { timeout: 15_000 });
   await expect(page.locator('.tview .tvhost [data-x="psettings"]').first()).toBeHidden();
   expect(errors).toEqual([]);
@@ -49,7 +60,8 @@ test('⚙ в шапке пэда открывает его прежнюю што
 test('название окна — тоже инструкция (у инструмента без списка)', async ({ page, melete, errors }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open();
-  await melete.openTool('tuner');
+  // пианино, а не тюнер: у тюнера инструкции нет (слово автора 21.11.2026) — 20.12.2026
+  await melete.openTool('piano');
   await page.waitForSelector('.tview', { timeout: 15_000 });
   await page.click('.tview .tvhd [data-tv="help"]'); await page.waitForTimeout(700);
   await expect(page.locator('.helpcard').first()).toBeVisible();
@@ -75,13 +87,14 @@ test('«Настройки → Главная и веер»: веер, чувс�
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open();
   await melete.click('[data-act="panel"]'); await page.waitForTimeout(600);
-  await melete.click('#panelLayer [data-pp="fan"]'); await page.waitForTimeout(500);
+  // страница «Главная и веер» — под ключом tabs (своя fan не заведена при переносе на main 15.12.2026) — 20.12.2026
+  await melete.click('#panelLayer [data-pp="tabs"]'); await page.waitForTimeout(500);
   await expect(page.locator('#panelLayer [data-psw="radial"]')).toHaveCount(1);
   await expect(page.locator('#panelLayer [data-seg="fansens"]')).toHaveCount(1);
   await expect(page.locator('#panelLayer [data-quickedit]')).toHaveCount(1);
   // «‹» — назад в корень настроек
   await page.click('#panelLayer [data-pback]'); await page.waitForTimeout(400);
-  await expect(page.locator('#panelLayer [data-pp="fan"]')).toBeVisible();
+  await expect(page.locator('#panelLayer [data-pp="tabs"]')).toBeVisible();
   // страница, открытая прямо (не из корня): «‹» нет, «Готово» возвращает на Главную
   await page.click('#panelLayer [data-act="pclose"]'); await page.waitForTimeout(600);
   await page.evaluate(() => window.__melete.openPanel('sound')); await page.waitForTimeout(600);
