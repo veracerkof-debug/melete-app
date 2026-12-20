@@ -229,7 +229,7 @@ function render() {
       create: (tr, beat) => createClip(tr, beat),
       empty: (tr, beat, x, y) => emptyMenu(anchorAt(x, y), tr, beat),
       // подсказка жестов плейлиста — один раз, при первом касании пустого места (разбор экранов 14.12.2026; флаг — как tipSeen у «Вокала»)
-      emptyTap: () => { if (st().gestSeen) return; ctx.store.set('gestSeen', 1); ctx.ui.toast(t('pl.gestTip'), { action: t('help.ok') }); },
+      emptyTap: () => { if (st().gestSeen) return; ctx.store.set('gestSeen', 1); ctx.ui.toast(ctx.t('pl.gestTip'), { action: ctx.t('help.ok') }); },
       ruler: (beat, x, y) => rulerMenu(anchorAt(x, y), beat),
       region: () => { save(); if (seq.playing && !rec.busy) seq.start(pl.cursor); },
       seek: (beat) => { V.cursor = beat; if (seq.playing && !rec.busy) seq.start(beat); },
