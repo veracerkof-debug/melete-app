@@ -31,7 +31,8 @@ export function createRecording(S) {
     const dur = ch[0].length / sr, wav = encodeWav(ch, sr), pk = wavPeaks(ch, 600), mx = Math.max(1e-6, ...pk);
     const d = new Date(), pad = (n) => String(n).padStart(2, '0'), name = (p.name || t('untitled')) + ' — ' + what + ' ' + pad(d.getHours()) + '.' + pad(d.getMinutes()) + '.wav';
     const file = { id: 'sr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, size: wav.length, type: 'audio/wav', kind: 'audio', songs: p.songId ? [p.songId] : [], created: Date.now(), blob: new Blob([wav], { type: 'audio/wav' }), dur, peaks: Array.from(pk, (v) => Math.round((v / mx) * 100) / 100) };
-    await ctx.files.add(fmt === 'mp3' ? await asMp3(file) : file);
+    // add() при нехватке места не бросает, а отдаёт false — здесь это ошибка (reason 'space'), иначе «готово» без файла
+    if ((await ctx.files.add(fmt === 'mp3' ? await asMp3(file) : file)) === false) throw Object.assign(new Error('студия: ' + what + ' (' + wav.length + ' Б) в медиатеку не лёг — код space/db'), { reason: 'space' });
     return file;
   }
   // Файл WAV → тот же файл в MP3 (имя, волна, длина — те же); сбой кодировщика — WAV как есть (сведение не теряется)
@@ -70,7 +71,11 @@ export function createRecording(S) {
       const file = await saveWav(p, ch, 44100, t('mixdownName'), fmt);
       ctx.ui.toast(t('mixdownDone'));
       holdMenu(host.querySelector('.stinfo') || host, [{ icon: I.share, label: t('share'), run: () => ctx.midi.share(file) }], file.name);
-    } catch (e) { ctx.logErr(e); ctx.ui.toast(t('bounce.fail')); start({ kind: 'mix', fmt }); }
+    } catch (e) {
+      ctx.logErr(e);
+      if (e && e.reason === 'space') { ctx.ui.toast(t('err.space')); return; } // свели, но не сохранилось — вживую тоже не ляжет
+      ctx.ui.toast(t('bounce.fail')); start({ kind: 'mix', fmt });
+    }
     finally { bouncing = false; if (S.progress) S.progress(null); }
   }
   // Стемы: каждая дорожка с клипами — отдельный WAV; на бумаге — все подряд быстрее реального времени
@@ -90,7 +95,7 @@ export function createRecording(S) {
       }
       ctx.ui.toast(t('stemsDone', { n: list.length }));
       return true;
-    } catch (e) { ctx.logErr(e); ctx.ui.toast(t('bounce.fail')); return false; } // не вышло — вживую
+    } catch (e) { ctx.logErr(e); if (e && e.reason === 'space') { ctx.ui.toast(t('err.space')); return true; } ctx.ui.toast(t('bounce.fail')); return false; } // не вышло — вживую (нет места — вживую тоже не ляжет)
     finally { bouncing = false; if (S.progress) S.progress(null); }
   }
 
@@ -214,7 +219,10 @@ export function createRecording(S) {
     const d = new Date(), pad = (n) => String(n).padStart(2, '0'), name = (p.name || t('untitled')) + (rec.stem ? ' — ' + rec.stem.name : rec.kind === 'mix' ? ' — ' + t('mixdownName') : ' — ' + t('rec.takeName')) + ' ' + pad(d.getHours()) + '.' + pad(d.getMinutes()) + '.wav';
     let file = { id: 'sr' + Date.now().toString(36), name, size: wav.length, type: 'audio/wav', kind: 'audio', songs: p.songId ? [p.songId] : [], created: Date.now(), blob: new Blob([wav], { type: 'audio/wav' }), dur, peaks: Array.from(pk, (v) => Math.round((v / mx) * 100) / 100) };
     if (rec.kind === 'mix' && !rec.stem && rec.fmt === 'mp3') file = await asMp3(file); // сведение вживую — тоже в MP3
-    try { await ctx.files.add(file); } catch (e) { ctx.logErr(e); ctx.ui.toast(t('err.fail')); if (rec.stem) rec.stem.restore(); return; }
+    // add() при нехватке места отдаёт false: дубль живёт только до закрытия — сказать, а не ставить клип на несохранённый файл
+    let added = false;
+    try { added = (await ctx.files.add(file)) !== false; } catch (e) { ctx.logErr(e); ctx.ui.toast(t('err.fail')); if (rec.stem) rec.stem.restore(); return; }
+    if (!added) { ctx.log('студия: дубль (' + Math.round(dur) + ' с, ' + wav.length + ' Б) в медиатеку не лёг — код space/db, до закрытия он в медиатеке', 'e'); ctx.ui.toast(t('err.space')); if (rec.stem) rec.stem.restore(); return; }
     if (rec.stem) { rec.stem.next(); return; }
     if (rec.kind === 'mix') { ctx.ui.toast(t('mixdownDone')); holdMenu(host.querySelector('.stinfo') || host, [{ icon: I.share, label: t('share'), run: () => ctx.midi.share(file) }], file.name); return; }
     let cl;
