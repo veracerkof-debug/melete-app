@@ -362,5 +362,5 @@
   "free.empty": "No recordings in the library yet",
   "free.emptyText": "Add recordings in the Library; they appear here with key, tempo and length.",
   "free.nokey": "key not detected",
-  "desk.longNoShift": "A long recording streams: its key cannot be shifted (tempo can)"
+  "desk.longNoShift": "A long recording streams: key shift is not available on this device (tempo is)"
 }

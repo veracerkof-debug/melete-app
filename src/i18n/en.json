@@ -4137,7 +4137,7 @@
   "stage.keyNoMir": "Auto-detection works in the phone and desktop apps",
   "stage.shift": "Track shift, semitones",
   "stage.shiftHint": "The track key changes, tempo stays",
-  "stage.shiftBig": "Shift works for tracks up to 10 minutes",
+  "stage.shiftBig": "Shift is not available on this device",
   "stage.shiftFail": "Shift did not start, the track plays as is",
   "stage.keyBig": "File is too large for auto-detection",
   "demo.by.tomlin": "Chris Tomlin",
