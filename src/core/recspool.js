@@ -9,24 +9,40 @@
 import { log } from './log.js';
 export function idbBackend(name = 'melete-rec') {
   let dbp = null;
+  // Не открылась — не запоминать отказ навсегда: следующая операция попробует снова
+  const none = (why) => { log('rec', 'база кусков записи не открылась — ' + why + ', куски в памяти', 'w'); dbp = null; return null; };
   const db = () => dbp || (dbp = new Promise((res) => {
     try {
       const r = indexedDB.open(name, 1);
       // база не открылась за 5 с (занята, заблокирована) — куски в памяти, как без базы: иначе «Стоп» ждал бы вечно
-      const late = setTimeout(() => res(null), 5000);
+      const late = setTimeout(() => res(none('нет ответа 5 с (код late)')), 5000);
       r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('meta'); d.createObjectStore('chunks'); };
-      r.onsuccess = () => { clearTimeout(late); res(r.result); };
-      r.onerror = () => { clearTimeout(late); res(null); };
-      r.onblocked = () => { clearTimeout(late); res(null); };
-    } catch { res(null); }
+      r.onsuccess = () => {
+        clearTimeout(late);
+        const d = r.result;
+        // соединение закрыли снаружи (Android убрал приложение в фон, смена версии) — забыть его, как в files.js:
+        // иначе «мёртвое» соединение оставалось навсегда и каждый кусок падал с InvalidStateError
+        d.onclose = () => { dbp = null; };
+        d.onversionchange = () => { try { d.close(); } catch { /* уже закрыто */ } dbp = null; };
+        res(d);
+      };
+      r.onerror = () => { clearTimeout(late); res(none(((r.error && r.error.name) || 'ошибка') + ' (код open)')); };
+      r.onblocked = () => { clearTimeout(late); res(none('занята другой вкладкой (код blocked)')); };
+    } catch (e) { res(none(((e && (e.name || e.message)) || e) + ' (код open)')); }
   }));
   const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  async function tx(store, mode, fn) {
-    const d = await db();
-    if (!d) throw new Error('no idb');
-    const t = d.transaction(store, mode), out = await fn(t.objectStore(store));
-    await new Promise((res, rej) => { t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
-    return out;
+  async function tx(store, mode, fn, again = true) {
+    try {
+      const d = await db();
+      if (!d) { dbp = null; throw new Error('no idb'); }
+      const t = d.transaction(store, mode), out = await fn(t.objectStore(store));
+      await new Promise((res, rej) => { t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+      return out;
+    } catch (e) {
+      // соединение умерло — открыть заново и повторить один раз (как files.js)
+      if (again && e && e.name === 'InvalidStateError') { dbp = null; log('rec', 'база кусков записи: соединение закрыто — открываю заново (код stale)', 'w'); return tx(store, mode, fn, false); }
+      throw e;
+    }
   }
   const range = (id) => IDBKeyRange.bound([id, 0], [id, Infinity]);
   return {
@@ -78,15 +94,18 @@ export function spoolTake(be, id, meta, onDiskFail = null) {
       if (!disk) { mem.set(n, blob); return; }
       track(Promise.resolve().then(() => be.put(id, n, blob)).catch((e) => { mem.set(n, blob); fail(e); }));
     },
-    async blob(type) {
+    // → { blob, complete }: complete false — куски с диска не прочитались, склеено только то, что в памяти (обрывок):
+    // такие куски на диске удалять нельзя, запись соберётся из них при следующем запуске (recover)
+    async read(type) {
       while (pending.size) await Promise.all([...pending]);
-      let parts = [];
-      if (disk) { try { parts = await be.parts(id); } catch (e) { parts = []; log('rec', 'запись ' + id + ': куски с диска не прочитаны, берём из памяти — ' + (e && (e.name || e.message) || e), 'e'); } }
+      let parts = [], complete = true;
+      if (disk) { try { parts = await be.parts(id); } catch (e) { parts = []; complete = false; log('rec', 'запись ' + id + ': куски с диска не прочитаны (код read) — ' + (e && (e.name || e.message) || e) + '; в памяти ' + mem.size + ' кусков, куски на диске оставлены для восстановления', 'e'); } }
       const have = new Set(parts.map((p) => p.seq));
       for (const [n, b] of mem) if (!have.has(n)) parts.push({ seq: n, blob: b });
       parts.sort((a, b) => a.seq - b.seq);
-      return parts.length ? new Blob(parts.map((p) => p.blob), { type }) : null;
+      return { blob: parts.length ? new Blob(parts.map((p) => p.blob), { type }) : null, complete };
     },
+    async blob(type) { return (await this.read(type)).blob; },
     drop: () => be.drop(id).catch((e) => log('rec', 'запись ' + id + ': куски не удалены — ' + (e && (e.name || e.message) || e), 'w')),
   };
 }
@@ -95,12 +114,13 @@ export function spoolTake(be, id, meta, onDiskFail = null) {
 // по запросу (load): двухчасовая запись не держится в памяти вместе с другими. → [{ id, meta, load() → { blob, n } }]
 export async function leftovers(be, busy = () => false) {
   let list = [];
-  try { list = await be.metas(); } catch { return []; }
+  try { list = await be.metas(); } catch (e) { log('rec', 'оборванные записи: список не прочитан (код read) — ' + ((e && (e.name || e.message)) || e) + '; проверка при следующем запуске', 'w'); return []; }
   return list.filter(({ id }) => !busy(id)).map(({ id, meta }) => ({
     id, meta: meta || {},
+    // → { n, blob, err }: err — куски не прочитались (временный сбой базы); такую запись не удалять, а пропустить до следующего раза
     async load() {
       let parts = [];
-      try { parts = await be.parts(id); } catch { /* нет кусков */ }
+      try { parts = await be.parts(id); } catch (e) { return { n: 0, blob: null, err: (e && (e.name || e.message)) || String(e) }; }
       parts.sort((a, b) => a.seq - b.seq);
       return { n: parts.length, blob: parts.length ? new Blob(parts.map((p) => p.blob), { type: ((meta && meta.type) || '').split(';')[0] }) : null };
     },

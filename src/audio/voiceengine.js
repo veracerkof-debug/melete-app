@@ -76,7 +76,9 @@ function nativeEngine() {
     // deviceId — один выход или список (звук во все сразу; Android может оставить один)
     play: (path, deviceId, from = 0) => V.play(Array.isArray(deviceId) ? { path, deviceIds: deviceId.map(Number), from } : { path, deviceId: deviceId ?? -1, from }),
     stopPlay: () => V.stopPlay(),
-    route: (deviceId) => V.route({ deviceId: deviceId == null || deviceId === '' ? -1 : +deviceId }).catch(() => ({})),
+    // → { ok, routed }: ok false — плагин отказал (вход не направлен, запись пойдёт со встроенного микрофона); routed false
+    // при ok — система выберет вход сама (встроенный, проводная гарнитура на Android до 12)
+    route: (deviceId) => { const id = deviceId == null || deviceId === '' ? -1 : +deviceId; return V.route({ deviceId: id }).then((r) => ({ ok: true, ...(r || {}) }), (e) => { const why = (e && (e.message || e.name)) || String(e); log('voice', 'маршрут входа ' + id + ' не задан (код route) — ' + why + '; запись со встроенного микрофона', 'w'); return { ok: false, routed: false, err: why }; }); },
     unroute: () => V.unroute().catch(() => {}),
   };
 }
@@ -317,7 +319,7 @@ function webEngine() {
       await audio.play();
       return {};
     },
-    route: async () => ({}), // в браузере вход выбирается deviceId при открытии микрофона
+    route: async () => ({ ok: true }), // в браузере вход выбирается deviceId при открытии микрофона
     unroute: async () => {},
     async stopPlay() { mirrors.forEach((a) => a.pause()); mirrors = []; if (audio) { audio.pause(); audio.onended = null; emit('end', { done: false }); audio = null; } },
   };
