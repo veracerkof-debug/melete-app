@@ -157,3 +157,49 @@ export function fromMarkdown(src, { resolve = null } = {}) {
 }
 // Стоит ли превращать вставленное в блоки: несколько непустых строк
 export const looksLikeMarkdown = (text) => String(text || '').split('\n').filter((l) => l.trim()).length >= 2;
+
+/* ---------- список песен → текст для мессенджера (слово автора 20.12.2026) ---------- */
+
+// Строка-песня: в начале — ссылка на песню, дальше « · тональность · темп» → «Название — тональность · темп»
+const SONG_LINE = /^\s*\[\[s:([^|\]\[]+)\|([^\]\[]*)\]\](.*)$/;
+export function songLine(text, nameOf = null) {
+  const m = SONG_LINE.exec(stripMarks(String(text || '')));
+  if (!m) return null;
+  const title = (nameOf && nameOf(m[1])) || m[2];
+  const rest = plain(m[3]).replace(/^\s*[·•—–-]\s*/, '').trim();
+  return title + (rest ? ' — ' + rest : '');
+}
+// Сет-лист как текст: песни по порядку, «Название — тональность», заметки (строки между и под песнями) — как есть.
+// Нумерация — только у нумерованного списка и живого сет-листа; отступ вложенного — три пробела на уровень (под «1. »).
+// nameOf(id) — живое название песни (null — подпись из ссылки). Пустая страница → ''.
+export function listText(page, { untitled = '', nameOf = null, title = true } = {}) {
+  const out = [];
+  const head = (page.title || '').trim() || untitled;
+  if (title && head) out.push(head, '');
+  const n = {};
+  const line = (b) => songLine(b.text, nameOf) ?? plain(stripMarks(b.text));
+  (page.blocks || []).forEach((b) => {
+    const d = b.d || 0, pad = '   '.repeat(d);
+    if (b.t === 'ol') n[d] = (n[d] || 0) + 1; else n[d] = 0;
+    Object.keys(n).forEach((k) => { if (+k > d) delete n[k]; });
+    switch (b.t) {
+      case 'ol': out.push(pad + n[d] + '. ' + line(b)); break;
+      case 'li': case 'toggle': out.push(pad + '• ' + line(b)); break;
+      case 'todo': out.push(pad + (b.done ? '[x] ' : '[ ] ') + line(b)); break;
+      case 'hr': case 'sub': break;
+      case 'table': (b.rows || []).forEach((r) => out.push(r.join('\t'))); break;
+      case 'code': case 'chords': out.push(plain(b.text)); break;
+      case 'setlist': out.push(...setlistLines(b.snap, nameOf)); break;
+      case 'h': if (out.length && out.at(-1) !== '') out.push(''); out.push(line(b)); break;
+      default: out.push(pad + line(b));
+    }
+  });
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+// Живой сет-лист (снимок состава): название, потом «1. Название — тональность»
+export function setlistLines(snap, nameOf = null) {
+  const sn = snap || { title: '', songs: [] }, out = [];
+  if (sn.title) out.push(sn.title);
+  (sn.songs || []).forEach((x, k) => out.push((k + 1) + '. ' + ((nameOf && x.id && nameOf(x.id)) || x.title) + (x.key ? ' — ' + x.key : '')));
+  return out;
+}

@@ -22,7 +22,7 @@ import { graphModel } from '../../music/notebookgraph.js';
 import { mountGraph } from './graph.js';
 import { setlistBlock, refreshSnap, mediaBlock, mediaId, mediaUses, moveSibling, treeOrder } from '../../music/notebookmedia.js';
 import { parseInline, toggleMark, setLink } from '../../music/notebookfmt.js';
-import { toMarkdown, toText, fromMarkdown, looksLikeMarkdown } from '../../music/notebookmd.js';
+import { toMarkdown, toText, fromMarkdown, looksLikeMarkdown, listText, setlistLines } from '../../music/notebookmd.js';
 import { songAddSheet } from './addsong.js';
 import mediaRu from './i18n/media.ru.json';
 import mediaUz from './i18n/media.uz.json';
@@ -1307,6 +1307,7 @@ function moreSheet() {
     { id: 'imp', label: T('md.import'), icon: I.page },
     { id: 'md', label: T('share.md'), icon: I.share },
     { id: 'txt', label: T('share.txt'), icon: I.share },
+    { id: 'copylist', label: T('copy.list'), icon: I.copy },
     { id: 'graph', label: T('graph.show'), icon: I.graph },
     { id: 'keys', label: T('keys.row'), icon: I.page },
     ...pageItems(p).map((it, i) => ({ id: 'p' + i, label: it.label, icon: it.icon, danger: it.danger, run: it.run })),
@@ -1325,6 +1326,7 @@ function moreSheet() {
       else if (k === 'tpl') templateSheet('insert');
       else if (k === 'imp') importSheet();
       else if (k === 'md' || k === 'txt') shareAs(p, k);
+      else if (k === 'copylist') copyList(p);
       else if (k === 'graph') openGraph(p.id);
       else if (k === 'keys') keysSheet();
       else rows.find((r) => r.id === k).run();
@@ -1372,6 +1374,16 @@ function importMarkdown(text, via) {
     ed = null; changed(); flush(); renderPage(); sideSoon();
     log('Markdown вставлен (' + via + '): блоков ' + r.blocks.length);
   } catch (e) { log('Markdown не разобран (' + (e && e.message || e) + ')', 'e'); ctx.ui.toast(T('md.fail')); }
+}
+// «Скопировать текстом» (слово автора 20.12.2026): песни по порядку «Название — тональность», заметки как есть — для мессенджера
+const songName = (id) => { const s = songById(id); return s && s.title ? s.title : null; };
+function copyList(p, blk = null) {
+  flush();
+  let txt = '';
+  try { txt = blk ? setlistLines(blk.snap, songName).join('\n') : listText(p, { untitled: T('untitled'), nameOf: songName }); } catch (e) { log('список текстом не собран (' + (e && e.message || e) + ')', 'e'); ctx.ui.toast(T('copy.fail')); return; }
+  if (!txt.trim()) { ctx.ui.toast(T('copy.empty')); log('список текстом: копировать нечего (' + (blk ? 'сет-лист' : 'страница') + ')', 'w'); return; }
+  log('список текстом: ' + (blk ? 'живой сет-лист' : 'страница') + ', строк ' + txt.split('\n').length);
+  copyText(txt);
 }
 async function copyText(txt) {
   try { await navigator.clipboard.writeText(txt); ctx.ui.toast(T('copied')); log('текст скопирован (' + txt.length + ' знаков)'); return; } catch (e) { log('буфер обмена недоступен, запасной путь (' + (e && e.name || e) + ')', 'w'); }
@@ -1423,6 +1435,7 @@ function blockSheet() {
     { id: 'type', label: T('type.title'), icon: '<span class="nbgl">' + (b.t === 'h' ? 'H' + (b.lv || 1) : GLYPH[b.t]) + '</span>' },
     { id: 'dup', label: T('duplicate'), icon: I.copy }, { id: 'up', label: T('block.up'), icon: I.up }, { id: 'down', label: T('block.down'), icon: I.down },
     ...(b.t === 'code' || b.t === 'chords' ? [{ id: 'copy', label: T('copy'), icon: I.copy }] : []),
+    ...(b.t === 'setlist' ? [{ id: 'copylist', label: T('copy.list'), icon: I.copy }] : []),
     { id: 'del', label: T('del.block'), icon: I.trash, danger: true },
   ];
   listSheet(T('more.block'), rows, (k) => {
@@ -1430,6 +1443,7 @@ function blockSheet() {
     else if (k === 'dup') { const e = subtreeEnd(p.blocks, i), cl = p.blocks.slice(i, e).map(cloneBlock); p.blocks.splice(e, 0, ...cl); changed(); ed = null; renderBlocks(); activate(cl[0].id); log('блок скопирован'); }
     else if (k === 'up' || k === 'down') { const j = moveBlock(p.blocks, i, k === 'up' ? -1 : 1); if (j >= 0) { changed(); renderBlocks(); activate(b.id); } }
     else if (k === 'copy') copyText(plain(b.text));
+    else if (k === 'copylist') copyList(p, b);
     else if (k === 'del') delBlock(b);
   });
 }
@@ -1587,6 +1601,12 @@ function mount_(h, c, sz) {
     const items = pageItems(p);
     items.splice(items.length - 1, 0, { label: T('graph.show'), icon: I.graph, run: () => openGraph(p.id) }); // «Показать на графе» — перед «Удалить»
     holdMenu(el, items, label(p));
+  });
+  // удержание живого сет-листа — «Скопировать текстом»
+  onHold(root, '[data-sl]', (el) => {
+    const p = cur(), b = p && p.blocks.find((x) => x.t === 'setlist' && x.sl === el.dataset.sl);
+    if (!b) return;
+    holdMenu(el, [{ label: T('copy.list'), icon: I.copy, run: () => copyList(p, b) }], (b.snap && b.snap.title) || T('tpl.setlist'));
   });
   const off = dragSort(root, '.nbb', 'data-b', {
     only: (e) => !!(e.target && e.target.closest && e.target.closest('.nbm')) && !read,
