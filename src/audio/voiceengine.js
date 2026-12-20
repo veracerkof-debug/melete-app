@@ -140,7 +140,16 @@ function webEngine() {
   let rec = null, audio = null, mirrors = [];
   if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => emit('devices', {}));
   const typeOf = (d) => (/bluetooth|bt|airpods|buds/i.test(d.label) ? 'bt' : /usb/i.test(d.label) ? 'usb_device' : /head|гарнитур|наушник/i.test(d.label) ? 'wired_headset' : d.kind === 'audiooutput' ? 'speaker' : 'builtin_mic');
-  const putFile = async (path, u8, meta = {}) => { const ok = await tx('files', 'readwrite', (s) => req(s.put({ u8, at: Date.now(), ...meta }, path))).then(() => true, () => false); if (!ok) mem.set(path, u8); };
+  // Готовый WAV — в базу. Не приняла (место, сбой базы) — копия в памяти страницы, запись в журнал и false: тогда
+  // куски записи не удаляются (после перезапуска запись соберётся из них). Нет IndexedDB вовсе — память и есть хранилище.
+  const putFile = async (path, u8, meta = {}) => {
+    if (!(await db())) { mem.set(path, u8); return true; }
+    const err = await tx('files', 'readwrite', (s) => req(s.put({ u8, at: Date.now(), ...meta }, path))).then((k) => (k == null ? 'nodb' : null), (e) => (e && e.name) || String(e));
+    if (!err) return true;
+    mem.set(path, u8);
+    log('voice', 'запись ' + path + ' (' + u8.length + ' Б): база не приняла WAV — ' + err + (err === 'QuotaExceededError' ? ' (код space)' : ' (код db)') + '; копия только в памяти, куски на диске оставлены', 'e');
+    return false;
+  };
   // открыть вход: устройство (deviceId) или звук экрана/вкладки (getDisplayMedia: звук компьютера, урок в браузере)
   async function openStream(deviceId, nc, raw, who) {
     const dsp = { echoCancellation: !raw, noiseSuppression: !raw, autoGainControl: !raw };
@@ -257,7 +266,8 @@ function webEngine() {
       try { await r.c.close(); } catch { /* уже */ }
       const out = await assemble(r.path, r.memParts).catch((e) => { log('voice', 'запись ' + r.path + ': сборка из кусков не удалась — ' + (e && (e.name || e.message) || e), 'e'); return null; });
       if (!out) throw new Error('empty');
-      await putFile(r.path, out.wav);
+      // база не приняла WAV — куски не трогать: запись остаётся в «Записях в памяти» и после перезапуска
+      if (!(await putFile(r.path, out.wav))) throw Object.assign(new Error('space'), { reason: 'space', path: r.path });
       await tx('chunks', 'readwrite', (s) => req(s.delete(range(r.path)))).catch((e) => log('voice', 'запись ' + r.path + ': куски после сохранения не убраны — ' + (e && (e.name || e.message) || e), 'w'));
       return { path: r.path, size: out.wav.length, sec: out.sec, rate: r.sr, channels: r.nc };
     },
@@ -267,7 +277,7 @@ function webEngine() {
       if (f) return f.u8;
       const a = await assemble(path).catch((e) => { log('voice', 'запись ' + path + ': сборка из кусков не удалась — ' + (e && (e.name || e.message) || e), 'e'); return null; }); // запись оборвалась — собрать из кусков
       if (!a) return undefined;
-      await putFile(path, a.wav);
+      if (!(await putFile(path, a.wav))) return a.wav; // не сохранился — куски остаются на диске
       await tx('chunks', 'readwrite', (s) => req(s.delete(range(path)))).catch((e) => log('voice', 'запись ' + path + ': куски после сборки не убраны — ' + (e && (e.name || e.message) || e), 'w'));
       return a.wav;
     },
