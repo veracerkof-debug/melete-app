@@ -46,7 +46,12 @@ test('полоска плеера на вкладках: над вкладкам
   await melete.click('[data-x="mlplay"][data-id="n1"]'); await page.waitForTimeout(1200);
   await melete.click('.sdock [data-pill="metro"]'); await page.waitForTimeout(600);
   await melete.click('[data-s="hide"]'); await page.waitForTimeout(900); // свернуть занятие
-  expect(await melete.count('.npbar.npfree:not([hidden])')).toBe(1);
+  // одна полоса «Сейчас» (14.12.2026): при свёрнутом занятии запись живёт в полосе занятия над вкладками (.minibar.np),
+  // своей полоски плеера там нет (nowplaying.js: merged) (20.12.2026)
+  await expect(page.locator('.minibar.np:not([hidden])')).toHaveCount(1);
+  await expect(page.locator('.minibar .mbt')).toContainText('Первая');
+  await expect(page.locator('.minibar .mbnp:not([hidden])')).toHaveCount(1);
+  await expect(page.locator('.npbar.npfree:not([hidden])')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/npbar-home.png' });
   expect(errors).toEqual([]);
 });
