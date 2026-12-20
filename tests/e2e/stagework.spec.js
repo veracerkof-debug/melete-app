@@ -263,9 +263,9 @@ test('сцена: «Готово» выходит только удержани�
   // касание «Готово» — только подсказка, сцена на месте
   await page.click('.sgdone'); await page.waitForTimeout(400);
   await expect(page.locator('.stage')).toHaveCount(1);
-  // «⋯»: текст крупнее и мельче, замок, сет-листы, состав, правка экрана, выход
+  // «⋯»: текст крупнее и мельче, замок, сет-листы, состав, правка экрана, «Что показывать» (20.12.2026), выход
   await page.click('[data-sg="more"]'); await page.waitForTimeout(300);
-  await expect(page.locator('.hmenu button')).toHaveCount(7);
+  await expect(page.locator('.hmenu button')).toHaveCount(8);
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   // ступени пэда: тихо / средне / громко; выбранная подсвечена и сохраняется
   await expect(page.locator('[data-sgstep]')).toHaveCount(3);
@@ -274,13 +274,16 @@ test('сцена: «Готово» выходит только удержани�
   expect(await page.evaluate(() => window.__melete.device.drone.lvl)).toBe(2);
   await page.click('[data-sgstep="0"]'); await page.waitForTimeout(200);
   expect(await page.evaluate(() => window.__melete.device.drone.lvl)).toBe(0);
-  // ударные: пока «Драм-пэды и звуки» показывают набор ударных — строка не дублирует; блок скрыт — четыре плитки под пэдами фона
+  // ударные: пока «Драм-пэды и звуки» показывают набор ударных — строка не дублирует; бочка играет по касанию
   await expect(page.locator('.sgdrums')).toHaveCount(0);
+  await page.locator('.sgpads .sgpad.p-kick').dispatchEvent('pointerdown', { pointerId: 9, isPrimary: true }); await page.waitForTimeout(150);
+  await expect(page.locator('.sgpads .sgpad.p-kick.hit')).toHaveCount(1);
+  await page.locator('.sgpads .sgpad.p-kick').dispatchEvent('pointerup', { pointerId: 9, isPrimary: true }); await page.waitForTimeout(150);
+  // блок скрыт — драм-пэды уходят с экрана, строка ударных взамен не появляется (отчёт автора 20.12.2026: «дрампады не убирались» на планшете)
   await page.evaluate(() => { window.__melete.store.state.settings.layout.stage.hidden.push('pads'); });
   await page.click('[data-sgstep="1"]'); await page.waitForTimeout(300); // перерисовка
-  await expect(page.locator('.sgdrums .sgpad[data-pad]')).toHaveCount(4);
-  await page.locator('.sgdrums .sgpad.p-kick').dispatchEvent('pointerdown', { pointerId: 9, isPrimary: true }); await page.waitForTimeout(150);
-  await expect(page.locator('.sgdrums .sgpad.p-kick.hit')).toHaveCount(1);
+  await expect(page.locator('.sgdrums')).toHaveCount(0);
+  await expect(page.locator('.stage .sgpad.p-kick')).toHaveCount(0);
   // удержание «Готово» — выход
   await melete.hold('.sgdone', 900); await page.waitForTimeout(600);
   await expect(page.locator('.stage')).toHaveCount(0);
