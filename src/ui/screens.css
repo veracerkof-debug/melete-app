@@ -283,6 +283,8 @@ html.tabfree .tabbar{display:none}
 html.tabfree .btab{height:calc(calc(100 * var(--dvh)) - 6px - env(safe-area-inset-top,0px))} /* 6 px — верхнее поле оболочки; нижнего нет */
 @media (min-width:900px){html.tabfree .btab{height:calc(calc(100 * var(--dvh)) - 12px - env(safe-area-inset-top,0px))}}
 html.tabfree .btab .bbar{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+/* экран 360–380: кнопка выбора книги уже на своей наименьшей ширине, и полоса выходила за край на 0,7 px (adapt.spec, 20.12.2026) — промежутки уже */
+@media (max-width:380px){html.tabfree .btab .bbar{gap:4px}}
 /* узкий экран (320): кнопка выхода занимает место — «Весь экран» уходит (остаётся быстрый щипок двумя пальцами), промежутки уже */
 @media (max-width:359px){html.tabfree .btab .bbar{gap:4px;padding-left:6px;padding-right:6px}html.tabfree .btab .bbar [data-x="bpure"]{display:none}html.tabfree .btab .bbar .bpick{padding:0 10px}}
 /* Оформление → размер интерфейса: −/+, «Авто», предпросмотр двух экранов в рамках */
