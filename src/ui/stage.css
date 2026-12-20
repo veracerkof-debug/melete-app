@@ -151,7 +151,7 @@
 .sgknobs{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;padding:0 var(--sp-1)}
 .sgkn{display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);min-width:0}
 .sgkn span{font-size:var(--fs-1);color:color-mix(in srgb,var(--ink) 70%,transparent);white-space:nowrap}
-.sgknob{position:relative;width:var(--hit);height:var(--hit);display:grid;place-items:center;touch-action:none;cursor:ns-resize}
+.sgknob{position:relative;width:var(--hit);height:var(--hit);display:grid;place-items:center;touch-action:pan-y;cursor:ew-resize}
 .sgknob svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:4;stroke-linecap:round}
 .sgknob .kt{stroke:color-mix(in srgb,var(--ink) 14%,transparent)}
 .sgknob .kv{stroke:var(--tint)}
