@@ -243,6 +243,7 @@
   "stems.hqPackHint": "For better vocals on a phone — the “Better vocals” pack (464 MB). Without it — several passes of the usual models.",
   "stems.cleanSuffix": "denoised",
   "dn.hdr": "Noise",
+  "tn.title": "Lyrics and noise",
   "dn.go": "Remove noise · ≈ {t}",
   "dn.redo": "Remove again · ≈ {t}",
   "dn.play": "Play",
