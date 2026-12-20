@@ -26,7 +26,8 @@ export function initFolder(app) {
 
   const api = {
     files: () => [...app.files.list('audio'), ...app.files.list('tab')],
-    addFile: async (r) => { r.id = 'fd' + uid(); await app.files.add(r); return r.id; },
+    // база не приняла файл (нет места, сбой) — null: папка не помечает его прочитанным и прочтёт снова при следующей сверке (20.12.2026)
+    addFile: async (r) => { r.id = 'fd' + uid(); if ((await app.files.add(r)) === false) { log('folder', 'папка: файл не лёг в базу, прочитаю снова при следующей сверке · ' + String(r.name || '').slice(0, 40), 'w'); return null; } return r.id; },
     // зеркало: файл удалили в папке — и из медиатеки (с её дорожками и форматами — они тоже в папке и уйдут следом)
     removeFile: (id) => app.files.remove(id),
     persist: keep,
