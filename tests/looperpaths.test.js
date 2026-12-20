@@ -67,6 +67,7 @@ describe('лупер: микрофон открывается долго', () =>
     const lp = make();
     await firstLoop(lp);
     lp.select(1);
+    const ends0 = T.ends; // первая петля уже отдала свой захват микрофона
     T.ask = deferred();
     const p = lp.startRec();
     lp.select(0);
@@ -75,7 +76,7 @@ describe('лупер: микрофон открывается долго', () =>
     expect(lp.state.slot).toBe(0);
     expect(lp.state.layers.length).toBe(1); // первая петля цела
     expect(lp.state.state).toBe('idle'); // на паузе, как после обычной смены петли
-    expect(T.ends).toBe(1); // микрофон отдан
+    expect(T.ends).toBe(ends0 + 1); // микрофон отдан
   });
   it('наложение не начинается, если петлю сменили, пока ждали микрофон', async () => {
     const lp = make();
