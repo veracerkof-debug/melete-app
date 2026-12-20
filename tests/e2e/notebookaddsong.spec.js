@@ -49,7 +49,7 @@ test('блокнот: песня из библиотеки — подсказк�
   await sh.locator('[data-as-go]').click(); await page.waitForTimeout(500);
   await expect(page.locator('.sheet .nbas')).toHaveCount(0);
   await expect(page.locator('.nbt')).toHaveValue('[[Круг]] · A ');
-  await page.click('.nbtitle'); await page.waitForTimeout(800);
+  await page.click('[data-bar="kb"]'); await page.waitForTimeout(800); // «скрыть клавиатуру» — блок показывается разобранным
   expect(await saved(page)).toContain('[[s:s1|Круг]] · A');
   await expect(page.locator('.nbchip[data-song="s1"]')).toContainText('Круг');
   expect(errors).toEqual([]);
@@ -90,7 +90,7 @@ test('блокнот: песни нет в библиотеке — «Добав
   expect(song.targetBpm).toBe(84);
   expect(song.key).toBe('Dm');
   expect(song.notes).toBe('Dm Gm A7');
-  await page.click('.nbtitle'); await page.waitForTimeout(800);
+  await page.click('[data-bar="kb"]'); await page.waitForTimeout(800); // «скрыть клавиатуру» — блок показывается разобранным
   expect(await saved(page)).toContain('[[s:' + song.id + '|Новая]] · Dm');
   expect(errors).toEqual([]);
 });
