@@ -74,7 +74,9 @@
 
 /* громкости: общая и ▶ важнее остальных */
 @container (max-width: 359px){ .sgkn span{display:none} .sgknob{min-width:34px} }
-@container (max-width: 279px){ .sgkn:has([data-sgkn="media"]),.sgkn:has([data-sgkn="metro"]){display:none} }
+/* узкая полоса (половина ряда и уже): «Общая» и ▶ — в первой строке, строка остальных крутилок — под ними во всю ширину, листается вбок;
+   раньше «Клик» и «Трек» здесь прятались, а строка сжималась до 4–10 px — крутилок не было видно (тест размеров, 20.12.2026) */
+@container (max-width: 279px){ .sgbar .sgmaster.sgknobs{flex-wrap:wrap;row-gap:4px} .sgbar .sgkscroll{flex:1 0 100%;min-width:24px} }
 @container (max-width: 209px){ .sgbar .sgbtn.main{flex:1 1 0} } /* узкая полоса: крутилки не прячем — они листаются вбок (stage.css, .sgkscroll) */
 
 /* текст и список песен: узкий блок — только текст */

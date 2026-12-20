@@ -104,17 +104,6 @@ export function createLive(env) {
   }
   // Ноты на стан: MusicXML партии → alphaTab (с записью — не чаще раза в 0,7 с)
   let drawT = 0, drawAt = 0;
-  // Одна отрисовка за раз: новая партия, отданная alphaTab, пока прошлая ещё считается в фоне, ломала его разметку
-  // («Cannot read properties of undefined (reading 'id')» в BoundsLookup — границы старой партии ищутся в новой; падало в тесте выгрузки
-  // табов после «Стоп»). Пока идёт отрисовка, следующая ждёт её конца; рисуется только последняя партия. Страховка — 4 с.
-  let busy = false, next = null, hooked = null, guard = 0;
-  const done = () => { clearTimeout(guard); busy = false; if (next) { const n = next; next = null; n(); } };
-  function hook(api) {
-    if (hooked === api) return;
-    hooked = api;
-    (api.postRenderFinished || api.renderFinished).on(done);
-    api.error.on(done);
-  }
   function draw(part = L.part) {
     const run = async () => {
       drawAt = performance.now();
@@ -122,14 +111,9 @@ export function createLive(env) {
       if (!C()) return;
       env.ensureApi(at);
       env.setProf(at);
-      const api = env.AT.api;
-      hook(api);
-      if (busy) { next = () => run(); return; }
       // на экране — без заголовка и подписи партии: место — нотам
       // как «MIDI и DAW»: разбор здесь же, отрисовка — renderScore (повторные load подряд теряли отрисовку)
-      busy = true; clearTimeout(guard);
-      guard = setTimeout(() => { if (busy) { C() && C().log('alphaTab (с игры): отрисовка не закончилась за 4 с — следующая без ожидания', 'w'); done(); } }, 4000);
-      try { api.renderScore(at.importer.ScoreLoader.loadScoreFromBytes(new TextEncoder().encode(partXML(part, { title: '' })), api.settings)); } catch (e) { C().logErr(e); done(); }
+      try { env.AT.api.renderScore(at.importer.ScoreLoader.loadScoreFromBytes(new TextEncoder().encode(partXML(part, { title: '' })), env.AT.api.settings)); } catch (e) { C().logErr(e); }
     };
     clearTimeout(drawT);
     const wait = Math.max(0, 700 - (performance.now() - drawAt));

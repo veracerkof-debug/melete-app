@@ -227,6 +227,30 @@ function openText(rec, text) {
   AT.text = null;
   try { AT.api.tex(tex); } catch (e) { ctx.logErr(e); AT.text = text; AT.state = 'text'; render(); }
 }
+// Одна отрисовка alphaTab за раз. Новая партия (renderScore), отданная, пока прошлая отрисовка ещё считается в фоновом потоке, ломала его
+// раскладку: границы старой партии искались в новой — «Cannot read properties of undefined (reading 'id')» в BoundsLookup (падало в тесте
+// выгрузки табов в PDF после «Стоп», 20.12.2026). Пока идёт отрисовка, следующая ждёт её конца; из ожидающих остаётся одна — новая партия
+// важнее простой перерисовки. Страховка — 4 с без ответа.
+function serialRender(api) {
+  const W = { busy: false, next: null, rank: 0, t: 0 };
+  const RANK = { render: 1, renderTracks: 2, renderScore: 3 };
+  const done = () => {
+    clearTimeout(W.t); W.busy = false;
+    if (W.next) { const n = W.next; W.next = null; W.rank = 0; setTimeout(n, 0); } // после остальных обработчиков конца отрисовки (такты, курсор)
+  };
+  for (const m of Object.keys(RANK)) {
+    const f = api[m].bind(api);
+    api[m] = (...a) => {
+      if (m !== 'renderScore' && !api.score) return f(...a); // без партии рисовать нечего — и конца отрисовки не будет
+      if (W.busy) { if (RANK[m] >= W.rank) { W.next = () => api[m](...a); W.rank = RANK[m]; } return; }
+      W.busy = true; clearTimeout(W.t);
+      W.t = setTimeout(() => { if (W.busy) { if (ctx) ctx.log('alphaTab: отрисовка не закончилась за 4 с — следующая без ожидания', 'w'); done(); } }, 4000);
+      try { f(...a); } catch (e) { done(); throw e; }
+    };
+  }
+  (api.postRenderFinished || api.renderFinished).on(done);
+  api.error.on(done);
+}
 function ensureApi(at) {
   if (!AT.api) {
     AT.el = document.createElement('div');
@@ -237,6 +261,7 @@ function ensureApi(at) {
       player: { enablePlayer: false },
       display: { scale: scaleOf(), layoutMode: at.LayoutMode.Page, staveProfile: prof(at) },
     });
+    serialRender(AT.api);
     AT.api.scoreLoaded.on((sc) => { if (isLive()) liveStaves(sc); const was = AT.score; AT.score = sc; AT.track = 0; AT.state = 'ready'; hlHide(); if (stringed(was) !== stringed(sc)) restyle(); render(); });
     // подсветка играемого места — заново после каждой отрисовки (масштаб, вид, дорожка)
     AT.api.renderFinished.on(() => { if (AT.beat) hlPlace(AT.beat, false); if (live && isLive()) live.markBars(); if (AT.ed) { AT.ed.rendered(); AT.ed.marks(); } });
