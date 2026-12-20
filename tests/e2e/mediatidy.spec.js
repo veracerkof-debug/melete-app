@@ -70,7 +70,8 @@ test('плеер: три сегмента видов, «Текст» и «Пет
   await expect(page.locator('[data-x="apmore"]')).toHaveCount(1);
   await melete.click('[data-x="apmore"]'); await page.waitForTimeout(300);
   await expect(page.locator('.hmenu button', { hasText: 'Петь' })).toHaveCount(1);
-  await page.locator('.hmenu button', { hasText: 'Текст' }).click(); await page.waitForTimeout(500);
+  await expect(page.locator('.hmenu button', { hasText: 'Текст и шум' })).toHaveCount(1); // 20.12.2026: «Текст и шум» — пункт «⋯»
+  await page.locator('.hmenu button').filter({ hasText: /^\s*Текст\s*$/ }).click(); await page.waitForTimeout(500);
   // открытый из «⋯» вид — четвёртым сегментом, пока открыт; «Волна» возвращает
   await expect(page.locator('.pvsw [data-v="text"].on')).toHaveCount(1);
   await expect(seg).toHaveCount(4);
@@ -79,5 +80,27 @@ test('плеер: три сегмента видов, «Текст» и «Пет
   // снятые ноты открываются в «Материалах» — так и подписано
   const ru = await page.evaluate(async () => (await import('/src/modules/audio/i18n/ru.json')).default);
   expect(ru['notes.toTabs']).toContain('Материал');
+  expect(errors).toEqual([]);
+});
+
+// «Текст и шум» (разбор экранов 14.12.2026, сделано 20.12.2026): пункт «⋯» файла и «⋯» плеера, а не разделы шторки «Дорожки и ноты»
+test('«Текст и шум» — в «⋯» файла и плеера, своей шторкой', async ({ page, melete, errors }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed(page, melete);
+  const P = '.session ';
+  await melete.click(P + '[data-x="mlmenu"][data-id="r1"]'); await page.waitForTimeout(500);
+  await expect(page.locator('.sheet [data-m="tn"]')).toHaveText('Текст и шум');
+  await melete.click('.sheet [data-m="tn"]'); await page.waitForTimeout(500);
+  // своя шторка: раздел «Текст» есть (на этой сборке — строка, где снимают текст), разделов дорожек и нот нет
+  await expect(page.locator('.sheet').last()).toContainText('Текст и шум');
+  await expect(page.locator('.sheet').last().locator('.hdr', { hasText: /^Текст$/ })).toHaveCount(1);
+  await expect(page.locator('.sheet').last().locator('[data-seg="smode"], [data-ngo]')).toHaveCount(0);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  // в плеере — тем же пунктом «⋯»
+  await melete.click('[data-x="mlplay"][data-id="r1"]'); await page.waitForTimeout(800);
+  await melete.click('[data-x="mlopen"]'); await page.waitForTimeout(600);
+  await melete.click('[data-x="apmore"]'); await page.waitForTimeout(300);
+  await page.locator('.hmenu button', { hasText: 'Текст и шум' }).click(); await page.waitForTimeout(500);
+  await expect(page.locator('.sheet').last().locator('.hdr', { hasText: /^Текст$/ })).toHaveCount(1);
   expect(errors).toEqual([]);
 });
