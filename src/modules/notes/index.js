@@ -241,6 +241,8 @@ function serialRender(api) {
   for (const m of Object.keys(RANK)) {
     const f = api[m].bind(api);
     api[m] = (...a) => {
+      // только партия с игры: редактор и остальные виды ждут, что renderScore сразу меняет api.score (отложенный вызов ломал курсор редактора)
+      if (!isLive()) { W.next = null; W.rank = 0; return f(...a); } // и отложенная отрисовка партии с игры больше не нужна
       if (m !== 'renderScore' && !api.score) return f(...a); // без партии рисовать нечего — и конца отрисовки не будет
       if (W.busy) { if (RANK[m] >= W.rank) { W.next = () => api[m](...a); W.rank = RANK[m]; } return; }
       W.busy = true; clearTimeout(W.t);
