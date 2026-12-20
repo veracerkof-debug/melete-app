@@ -16,6 +16,14 @@ const lib = () => loading || (loading = import('./vendor/signalsmith-stretch.mjs
 
 export const stretchAvailable = () => typeof AudioWorkletNode !== 'undefined';
 
+// Узел растяжки в режиме «живой вход» (правка 2 в копии библиотеки: processorOptions.liveInput): звук приходит на вход
+// узла (например, из <audio> через MediaElementSource) и сдвигается по высоте в реальном времени, без буферов в памяти.
+// Темпа здесь нет (живой вход идёт 1:1) — темп даёт сам элемент (playbackRate + preservesPitch). → узел (vendor API)
+export async function createLiveStretchNode(c) {
+  const make = await lib();
+  return make(c, { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { liveInput: true } });
+}
+
 // c — AudioContext, dest — шина медиатеки. → проигрыватель (EventTarget)
 export async function createStretchPlayer(c, dest) {
   const make = await lib();

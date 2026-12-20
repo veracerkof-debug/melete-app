@@ -29,7 +29,7 @@ import { arrange, bindLayout, isEditing, scaleOf, tierOf } from '../../ui/layout
 import { effTier, envNow, has } from '../../ui/bigview.js';
 import * as BG from './stagebig.js';
 import { keyName as recKey, parseKey } from '../songinfo.js';
-import { createShiftedEl, shiftOk, shiftClamp } from '../../audio/stagepitch.js';
+import { createShiftedEl, shiftOk, shiftClamp, shiftMode } from '../../audio/stagepitch.js';
 import { metroForSession } from '../session.js';
 import { log, logErr } from '../log.js';
 import { fileSongs } from '../files.js';
@@ -257,8 +257,10 @@ export function openStage(app, evId, i = 0) {
     // сдвиг тональности записи (r.stageShift, полутоны): идёт на движке медиатеки, снаружи — как обычный элемент; не вышло — обычный плеер без сдвига
     const sh = r.stageShift ? shiftClamp(r.stageShift) : 0, bus = sh && shiftOk(r) && S.plNoShift !== r.id ? audio.bus('media') : null;
     if (bus) {
-      const cur = createShiftedEl(bus, r.blob, sh, { pos, onFail: (why) => {
-        logErr('stage', 'сдвиг записи не вышел: ' + why);
+      const stream = shiftMode(r) === 'stream'; // длинная запись — потоком, без раскодирования в память
+      if (stream) log('stage', 'сдвиг записи потоком (длинная): ' + Math.round(r.dur || 0) + ' с');
+      const cur = createShiftedEl(bus, r.blob, sh, { pos, stream, onFail: (why) => {
+        logErr('stage', 'сдвиг записи не вышел' + (stream ? ' (поток)' : '') + ': ' + why);
         if (S.pl && S.pl.id === r.id) { const e = S.pl.el, at = e.currentTime; S.plNoShift = r.id; toast(t('stage.shiftFail')); plLoad(r, go, at); }
       } }), el = cur.el;
       el.volume = Math.max(0, Math.min(1, effVal('player') / 100));
