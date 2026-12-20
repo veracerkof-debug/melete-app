@@ -33,11 +33,12 @@ test('главная: «⋯» в шапке, неделя одной целью,
   await melete.click('.htodayev'); await page.waitForTimeout(700);
   await expect(page.locator('.calhd')).toBeVisible();
   await melete.tab('home'); await page.waitForTimeout(500);
-  // строка песни — одна цель, без ▶; удержание — то же меню, что в «Песнях» (на телефоне — форма песни)
+  // строка песни — одна цель, без ▶; удержание — то же меню, что в «Песнях» (с 14.12.2026 и на телефоне — меню, не форма; 20.12.2026)
   await expect(page.locator('.hsl .hsrp')).toHaveCount(0);
   await expect(page.locator('.hsl button[data-song]')).toHaveCount(2);
   await melete.hold('.hsl button[data-song="s1"]', 700); await page.waitForTimeout(600);
-  await expect(page.locator('.sheet')).toHaveCount(1);
+  await expect(page.locator('.hmenu')).toHaveCount(1);
+  await expect(page.locator('.hmenu button', { hasText: 'Изменить' })).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
