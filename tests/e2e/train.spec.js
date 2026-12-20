@@ -31,7 +31,8 @@ test('смахивание: страницы «Теории»', async ({ page, m
   const s0 = await sec();
   await melete.swipe('.tview .cbody', -160, 0, { fy: 0.4 });
   expect(await sec()).not.toBe(s0);
-  await melete.swipe('.tview .cbody', 160, 0, { fy: 0.4 }); // гриф прокручивается вбок — здесь страница не листается
+  // гриф прокручивается вбок — здесь страница не листается; с 14.12.2026 над грифом две строки и он ниже — смахиваем по самому грифу (20.12.2026)
+  await melete.swipe('.tview .fretwrap', 160, 0);
   expect(await sec()).not.toBe(s0);
   await melete.swipe('.tview .cbody', 160, 0, { fy: 0.85 });
   expect(await sec()).toBe(s0);
