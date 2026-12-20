@@ -302,10 +302,12 @@ test('свободно: список медиатеки с тональност�
   await expect(page.locator(T + '#shfk')).toContainText('Am');
   await page.click(T + '[data-fshift="1"]'); await page.waitForTimeout(300);
   await expect(page.locator(T + '#shfk')).toContainText('+1');
-  // часовая запись идёт потоком: играет, а сдвиг тональности честно отказывает (без падения)
+  // часовая запись идёт потоком и сдвигается узлом растяжки (20.12.2026); нет узла — честное «Сдвиг недоступен», не падение
   await page.click(T + '.shfrow[data-fplay="fa3"]'); await page.waitForTimeout(1500);
   await expect(page.locator(T + '#shfnt')).toContainText('Гамма');
   await page.click(T + '[data-fshift="1"]'); await page.waitForTimeout(300);
-  await expect(page.locator('.toast')).toContainText(/Длинная запись|long recording|Uzun/i);
+  await expect.poll(async () => ((await page.locator(T + '#shfk').textContent()) || '').includes('+1') ||
+    /недоступен/i.test((await page.locator('.toast').allTextContents()).join(' ')), { timeout: 10_000 }).toBe(true);
+  await expect(page.locator('.toast')).not.toContainText(/Длинная запись/i);
   expect(errors).toEqual([]);
 });
