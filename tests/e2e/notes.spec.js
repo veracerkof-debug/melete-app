@@ -23,11 +23,13 @@ test('ступени: вид «аккорд и ступень», редакто�
   await melete.free('F', ['notes']);
   await expect(page.locator('.lyr .chd.bad')).toHaveCount(2); // IIII и [Vv]
   await expect(page.locator('.lyr .chd:not(.bad)').first()).toHaveText('C');
-  // три вида по кругу: аккорды → ступени → вместе
-  await melete.click('[data-x="nview"]'); await page.waitForTimeout(300);
+  // три вида — в шторке «Аа» (макет 13.12.2026): аккорды → ступени → вместе
+  await melete.click('[data-x="naa"]'); await page.waitForTimeout(400);
+  await page.click('.sheet [data-seg="naaview"] [data-v="degrees"]'); await page.waitForTimeout(300);
   await expect(page.locator('.lyr .chd:not(.bad)').first()).toHaveText('I');
-  await melete.click('[data-x="nview"]'); await page.waitForTimeout(300);
+  await page.click('.sheet [data-seg="naaview"] [data-v="both"]'); await page.waitForTimeout(300);
   await expect(page.locator('.lyr .chd.both').first()).toContainText('CI');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   // редактор: подсветка под текстом и счётчик непонятого
   await melete.click('[data-x="nedit"]'); await page.waitForTimeout(500);
   await expect(page.locator('#lhl mark.c').first()).toBeVisible();
@@ -109,3 +111,31 @@ test('тональности песни: выбор из сохранённых 
   expect(errors).toEqual([]);
 });
 
+
+// «Материалы» без дублей (макет 13.12.2026, экран s10): одна кнопка списка, название один раз, тональность под ним следует за сдвигом,
+// один ряд управления; «Аа» — размер текста и названия аккордов
+test('материалы: шапка без дублей, тональность под названием, шторка «Аа»', async ({ page, melete, errors }) => {
+  const songs = [{ id: 's1', title: 'Песня', key: 'G', notes: 'G       C\nСлово ещё\n', created: Date.now() }];
+  await melete.open({ songs, tools: { notes: { sec: 'text', textPick: { id: 's1', sess: null } } } });
+  await melete.free('F', ['notes']);
+  await expect(page.locator('.notes-root [data-x="nlib"]')).toHaveCount(1);
+  await expect(page.locator('.notes-root [data-x="nmats"]')).toHaveCount(0);
+  await expect(page.locator('.notes-root .aname')).toHaveCount(1);
+  await expect(page.locator('.notes-root [data-x="nfs"], .notes-root [data-x="nshow"], .notes-root [data-x="nview"]')).toHaveCount(0); // прежние кнопки ушли в «Аа»
+  expect(await melete.text('.trkey.nsub')).toBe('G');
+  expect(await melete.text('.trkey.nsub')).not.toContain('≈');
+  await melete.click('[data-x="ntr"][data-d="1"]'); await page.waitForTimeout(300);
+  expect(await melete.text('.trkey.nsub')).toBe('A♭'); // тональность под названием — звучащая
+  // аккорды вкл/выкл
+  await melete.click('[data-x="nchords"]'); await page.waitForTimeout(300);
+  await expect(page.locator('.lyr .chd')).toHaveCount(0);
+  await melete.click('[data-x="nchords"]'); await page.waitForTimeout(300);
+  await expect(page.locator('.lyr .chd').first()).toBeVisible();
+  // «Аа»: размер и До Ре Ми
+  await melete.click('[data-x="naa"]'); await page.waitForTimeout(400);
+  await page.click('.sheet [data-aafs="1"]'); await page.waitForTimeout(200);
+  expect(await page.locator('.notes-root .lyr').evaluate((el) => el.style.fontSize)).toBe('16px');
+  await page.click('.sheet [data-seg="naanames"] [data-v="solf"]'); await page.waitForTimeout(300);
+  await expect(page.locator('.lyr .chd').first()).toHaveText('Ля♭');
+  expect(errors).toEqual([]);
+});
