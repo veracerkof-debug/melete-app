@@ -65,6 +65,8 @@
   "replaceOn": "Replace: the old take is erased as you play",
   "multiplied": "Loop doubled: {n}",
   "redone": "Layer restored",
+  "kept": "Recording kept in the loop",
+  "err.maxBars": "{n} is the longest loop",
   "noRedo": "Nothing to restore",
   "viewParts": "View: parts",
   "rowTap": "{name}: tap — on/off from the next bar, hold — menu",
