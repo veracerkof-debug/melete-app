@@ -34,7 +34,7 @@ import { metroForSession } from '../session.js';
 import { log, logErr } from '../log.js';
 import { fileSongs } from '../files.js';
 import { swipe, pinch } from '../../ui/gestures.js';
-import { knobHTML as knobEl, bindKnobs } from '../../ui/knob.js';
+import { knobHTML as knobEl, bindKnobs, knobDrag } from '../../ui/knob.js';
 import { onHold, holdMenu, buzz } from '../../ui/hold.js';
 import { outBtnHTML, bindOutput, outRefresh } from './outputsheet.js';
 import { feedOk } from '../feed.js';
@@ -1335,12 +1335,9 @@ export function openStage(app, evId, i = 0) {
   S.el.addEventListener('pointerdown', (e) => {
     const kn = e.target.closest && e.target.closest('[data-sgkn]');
     if (!kn || S.locked) return;
-    e.preventDefault();
-    const k = kn.dataset.sgkn, y0 = e.clientY, v0 = knobVal(k), id = e.pointerId;
-    try { kn.setPointerCapture(id); } catch { /* */ }
-    const mv = (ev) => { if (ev.pointerId === id) paintKnob(kn, knobSet(k, v0 + ((y0 - ev.clientY) / 140) * 100)); };
-    const up = (ev) => { if (ev.pointerId !== id) return; kn.removeEventListener('pointermove', mv); kn.removeEventListener('pointerup', up); kn.removeEventListener('pointercancel', up); app.store.save(); };
-    kn.addEventListener('pointermove', mv); kn.addEventListener('pointerup', up); kn.addEventListener('pointercancel', up);
+    // только горизонтальное движение по кругу (слово автора 20.12.2026, «Движения»); вертикальный жест — прокрутка, касание — ничего
+    const k = kn.dataset.sgkn, v0 = knobVal(k);
+    knobDrag(e, kn, { move: (dx) => paintKnob(kn, knobSet(k, v0 + (dx / 160) * 100)), end: (act) => { if (act) app.store.save(); } });
   });
 
   // Общая громкость двумя пальцами (слово автора 26.11.2026): медленно вверх — громче, вниз — тише; ~300 px = весь диапазон, чтобы не прыгала.

@@ -26,6 +26,8 @@
   "copy": "Copy",
   "copy.suffix": "(copy)",
   "copied": "Copied",
+  "copy.list": "Copy as text",
+  "copy.empty": "Nothing to copy",
   "copy.fail": "Could not copy",
   "pin": "Pin",
   "unpin": "Unpin",
