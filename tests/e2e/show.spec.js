@@ -308,6 +308,6 @@ test('свободно: список медиатеки с тональност�
   await page.click(T + '[data-fshift="1"]'); await page.waitForTimeout(300);
   await expect.poll(async () => ((await page.locator(T + '#shfk').textContent()) || '').includes('+1') ||
     /недоступен/i.test((await page.locator('.toast').allTextContents()).join(' ')), { timeout: 10_000 }).toBe(true);
-  await expect(page.locator('.toast')).not.toContainText(/Длинная запись/i);
+  expect((await page.locator('.toast').allTextContents()).join(' ')).not.toMatch(/Длинная запись/i);
   expect(errors).toEqual([]);
 });
