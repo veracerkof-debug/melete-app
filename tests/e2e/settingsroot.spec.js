@@ -16,11 +16,11 @@ test('корень настроек: группы по порядку, проф�
   const pp = await page.locator('#panelLayer .group [data-pp]').evaluateAll((a) => a.map((e) => e.dataset.pp));
   expect(pp[0]).toBe('me');
   await expect(page.locator('#panelLayer .group [data-pp="me"]')).toContainText('Гитара');
-  const order = ['week', 'sess', 'notif', 'stats', 'look', 'feat', 'sound', 'mascot', 'data', 'help'];
+  // «Главная и веер» (tabs) — в «Экране» после «Оформления» (разбор экранов 14.12.2026; вернута 20.12.2026)
+  const order = ['week', 'sess', 'notif', 'stats', 'look', 'tabs', 'feat', 'sound', 'mascot', 'data', 'help'];
   const pos = order.map((k) => pp.indexOf(k));
   pos.forEach((i, k) => expect(i, order[k]).toBeGreaterThan(0));
   expect([...pos].sort((x, y) => x - y)).toEqual(pos);
-  expect(pp).not.toContain('tabs');
   expect(pp).not.toContain('mods');
   // «Занятие»: ход занятия и порядок значков панели; режима «Только инструменты» здесь нет
   await page.click('#panelLayer [data-pp="sess"]'); await page.waitForTimeout(500);
