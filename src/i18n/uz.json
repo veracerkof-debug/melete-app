@@ -4091,7 +4091,7 @@
   "stage.keyNoMir": "Avtoaniqlash telefon va kompyuter ilovasida bor",
   "stage.shift": "Yozuvni siljitish, yarim ton",
   "stage.shiftHint": "Yozuv tonalligi oʻzgaradi, temp qoladi",
-  "stage.shiftBig": "Siljitish 10 daqiqagacha boʻlgan yozuvlar uchun",
+  "stage.shiftBig": "Siljitish bu qurilmada mavjud emas",
   "stage.shiftFail": "Siljitish yoqilmadi, yozuv oʻz holicha chalinadi",
   "stage.keyBig": "Fayl avtoaniqlash uchun juda katta",
   "demo.by.tomlin": "Chris Tomlin",
