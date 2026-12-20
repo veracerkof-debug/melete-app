@@ -453,8 +453,9 @@ async function save() {
   let d;
   try { d = new Date(at).toLocaleString(ctx.lang() === 'uz' ? 'uz-Latn' : ctx.lang(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch { d = new Date(at).toISOString().slice(0, 16); }
   try {
-    await ctx.files.add({ id: 'lp' + at.toString(36), name: ctx.t('fileName', { when: d }), size: wav.length, type: 'audio/wav', kind: 'audio', songs: song ? [song] : [], created: at,
-      blob: new Blob([wav], { type: 'audio/wav' }), dur: m.data.length / m.sr });
+    // add() при нехватке места не бросает, а отдаёт false — не «Сохранено»
+    if ((await ctx.files.add({ id: 'lp' + at.toString(36), name: ctx.t('fileName', { when: d }), size: wav.length, type: 'audio/wav', kind: 'audio', songs: song ? [song] : [], created: at,
+      blob: new Blob([wav], { type: 'audio/wav' }), dur: m.data.length / m.sr })) === false) throw new Error('лупер: сведение (' + wav.length + ' Б) в медиатеку не легло — код space/db');
     ctx.ui.toast(ctx.t('saved'));
   } catch (e) { fail(e); }
 }

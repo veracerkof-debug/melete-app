@@ -123,24 +123,31 @@ export function createUpdater(app) {
   const onStage = () => { if (s.st === 'down' && typeof document !== 'undefined' && document.visibilityState === 'visible') askNotify(); };
   const set = (p) => { const was = s.st; s = { ...s, ...p }; if (s.st !== was) onStage(); subs.forEach((fn) => { try { fn(s); } catch { /* */ } }); };
   const mode = () => modeOf(app.store.state.settings);
-  let poll = 0, path = '';
+  let poll = 0, path = '', tryAt = 0; // tryAt — последняя попытка проверки: под лимитом повторы не чаще раза в 2 минуты
 
   // Сначала — маленький файл релиза на сайте проекта (GitHub Pages, rel/<канал>.json, его пишет CI после каждой сборки):
   // у статических страниц нет лимита «60 запросов в час на адрес», который вечно выбирают чужие устройства в общей сети (слово автора 26.11.2026).
   // API GitHub — запасной путь, не чаще раза в 2 часа (между ними — сохранённый ответ)
+  // Не вышло — в журнал (код причины): без этой строки «лимит GitHub» в отчёте не отличить от «файла на сайте нет»
   async function fetchStatic() {
+    const t0 = Date.now(), why = (x) => { log('upd', 'rel/' + CHANNEL + '.json на сайте проекта: ' + x + ' за ' + (Date.now() - t0) + ' мс — запасной путь через API GitHub', 'w'); return null; };
     try {
       const r = await fetch(PAGES + CHANNEL + '.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' });
-      if (!r.ok) return null;
+      if (!r.ok) return why('ответ ' + r.status + ' (код http)');
       const body = await r.json();
-      return body && Array.isArray(body.assets) ? body : null;
-    } catch { return null; }
+      return body && Array.isArray(body.assets) ? body : why('нет списка файлов (код format)');
+    } catch (e) { return why(((e && (e.name || e.message)) || e) + ' (код net)'); }
   }
+  // Запомненный лимит API GitHub (помнится и после перезапуска) — касается только api.github.com, не файла на сайте
+  const limitAt = () => Math.max(s.limit || 0, readMem().limit || 0);
   // Запрос к GitHub; сбой сети (смена Wi-Fi ↔ мобильная, сеть ещё не поднялась) — ещё две попытки с паузой.
   // Лимит GitHub (403/429: 60 запросов в час с одного адреса — общий у всех устройств одной сети Wi-Fi) — без повторов.
   async function fetchRelease() {
     const st = await fetchStatic();
-    if (st) return st;
+    if (st) { if (readMem().limit) writeMem({ ...readMem(), limit: 0 }); return st; } // файл на сайте ответил — лимит API больше не мешает
+    // лимит API ещё действует — не спрашивать зря, ответ всё равно «лимит»
+    const lim = limitAt();
+    if (lim > Date.now()) throw Object.assign(new Error('GitHub: лимит запросов этой сети ещё действует, до ' + new Date(lim).toLocaleTimeString() + '; файл на сайте проекта недоступен'), { limit: lim });
     const saved = readRel();
     if (saved && Date.now() - apiAt() < API_EVERY) return saved.body; // запасной путь недавно использован — не тратить лимит
     markApi();
@@ -160,6 +167,7 @@ export function createUpdater(app) {
 
   // Идёт ли сборка канала (один запрос; не вышло — просто ничего не показываем)
   async function fetchBuilding() {
+    if (limitAt() > Date.now()) return s.building || null; // тот же API GitHub — под лимитом не спрашивать
     try {
       const r = await fetch('https://api.github.com/repos/' + REPO + '/actions/workflows/' + WORKFLOWS[platform] + '/runs?branch=' + BRANCH[CHANNEL] + '&per_page=12&t=' + Date.now(), { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
       if (!r.ok) return null;
@@ -169,9 +177,9 @@ export function createUpdater(app) {
 
   async function check({ building: withBuild = false } = {}) {
     if (!platform || s.st === 'checking' || s.st === 'down' || s.st === 'ready') return s; // скачано — ждёт установки, не сбрасывать
-    // лимит GitHub ещё действует (помнится и после перезапуска) — не спрашивать зря, ответ всё равно «лимит»
-    const lim = Math.max(s.limit || 0, readMem().limit || 0);
-    if (lim > Date.now()) { set({ st: 'err', limit: lim }); return s; }
+    // Запомненный лимит GitHub не останавливает проверку: сначала файл на сайте проекта (у него лимита нет), лимит —
+    // только для запасного пути через API (раньше лимит возвращал «ошибку» до файла на сайте, и проверки не шли весь день)
+    tryAt = Date.now();
     set({ st: 'checking' });
     try {
       const info = parseRelease(await fetchRelease(), platform, CHANNEL), at = Date.now();
@@ -179,7 +187,7 @@ export function createUpdater(app) {
       const fresh = isNewer(info, BUILD);
       log('upd', 'проверка ' + CHANNEL + ': у нас ' + BUILD + ', на GitHub ' + (info ? info.build : '—') + (fresh ? ' — есть новая' : ''));
       if (!fresh || (info && info.build !== failBuild)) { fails = 0; bgCount = 0; bgHold = false; clearRetry(); } // другая сборка — счёт сбоев сначала
-      set({ st: fresh ? 'avail' : 'none', info: fresh ? info : null, at, ...(fresh ? {} : { dlErr: null }) });
+      set({ st: fresh ? 'avail' : 'none', info: fresh ? info : null, at, limit: 0, ...(fresh ? {} : { dlErr: null }) });
       const building = withBuild ? await fetchBuilding() : (fresh ? null : s.building || null);
       if (withBuild && building) log('upd', 'на GitHub собирается сборка ' + building.n + ', осталось около ' + Math.round(building.left / 60000) + ' мин');
       set({ building });
@@ -398,8 +406,8 @@ export function createUpdater(app) {
     },
     // Проверка не удалась (нет сети, сеть переключилась) — повторить, когда сеть вернулась или приложение снова на экране;
     // «Обновления» открыты — проверить, если последняя проверка старше пары минут
-    retry() { if (platform && BUILD && s.st === 'err' && !(s.limit > Date.now())) check().then(() => { if (s.st === 'avail' && mode() === 'auto') tryAuto(); }).catch(() => {}); },
-    fresh() { if (platform && (s.st === 'idle' || s.st === 'none' || (s.st === 'err' && !(s.limit > Date.now()))) && Date.now() - (s.at || 0) > 120000) check({ building: true }); },
+    retry() { if (platform && BUILD && s.st === 'err' && (!(s.limit > Date.now()) || Date.now() - tryAt > 120000)) check().then(() => { if (s.st === 'avail' && mode() === 'auto') tryAuto(); }).catch(() => {}); },
+    fresh() { if (platform && (s.st === 'idle' || s.st === 'none' || (s.st === 'err' && (!(s.limit > Date.now()) || Date.now() - tryAt > 120000))) && Date.now() - (s.at || 0) > 120000) check({ building: true }); },
     // Касание уведомления: скачано — ставить сразу; иначе просто главная (там карточка). → 'allow' | 'ok' | null
     async tap() {
       if (platform === 'android') { try { Native.hideNotice(); } catch { /* */ } }

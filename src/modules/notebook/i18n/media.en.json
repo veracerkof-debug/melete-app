@@ -13,6 +13,7 @@
   "voice.stop": "Stop and save",
   "voice.saved": "Recording saved to the note and the media library",
   "voice.short": "Recording not saved: too short",
+  "voice.saveFail": "Recording not saved yet: the device did not accept it (possibly out of space). It will return to the media library on the next launch.",
   "voice.taken": "A recording is already running",
   "voice.busy": "The microphone is busy with another recording",
   "voice.mic": "No access to the microphone",

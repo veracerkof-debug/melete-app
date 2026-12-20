@@ -123,6 +123,8 @@ const recApi = (app) => ({
   get state() { return app.rec.state; },
   start: (o = {}) => (app.rec.active ? Promise.resolve('taken') : app.rec.start({ ...o, ask: askTakeover })),
   stop: () => app.rec.stop(),
+  // почему stop() отдал null: 'short' | 'save' (recorder.js)
+  get lastFail() { return app.rec.lastFail; },
   subscribe: (fn) => app.rec.subscribe(fn),
   meter: () => app.rec.meter.db,
 });

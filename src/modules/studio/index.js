@@ -687,7 +687,7 @@ async function stretchClip(c, rate, semi) {
     const tag = [rate !== 1 ? '×' + rate : '', semi ? (semi > 0 ? '+' : '') + semi : ''].filter(Boolean).join(' ');
     const file = { id: 'sp' + Date.now().toString(36), name: r.name.replace(/\.[a-z0-9]+$/i, '') + ' — ' + tag + '.wav', size: wav.length, type: 'audio/wav', kind: 'audio', songs: r.songs || [], created: Date.now(),
       blob: new Blob([wav], { type: 'audio/wav' }), dur: out.duration, peaks: Array.from(pk, (v) => Math.round((v / mx) * 100) / 100), from: r.id, ...(r.ana ? { ana: anaScaled(r.ana, rate, semi) } : {}) };
-    await ctx.files.add(file);
+    if ((await ctx.files.add(file)) === false) { ctx.log('студия: растянутый клип (' + wav.length + ' Б) в медиатеку не лёг — код space/db, клип не изменён', 'e'); ctx.ui.toast(t('err.space')); return; }
     c.data.fileId = file.id; stretchedClip(p, c, rate); // место в файле, дубли и длина — под новую скорость
     save(); seq.audioChanged(); render();
     ctx.ui.toast(t('clip.stretched'));
@@ -779,7 +779,7 @@ async function processClip(c, what) {
     const wav = encodeWav(ch, buf.sampleRate), pk = wavPeaks(ch, 600), mx2 = Math.max(1e-6, ...pk);
     const base = r.name.replace(/\.[a-z0-9]+$/i, ''), name = base + ' — ' + t(what === 'reverse' ? 'clip.reversed' : 'clip.normalized') + '.wav';
     const file = { id: 'sp' + Date.now().toString(36), name, size: wav.length, type: 'audio/wav', kind: 'audio', songs: r.songs || [], created: Date.now(), blob: new Blob([wav], { type: 'audio/wav' }), dur: buf.duration, peaks: Array.from(pk, (v) => Math.round((v / mx2) * 100) / 100) };
-    await ctx.files.add(file);
+    if ((await ctx.files.add(file)) === false) { ctx.log('студия: ' + what + ' клипа (' + wav.length + ' Б) — файл в медиатеку не лёг, код space/db, клип не изменён', 'e'); ctx.ui.toast(t('err.space')); return; }
     if (what === 'reverse') c.data.off = Math.max(0, buf.duration - (c.data.off || 0) - secBetween(p, c.at, c.at + c.len));
     c.data.fileId = file.id;
     save(); render();

@@ -1017,7 +1017,7 @@ async function finishVoice(how) {
   let rec = null;
   try { rec = await ctx.recorder.stop(); } catch (e) { ctx.logErr(e); }
   voice = null;
-  if (!rec) { ctx.ui.toast(T('voice.short')); log('запись звука: не сохранена (короче секунды или сбой), ' + how, 'w'); return; }
+  if (!rec) { const why = ctx.recorder.lastFail === 'short' ? 'short' : 'save'; ctx.ui.toast(T(why === 'short' ? 'voice.short' : 'voice.saveFail')); log('запись звука: не сохранена (код ' + why + (why === 'short' ? ', короче секунды' : ', база не приняла или куски не прочитались') + '), ' + how, 'w'); return; }
   log('запись звука: сохранена в медиатеку (' + Math.round(rec.dur || 0) + ' с, ' + Math.round((rec.size || 0) / 1024) + ' КБ, ' + (rec.type || '?') + '), ' + how);
   if (placeBlocks([mediaBlock(rec, 'audio')], v.at0, 'запись звука')) ctx.ui.toast(T('voice.saved'));
 }
