@@ -84,8 +84,10 @@ test('телефон и компьютер — одно место в настр
 // Обновления: строка в профиле, шторка — режим «автоматически / по кнопке», проверка на GitHub (ответ подменён)
 test('обновления: режим и проверка', async ({ page, melete, errors }) => {
   await fakeTauri(page);
-  await page.route('https://api.github.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-    body: JSON.stringify({ assets: [{ name: 'Melete-Dev-Setup.exe', state: 'uploaded', size: 1, browser_download_url: 'https://github.com/veracerkof-debug/melete-app/releases/download/dev/Melete-Dev-Setup.exe' }, { name: 'windows-7.ver', state: 'uploaded' }] }) }));
+  const rel = JSON.stringify({ assets: [{ name: 'Melete-Dev-Setup.exe', state: 'uploaded', size: 1, browser_download_url: 'https://github.com/veracerkof-debug/melete-app/releases/download/dev/Melete-Dev-Setup.exe' }, { name: 'windows-7.ver', state: 'uploaded' }] });
+  // с 20.12.2026 проверка сначала читает файл версий на сайте (rel/<канал>.json), API — запасной путь: подменяются оба
+  await page.route('https://veracerkof-debug.github.io/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: rel }));
+  await page.route('https://api.github.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: rel }));
   await melete.open();
   await melete.click('[data-act="panel"]'); await page.waitForTimeout(500);
   await melete.click('[data-act="upd"]'); await page.waitForTimeout(500);
