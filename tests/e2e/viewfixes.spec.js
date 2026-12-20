@@ -24,7 +24,7 @@ test('песни: чипы тегов одного образца, длинны�
   await page.evaluate(() => { const b = [...document.querySelectorAll('[data-tab="library"], [data-go="library"]')][0]; b && b.click(); });
   await page.waitForTimeout(700);
   const pills = await page.evaluate(() => [...document.querySelectorAll('.slchips .slchip')].map((p) => { const c = getComputedStyle(p); return { on: p.classList.contains('on'), r: c.borderTopLeftRadius, sh: c.boxShadow, bd: c.borderTopWidth, h: Math.round(p.getBoundingClientRect().height), bg: c.backgroundColor }; }));
-  expect(pills.length).toBe(5); // «Сет-листы», «Все», Церковь, Работа, «Без тега»
+  expect(pills.length).toBe(4); // «Все», Церковь, Работа, «Без тега»; «Сет-листы» — сегмент над поиском с 14.12.2026, не чип (20.12.2026)
   expect(new Set(pills.map((p) => p.r)).size, 'одно скругление').toBe(1);
   expect(new Set(pills.map((p) => p.h)).size, 'одна высота').toBe(1);
   const off = pills.filter((p) => !p.on);
