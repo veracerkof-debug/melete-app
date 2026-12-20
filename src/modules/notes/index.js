@@ -668,7 +668,7 @@ function pasteSheet() {
     sh.close();
     const u8 = new TextEncoder().encode(text), song = ctx.song();
     const rec = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), kind: 'tab', name, ext: 'txt', size: u8.length, type: 'text/plain', fmt: 'ascii', det: 'ascii', songs: song ? [song.id] : [], created: Date.now(), blob: new Blob([u8], { type: 'text/plain' }) };
-    await ctx.files.add(rec);
+    if ((await ctx.files.add(rec)) === false) ctx.log('табулатура из вставки: не легла в базу (живёт до закрытия)', 'w'); // о месте говорит сама база (20.12.2026)
     st().sec = 'tabs'; ctx.store.save();
     openTab(rec);
   }));

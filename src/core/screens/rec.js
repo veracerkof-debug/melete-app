@@ -13,6 +13,7 @@ import { VOL_MAX, GATE_MIN, GATE_MAX } from '../recorder.js';
 import { devKind } from '../../audio/voiceengine.js';
 import { canPickOutput } from '../../audio/livefx.js';
 import { readMidi, takeDur } from '../../music/midi.js';
+import { log } from '../log.js';
 import { SPEEDS } from '../midi.js';
 import { sendFile, SHARE_IC } from './share.js';
 
@@ -134,8 +135,9 @@ function recSheet(app, mod, host, name) {
           const u8 = new Uint8Array(await f.arrayBuffer()), r = readMidi(u8);
           if (!r.ev.some((x) => x.k === 'on')) throw new Error('empty');
           const blob = new Blob([u8], { type: 'audio/midi' });
-          await app.files.add({ id: 'm' + Date.now().toString(36), name: f.name, size: blob.size, type: 'audio/midi', songs: [], created: Date.now(), blob, kind: 'midi', tool: mod.id, take: { v: 1, ev: r.ev }, dur: takeDur(r.ev) });
-          toast(t('midi.added', { name: f.name.replace(/\.midi?$/i, '') }));
+          // база не приняла — не говорить «добавлено» (20.12.2026)
+          if ((await app.files.add({ id: 'm' + Date.now().toString(36), name: f.name, size: blob.size, type: 'audio/midi', songs: [], created: Date.now(), blob, kind: 'midi', tool: mod.id, take: { v: 1, ev: r.ev }, dur: takeDur(r.ev) })) === false) { log('rec', 'MIDI из файла: не лёг в базу · ' + f.name.slice(0, 40), 'w'); toast(t('midi.saveFail')); }
+          else toast(t('midi.added', { name: f.name.replace(/\.midi?$/i, '') }));
         } catch { toast(t('midi.bad')); }
         sh.update();
         return;

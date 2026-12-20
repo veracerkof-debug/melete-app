@@ -295,7 +295,12 @@ export async function syncFolder(drv, mem, api, now = Date.now()) {
       const rec = known.has(f.name + '|' + f.size) || known.has(baseName(f.name) + '|' + f.size) ? null : { name: f.name, size: f.size, type: mimeOf(f.name), kind: kind === 'media' ? 'audio' : 'tab', ...(kind === 'pdf' ? { fmt: 'pdf' } : kind === 'tabs' ? { fmt: 'score' } : {}), songs: [], created: now };
       let u8 = null;
       if (rec || !d) u8 = await readAll(drv, path, f.size);
-      if (rec) { rec.blob = new Blob([u8], { type: rec.type }); rec.id = await api.addFile(rec); known.add(f.name + '|' + f.size); out.read++; }
+      if (rec) {
+        rec.blob = new Blob([u8], { type: rec.type }); rec.id = await api.addFile(rec);
+        // база не приняла — не помечать прочитанным и не переносить: при следующей сверке файл прочтётся снова (20.12.2026)
+        if (!rec.id) { out.failed = (out.failed || 0) + 1; continue; }
+        known.add(f.name + '|' + f.size); out.read++;
+      }
       let dest = path;
       if (!d) { // из корня — в свою подпапку
         const sub = DIRS[kind], name = freeName(f.name, taken(sub));
