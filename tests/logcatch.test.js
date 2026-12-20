@@ -20,6 +20,7 @@ const CEIL = {
   'src/audio/route.js': 2,
   'src/core/localsend.js': 2,
   'src/core/ensemble.js': 2,
+  'src/core/update.js': 7, // 20.12.2026: проверка обновлений (сбой файла на сайте теперь пишется в журнал)
 };
 
 describe('журнал: голые пустые catch', () => {

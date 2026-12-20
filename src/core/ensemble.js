@@ -271,7 +271,8 @@ export function createEnsembleClient(app, { rec, H = http, now = () => Date.now(
     const name = t('ens.fileName', { part: t('ens.part.' + part()), d: p(d.getDate()) + '.' + p(d.getMonth() + 1), t: p(d.getHours()) + '-' + p(d.getMinutes()) }) + '.wav';
     const file = { id: 'er' + at.toString(36), name, size: r.u8.length, type: 'audio/wav', kind: 'audio', songs: [], created: at, noAuto: true, blob: new Blob([r.u8], { type: 'audio/wav' }),
       dur: w ? w.ch[0].length / w.sr : r.x.sec, ...(w ? { peaks: Array.from(peaks(w.ch, 600)) } : {}), ens: { sid: S.sid, take: S.recTake, part: part(), who: myName(), role: 'raw' } };
-    await app.files.add(file);
+    // add() при нехватке места отдаёт false: дубль не сохранён (исходник остаётся в памяти диктофона), не отправлять как сохранённый
+    if ((await app.files.add(file)) === false) { log('ens', 'дубль ' + S.recTake + ' (' + r.u8.length + ' Б) не сохранён — база не приняла (код space/db), исходник в памяти диктофона', 'e'); S.err = 'save'; emit(); return; }
     S.saved = file.id;
     log('ens', 'дубль ' + S.recTake + ' сохранён: ' + file.dur.toFixed(1) + ' с');
     emit();

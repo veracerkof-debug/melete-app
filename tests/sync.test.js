@@ -124,6 +124,35 @@ describe('связь телефона и компьютера: целиком', 
     expect(pc.files.get('fc')).toBeUndefined();
   });
 
+  it('база не приняла файл (нет места) — синхронизация «нет места», id не попадает в «на обоих», оригинал не удаляется', async () => {
+    // как files.add: запись остаётся в списке с unsaved, но возвращается false (не бросает)
+    const full = (app) => { const add0 = app.files.add; app.files.add = async (rec) => { await add0({ ...rec, unsaved: true }); return false; }; return () => { app.files.add = add0; }; };
+    await phone.files.add({ id: 'fp', name: 'phone.wav', type: 'audio/wav', kind: 'audio', blob: bytes(1000, 7) });
+    await pc.files.add({ id: 'fc', name: 'pc.pdf', type: 'application/pdf', kind: 'tab', blob: bytes(1000, 3) });
+    await pair('192.168.1.5', '482913', 'Телефон', H);
+    // у компьютера нет места: отправка с телефона получает 507, а не «готово»
+    const pcBack = full(pc);
+    await expect(syncNow(phone, () => {}, H)).rejects.toMatchObject({ reason: 'space' });
+    expect(pcOf().ids || []).not.toContain('fp');
+    pcBack(); pc.files.all.delete('fp');
+    // у телефона нет места: скачанное не считается «на обоих»
+    const phBack = full(phone);
+    await expect(syncNow(phone, () => {}, H)).rejects.toMatchObject({ reason: 'space' });
+    expect(pcOf().ids || []).not.toContain('fc');
+    phBack(); phone.files.all.delete('fc');
+    // место появилось — всё доходит, ничего не удалено
+    const r = await syncNow(phone, () => {}, H);
+    expect(r.removed).toBe(0);
+    expect(pc.files.get('fp').blob.size).toBe(1000);
+    expect(phone.files.get('fc').blob.size).toBe(1000);
+  });
+
+  it('испорченное состояние связи откладывается в .broken, а не стирается', async () => {
+    localStorage.setItem('melete.sync', '{"pc":{"addr":"https://1');
+    expect(pcOf()).toBeFalsy();
+    expect(localStorage.getItem('melete.sync.broken')).toBe('{"pc":{"addr":"https://1');
+  });
+
   it('чужой ключ — отказ', async () => {
     await pair('192.168.1.5', '482913', 'Телефон', H);
     pcCtx.mem.peers = {}; // компьютер забыл телефон

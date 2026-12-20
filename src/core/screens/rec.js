@@ -41,6 +41,13 @@ const TRASH = '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8
 const dur = (s) => fmtClock(Math.max(0, Math.round(s || 0)));
 
 // Записи MIDI инструмента, скорость воспроизведения, «Открыть .mid» и клавиатура
+// Итог остановки записи: сохранено — имя; null — почему (recorder.lastFail): короче секунды или не сохранилось
+const FAIL_KEY = { short: 'rec.short', save: 'rec.saveFail', savemidi: 'midi.saveFail' };
+function stopToast(r, why) {
+  if (r) { toast(t(r.kind === 'midi' ? 'midi.saved' : 'rec.saved', { name: r.name.replace(/\.[a-z0-9]+$/, '') })); return; }
+  if (FAIL_KEY[why]) toast(t(FAIL_KEY[why]));
+}
+
 function midiHTML(app, mod) {
   const M = app.midi, list = app.files.list('midi').filter((r) => r.tool === mod.id).sort((a, b) => b.created - a.created), pl = M.playing, sp = app.store.state.settings.midiSpeed || 1;
   const row = (r) => { const on = pl && pl.id === r.id; return '<div class="cell">' + icb('data-mplay="' + esc(r.id) + '"', on ? icons.stop : icons.play, t(on ? 'midi.stop' : 'midi.play'), 'sm plain') +
@@ -193,8 +200,7 @@ function recSheet(app, mod, host, name) {
       if (g('[data-rmix]')) { sh.close(); app.openMixer(); return; }
       if (g('[data-rstop]')) {
         sh.close();
-        const r = await R.stop();
-        if (r) toast(t(r.kind === 'midi' ? 'midi.saved' : 'rec.saved', { name: r.name.replace(/\.[a-z0-9]+$/, '') }));
+        stopToast(await R.stop(), R.lastFail);
         return;
       }
       if (!g('[data-rgo]')) return;
@@ -259,6 +265,6 @@ export function bindRec(app, layer, mod, host, name) {
   // окно закрывается — запись сохраняется
   return () => {
     off(); offPlay(); clearInterval(timer);
-    if (app.rec.active) app.rec.stop().then((r) => { if (r) toast(t(r.kind === 'midi' ? 'midi.saved' : 'rec.saved', { name: r.name.replace(/\.[a-z0-9]+$/, '') })); });
+    if (app.rec.active) app.rec.stop().then((r) => stopToast(r, app.rec.lastFail));
   };
 }

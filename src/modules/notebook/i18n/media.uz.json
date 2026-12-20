@@ -13,6 +13,7 @@
   "voice.stop": "Toʻxtatish va saqlash",
   "voice.saved": "Yozuv eslatmada va mediatekada",
   "voice.short": "Yozuv saqlanmadi: juda qisqa",
+  "voice.saveFail": "Yozuv hozircha saqlanmadi: qurilma uni qabul qilmadi (joy yoʻq boʻlishi mumkin). Yozuv keyingi ishga tushirishda mediatekaga qaytadi.",
   "voice.taken": "Yozuv allaqachon ketmoqda",
   "voice.busy": "Mikrofon boshqa yozuv bilan band",
   "voice.mic": "Mikrofonga ruxsat yoʻq",
