@@ -35,6 +35,9 @@ export function helpers(page) {
       await page.evaluate(({ ver, mono, songs, settings, tools }) => {
         const s = JSON.parse(localStorage.getItem('practice.v1') || '{"settings":{}}');
         s.settings = s.settings || {};
+        // первый заход на страницу (goto выше) уже прогнал шаг studioOff (migrate.js) и выключил студию; в проверках она включена —
+        // как и задумано флагом studioOffDone (20.12.2026). Проверка «выключена по умолчанию» передаёт studioOffDone: false
+        if (s.settings.off) delete s.settings.off.studio;
         Object.assign(s.settings, { studioOffDone: true, sesDefV: 2, warmUp: false, toolsTab: { order: [], off: [] }, configured: true, tosOk: ver, lang: 'ru', helpOff: true, calmView: false, uiScale: 1, profile: { name: 'A', instruments: ['guitar'], level: 'amateur', priorHours: 0, createdAt: 1760000000000 } }, mono ? { uiStyle: 'mono' } : {}, settings);
         s.songs = songs;
         localStorage.setItem('practice.v1', JSON.stringify(s));
