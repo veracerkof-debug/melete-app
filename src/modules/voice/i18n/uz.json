@@ -73,6 +73,7 @@
   "drop": "Yozuvni oʻchirish",
   "saved": "Mediatekaga saqlandi",
   "saveFail": "Saqlab boʻlmadi",
+  "savedNoRaw": "Saqlandi; asl yozuv mediatekaga sigʻmadi (joy yoʻq boʻlishi mumkin) — u diktofon xotirasida qoladi",
   "recFail": "Yozuv chiqmadi",
   "playFail": "Ijro etib boʻlmadi",
   "discardTitle": "Saqlanmagan yozuv oʻchirilsinmi?",

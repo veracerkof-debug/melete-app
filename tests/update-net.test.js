@@ -64,4 +64,28 @@ describe('update: сеть', () => {
     await U.check(); // сразу же ещё раз: в API уже не идём
     expect(fetch.mock.calls.filter((c) => /api\.github\.com/.test(String(c[0])))).toHaveLength(1);
   });
+  it('запомненный лимит GitHub не останавливает проверку: файл на сайте читается, лимит снимается (отчёт 20.12.2026)', async () => {
+    const store = new Map(); globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+    store.set('melete.upd', JSON.stringify({ limit: Date.now() + 3600e3 })); // лимит API помнится с прошлого запуска
+    globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => rel, headers: { get: () => null } }));
+    const U = createUpdater(app);
+    const s = await U.check();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(String(fetch.mock.calls[0][0])).toContain('.github.io/');
+    expect(s.st).toBe('none');
+    expect(s.limit).toBe(0);
+    expect(JSON.parse(store.get('melete.upd')).limit).toBe(0);
+  });
+  it('лимит помнится, а файла на сайте нет — в API не идём, ошибка с временем лимита', async () => {
+    const store = new Map(); globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+    const lim = Date.now() + 3600e3;
+    store.set('melete.upd', JSON.stringify({ limit: lim }));
+    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 404, headers: { get: () => null } }));
+    const U = createUpdater(app);
+    const s = await U.check({ building: true });
+    expect(fetch).toHaveBeenCalledTimes(1); // только файл на сайте: ни релиз, ни ход сборки в API
+    expect(String(fetch.mock.calls[0][0])).not.toContain('api.github.com');
+    expect(s.st).toBe('err');
+    expect(s.limit).toBe(lim);
+  });
 });

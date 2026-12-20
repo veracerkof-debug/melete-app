@@ -54,6 +54,42 @@ describe('запись кусками на диск (recspool)', () => {
     expect(await txt(blob)).toBe('hello');
   });
 
+  it('куски с диска не прочитались — склейка помечена неполной, куски на диске целы (не обрывок вместо записи)', async () => {
+    const be = memBackend(), put = be.put, parts = be.parts;
+    be.put = (id, seq, b) => (seq === 2 ? Promise.reject(new Error('quota')) : put(id, seq, b)); // третий кусок — только в памяти
+    const tk = spoolTake(be, 'r5', { type: 'audio/webm' });
+    ['h', 'e', 'y'].forEach((x) => tk.add(new Blob([x])));
+    be.parts = () => Promise.reject(Object.assign(new Error('read'), { name: 'UnknownError' }));
+    const r = await tk.read('audio/webm');
+    expect(r.complete).toBe(false);
+    expect(await txt(r.blob)).toBe('y'); // только то, что в памяти: без начала файла
+    be.parts = parts;
+    expect((await be.parts('r5')).length).toBe(2); // куски на диске не тронуты — придут при следующем запуске
+    const ok = await tk.read('audio/webm');
+    expect(ok.complete).toBe(true);
+    expect(await txt(ok.blob)).toBe('hey');
+  });
+
+  it('при запуске куски не прочитались — запись не считается пустой (err), а не удаляется', async () => {
+    const be = memBackend();
+    const a = spoolTake(be, 'cut', { type: 'audio/webm' });
+    a.add(new Blob(['ab'])); await a.blob('audio/webm');
+    const parts = be.parts;
+    be.parts = () => Promise.reject(new Error('InvalidStateError'));
+    const [x] = await leftovers(be);
+    const r = await x.load();
+    expect(r.err).toBeTruthy();
+    expect(r.blob).toBeNull();
+    be.parts = parts;
+    expect(await txt((await x.load()).blob)).toBe('ab');
+  });
+
+  it('список оборванных не прочитался — пусто, без исключения', async () => {
+    const be = memBackend();
+    be.metas = () => Promise.reject(new Error('read'));
+    expect(await leftovers(be)).toEqual([]);
+  });
+
   it('длительность оборванной записи — по числу кусков', () => {
     expect(durOfParts(0, 1000)).toBe(0);
     expect(durOfParts(1, 1000)).toBe(0.5);

@@ -81,6 +81,7 @@
   "share": "Send file",
   "err.empty": "The project has no notes",
   "err.fail": "Did not work",
+  "err.space": "Not saved: the device did not accept the file (possibly out of space)",
   "err.sound": "Sound did not start — tap again",
   "help.what": "Studio: a playlist shaped like FL Studio Mobile — tracks and clips on a timeline.",
   "pname": "Name",
