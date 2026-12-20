@@ -23,7 +23,8 @@
 .sgplseek{font-size:calc(var(--fs-3) * clamp(1, var(--lz, 1), 1.5))}
 .sgsong{font-size:calc(var(--fs-3) * clamp(1, var(--lz, 1), 1.4))}
 /* крупный блок — цели не больше ширины: крутилки и клавиши не вылезают за блок */
-.sgknob{width:min(calc(60px * var(--lz, 1)), 17cqw);height:min(calc(60px * var(--lz, 1)), 17cqw);min-width:34px;min-height:34px}
+/* --kw — размер при обычном блоке, --kq — доля от ширины блока (крутилки нижней полосы задают свои, stage.css) */
+.sgknob{width:min(calc(var(--kw, 60px) * var(--lz, 1)), calc(17cqw * var(--kq, 1)));height:min(calc(var(--kw, 60px) * var(--lz, 1)), calc(17cqw * var(--kq, 1)));min-width:34px;min-height:34px}
 
 /* ---- мельче: цели не меньше 34 px ---- */
 .sgtempo .sgic,.sgbpm,.sgplayer .sgic,.sgplseek{min-height:34px}

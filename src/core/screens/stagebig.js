@@ -150,11 +150,13 @@ export function padsBig(c, hasSynth) {
   return sec(c, h);
 }
 
-/* ---------- полоса запуска: все громкости по отдельности ---------- */
-const MIXK = ['metro', 'pad', 'sounds', 'media'];
+/* ---------- полоса запуска: громкость, которой нет в самой полосе ---------- */
+// «Общая», «Трек», «Фон», «Звуки» — крутилки в самой полосе (решение автора 19.12.2026, на «Сцене» — 20.12.2026); крупный блок добавляет «Клик» —
+// тоже крутилкой, тот же жест (data-sgkn, stage.js), а не ползунком
+const MIXK = ['metro'];
 export function barBig(c) {
   if (!has('stage', 'bar', 'mixer', c.tier('bar'))) return '';
-  return '<div class="bgx bgmix" role="group" aria-label="' + c.esc(c.t('stage.vol')) + '">' + MIXK.map((k) => rg(c, 'm:' + k, c.t('stage.k.' + k), c.knobVal(k), 0, 100, 1, (v) => v)).join('') + '</div>';
+  return '<div class="bgx bgmix sgknobs" role="group" aria-label="' + c.esc(c.t('stage.vol')) + '">' + MIXK.map((k) => c.knobHTML(k)).join('') + '</div>';
 }
 
 /* ---------- действия ---------- */
@@ -212,8 +214,7 @@ export function bigInput(c, e) {
     if (id === 'vel') { S.vel = Math.max(0.05, v / 100); c.saveDrums(); if (S.eng) S.eng.setVel(S.vel); }
     else if (id === 'space') { S.space = v / 100; c.sset('space', S.space); if (S.eng) S.eng.setSpace(S.space); }
     else { S.echo = v / 100; c.sset('echo', S.echo); if (S.eng) S.eng.setEcho(S.echo); }
-  } else if (k === 'm') c.knobSet(id, v);
-  else if (k === 'pl') { c.mixSet().player = v; c.mixApply('player'); }
+  } else if (k === 'pl') { c.mixSet().player = v; c.mixApply('player'); }
   if (o) o.textContent = txt;
   return true;
 }

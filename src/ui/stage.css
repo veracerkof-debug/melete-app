@@ -296,3 +296,17 @@
 .lyr.chonly{font-size:1.45em;line-height:1.6}
 /* громкости убраны: ▶ / ■ одна во всю полосу */
 .sgbar.noknobs{justify-content:flex-end}
+/* громкости — крутилки в нижней полосе, как в «Пульте» (решение автора 19.12.2026, на «Сцене» — 20.12.2026): «Общая» крупнее остальных;
+   размер — от ширины полосы (stagefit.css: --kw, --kq), чтобы четыре крутилки, «Звук» и ▶ помещались в 360 px */
+.sgbar .sgmaster.sgknobs{justify-content:space-between;gap:4px;padding:0}
+.sgbar .sgmaster .sgkn{flex:none}
+.sgbar .sgmaster .sgknob{--kw:52px;--kq:.75}
+.sgbar .sgmaster .sgkn.main .sgknob{--kw:72px;--kq:1}
+.sgbar .sgmaster .sgkn.main .sgknob b{font-size:var(--fs-5,22px)}
+.sgbar .sgmaster .sgkn.main span{font-weight:600;color:var(--ink)}
+.sgbar .sgmaster .sgmixb{min-width:48px}
+.sgbar:not(.noknobs) .sgbtn.main{flex-basis:60px}
+.bgmix.sgknobs{justify-content:flex-start}
+.sgpfx-more .knobs.sgpfk{margin:0;padding:6px}
+/* секундомер: на паузе и на нуле — приглушён, идёт — обычным цветом */
+.sgtmr:not(.run) .num{color:color-mix(in srgb,var(--ink) 55%,transparent)}
