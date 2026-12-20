@@ -24,7 +24,9 @@ test('обновление: статус на виду, без кружков «
   await expect(page.locator('.tview .tvhd [data-tv="cog"]')).toHaveCount(1);
   await expect(page.locator('.tview .tvhd .ic [d^="M9.7 9.4"]')).toHaveCount(0);
   await page.locator('.tview [data-tv="cog"]').click(); await page.waitForTimeout(300);
-  if (await page.locator('.hmenu').count()) await page.locator('.hmenu button', { hasText: 'Инструкция' }).click();
+  // ⚙ открывает шторку настроек инструмента, «Инструкция» — её последняя строка (14.12.2026, toolgear.spec.js) (20.12.2026)
+  if (await page.locator('.sheet [data-sheet-tail]').count()) await page.locator('.sheet [data-sheet-tail]').click();
+  else if (await page.locator('.hmenu').count()) await page.locator('.hmenu button', { hasText: 'Инструкция' }).click();
   await page.waitForTimeout(600);
   await expect(page.locator('.helpcard').first()).toBeVisible();
   void errors;
