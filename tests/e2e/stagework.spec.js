@@ -130,13 +130,33 @@ test('сцена: крутилки громкости по источникам 
   await page.locator('.hstage').click(); await page.waitForTimeout(600);
   if (await page.locator('[data-sgwgo]').count()) await page.click('[data-sgwgo]');
   await page.waitForTimeout(800);
-  // внизу — только общая громкость и «Звук»; остальные уровни — в шторке «Звук»
-  await expect(page.locator('.sgkn')).toHaveCount(0);
-  const all = page.locator('[data-sgall]'); await expect(all).toBeVisible();
-  const before = +(await all.inputValue());
-  await all.fill('40'); expect(+(await all.inputValue())).toBe(40);
+  // внизу — крутилки, как в «Пульте» (решение 19.12.2026, на сцене — 20.12.2026): «Общая» крупнее, «Трек», «Фон», «Звуки», потом «Звук» и ▶
+  await expect(page.locator('[data-sgall], .sgbar input[type="range"]')).toHaveCount(0); // фейдеров нет
+  await expect(page.locator('.sgbar [data-sgkn]')).toHaveCount(4);
+  expect(await page.locator('.sgbar [data-sgkn]').evaluateAll((a) => a.map((e) => e.dataset.sgkn))).toEqual(['all', 'media', 'pad', 'sounds']);
+  await expect(page.locator('.sgbar .sgkn.main [data-sgkn="all"]')).toHaveCount(1);
+  const kAll = page.locator('.sgbar [data-sgkn="all"]'), kv = async () => +(await kAll.getAttribute('aria-valuenow'));
+  const kb = await kAll.boundingBox(); expect(kb.width).toBeGreaterThan((await page.locator('.sgbar [data-sgkn="pad"]').boundingBox()).width); // «Общая» крупнее
+  const before = await kv();
+  await kAll.click(); await page.waitForTimeout(100); expect(await kv()).toBe(before); // касание ничего не меняет
+  const cx = kb.x + kb.width / 2, cy = kb.y + kb.height / 2; // влево по кругу — тише
+  await page.mouse.move(cx, cy); await page.mouse.down();
+  for (let i = 1; i <= 10; i++) { await page.mouse.move(cx - i * 10, cy + 1); await page.waitForTimeout(20); }
+  await page.mouse.up(); await page.waitForTimeout(150);
+  expect(await kv()).toBeLessThan(before);
+  await kAll.focus(); await page.keyboard.press('Shift+ArrowUp'); await page.waitForTimeout(100); // стрелки — шаг
+  const afterKey = await kv();
+  await kAll.focus(); for (let i = 0; i < 20; i++) await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Shift+ArrowUp'); await page.keyboard.press('Shift+ArrowUp'); await page.keyboard.press('Shift+ArrowUp'); await page.keyboard.press('Shift+ArrowUp');
+  expect(await kv()).toBe(40); expect(afterKey).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.__melete.store.state.settings.stageMix.all)).toBe(40);
+  // шторка «Звук» — тоже крутилки (ui/knob.js), меняет те же значения, что в полосе
   await page.click('[data-sg="mix"]'); await page.waitForTimeout(300);
-  await expect(page.locator('[data-sgmix]')).toHaveCount(4);
+  await expect(page.locator('.sheet .knob[data-sgmix]')).toHaveCount(4);
+  await expect(page.locator('.sheet input[type="range"]')).toHaveCount(0);
+  const p0 = +(await page.locator('.sgbar [data-sgkn="pad"]').getAttribute('aria-valuenow'));
+  await page.locator('.sheet [data-sgmix="pad"]').focus(); await page.keyboard.press('Shift+ArrowDown'); await page.waitForTimeout(100);
+  expect(+(await page.locator('.sgbar [data-sgkn="pad"]').getAttribute('aria-valuenow'))).toBe(Math.max(0, p0 - 10));
   await page.keyboard.press('Escape'); await page.mouse.click(195, 60); await page.waitForTimeout(300);
   // два пальца медленно вверх — общая громкость выше, вниз — ниже
   const two = (dy) => page.evaluate((d) => {
@@ -146,7 +166,7 @@ test('сцена: крутилки громкости по источникам 
     for (let i = 1; i <= 10; i++) { ev('pointermove', 7, 120, y + d * i / 10); ev('pointermove', 8, 200, y + d * i / 10); }
     ev('pointerup', 7, 120, y + d); ev('pointerup', 8, 200, y + d);
   }, dy);
-  const cur = async () => +(await page.locator('[data-sgall]').inputValue());
+  const cur = async () => +(await page.locator('[data-sgkn="all"]').getAttribute('aria-valuenow'));
   await two(-60); await page.waitForTimeout(200);
   const up = await cur(); expect(up).toBeGreaterThan(40);
   await two(90); await page.waitForTimeout(200);

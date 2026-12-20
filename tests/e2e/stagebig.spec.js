@@ -84,9 +84,12 @@ test('сцена, ступень l (телефон): больше функций
   // чипы: все пункты; громкости по отдельности внизу
   expect(await has(page, '.sgchips [data-sgt="pad"]')).toBe(1);
   expect(await has(page, '.sgchips [data-sgt="pads"]')).toBe(1);
-  expect(await has(page, '[data-bgr^="m:"]')).toBe(4);
-  await page.locator('[data-bgr="m:metro"]').fill('40'); await page.waitForTimeout(200);
-  expect(await page.evaluate(() => window.__melete.store.state.settings.stageMix.metro)).toBe(40);
+  // громкости — крутилки (20.12.2026): «Общая», «Трек», «Фон», «Звуки» — в полосе, крупный блок добавляет «Клик»; ползунков громкости нет
+  expect(await has(page, '[data-bgr^="m:"]')).toBe(0);
+  expect(await has(page, '.bgmix [data-sgkn="metro"]')).toBe(1);
+  const m0 = +(await page.locator('.bgmix [data-sgkn="metro"]').getAttribute('aria-valuenow'));
+  await page.locator('.bgmix [data-sgkn="metro"]').focus(); await page.keyboard.press('Shift+ArrowDown'); await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.__melete.store.state.settings.stageMix.metro)).toBe(Math.max(0, m0 - 10));
   // плеер: перемотка, громкость (скорость и повтор — ступень xl)
   expect(await has(page, '[data-bg^="pls:"]')).toBe(2);
   expect(await has(page, '[data-bg^="plr:"]')).toBe(0);
