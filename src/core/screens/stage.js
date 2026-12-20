@@ -566,7 +566,18 @@ export function openStage(app, evId, i = 0) {
   };
   // подпись клавиши: звучащая — с живым созвучием; на крупном блоке у всех — созвучие, которое прозвучит по касанию
   const keyText = (pc, active) => NOTES[pc] + (active ? CSUF[audio.drone.chord] || '' : BG.keyLabelsOn(bc) ? CSUF[app.device.drone.chord] || '' : '');
+  // Что звучит (макет 13.12.2026, экран s6): строка над клавишами всегда показывает ноту, созвучие и включённые слои;
+  // фон выключен — так и сказано. Обновляется вместе с подсветкой клавиш (markKeys) и при каждой отрисовке
+  const nowText = () => {
+    if (!droneOn()) return t('stage.now.off');
+    const d = app.device.drone, L = normalizeDrone(d).layers || {}, ch = audio.drone.chord || d.chord;
+    const layers = [2, 3, 4].filter((o) => L[o]).map((o) => t('big.reg.' + o)).join(' · ');
+    return t('stage.now', { note: NOTES[d.pc] || '', ch: t('rc.ch.' + ch), layers: layers || t('stage.now.noLayers') });
+  };
+  const nowHTML = () => '<div class="sgnow' + (droneOn() ? ' on' : '') + '" role="status" aria-live="polite"><i aria-hidden="true"></i><span>' + esc(nowText()) + '</span></div>';
+  const markNow = () => { const n = S.el && S.el.querySelector('.sgnow'); if (!n) return; n.classList.toggle('on', droneOn()); const sp = n.querySelector('span'); if (sp) sp.textContent = nowText(); };
   const markKeys = () => {
+    markNow();
     const on = droneOn(), d = app.device.drone;
     S.el && S.el.querySelectorAll('[data-sgk]').forEach((k) => {
       const pc = +k.dataset.sgk, a = on && d.pc === pc;
@@ -842,7 +853,7 @@ export function openStage(app, evId, i = 0) {
     // фон (пэд): кнопка и тональности — в той же панели, что и звуки
     const x = item(), pad = droneOn(), pc = keyPc(), free = !x;
     // фон (дрон): весь ряд тональностей в одну линию, всегда на экране; касание — вкл на этой тональности, ещё раз — выкл
-    const bg = '<div class="sgkeys" role="group" aria-label="' + esc(t('stage.keys')) + '">' + NOTES.map((n, k) => '<button class="sgkey' + (pad && app.device.drone.pc === k ? ' on' : '') + '" data-sgk="' + k + '" aria-pressed="' + (pad && app.device.drone.pc === k) + '">' + keyText(k, pad && app.device.drone.pc === k) + '</button>').join('') + '</div>' + BG.keysBig(bc);
+    const bg = nowHTML() + '<div class="sgkeys" role="group" aria-label="' + esc(t('stage.keys')) + '">' + NOTES.map((n, k) => '<button class="sgkey' + (pad && app.device.drone.pc === k ? ' on' : '') + '" data-sgk="' + k + '" aria-pressed="' + (pad && app.device.drone.pc === k) + '">' + keyText(k, pad && app.device.drone.pc === k) + '</button>').join('') + '</div>' + BG.keysBig(bc);
     // свой список пэдов на сцене (settings.stagePads — id по порядку): вместо банков — только отмеченные; правка — «✎ Пэды»
     const custom = stagePadList();
     // размер блока пэдов — плавно: число столбцов постоянное (8 пэдов: 2×4), граница блока меняет высоту плиток (слово автора 08.12.2026:
@@ -989,7 +1000,8 @@ export function openStage(app, evId, i = 0) {
       const [reg, mods, mod] = await Promise.all([import('../../modules/index.js'), import('../modules.js'), import('../../modules/drone/index.js')]);
       const c = mods.makeCtx(app, reg.moduleById('drone'));
       if (what === 'wave') { mod.toggleWave(c); render(); }
-      else mod.openSettings(c, 'sound');
+      // сверху шторки — ряд нот: смена ноты слышна сразу, сцена подсвечивает её у себя (макет 13.12.2026, s6)
+      else mod.openSettings(c, 'sound', { notes: true, onNote: (pc) => { S.freeKey = pc; S.padOn = droneOn(); markKeys(); } });
     } catch (err) { logErr(err); toast(t('stage.padErr')); }
   };
   // Тональность на сцене (слово автора 06.12.2026): видна в шапке; касание — выбрать тональность, сдвиг и капо этой песни

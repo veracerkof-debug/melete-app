@@ -167,3 +167,7 @@
 .gfine .gcv .gi{margin-top:2px}
 /* узкий экран: пять тембров не помещаются в ряд с подписями — три в ряд, подписи целиком */
 @media (max-width:340px){.gsnd{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Ряд нот сверху шторки пэдов, открытой со сцены (макет 13.12.2026, s6): одна строка, листается; звучащая — зелёная, как на сцене */
+.dnotes{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:6px 0 8px}
+.dnote{flex:1 0 40px;min-height:40px;border-radius:var(--r-3);border:1.5px solid color-mix(in srgb,var(--ink) 14%,transparent);background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);font-weight:600;font-size:14px}
+.dnote.on{background:color-mix(in srgb,var(--ok) 38%,transparent);border-color:var(--ok);box-shadow:inset 0 -3px 0 var(--ok)}

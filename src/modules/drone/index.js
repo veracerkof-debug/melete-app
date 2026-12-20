@@ -167,7 +167,7 @@ let tabNow = 'sound', fineOpen = false; // «Тонкая настройка» �
 // Ползунок на ходу: звук меняется параметрами сразу, не чаще раза за кадр (аналоговая ручка: крутнул — слышно)
 let liveRaf = 0;
 const liveSoon = () => { if (liveRaf) return; liveRaf = requestAnimationFrame(() => { liveRaf = 0; DR().live(); }); };
-function droneSheet(tab) {
+function droneSheet(tab, opts = {}) {
   if (SHEET_TABS.includes(tab)) tabNow = tab;
   const { t, ui } = ctx, d = D(), api = ctx.presets('drone');
   const P = (v) => Math.round(v * 100) + '%', SF = (v) => t('u.s', { n: ctx.num(+v, 1) });
@@ -225,10 +225,16 @@ function droneSheet(tab) {
     arp: arpP.arp,
     glide: arpP.glide,
   };
+  // Ряд нот сверху шторки (макет 13.12.2026, s6; только со сцены — opts.notes): касание — нота пэда сразу звучит, правка тембра слышна на ней.
+  // Звучащая подсвечена; повторное касание не выключает (выключение — на сцене)
+  const notesRow = () => '<div class="dnotes" role="group" aria-label="' + esc2(t('notes.row')) + '">' + SH.map((n, pc) => {
+    const a = DR().on && D().pc === pc;
+    return '<button type="button" class="dnote' + (a ? ' on' : '') + '" data-dnote="' + pc + '" aria-pressed="' + a + '">' + n + '</button>';
+  }).join('') + '</div>';
   // у арпеджиатора и глайдера над вкладками — окно сигнала: что играется, видно, пока тянется ползунок
   const body = () => {
     const cur = pages[tabNow] ? tabNow : 'sound', live = cur === 'arp' || cur === 'glide';
-    return ui.snav(t('set.title')) + '<div class="dstick">' + (live ? scopeHTML(ui, t('scope.label'), t('scope.idle')) : '') +
+    return ui.snav(t('set.title')) + '<div class="dstick">' + (opts.notes ? notesRow() : '') + (live ? scopeHTML(ui, t('scope.label'), t('scope.idle')) : '') +
       tabsHTML(ui, SHEET_TABS.map((k) => [k, t('tab.' + k)]), cur, t('set.title')) + '</div><div class="dtabbody">' + pages[cur]() + '</div>';
   };
   // Волна громкости («мягкий выключатель»): вкл, сила, форма (волна / пульс), мягкость краёв пульса, частота — свободно или
@@ -264,6 +270,17 @@ function droneSheet(tab) {
         return;
       }
       if (g('[data-pman]')) { presetManager(api, () => sh.update()); return; }
+      if ((b = g('[data-dnote]'))) {
+        const pc = +b.dataset.dnote;
+        if (!unlocked()) { ctx.log('пэды: нота из шторки ' + SH[pc] + ' — звук не разрешён', 'w'); return; }
+        d.pc = pc; ctx.store.save();
+        const t0 = performance.now(), was = DR().on;
+        try { if (was) DR().swap(); else DR().start(); ctx.log('пэды: нота из шторки ' + SH[pc] + (was ? ' (смена)' : ' (старт)') + ' — ' + Math.round(performance.now() - t0) + ' мс'); }
+        catch (err) { ctx.log('пэды: нота из шторки ' + SH[pc] + ' — не запустилась за ' + Math.round(performance.now() - t0) + ' мс: ' + ((err && err.message) || err) + '; человек видит «' + t('noAudio') + '»', 'e'); ui.toast(t('noAudio')); }
+        sh.update(); render();
+        if (opts.onNote) opts.onNote(pc);
+        return;
+      }
       if ((b = g('[data-tab]'))) { tabNow = b.dataset.tab; sh.update(); el.scrollTop = 0; return; }
       if ((b = g('[data-upre]'))) {
         const p = api.get(b.dataset.upre);
@@ -536,9 +553,9 @@ let arpHeld = 0;
 const ARP_ICON = '<svg viewBox="0 0 24 24"><path d="M4 18l4-4 4 4 4-8 4 4"/><circle cx="4" cy="18" r="1.3"/><circle cx="8" cy="14" r="1.3"/><circle cx="12" cy="18" r="1.3"/><circle cx="16" cy="10" r="1.3"/><circle cx="20" cy="14" r="1.3"/></svg>';
 
 // Настройки пэдов из другого экрана (сцена): те же шторка и вкладки, что у инструмента; свой контекст ставим, если инструмент не открыт
-export function openSettings(c, tab) {
+export function openSettings(c, tab, opts) {
   if (!ctx) ctx = c;
-  droneSheet(tab);
+  droneSheet(tab, opts);
 }
 // Волна громкости пэдов (тремоло): вкл/выкл — как кнопка «Волна» инструмента → включена ли теперь
 export function toggleWave(c) {
