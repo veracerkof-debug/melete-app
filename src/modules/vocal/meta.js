@@ -21,5 +21,4 @@ export default {
   // ⚙ в шапке окна (разбор экранов 14.12.2026): gear — своя кнопка настроек, её нажимает ⚙; gearHide — что в окне прятать (дубль ⚙)
   gear: '.vcbar [data-x="set"]',
   gearHide: '.vcbar [data-x="set"]',
-  headSections: true, // разделы (распевки, импровизация, голос) — в названии окна «Вокал ▾» (sections/setSection в index.js)
 };

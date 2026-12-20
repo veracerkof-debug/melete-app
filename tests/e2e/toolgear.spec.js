@@ -68,18 +68,20 @@ test('название окна — тоже инструкция (у инстр
   expect(errors).toEqual([]);
 });
 
-test('вокал: разделы — в списке под названием «Вокал ▾», второй строки нет', async ({ page, melete, errors }) => {
+test('вокал: разделы — сегментом сразу под шапкой, в названии списка нет (20.12.2026)', async ({ page, melete, errors }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open({ settings: { vocal: { range: { lo: 48, hi: 64 } } } });
   await melete.openTool('vocal');
   await page.waitForSelector('.tview .vc', { timeout: 15_000 });
   await expect(page.locator('.tview .stitle2')).toContainText('Вокал');
-  await expect(page.locator('.tview .vc > .vchd').first()).toBeHidden();
-  await page.click('.tview [data-tv="grp"]'); await page.waitForTimeout(300);
-  await expect(page.locator('.tview .tvsecs [data-tv-sec]')).toHaveCount(3);
-  await page.click('.tview [data-tv-sec="improv"]'); await page.waitForTimeout(500);
+  await expect(page.locator('.tview [data-tv="grp"]')).toHaveCount(0);           // открыт плиткой «Тренажёров» — без списка в названии
+  await expect(page.locator('.tview .vc > .vchd [data-seg="vcsec"] [data-v]')).toHaveCount(3);
+  await page.click('.tview [data-seg="vcsec"] [data-v="improv"]'); await page.waitForTimeout(500);
   await expect(page.locator('.tview .vc [data-x="scale"]').first()).toBeVisible(); // импровизация: выбор лада
-  await expect(page.locator('.tview .tvgrpmenu')).toBeHidden();                   // список закрылся
+  await expect(page.locator('.tview [data-seg="vcsec"] [data-v="improv"]')).toHaveAttribute('aria-pressed', 'true');
+  // сегмент — вплотную под шапкой: между ними нет другой строки
+  const gap = await page.evaluate(() => { const h = document.querySelector('.tview .tvhd').getBoundingClientRect(), s = document.querySelector('.tview .vc > .vchd').getBoundingClientRect(); return s.top - h.bottom; });
+  expect(gap).toBeLessThan(24);
   expect(errors).toEqual([]);
 });
 

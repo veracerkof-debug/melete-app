@@ -994,16 +994,6 @@ export default {
     render();
   },
   resize(sz) { size = sz; render(); },
-  // разделы — в названии окна инструмента «Вокал ▾» (manifest.headSections, screens/tools.js; разбор экранов 14.12.2026):
-  // те же три, что в переключателе .vchd; пока диапазона нет — разделов нет (сначала диапазон)
-  sections() {
-    if (!ctx || !hasRange()) return null;
-    return { list: [['warm', ctx.t('sec.warm')], ['improv', ctx.t('sec.improv')], ['voice', ctx.t('sec.voice')]], cur: secNow() };
-  },
-  setSection(c, v) {
-    if (!ctx || !['warm', 'improv', 'voice'].includes(v) || v === S().sec) return;
-    stopPlay(true); quietOthers(); S().sec = v; ctx.store.save(); render();
-  },
   unmount() {
     stopPlay(true);
     improvStop();

@@ -156,12 +156,12 @@ function openToolViewNow(app, id, onClose, opts = {}) {
   const gm = groupMembers(app.store.state.settings, mod), grouped = gm.length > 1 && !opts.solo, title = grouped ? toolLabel(app.store.state.settings, mod) : name;
   // в окне без шапки (immersive: глайдер) — круглая кнопка «к соседнему отделу» в колонке слева; в обычном — переключатель под шапкой
   const nextM = grouped ? gm[(gm.findIndex((m) => m.id === mod.id) + 1) % gm.length] : null;
-  // Разделы самого модуля (manifest.headSections, у Вокала: распевки, импровизация, голос) — тоже в названии окна: «Вокал ▾»
-  // (разбор экранов 14.12.2026: раньше — второй ряд под шапкой). В окне занятия у модуля свой переключатель, как прежде
-  const secs = !!mod.headSections && !mod.immersive, menu = !mod.immersive && (grouped || secs), titleText = secs ? name : title;
-  // выбор отдела и раздела — выпадающий список под названием (раньше — строка «Слух | Ритм | Вокал» под шапкой); у immersive — кнопка «к соседнему отделу»
+  // Разделы самого модуля (у Вокала: распевки, импровизация, голос) — сегментом сразу под шапкой, его рисует модуль
+  // (разбор экранов 14.12.2026; 20.12.2026 — сегмент вместо списка под «Вокал ▾»). Название — только отделы группы
+  const menu = !mod.immersive && grouped, titleText = title;
+  // выбор отдела — выпадающий список под названием (раньше — строка «Слух | Ритм | Вокал» под шапкой); у immersive — кнопка «к соседнему отделу»
   const grp = grouped && mod.immersive ? ui.icb('data-tv-grp="' + nextM.id + '"', nextM.icon, moduleName(nextM), 'sm tvgrpb')
-    : !menu ? '' : '<div class="tvgrp tvgrpmenu" role="group" aria-label="' + esc(titleText) + '" hidden><div class="tvsecs" hidden></div>' + (grouped ? gm.map((m) => '<button class="cell" data-tv-grp="' + m.id + '" aria-pressed="' + (m.id === mod.id) + '"><span class="grow">' + esc(moduleName(m)) + '</span>' + (m.id === mod.id ? '<b class="tvchk">✓</b>' : '') + '</button>').join('') : '') + '</div>';
+    : !menu ? '' : '<div class="tvgrp tvgrpmenu" role="group" aria-label="' + esc(titleText) + '" hidden>' + (grouped ? gm.map((m) => '<button class="cell" data-tv-grp="' + m.id + '" aria-pressed="' + (m.id === mod.id) + '"><span class="grow">' + esc(moduleName(m)) + '</span>' + (m.id === mod.id ? '<b class="tvchk">✓</b>' : '') + '</button>').join('') : '') + '</div>';
   // название: с выбором — «Название ▾»; без — текст, касание открывает инструкцию (она же — последняя строка шторки ⚙)
   const titleHTML = menu ? '<button class="stitle2 tvgrpt" data-tv="grp" aria-haspopup="true" aria-expanded="false">' + esc(titleText) + CARET + '</button>'
     : '<button class="stitle2 hqt" data-tv="help" aria-label="' + esc(t('help.open') + ': ' + title) + '">' + esc(title) + '</button>';
@@ -231,15 +231,6 @@ function openToolViewNow(app, id, onClose, opts = {}) {
   // Переход из модуля в другой инструмент: это окно закрывается, открывается новое
   app.openTool = (id) => { if (moduleById(id)) close(id); };
   const inGroup = (id) => gm.some((m) => m.id === id);
-  // разделы модуля в выпадающем списке названия — по текущему состоянию (true — есть что показать)
-  const fillSecs = (gmenu) => {
-    const box = gmenu.querySelector('.tvsecs');
-    let S = null;
-    try { S = secs && mod.sections ? mod.sections(inst.ctx) : null; } catch { S = null; }
-    const list = (S && S.list) || [];
-    if (box) { box.innerHTML = list.map(([v, label]) => '<button class="cell" data-tv-sec="' + esc(v) + '" aria-pressed="' + (v === S.cur) + '"><span class="grow">' + esc(label) + '</span>' + (v === S.cur ? '<b class="tvchk">✓</b>' : '') + '</button>').join(''); box.hidden = !list.length; }
-    return list.length > 0;
-  };
   // ⚙ шапки: шторка настроек инструмента (своя кнопка модуля, manifest.gear) с «Инструкцией» последней строкой;
   // настроек у инструмента нет (или кнопки сейчас нет на экране) — сразу инструкция
   const openGear = () => {
@@ -257,12 +248,7 @@ function openToolViewNow(app, id, onClose, opts = {}) {
     if (gb) { if (gb.dataset.tvGrp !== mod.id && inGroup(gb.dataset.tvGrp)) close(gb.dataset.tvGrp, true); return; } // другой отдел — без «записано» на каждом переключении
     const gmenu = layer.querySelector('.tvgrpmenu'), gt = layer.querySelector('[data-tv="grp"]');
     const gshow = (on) => { if (gmenu) { gmenu.hidden = !on; gt?.setAttribute('aria-expanded', String(on)); } };
-    const sb = e.target.closest('[data-tv-sec]');
-    if (sb) { gshow(false); try { mod.setSection(inst.ctx, sb.dataset.tvSec); } catch { /* раздел не сменился — окно как было */ } return; }
-    if (e.target.closest('[data-tv="grp"]')) {
-      if (gmenu && gmenu.hidden && !fillSecs(gmenu) && !grouped) { showHelp(app, mod, layer.querySelector('.tvhost')); return; } // разделов пока нет (Вокал без диапазона) — как у простого названия
-      gshow(gmenu?.hidden); return;
-    }
+    if (e.target.closest('[data-tv="grp"]')) { gshow(gmenu?.hidden); return; }
     if (gmenu && !gmenu.hidden && !e.target.closest('.tvgrpmenu')) gshow(false); // касание мимо закрывает выбор
     if (e.target.closest('[data-tv="cog"]')) { openGear(); return; }
     if (e.target.closest('[data-tv="close"]')) close();
