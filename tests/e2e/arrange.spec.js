@@ -102,7 +102,8 @@ test('занятие: кнопка полного экрана — у пиани
 // не меняется с соседом туда-сюда, отпущенный — встаёт на новое место
 test('блоки главной: перенос — блок под пальцем, порядок меняется', async ({ page, melete, errors }) => {
   await melete.open();
-  await melete.click('.hedit'); await page.waitForTimeout(400); // переставлять блоки можно в правке (карандаш); удержание на главной открывает кольцо инструментов
+  // переставлять блоки можно в правке; карандаша в шапке больше нет — «⋯» → «Правка экрана» (14.12.2026, как в homeedit) — 20.12.2026
+  await melete.click('[data-act="homemore"]'); await page.locator('.hmenu button', { hasText: 'Правка экрана' }).click(); await page.waitForTimeout(400);
   const ids = () => page.evaluate(() => [...document.querySelectorAll('[data-hb]')].map((x) => x.dataset.hb));
   const before = await ids();
   expect(before.length).toBeGreaterThan(2);

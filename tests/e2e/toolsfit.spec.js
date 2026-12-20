@@ -88,7 +88,7 @@ test('шапка с настройками — только на главном;
   expect(await melete.count('#main [data-act="panel"]')).toBe(0);
   expect(await melete.count('#main [data-act="aichat"], #main [data-act="pomo"], #main [data-act="homeedit"]')).toBe(0);
   expect(await melete.count('#main [data-act="addSong"]')).toBeGreaterThan(0);
-  expect(await melete.count('#main .tbtitle')).toBe(1);
+  expect(await melete.count('#main .lbtt')).toBe(1); // заголовок «Песни» — своя шапка по макету «Библиотека песен» (14.12.2026; раньше .tbtitle) — 20.12.2026
   await melete.tab('tools');
   expect(await melete.count('#main .avatar, #main .topbar')).toBe(0);
   await melete.tab('home');

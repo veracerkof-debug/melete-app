@@ -22,12 +22,16 @@ test('меню плитки: «Открыть», «В избранное», «И
 test('окно инструмента: одна строка шапки, отделы в «Название ▾», ⚙ даёт инструкцию', async ({ page, melete, errors }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await melete.open();
-  await melete.tab('train');
-  await page.click('#main [data-open-tool="ear"]'); await page.waitForTimeout(800);
+  // плитка «Тренажёров» открывает окно без списка отделов (opts.solo, 14.12.2026), поэтому «Слух ▾» проверяется входом не из
+  // «Тренажёров» — как с главной или из веера (20.12.2026)
+  await page.evaluate(async () => (await import('/src/core/screens/tools.js')).openToolView(window.__melete, 'ear', () => {}));
+  await page.waitForTimeout(900);
   await expect(page.locator('.tview .tvgrpmenu')).toBeHidden();
   await expect(page.locator('.tview .tvhd [data-tv="grp"]')).toBeVisible();
-  await page.locator('.tview [data-tv="cog"]').click(); await page.waitForTimeout(300);
-  if (await page.locator('.hmenu').count()) await page.locator('.hmenu button', { hasText: 'Инструкция' }).click();
+  await page.locator('.tview [data-tv="cog"]').click(); await page.waitForTimeout(400);
+  // ⚙ открывает шторку настроек слуха, последняя строка — «Инструкция» (ui.sheetTail, 14.12.2026)
+  if (await page.locator('.sheet [data-sheet-tail]').count()) await page.locator('.sheet [data-sheet-tail]').click();
+  await page.waitForTimeout(600);
   await expect(page.locator('.helpcard').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
