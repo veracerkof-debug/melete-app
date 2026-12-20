@@ -315,7 +315,7 @@ export async function handleRequest(ctx, req, incoming = new Map()) {
       if (team) { const ok = await ctx.teamIn(meta, new Uint8Array(await new Blob(cur.parts).arrayBuffer()), peer); return ok ? { status: 200, json: { done: true } } : { status: 422, json: { error: 'team' } }; }
       // база не приняла (нет места, сбой) — не «готово»: иначе отправитель считает файл переданным, id попадает в «на обоих»,
       // и после перезапуска здесь его нет — следующая синхронизация удалит оригинал у отправителя
-      if (!(await F.add({ ...meta, blob: new Blob(cur.parts, { type: meta.type || '' }) }))) {
+      if ((await F.add({ ...meta, blob: new Blob(cur.parts, { type: meta.type || '' }) })) === false) {
         log('sync', 'приём файла (' + (meta.size || 0) + ' Б, ' + (meta.type || '?') + '): база не приняла — код space, отправителю 507', 'e');
         return { status: 507, json: { error: 'space' } };
       }
@@ -902,7 +902,7 @@ export async function syncNow(app, onStep = () => {}, H = http, opts = {}) {
     for (let off = 0; off < (meta.size || 0); off += CHUNK) { halt(); parts.push(await chunk('GET', '/melete/v1/get?id=' + encodeURIComponent(id) + '&off=' + off + '&len=' + CHUNK + q, { bin: true, timeout: 120000 })); }
     // база не приняла — остановить синхронизацию: id не должен попасть в «на обоих» (иначе после перезапуска его здесь нет,
     // и следующая синхронизация удалит оригинал на другом устройстве)
-    if (!(await F.add({ ...meta, blob: new Blob(parts, { type: meta.type || '' }) }))) {
+    if ((await F.add({ ...meta, blob: new Blob(parts, { type: meta.type || '' }) })) === false) {
       log('sync', 'синхронизация: файл с ' + (devKey ? 'устройства' : 'компьютера') + ' (' + (meta.size || 0) + ' Б) не принят базой — код space, синхронизация остановлена', 'e');
       throw Object.assign(new Error('space'), { reason: 'space' });
     }
