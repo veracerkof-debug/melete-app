@@ -153,7 +153,9 @@ test.describe('компьютер', () => {
     await expect(page.locator('.lyb[data-lb="padfx"]')).toHaveAttribute('data-z', 'm');
     expect(await has(page, '.sgpfx [data-bg^="snd:"]')).toBeGreaterThanOrEqual(4);
     expect(await has(page, '[data-sgbpm="5"]')).toBe(1);
-    expect(await has(page, '[data-bgr^="m:"]')).toBe(4);
+    // громкости — крутилки в полосе (20.12.2026), ползунков нет
+    expect(await has(page, '[data-bgr^="m:"]')).toBe(0);
+    expect(await has(page, '.sgbar [data-sgkn="metro"]')).toBe(1);
     if (process.env.ED_SHOTS) await page.screenshot({ path: process.env.ED_SHOTS + '/bigview-desk.png' });
     expect(errors).toEqual([]);
   });

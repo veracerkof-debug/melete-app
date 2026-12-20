@@ -312,9 +312,9 @@ test('сцена: «Готово» выходит только удержани�
   // касание «Готово» — только подсказка, сцена на месте
   await page.click('.sgdone'); await page.waitForTimeout(400);
   await expect(page.locator('.stage')).toHaveCount(1);
-  // «⋯»: текст крупнее и мельче, замок, сет-листы, состав, правка экрана, «Что показывать» (20.12.2026), выход
+  // «⋯»: текст крупнее и мельче, замок, сет-листы, состав, правка экрана, «Что показывать» и «Громкости как в приложении» (20.12.2026), выход
   await page.click('[data-sg="more"]'); await page.waitForTimeout(300);
-  await expect(page.locator('.hmenu button')).toHaveCount(8);
+  await expect(page.locator('.hmenu button')).toHaveCount(9);
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   // ступени пэда: тихо / средне / громко; выбранная подсвечена и сохраняется
   await expect(page.locator('[data-sgstep]')).toHaveCount(3);
