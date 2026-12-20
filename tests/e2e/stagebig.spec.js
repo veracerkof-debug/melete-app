@@ -84,12 +84,16 @@ test('сцена, ступень l (телефон): больше функций
   // чипы: все пункты; громкости по отдельности внизу
   expect(await has(page, '.sgchips [data-sgt="pad"]')).toBe(1);
   expect(await has(page, '.sgchips [data-sgt="pads"]')).toBe(1);
-  // громкости — крутилки (20.12.2026): «Общая», «Трек», «Фон», «Звуки» — в полосе, крупный блок добавляет «Клик»; ползунков громкости нет
+  // громкости — крутилки (20.12.2026): все уровни, «Клик» тоже, — в самой полосе; крупный блок добавляет только «Громкости как в приложении»; ползунков нет
   expect(await has(page, '[data-bgr^="m:"]')).toBe(0);
-  expect(await has(page, '.bgmix [data-sgkn="metro"]')).toBe(1);
-  const m0 = +(await page.locator('.bgmix [data-sgkn="metro"]').getAttribute('aria-valuenow'));
-  await page.locator('.bgmix [data-sgkn="metro"]').focus(); await page.keyboard.press('Shift+ArrowDown'); await page.waitForTimeout(200);
+  expect(await has(page, '.sgbar [data-sgkn="metro"]')).toBe(1);
+  expect(await has(page, '.bgmix [data-sgkn]')).toBe(0);
+  expect(await has(page, '[data-sgt="mix"]')).toBe(0); // чипа «Уровни» больше нет
+  const m0 = +(await page.locator('.sgbar [data-sgkn="metro"]').getAttribute('aria-valuenow'));
+  await page.locator('.sgbar [data-sgkn="metro"]').focus(); await page.keyboard.press('Shift+ArrowDown'); await page.waitForTimeout(200);
   expect(await page.evaluate(() => window.__melete.store.state.settings.stageMix.metro)).toBe(Math.max(0, m0 - 10));
+  await page.click('.bgmix [data-bg="mixreset"]'); await page.waitForTimeout(200); // сброс — снова как в приложении
+  expect(await page.evaluate(() => window.__melete.store.state.settings.stageMix.metro)).toBeUndefined();
   // плеер: перемотка, громкость (скорость и повтор — ступень xl)
   expect(await has(page, '[data-bg^="pls:"]')).toBe(2);
   expect(await has(page, '[data-bg^="plr:"]')).toBe(0);
@@ -132,7 +136,7 @@ test('сцена, ступень xl (телефон): всё сразу — пе
   await page.click('[data-bg="lb"]'); await page.waitForTimeout(100);
   await page.click('[data-bg="lo"]'); await page.waitForTimeout(150);
   await expect(page.locator('[data-bg="lo"]')).toHaveAttribute('aria-pressed', 'true');
-  await page.click('[data-sg="panic"]'); await page.waitForTimeout(300); // стоп: пока звучит, красная кнопка останавливает всё (06.12.2026)
+  await page.click('.sgtop [data-sg="panic"]'); await page.waitForTimeout(300); // стоп: красная кнопка в верхнем ряду останавливает всё (20.12.2026)
   // драм-пэды: набор ударных и три ручки
   expect(await has(page, '[data-bgr="v:vel"]')).toBeLessThanOrEqual(1);
   if (process.env.ED_SHOTS) await page.screenshot({ path: process.env.ED_SHOTS + '/bigview-xl-phone.png', fullPage: true });

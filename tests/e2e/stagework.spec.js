@@ -52,16 +52,25 @@ test('рабочая сцена: без события, список песен,
   expect(await melete.text('.sgsong.cur b')).toBe('Вторая');
   await melete.hold('[data-sgunlock]', 900); await page.waitForTimeout(300);
   await expect(page.locator('.sglock')).toHaveCount(0);
-  // старт и «стоп всё» удержанием ■
+  // старт и «Выключить всё» — красная кнопка в верхнем ряду (слово автора 20.12.2026), одна на сцене
+  await expect(page.locator('.sgtop [data-sg="panic"]')).toHaveCount(1); // тихо — на месте, но блёклая
+  await expect(page.locator('.sgtop .sgstop.on')).toHaveCount(0);
   await page.keyboard.press('Space'); await page.waitForTimeout(800); // старт песни — пробел
-  await expect(page.locator('.sgbtn.main.on')).toHaveCount(1); // красная кнопка «стоп» на сцене одна и выглядит всегда одинаково
-  await page.click('[data-sg="panic"]'); await page.waitForTimeout(1600); // стоп всё
+  await expect(page.locator('[data-sg="panic"]')).toHaveCount(1);
+  await expect(page.locator('.sgtop .sgstop.on')).toHaveCount(1); // звучит — горит
+  await expect(page.locator('.sgbar [data-sg="panic"], .sgbtn.main.on')).toHaveCount(0); // внизу стоп не дублируется
+  await expect(page.locator('.sgbtn.main[data-sg="play"]')).toBeDisabled(); // ▶ гаснет на месте
+  await page.click('[data-sg="panic"]'); await page.waitForTimeout(1600); // касание — всё затухает
   await expect(page.locator('.sgbpm.on')).toHaveCount(0);
   // тихо — на месте ■ кнопка ▶ (14.12.2026: раньше запуска кнопкой не было); касание снова запускает песню
   await expect(page.locator('.sgbtn.main[data-sg="play"]')).toHaveCount(1);
+  await expect(page.locator('.sgbtn.main[data-sg="play"]')).toBeEnabled();
+  await expect(page.locator('.sgtop .sgstop.on')).toHaveCount(0);
   await page.click('[data-sg="play"]'); await page.waitForTimeout(800);
-  await expect(page.locator('.sgbtn.main.on')).toHaveCount(1);
-  await page.click('[data-sg="panic"]'); await page.waitForTimeout(600);
+  await expect(page.locator('.sgtop .sgstop.on')).toHaveCount(1);
+  await melete.hold('[data-sg="panic"]', 800); await page.waitForTimeout(300); // удержание — тишина сразу, без затухания
+  await expect(page.locator('.sgtop .sgstop.on')).toHaveCount(0);
+  await expect(page.locator('.sgbpm.on')).toHaveCount(0);
   // состав рабочего сет-листа сохранён в настройках
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('practice.v1')).settings.stageWork.songs)).toEqual(['s1', 's2']);
   expect(errors).toEqual([]);
@@ -130,13 +139,25 @@ test('сцена: крутилки громкости по источникам 
   await page.locator('.hstage').click(); await page.waitForTimeout(600);
   if (await page.locator('[data-sgwgo]').count()) await page.click('[data-sgwgo]');
   await page.waitForTimeout(800);
-  // внизу — крутилки, как в «Пульте» (решение 19.12.2026, на сцене — 20.12.2026): «Общая» крупнее, «Трек», «Фон», «Звуки», потом «Звук» и ▶
+  // внизу — крутилки (слово автора 20.12.2026: «Крутилки вообще должны заменить панель звука»): «Общая» слева и самая большая,
+  // остальные уровни прежней шторки — одной строкой, листаются вбок; шторки «Звук» больше нет
   await expect(page.locator('[data-sgall], .sgbar input[type="range"]')).toHaveCount(0); // фейдеров нет
-  await expect(page.locator('.sgbar [data-sgkn]')).toHaveCount(4);
-  expect(await page.locator('.sgbar [data-sgkn]').evaluateAll((a) => a.map((e) => e.dataset.sgkn))).toEqual(['all', 'media', 'pad', 'sounds']);
+  await expect(page.locator('[data-sg="mix"], [data-sgt="mix"], .sgmixb')).toHaveCount(0); // кнопки «Звук» и шторки «Уровни» нет
+  expect(await page.locator('.sgbar [data-sgkn]').evaluateAll((a) => a.map((e) => e.dataset.sgkn))).toEqual(['all', 'media', 'pad', 'sounds', 'metro', 'arp', 'glide']);
   await expect(page.locator('.sgbar .sgkn.main [data-sgkn="all"]')).toHaveCount(1);
+  await expect(page.locator('.sgbar .sgkscroll [data-sgkn="all"]')).toHaveCount(0); // «Общая» не листается
   const kAll = page.locator('.sgbar [data-sgkn="all"]'), kv = async () => +(await kAll.getAttribute('aria-valuenow'));
-  const kb = await kAll.boundingBox(); expect(kb.width).toBeGreaterThan((await page.locator('.sgbar [data-sgkn="pad"]').boundingBox()).width); // «Общая» крупнее
+  const kb = await kAll.boundingBox();
+  for (const k of ['media', 'pad', 'sounds', 'metro', 'arp', 'glide']) { // «Общая» — самая большая из всех, заметно
+    const o = await page.locator('.sgbar [data-sgkn="' + k + '"]').boundingBox();
+    expect(kb.width, k).toBeGreaterThan(o.width * 1.3); expect(kb.height, k).toBeGreaterThan(o.height * 1.3);
+  }
+  // в 390 px полоса не шире экрана: лишние крутилки уходят в прокрутку, а не вылезают
+  const bar = await page.locator('.sgbar').boundingBox(); expect(bar.x + bar.width).toBeLessThanOrEqual(391);
+  const sc = page.locator('.sgbar .sgkscroll');
+  expect(await sc.evaluate((e) => e.scrollWidth > e.clientWidth && getComputedStyle(e).overflowX === 'auto')).toBe(true);
+  await sc.evaluate((e) => { e.scrollLeft = e.scrollWidth; }); await page.waitForTimeout(200);
+  await expect(page.locator('.sgbar [data-sgkn="glide"]')).toBeInViewport();
   const before = await kv();
   await kAll.click(); await page.waitForTimeout(100); expect(await kv()).toBe(before); // касание ничего не меняет
   const cx = kb.x + kb.width / 2, cy = kb.y + kb.height / 2; // влево по кругу — тише
@@ -150,14 +171,22 @@ test('сцена: крутилки громкости по источникам 
   await page.keyboard.press('Shift+ArrowUp'); await page.keyboard.press('Shift+ArrowUp'); await page.keyboard.press('Shift+ArrowUp'); await page.keyboard.press('Shift+ArrowUp');
   expect(await kv()).toBe(40); expect(afterKey).toBeGreaterThan(0);
   expect(await page.evaluate(() => window.__melete.store.state.settings.stageMix.all)).toBe(40);
-  // шторка «Звук» — тоже крутилки (ui/knob.js), меняет те же значения, что в полосе
-  await page.click('[data-sg="mix"]'); await page.waitForTimeout(300);
-  await expect(page.locator('.sheet .knob[data-sgmix]')).toHaveCount(4);
-  await expect(page.locator('.sheet input[type="range"]')).toHaveCount(0);
-  const p0 = +(await page.locator('.sgbar [data-sgkn="pad"]').getAttribute('aria-valuenow'));
-  await page.locator('.sheet [data-sgmix="pad"]').focus(); await page.keyboard.press('Shift+ArrowDown'); await page.waitForTimeout(100);
-  expect(+(await page.locator('.sgbar [data-sgkn="pad"]').getAttribute('aria-valuenow'))).toBe(Math.max(0, p0 - 10));
-  await page.keyboard.press('Escape'); await page.mouse.click(195, 60); await page.waitForTimeout(300);
+  // «Клик», «Арп», «Глайд» — тоже в полосе (были в шторке): шаг стрелкой меняет то же значение
+  const mv = async (k) => +(await page.locator('.sgbar [data-sgkn="' + k + '"]').getAttribute('aria-valuenow'));
+  const m0 = await mv('metro');
+  await page.locator('.sgbar [data-sgkn="metro"]').focus(); await page.keyboard.press('Shift+ArrowDown'); await page.waitForTimeout(100);
+  expect(await mv('metro')).toBe(Math.max(0, m0 - 10));
+  expect(await page.evaluate(() => window.__melete.store.state.settings.stageMix.metro)).toBe(Math.max(0, m0 - 10));
+  const a0 = await mv('arp');
+  await page.locator('.sgbar [data-sgkn="arp"]').focus(); await page.keyboard.press('Shift+ArrowDown'); await page.waitForTimeout(100);
+  expect(await mv('arp')).toBe(Math.max(0, a0 - 10));
+  // сброс уровней — в «⋯»
+  await page.click('.stage [data-sg="more"]'); await page.waitForTimeout(300);
+  await page.locator('.hmenu button', { hasText: 'Громкости как в приложении' }).click(); await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__melete.store.state.settings.stageMix.metro)).toBeUndefined();
+  expect(await kv()).toBe(100);
+  await kAll.focus(); for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowDown'); // снова 40 — ниже жест считает от этого
+  expect(await kv()).toBe(40);
   // два пальца медленно вверх — общая громкость выше, вниз — ниже
   const two = (dy) => page.evaluate((d) => {
     const el = document.querySelector('.sgtext'), r = el.getBoundingClientRect(), y = r.top + r.height / 2;
