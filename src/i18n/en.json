@@ -640,6 +640,7 @@
   "sy.err.off": "“Accept the phone” is off on the computer",
   "sy.err.key": "The computer forgot this phone — connect again",
   "sy.err.nopc": "No computer connected",
+  "sy.err.space": "No room for the file on the device — free up space and retry",
   "sy.check": "Check",
   "sy.err.pin": "A different computer is answering (or Melete was reinstalled on it) — connect again",
   "sy.err.repair": "The connection is now encrypted — connect the phone again: the code is on the computer screen",

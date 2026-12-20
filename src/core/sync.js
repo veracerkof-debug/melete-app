@@ -138,7 +138,17 @@ export { b64 };
 
 // Проверочный код отпечатка — первые 8 знаков группами: одинаковый на экранах компьютера и телефона
 export const fpCheck = (fp) => (fp ? String(fp).slice(0, 8).toUpperCase().replace(/(.{4})/, '$1 ') : '');
-const readLS = () => { try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch { return {}; } };
+// Испорченная строка (обрыв записи, чужой формат) не теряется: до первой записи поверх она откладывается в melete.sync.broken
+// (как practice.v1.broken в store.js), иначе следующий writeLS молча стирал все подключённые устройства
+const readLS = () => {
+  let raw = null;
+  try { raw = localStorage.getItem(LS_KEY); } catch (e) { log('sync', 'состояние связи не прочитано — ' + (e && (e.name || e.message) || e) + ' (код read)', 'w'); return {}; }
+  if (!raw) return {};
+  try { const v = JSON.parse(raw); if (v && typeof v === 'object') return v; } catch { /* ниже */ }
+  try { if (localStorage.getItem(LS_KEY + '.broken') !== raw) { localStorage.setItem(LS_KEY + '.broken', raw); log('sync', 'состояние связи испорчено (' + raw.length + ' знаков) — отложено в ' + LS_KEY + '.broken, подключения начинаются заново (код broken)', 'e'); } }
+  catch (e) { log('sync', 'испорченное состояние связи не отложено в .broken — ' + (e && (e.name || e.message) || e) + ' (код broken)', 'e'); }
+  return {};
+};
 // Постоянный id этого устройства (не секрет, не ключ): по нему принимающая сторона узнаёт то же устройство при повторном
 // сопряжении и заменяет запись, а не добавляет новую
 export function deviceId() {
@@ -293,7 +303,8 @@ export async function handleRequest(ctx, req, incoming = new Map()) {
     // пакет команды (13.12.2026): применяется как принятый .melete, в библиотеку файлов не кладётся; только вместе с `sent` (роль receive пускает именно так)
     const team = meta.team === true && meta.sent === true && !!ctx.teamIn;
     if (team && ctx.teamSeen && ctx.teamSeen(meta.id)) return { status: 200, json: { done: true, have: true } };
-    if (!team && F.get(meta.id)) { if (meta.ens && ctx.ens) ctx.ens.gotFile(req.key, meta); return { status: 200, json: { done: true, have: true } }; }
+    const have = !team && F.get(meta.id);
+    if (have && !have.unsaved) { if (meta.ens && ctx.ens) ctx.ens.gotFile(req.key, meta); return { status: 200, json: { done: true, have: true } }; }
     const cur = incoming.get(meta.id) || { meta, parts: [], got: 0 };
     if ((+j.off || 0) !== cur.got) return { status: 200, json: { got: cur.got } }; // кусок не по порядку (прерванная передача) — с какого продолжить
     const u8 = b64.to(j.b64 || '');
@@ -302,7 +313,12 @@ export async function handleRequest(ctx, req, incoming = new Map()) {
     if (cur.got >= (meta.size || 0)) {
       incoming.delete(meta.id);
       if (team) { const ok = await ctx.teamIn(meta, new Uint8Array(await new Blob(cur.parts).arrayBuffer()), peer); return ok ? { status: 200, json: { done: true } } : { status: 422, json: { error: 'team' } }; }
-      await F.add({ ...meta, blob: new Blob(cur.parts, { type: meta.type || '' }) });
+      // база не приняла (нет места, сбой) — не «готово»: иначе отправитель считает файл переданным, id попадает в «на обоих»,
+      // и после перезапуска здесь его нет — следующая синхронизация удалит оригинал у отправителя
+      if (!(await F.add({ ...meta, blob: new Blob(cur.parts, { type: meta.type || '' }) }))) {
+        log('sync', 'приём файла (' + (meta.size || 0) + ' Б, ' + (meta.type || '?') + '): база не приняла — код space, отправителю 507', 'e');
+        return { status: 507, json: { error: 'space' } };
+      }
       if (meta.ens && ctx.ens) ctx.ens.gotFile(req.key, meta);
       if (meta.sent && ctx.got) ctx.got(meta, peer); // отправили именно сюда — сказать
       return { status: 200, json: { done: true } };
@@ -780,7 +796,7 @@ export async function syncNow(app, onStep = () => {}, H = http, opts = {}) {
   let base = pc.addr;
   const key = pc.key, F = app.files, auto = !!opts.auto, q = auto ? '&auto=1' : '';
   const halt = () => { if (opts.stop && opts.stop()) throw Object.assign(new Error('stopped'), { reason: 'stopped' }); };
-  const fail = (e) => Object.assign(new Error('sync'), { reason: e.status === 401 ? 'key' : e.status === 403 ? 'mode' : e.status === 503 ? 'busy' : e.status ? 'off' : 'unreachable' });
+  const fail = (e) => Object.assign(new Error('sync'), { reason: e.status === 401 ? 'key' : e.status === 403 ? 'mode' : e.status === 503 ? 'busy' : e.status === 507 ? 'space' : e.status ? 'off' : 'unreachable' });
   const netNow = opts.netInfo || netInfo;
   const call = (method, path, o = {}) => H(method, base + path, { key, ...o }).catch(async (e) => {
     let x = e.reason ? e : fail(e);
@@ -884,11 +900,17 @@ export async function syncNow(app, onStep = () => {}, H = http, opts = {}) {
     onStep({ stage: 'down', name: meta && meta.name, done, total });
     const parts = [];
     for (let off = 0; off < (meta.size || 0); off += CHUNK) { halt(); parts.push(await chunk('GET', '/melete/v1/get?id=' + encodeURIComponent(id) + '&off=' + off + '&len=' + CHUNK + q, { bin: true, timeout: 120000 })); }
-    await F.add({ ...meta, blob: new Blob(parts, { type: meta.type || '' }) });
+    // база не приняла — остановить синхронизацию: id не должен попасть в «на обоих» (иначе после перезапуска его здесь нет,
+    // и следующая синхронизация удалит оригинал на другом устройстве)
+    if (!(await F.add({ ...meta, blob: new Blob(parts, { type: meta.type || '' }) }))) {
+      log('sync', 'синхронизация: файл с ' + (devKey ? 'устройства' : 'компьютера') + ' (' + (meta.size || 0) + ' Б) не принят базой — код space, синхронизация остановлена', 'e');
+      throw Object.assign(new Error('space'), { reason: 'space' });
+    }
     out.down++; done++;
   }
   // что теперь на обоих — для следующего раза (удаление переносится)
-  const now = new Set(manifestOf(allFiles(F)).map((x) => x.id)), theirs = new Set((r.files || []).map((x) => x.id));
+  // несохранённые (unsaved: база не приняла) — не «на обоих»: после перезапуска их здесь не будет
+  const now = new Set(manifestOf(allFiles(F).filter((x) => !x.unsaved)).map((x) => x.id)), theirs = new Set((r.files || []).map((x) => x.id));
   plan.upload.forEach((id) => theirs.add(id)); plan.download.forEach((id) => theirs.add(id)); plan.delTheirs.forEach((id) => theirs.delete(id));
   put({ ...cur(), last: Date.now(), ids: [...now].filter((id) => theirs.has(id)) });
   if (out.songs || out.sessions || out.up || out.down || out.removed || out.meta || !auto) log('sync', (auto ? 'фоновая ' : '') + 'синхронизация: песен +' + out.songs + ', занятий +' + out.sessions + ', на компьютер ' + out.up + ', с компьютера ' + out.down + ', сведений ' + out.meta + ', удалено ' + out.removed);
