@@ -90,7 +90,7 @@ test('блокнот: песни нет в библиотеке — «Добав
   expect(song.targetBpm).toBe(84);
   expect(song.key).toBe('Dm');
   expect(song.notes).toBe('Dm Gm A7');
-  await page.click('[data-bar="kb"]'); await page.waitForTimeout(800); // «скрыть клавиатуру» — блок показывается разобранным
+  await page.click('.nbtitle'); await page.waitForTimeout(800);
   expect(await saved(page)).toContain('[[s:' + song.id + '|Новая]] · Dm');
   expect(errors).toEqual([]);
 });
