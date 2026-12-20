@@ -4,9 +4,12 @@
 # Поддельные микрофон и камера браузера, звук в никуда, сети нет. Отчёт с трассами падений — в артефактах запуска.
 name: E2E (browser)
 
+# 20.12.2026: только main и PR (не каждый пуш рабочей ветки) — прогон долгий, ветки проверяются в своём PR
 on:
   push:
-    branches: [main, 'claude/**']
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'android/**', 'src-tauri/**', 'build/**']
+  pull_request:
     paths-ignore: ['**.md', 'docs/**', 'android/**', 'src-tauri/**', 'build/**']
   workflow_dispatch:
 
@@ -18,11 +21,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Тесты логики (vitest) — отдельно, один раз, а не в каждой части сквозных проверок
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Зависимости
+        run: npm ci
+      # Тесты обоих каналов: сборки pre идут редко, и падение только в pre (тест ждал dev) жило незамеченным с 25.10 по 07.11
+      - name: Тесты (dev и pre)
+        run: MELETE_CHANNEL=dev npm test && MELETE_CHANNEL=pre npm test
+
   e2e:
     runs-on: ubuntu-24.04
-    # 14.12.2026: было 90 — проверок стало ~560, и с 13.12 ни один запуск не доходил до конца (отмена по лимиту на ~500-й),
-    # так что падения не печатались и отчёт не выкладывался. Шагу сквозных проверок — свой предел, чтобы отчёт успел выложиться
-    timeout-minutes: 150
+    # 20.12.2026: с 16.12 ни один прогон не дошёл до конца — ~700 проверок по одной не влезали в 120 минут (обрыв на ~562-й),
+    # минуты GitHub Actions кончились на этих обрывах. Теперь 4 части параллельно (~30–40 минут каждая), у каждой свой отчёт.
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
 
@@ -34,31 +57,29 @@ jobs:
       - name: Зависимости
         run: npm ci
 
-      # Тесты обоих каналов: сборки pre идут редко, и падение только в pre (тест ждал dev) жило незамеченным с 25.10 по 07.11
-      - name: Тесты (dev и pre)
-        run: MELETE_CHANNEL=dev npm test && MELETE_CHANNEL=pre npm test
-
       - name: Браузер
         run: npx playwright install --with-deps chromium
 
-      - name: Сквозные проверки
-        run: npm run e2e
-        timeout-minutes: 120
+      - name: Сквозные проверки (часть ${{ matrix.shard }} из 4)
+        run: npx playwright test --shard=${{ matrix.shard }}/4
+        timeout-minutes: 60
         env:
           CI: 1
 
       # обычная веб-версия (vite --mode web): рабочая, без нерабочего — tests/e2e/web.spec.js
       - name: Веб-версия
+        if: matrix.shard == 1
         run: PW_MODE=web npx playwright test tests/e2e/web.spec.js --trace off
         env:
           CI: 1
 
+      # хранилище артефактов GitHub переполнялось (19.12.2026): отчёт живёт 3 дня
       - name: Отчёт (при падении или обрыве)
         if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report
             test-results
-          retention-days: 14
+          retention-days: 3
