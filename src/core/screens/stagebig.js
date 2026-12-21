@@ -124,7 +124,7 @@ export function playerBig(c) {
 export function chipsBig(c, chipFn) {
   const tr = c.tier('chips'), Q = (id) => has('stage', 'chips', id, tr), S = c.S, free = !c.item();
   return (Q('view') && !free ? chipFn('view', S.view === 'list', c.t('big.c.list')) : '') + (Q('pad') ? chipFn('pad', c.droneOn(), c.t('big.c.pad')) : '') +
-    (Q('player') ? chipFn('player', !!(S.pl && S.pl.el && !S.pl.el.paused), c.t('big.c.player')) : '') + (Q('pads') ? chipFn('pads', false, c.t('big.c.pads')) : '') + (Q('mix') ? chipFn('mix', false, c.t('stage.mix')) : '');
+    (Q('player') ? chipFn('player', !!(S.pl && S.pl.el && !S.pl.el.paused), c.t('big.c.player')) : '') + (Q('pads') ? chipFn('pads', false, c.t('big.c.pads')) : '');
 }
 
 /* ---------- главный блок: прошлая и следующая песня, таймер ---------- */
@@ -150,11 +150,12 @@ export function padsBig(c, hasSynth) {
   return sec(c, h);
 }
 
-/* ---------- полоса запуска: все громкости по отдельности ---------- */
-const MIXK = ['metro', 'pad', 'sounds', 'media'];
+/* ---------- полоса запуска: все громкости — крутилки в самой полосе ---------- */
+// Шторки «Уровни» больше нет (слово автора 20.12.2026: «Крутилки вообще должны заменить панель звука»): «Клик», «Арп», «Глайд» — тоже в полосе (stage.js).
+// Крупному блоку остаётся её кнопка «Как в приложении» — сброс уровней сцены одним касанием (она же есть в «⋯»)
 export function barBig(c) {
   if (!has('stage', 'bar', 'mixer', c.tier('bar'))) return '';
-  return '<div class="bgx bgmix" role="group" aria-label="' + c.esc(c.t('stage.vol')) + '">' + MIXK.map((k) => rg(c, 'm:' + k, c.t('stage.k.' + k), c.knobVal(k), 0, 100, 1, (v) => v)).join('') + '</div>';
+  return '<div class="bgx bgmix"><button class="sgic txt" data-bg="mixreset">' + c.esc(c.t('stage.mixResetMenu')) + '</button></div>';
 }
 
 /* ---------- действия ---------- */
@@ -163,6 +164,7 @@ export function bigClick(c, b) {
   const a = b.dataset.bg, S = c.S, app = c.app, audio = c.audio;
   if (!a) return false;
   const [k, v] = a.split(':'), d = drone(c);
+  if (k === 'mixreset') { c.mixReset(); return true; }
   const retune = () => { if (c.droneOn()) c.safe('pad', () => audio.drone.retune()); }; // смена тембра или слоёв — быстрый кроссфейд 0,4 с, без паузы
   const save = () => { if (app.saveDevice) app.saveDevice(); };
   if (k === 'snd') { if (!(v in SOUNDS)) return true; d.preset = null; d.sound = v; applyFactory(d, v); save(); retune(); c.render(); }
@@ -212,8 +214,7 @@ export function bigInput(c, e) {
     if (id === 'vel') { S.vel = Math.max(0.05, v / 100); c.saveDrums(); if (S.eng) S.eng.setVel(S.vel); }
     else if (id === 'space') { S.space = v / 100; c.sset('space', S.space); if (S.eng) S.eng.setSpace(S.space); }
     else { S.echo = v / 100; c.sset('echo', S.echo); if (S.eng) S.eng.setEcho(S.echo); }
-  } else if (k === 'm') c.knobSet(id, v);
-  else if (k === 'pl') { c.mixSet().player = v; c.mixApply('player'); }
+  } else if (k === 'pl') { c.mixSet().player = v; c.mixApply('player'); }
   if (o) o.textContent = txt;
   return true;
 }

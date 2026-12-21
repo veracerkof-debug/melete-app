@@ -11,7 +11,8 @@ export const test = base.extend({
   // errors — собранные ошибки; в конце каждого теста их не должно быть
   errors: async ({ page }, use) => {
     const list = [];
-    page.on('pageerror', (e) => list.push('page: ' + e.message));
+    // стек ошибки страницы — в вывод теста (в списке только сообщение): по нему видно, где упало, без трассы (20.12.2026)
+    page.on('pageerror', (e) => { list.push('page: ' + e.message); console.log('pageerror: ' + String(e.stack || e.message).split('\n').slice(0, 6).join(' | ')); });
     page.on('console', (m) => { if (m.type() === 'error') { const t = m.text(); if (!NOISE.test(t)) list.push('console: ' + t.slice(0, 300)); } });
     await use(list);
     expect(list, 'ошибки страницы и консоли').toEqual([]);

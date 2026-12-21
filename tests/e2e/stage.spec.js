@@ -37,7 +37,7 @@ test('автопрокрутка, педаль, ночь', async ({ page, melete
   expect(errors).toEqual([]);
 });
 
-test('таймер сцены: обратный (до конца сет-листа) и счёт вперёд — касание переключает', async ({ page, melete, errors }) => {
+test('таймер сцены — секундомер: касание пуск и пауза, удержание — сброс; идёт через смену песни (слово автора 20.12.2026)', async ({ page, melete, errors }) => {
   const mk = (id, title) => ({ id, title, key: 'G', notes: 'G C\nСтрока\n', created: Date.now() });
   await melete.open({ songs: [mk('s1', 'Первая'), mk('s2', 'Вторая')] });
   await page.evaluate(() => {
@@ -45,14 +45,31 @@ test('таймер сцены: обратный (до конца сет-лист
     s.events = [{ id: 'ev1', title: 'Служение', kind: 'service', start: Date.now(), end: Date.now() + 3600000, songs: ['s1', 's2'], stage: { s1: { dur: 240 }, s2: { dur: 180 } } }];
     localStorage.setItem('practice.v1', JSON.stringify(s));
     localStorage.setItem('melete.stage', JSON.stringify({ ev: 'ev1', i: 0, at: Date.now() }));
+    sessionStorage.removeItem('melete.stage.sw');
   });
   await page.reload(); await page.waitForTimeout(1500);
   if (!(await melete.count('.stage'))) { await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /сцен|Resume|Sahna/i.test(x.textContent)); b && b.click(); }); await page.waitForTimeout(1000); }
-  const tm = '[data-sgtmr]';
-  expect(await page.textContent(tm)).toContain('−7:00'); // 4:00 + 3:00 до конца
-  expect(await melete.count(tm + ' .sgtl')).toBe(0); // без полосы
-  await page.click(tm); expect(await page.textContent(tm)).toContain('0:00'); // счёт вперёд: ещё ничего не играло
-  expect(await page.textContent(tm)).toContain('прошло');
-  await page.click(tm); expect(await page.textContent(tm)).toContain('−7:00');
+  const tm = '[data-sgtmr]', val = async () => (await page.textContent(tm + ' [data-tmv]')).trim();
+  expect(await val()).toBe('0:00'); // длительности песен больше не суммируются: стоит на нуле
+  expect(await page.textContent(tm)).toContain('секундомер');
+  await page.click(tm); await page.waitForTimeout(2300); // пуск
+  await expect(page.locator(tm + '.run')).toHaveCount(1);
+  expect(await val()).toMatch(/^0:0[2-3]$/);
+  await page.click('.sgsong >> nth=1'); await page.waitForTimeout(1200); // другая песня — не сбрасывает
+  expect(await val()).toMatch(/^0:0[3-5]$/);
+  await page.click(tm); const paused = await val(); await page.waitForTimeout(1300); // пауза — стоит
+  expect(await val()).toBe(paused);
+  expect(await page.textContent(tm)).toContain('пауза');
+  // удержание ~0,6 с — сброс в 0:00, касание после удержания не запускает
+  const b = await page.locator(tm).boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up(); await page.waitForTimeout(300);
+  expect(await val()).toBe('0:00');
+  await expect(page.locator(tm + '.run')).toHaveCount(0);
+  await expect(page.locator('.toast')).toContainText('Секундомер сброшен');
+  // время — от отметки, а не от тиков: после перезагрузки (как после фона) продолжает с того же места
+  await page.evaluate(() => sessionStorage.setItem('melete.stage.sw', JSON.stringify({ run: true, at: Date.now() - 3725000, acc: 0 })));
+  await page.reload(); await page.waitForTimeout(1500);
+  if (!(await melete.count('.stage'))) { await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /сцен|Resume|Sahna/i.test(x.textContent)); b && b.click(); }); await page.waitForTimeout(1000); }
+  expect(await val()).toMatch(/^1:02:0\d$/); // больше часа — ч:мм:сс
   expect(errors).toEqual([]);
 });

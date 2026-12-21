@@ -23,7 +23,8 @@
 .sgplseek{font-size:calc(var(--fs-3) * clamp(1, var(--lz, 1), 1.5))}
 .sgsong{font-size:calc(var(--fs-3) * clamp(1, var(--lz, 1), 1.4))}
 /* крупный блок — цели не больше ширины: крутилки и клавиши не вылезают за блок */
-.sgknob{width:min(calc(60px * var(--lz, 1)), 17cqw);height:min(calc(60px * var(--lz, 1)), 17cqw);min-width:34px;min-height:34px}
+/* --kw — размер при обычном блоке, --kq — доля от ширины блока (крутилки нижней полосы задают свои, stage.css) */
+.sgknob{width:min(calc(var(--kw, 60px) * var(--lz, 1)), calc(17cqw * var(--kq, 1)));height:min(calc(var(--kw, 60px) * var(--lz, 1)), calc(17cqw * var(--kq, 1)));min-width:34px;min-height:34px}
 
 /* ---- мельче: цели не меньше 34 px ---- */
 .sgtempo .sgic,.sgbpm,.sgplayer .sgic,.sgplseek{min-height:34px}
@@ -73,8 +74,10 @@
 
 /* громкости: общая и ▶ важнее остальных */
 @container (max-width: 359px){ .sgkn span{display:none} .sgknob{min-width:34px} }
-@container (max-width: 279px){ .sgkn:has([data-sgkn="media"]),.sgkn:has([data-sgkn="metro"]){display:none} }
-@container (max-width: 209px){ .sgkn:has([data-sgkn="sounds"]),.sgkn:has([data-sgkn="pad"]){display:none} .sgbar .sgbtn.main{flex:1 1 0} }
+/* узкая полоса (половина ряда и уже): «Общая» и ▶ — в первой строке, строка остальных крутилок — под ними во всю ширину, листается вбок;
+   раньше «Клик» и «Трек» здесь прятались, а строка сжималась до 4–10 px — крутилок не было видно (тест размеров, 20.12.2026) */
+@container (max-width: 279px){ .sgbar .sgmaster.sgknobs{flex-wrap:wrap;row-gap:4px} .sgbar .sgkscroll{flex:1 0 100%;min-width:24px} }
+@container (max-width: 209px){ .sgbar .sgbtn.main{flex:1 1 0} } /* узкая полоса: крутилки не прячем — они листаются вбок (stage.css, .sgkscroll) */
 
 /* текст и список песен: узкий блок — только текст */
 @container (max-width: 299px){ .sgsongs{display:none} }

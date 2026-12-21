@@ -32,14 +32,16 @@ import { keyName as recKey, parseKey } from '../songinfo.js';
 import { createShiftedEl, shiftOk, shiftClamp, shiftMode } from '../../audio/stagepitch.js';
 import { metroForSession } from '../session.js';
 import { log, logErr } from '../log.js';
+import { SW_KEY, swRead, swMs, swToggle, swAuto, swReset, swText } from '../stagetimer.js';
 import { fileSongs } from '../files.js';
 import { swipe, pinch } from '../../ui/gestures.js';
-import { knobHTML as knobEl, bindKnobs } from '../../ui/knob.js';
+import { knobHTML as knobEl, bindKnobs, knobDrag } from '../../ui/knob.js';
 import { onHold, holdMenu, buzz } from '../../ui/hold.js';
 import { outBtnHTML, bindOutput, outRefresh } from './outputsheet.js';
 import { feedOk } from '../feed.js';
 import { attStrip, attSheet } from './setatt.js';
 import { attCount } from '../setatt.js';
+import { viewOf, setView, sceneHides, nextChordMode, CHORD_SHOW, SCENE_IDS } from '../stageview.js';
 const fmtDur = (sec) => Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0');
 
 const RESUME = 'melete.stage';
@@ -204,49 +206,40 @@ export function openStage(app, evId, i = 0) {
     else if (k === 'player') { if (S.pl && S.pl.el) S.pl.el.volume = Math.max(0, Math.min(1, v / 100)); }
     else if (S.track) S.track.volume = Math.max(0, Math.min(1, v / 100));
   });
-  const mixSheet = () => {
-    sheet(() => snav(t('stage.mix')) + '<div class="group sgroup">' + MIXES.filter(([k]) => k !== 'player').map(([k]) => '<label class="cell"><span class="grow">' + esc(t('stage.mix.' + k)) + '</span><input type="range" class="sgrng" data-sgmix="' + k + '" min="0" max="100" value="' + mixVal(k) + '" aria-label="' + esc(t('stage.mix.' + k)) + '"></label>').join('') + '</div>' +
-      '<div class="group sgroup">' + [['arp', t('stage.pfx.arpLvl'), arpState().lvl], ['glide', t('stage.pfx.glideLvl'), arpState().glide.lvl]].map(([k, lb, v]) => '<label class="cell"><span class="grow">' + esc(lb) + '</span><input type="range" class="sgrng" data-sglvl="' + k + '" min="0" max="100" step="1" value="' + Math.round(v * 100) + '" aria-label="' + esc(lb) + '"></label>').join('') + '</div>' +
-      '<div class="group"><button class="cell act center" data-sgmixreset>' + esc(t('stage.mixReset')) + '</button></div>',
-    (el, sh) => {
-      bindKnobs(el);
-      el.addEventListener('input', (e) => {
-        const kb = e.target.closest && e.target.closest('.knob'); if (kb) { const b = kb.querySelector('b'); if (b) b.textContent = kb.value; }
-        const l = e.target.closest('[data-sglvl]');
-        if (l) { const a = arpState(), v = +l.value / 100; if (l.dataset.sglvl === 'arp') a.lvl = v; else a.glide.lvl = v; safe('arp', () => audio.arp.sync()); return; } // громкость арпа и глайда — плавно, параметром
-        const r = e.target.closest('[data-sgmix]'); if (!r) return; const mk = r.dataset.sgmix; mixSet()[mk] = +r.value; mixApply(mk);
-        if (mk === 'track') { mixSet().player = +r.value; mixApply('player'); } // «Запись» — одна: и минусовка песни, и плеер (слово автора 12.12.2026: это одно и то же)
-      });
-      el.addEventListener('change', () => { app.store.save(); if (app.saveDevice) app.saveDevice(); });
-      el.addEventListener('click', (e) => {
-        if (!e.target.closest('[data-sgmixreset]')) return;
-        app.store.state.settings.stageMix = {}; app.store.save();
-        MIXES.forEach(([k, bus]) => { if (bus) audio.mixer.override(bus, null); }); // снова общая громкость приложения
-        S.mb = {};
-        if (S.eng) S.eng.setLevel(mixVal('sounds'));
-        if (S.track) S.track.volume = Math.max(0, Math.min(1, mixVal('track') / 100));
-        if (S.pl && S.pl.el) S.pl.el.volume = Math.max(0, Math.min(1, mixVal('player') / 100));
-        const al = S.el && S.el.querySelector('[data-sgall]'); if (al) al.value = 100;
-        sh.update();
-      });
-    });
+  // «Громкости как в приложении» (прежняя кнопка шторки «Уровни», шторки больше нет — слово автора 20.12.2026: крутилки заменяют панель звука)
+  const mixReset = () => {
+    app.store.state.settings.stageMix = {}; app.store.save();
+    MIXES.forEach(([, bus]) => { if (bus) safe('mix', () => audio.mixer.override(bus, null)); }); // снова общая громкость приложения
+    S.mb = {};
+    if (S.eng) safe('mix', () => S.eng.setLevel(mixVal('sounds')));
+    if (S.track) S.track.volume = Math.max(0, Math.min(1, mixVal('track') / 100));
+    if (S.pl && S.pl.el) S.pl.el.volume = Math.max(0, Math.min(1, mixVal('player') / 100));
+    log('stage', 'сцена: громкости — как в приложении');
+    paintBar();
+    toast(t('stage.mixResetDone'));
   };
   // Крутилки громкости на экране сцены (слово автора 22.11.2026): общая, метроном, пэд (дрон), драм-пэды и звуки, медиа (минусовка и плеер).
   // Те же четыре уровня, что в «Уровнях», плюс множитель «общая»; узлы звука не трогаем — только параметры
-  const KNOBS = ['all', 'metro', 'pad', 'sounds', 'media'];
-  const knobVal = (k) => (k === 'all' ? allVal() : k === 'media' ? mixVal('track') : mixVal(k));
+  // «Арп» и «Глайд» — уровни арпеджио и глайдера пэда (0…1 в app.device.drone.arp), на крутилке — проценты
+  const knobVal = (k) => (k === 'all' ? allVal() : k === 'media' ? mixVal('track') : k === 'arp' ? Math.round(arpState().lvl * 100) : k === 'glide' ? Math.round(arpState().glide.lvl * 100) : mixVal(k));
   const knobSet = (k, v) => {
     v = Math.max(0, Math.min(100, Math.round(v)));
     const m = mixSet();
+    if (k === 'arp' || k === 'glide') { const a = arpState(); if (k === 'arp') a.lvl = v / 100; else a.glide.lvl = v / 100; safe('arp', () => audio.arp.sync()); return v; } // плавно, параметром
     if (k === 'all') { m.all = v; MIXES.forEach(([x]) => mixApply(x)); }
     else if (k === 'media') { m.track = v; m.player = v; mixApply('track'); mixApply('player'); }
     else { m[k] = v; mixApply(k); }
     return v;
   };
   const RING = 'M9.98 34.02A17 17 0 1 1 34.02 34.02';
-  const knobHTML = (k) => { const v = knobVal(k), lb = esc(t('stage.k.' + k)); return '<div class="sgkn"><div class="sgknob" data-sgkn="' + k + '" role="slider" tabindex="0" aria-label="' + lb + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + v + '">' +
+  const knobHTML = (k, main = false) => { const v = knobVal(k), lb = esc(t('stage.k.' + k)); return '<div class="sgkn' + (main ? ' main' : '') + '"><div class="sgknob" data-sgkn="' + k + '" role="slider" tabindex="0" aria-label="' + lb + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + v + '">' +
     '<svg viewBox="0 0 44 44" aria-hidden="true"><path class="kt" pathLength="100" stroke-dasharray="99 100" d="' + RING + '"/><path class="kv" pathLength="100" stroke-dasharray="' + v * 0.99 + ' 100" d="' + RING + '"/></svg><b>' + v + '</b></div><span>' + lb + '</span></div>'; };
   const paintKnob = (kn, v) => { kn.setAttribute('aria-valuenow', v); kn.querySelector('.kv').setAttribute('stroke-dasharray', v * 0.99 + ' 100'); kn.querySelector('b').textContent = v; };
+  const paintBar = () => { if (S.el) S.el.querySelectorAll('[data-sgkn]').forEach((kn) => paintKnob(kn, knobVal(kn.dataset.sgkn))); };
+  // Нижняя полоса (слово автора 20.12.2026: «Крутилки вообще должны заменить панель звука… Общая крутилка звука будет самая большая из всех»):
+  // «Общая» — слева, всегда на месте и крупнее всех; остальные уровни прежней шторки «Уровни» — рядом, одной строкой, не помещаются — листаются вбок
+  const BAR_KNOBS = ['media', 'pad', 'sounds', 'metro', 'arp', 'glide'];
+  const KNOB_DEV = ['arp', 'glide']; // хранятся в app.device (пэд), а не в настройках сцены
   // Свободный плеер (слово автора 22.11.2026: фоновое пианино и всякое такое): любая запись медиатеки, независимо от песни и минусовки;
   // играет, пока не остановят или не выйдут со сцены; громкость — «Плеер» в «Уровнях» (и общая громкость сцены)
   const plStop = () => { const p = S.pl; S.pl = null; if (p) { try { p.el.pause(); } catch { /* */ } if (p.destroy) p.destroy(); try { if (p.url) URL.revokeObjectURL(p.url); } catch { /* */ } } };
@@ -325,11 +318,13 @@ export function openStage(app, evId, i = 0) {
   const padfxHTML = () => {
     const a = arpState(), d = app.device.drone, pct = (v) => Math.round(v * 100);
     const sl = (k, label, v, min, max, step) => '<label class="sgpfs"><span>' + esc(label) + '</span><input type="range" class="sgrng" data-pfx="' + k + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '" aria-label="' + esc(label) + '"><b class="num">' + pct(v) + '</b></label>';
+    // уровни (пэд, арпеджио, глайдер) — крутилки, как все громкости сцены (20.12.2026); эхо и подвижность глайдера — не громкость, остаются ползунками
+    const kv = (k, label, v, step, def) => knobEl({ attr: 'data-pfx', k, label: esc(label), v, min: 0, max: 1, step, text: pct(v) + '', def });
     const chips = (attr, list, cur, label) => '<div class="sgpfc" role="group">' + list.map((k) => '<button class="sgchip' + (cur === k ? ' on' : '') + '" ' + attr + '="' + esc(k) + '" aria-pressed="' + (cur === k) + '">' + esc(label(k)) + '</button>').join('') + '</div>';
     return '<div class="sgpfx">' + arpBtns() + (isBig('padfx') ? '<div class="sgpfx-more">' +
-      sl('vol', t('stage.pfx.vol'), d.vol == null ? 0.7 : d.vol, 0, 1, 0.01) +
-      (a.on ? sl('alvl', t('stage.pfx.arpLvl'), a.lvl, 0, 1, 0.025) + chips('data-pfx-sty', ARP_STYLES, a.style, (k) => t('stage.st.' + k)) + chips('data-pfx-rate', Object.keys(ARP_RATES), a.rate, (k) => k) : '') +
-      (a.glide.on ? sl('glvl', t('stage.pfx.glideLvl'), a.glide.lvl, 0, 1, 0.025) + sl('gecho', t('stage.pfx.echo'), a.glide.echo, 0, 1, 0.05) + sl('gbusy', t('stage.pfx.busy'), a.glide.busy, 0, 1, 0.05) : '') +
+      '<div class="knobs sgpfk">' + kv('vol', t('stage.pfx.vol'), d.vol == null ? 0.7 : d.vol, 0.01, 0.7) + (a.on ? kv('alvl', t('stage.pfx.arpLvl'), a.lvl, 0.025, a.lvl) : '') + (a.glide.on ? kv('glvl', t('stage.pfx.glideLvl'), a.glide.lvl, 0.025, a.glide.lvl) : '') + '</div>' +
+      (a.on ? chips('data-pfx-sty', ARP_STYLES, a.style, (k) => t('stage.st.' + k)) + chips('data-pfx-rate', Object.keys(ARP_RATES), a.rate, (k) => k) : '') +
+      (a.glide.on ? sl('gecho', t('stage.pfx.echo'), a.glide.echo, 0, 1, 0.05) + sl('gbusy', t('stage.pfx.busy'), a.glide.busy, 0, 1, 0.05) : '') +
       BG.padfxBig(bc) + '</div>' : '') + '</div>';
   };
   const plHTML = () => {
@@ -472,20 +467,23 @@ export function openStage(app, evId, i = 0) {
   };
   const setBpm = (v) => applyBpm(v);
   const tap = () => { const r = tapTempo(S.taps, performance.now()); S.taps = r.times; if (r.bpm) setBpm(r.bpm); else render(); };
-  // «Стоп всё»: удержание кнопки ■ — всё затухает за ~1,2 с (минусовка, пэд, эхо), клик останавливается сразу
-  const panic = () => {
+  // «Выключить всё» (кнопка в верхнем ряду, слово автора 20.12.2026): касание — всё затухает за ~1,2 с (минусовка, пэд, эхо),
+  // удержание (now) — тишина сразу, как «Стоп всё» в «Пульте»; клик метронома останавливается сразу в обоих случаях
+  const panic = (now = false) => {
+    log('stage', 'сцена: выключить всё — ' + (now ? 'сразу' : 'плавно'));
     clearTimers();
     if (S.scrollRaf) { cancelAnimationFrame(S.scrollRaf); S.scrollRaf = 0; }
     S.playing = false;
     stopClick();
     if (S.pl && S.pl.el) safe('player', () => S.pl.el.pause());
-    safe('pad', () => { audio.drone.stop(1.5); S.padOn = false; });
-    if (S.eng) { S.eng.stopAll(0.2); S.eng.hush(1.2); S.hushed = true; }
+    safe('pad', () => { audio.drone.stop(now ? 0.08 : 1.5); S.padOn = false; });
+    if (S.eng) { S.eng.stopAll(now ? 0.05 : 0.2); S.eng.hush(now ? 0.1 : 1.2); S.hushed = true; }
     const tr = S.track;
-    if (tr) {
+    clearInterval(S.fade); S.fade = 0;
+    if (tr && now) stopTrack();
+    else if (tr) {
       const v0 = tr.volume; let k = 0;
-      clearInterval(S.fade);
-      S.fade = setInterval(() => { k++; try { tr.volume = Math.max(0, v0 * (1 - k / 12)); } catch { /* */ } if (k >= 12) { clearInterval(S.fade); S.fade = 0; if (S.track === tr) stopTrack(); if (S.el) render(); /* ■ снова становится ▶ */ } }, 100);
+      S.fade = setInterval(() => { k++; try { tr.volume = Math.max(0, v0 * (1 - k / 12)); } catch { /* */ } if (k >= 12) { clearInterval(S.fade); S.fade = 0; if (S.track === tr) stopTrack(); if (S.el) render(); /* кнопка гаснет, ▶ снова доступна */ } }, 100);
     }
     render();
   };
@@ -609,7 +607,7 @@ export function openStage(app, evId, i = 0) {
     const { it } = x, dur = S.track && S.track.duration > 0 ? S.track.duration : it.dur, pos = S.track ? S.track.currentTime : (performance.now() - S.startedAt) / 1000;
     const sk = S.el.querySelector('.sgseek i'), tm = S.el.querySelector('.sgtime');
     if (sk && S.track && S.track.duration > 0) { sk.style.width = Math.round((S.track.currentTime / S.track.duration) * 1000) / 10 + '%'; if (tm) tm.textContent = fmtDur(S.track.currentTime) + ' / ' + fmtDur(S.track.duration); }
-    if (it.scroll && dur > 0) {
+    if (it.scroll && dur > 0 && tx.querySelector('.lyr')) { // прокручиваются только слова: список песен (вид «список», сценарий «Без текста») стоит на месте
       const fr = Math.max(0, Math.min(1, pos / dur)), max = tx.scrollHeight - tx.clientHeight;
       if (bar) bar.style.height = Math.round(fr * 100) + '%';
       if (!S.scrollPaused && max > 0 && performance.now() - S.userScrollAt > 3000) { const top = Math.round(fr * max); if (Math.abs(tx.scrollTop - top) > 1) { S.lastTop = top; tx.scrollTop = top; } }
@@ -641,6 +639,7 @@ export function openStage(app, evId, i = 0) {
       else startTrack(it);
     }
     scrollStart();
+    { const s0 = swGet(), s1 = swAuto(s0, Date.now()); if (s1 !== s0) swPut(s1, 'пуск с первой песней'); } // секундомер стоит на нуле — пошёл вместе с песней
     render();
   };
   // Педаль или клавиатура: страница вниз/вверх (в конце страницы — следующая песня) или сразу песня; пробел — старт/стоп
@@ -654,7 +653,7 @@ export function openStage(app, evId, i = 0) {
     tx.scrollBy({ top: d * tx.clientHeight * 0.85, behavior: 'smooth' });
   };
   const onKey = (e) => {
-    if (!S.el || S.locked || e.target.matches('input, textarea, select')) return;
+    if (!S.el || S.locked || e.target.matches('input, textarea, select, [role="slider"]')) return; // стрелки на крутилке (и в шторках) — шаг громкости, не перелистывание
     const k = e.key;
     // педали-перелистыватели шлют стрелки, PageUp/PageDown или (в медиа-режиме) «следующий/предыдущий трек»
     if (k === 'PageDown' || k === 'ArrowRight' || k === 'ArrowDown' || k === 'MediaTrackNext') { e.preventDefault(); page(1); }
@@ -722,7 +721,6 @@ export function openStage(app, evId, i = 0) {
     }
     else if (k === 'track') { if (!x) return; if (S.track) stopTrack(); else if (x.it.track) startTrack(x.it); }
     else if (k === 'tab') { S.view = S.view === 'tab' ? 'text' : 'tab'; sset('view', S.view); S.scoreKind = S.score && S.score.id === S.scoreId ? S.scoreKind : null; }
-    else if (k === 'mix') { mixSheet(); return; }
     else if (k === 'player') { plSheet(); return; }
     else if (k === 'pads') { padsSheet(); return; }
     else if (k === 'view') { S.view = S.view === 'list' ? 'text' : 'list'; sset('view', S.view); }
@@ -858,47 +856,56 @@ export function openStage(app, evId, i = 0) {
     const custom = stagePadList();
     // размер блока пэдов — плавно: число столбцов постоянное (8 пэдов: 2×4), граница блока меняет высоту плиток (слово автора 08.12.2026:
     // прежние ступени «ряды добавляются и убираются» работали не так, как у других блоков)
-    const rows = 2, shown = custom || b.pads.filter((p) => p && (p.file || p.synth)).slice(0, b.pads.some((p) => p && p.synth) ? 12 : PAD_DEF), cols = padCols(shown.length, rows);
+    const dOn = viewOf(app.store.state.settings).drums; // «Драм-пэды» выключены — синтезированные ударные не показываются нигде на сцене
+    const rows = 2, shown = (custom || b.pads.filter((p) => p && (p.file || p.synth)).slice(0, b.pads.some((p) => p && p.synth) ? 12 : PAD_DEF)).filter((p) => dOn || !(p && p.synth)), cols = padCols(shown.length, rows);
     // крупный блок: переключатель банков (если пады не выбраны вручную), набор ударных и три ручки
     const bankRow = !custom && banks.length > 1 && has('stage', 'pads', 'banks', bigTier('pads')) ? '<div class="bgx"><div class="sgbanks hscroll" role="tablist" aria-label="' + esc(t('big.banks')) + '">' + banks.map((x, i) => '<button class="sgchip' + (b && x.id === b.id ? ' on' : '') + '" role="tab" data-sgbank="' + esc(x.id) + '" aria-selected="' + !!(b && x.id === b.id) + '">' + esc(nm(x, i)) + '</button>').join('') + '</div></div>' : '';
     // ударные под пэдами фона (слово автора 14.12.2026): четыре плитки из набора ударных — бочка, малый, хэт, крэш; играют как пэды, по касанию.
     // Если блок «Драм-пэды и звуки» на экране и уже показывает ударные — строка не дублирует его
     const db = sdo.banks.find((x) => x.preset === 'drums'), dp = db ? ['kick', 'snare', 'hat', 'crash'].map((k) => db.pads.find((p) => p && p.synth === k)).filter(Boolean) : [];
-    const dup = !layOf().hidden.includes('pads') && shown.some((p) => p && p.synth === 'kick');
-    const drums = dp.length && !dup ? '<div class="sgdrums"><div class="sgpgrid" data-cols="' + dp.length + '" style="--c:' + dp.length + '" role="group" aria-label="' + esc(t('lay.s.drums')) + '">' + dp.map(cell).join('') + '</div></div>' : '';
-    return { keys: bg, drums, pads: '<div class="sgpads"><div class="sgpgrid" data-cols="' + cols + '" style="--c:' + cols + '" role="group" aria-label="' + esc(t('stage.sounds')) + '">' + shown.map(cell).join('') + '</div></div>' + bankRow + BG.padsBig(bc, shown.some((p) => p && p.synth)) };
+    // Причина «драм-пэды не убирались» (отчёт автора 20.12.2026, планшет): раньше строка ударных появлялась именно тогда, когда человек
+    // скрывал блок «Драм-пэды и звуки» (проверка «не дублировать» смотрела, скрыт ли блок), — скрыл пэды, а ударные встали отдельной строкой.
+    // Теперь строка не появляется взамен скрытого блока; убрать все драм-пэды разом — переключатель «Драм-пэды» в «Что показывать»
+    const dup = shown.some((p) => p && p.synth === 'kick');
+    const drums = dp.length && !dup && dOn ? '<div class="sgdrums"><div class="sgpgrid" data-cols="' + dp.length + '" style="--c:' + dp.length + '" role="group" aria-label="' + esc(t('lay.s.drums')) + '">' + dp.map(cell).join('') + '</div></div>' : '';
+    return { keys: bg, drums, pads: !shown.length ? '' : '<div class="sgpads"><div class="sgpgrid" data-cols="' + cols + '" style="--c:' + cols + '" role="group" aria-label="' + esc(t('stage.sounds')) + '">' + shown.map(cell).join('') + '</div></div>' + bankRow + BG.padsBig(bc, shown.some((p) => p && p.synth)) };
   };
   // Большой вид (слово автора 29.11.2026): ступень блока (на компьютере в широком окне — на шаг выше) решает, какие элементы он показывает — src/ui/bigview.js
   // у блоков «пады» и «клавиши» крупный размер увеличивает только плитки, без лишних настроек (слово автора 06.12.2026)
   const bigTier = (id) => (id === 'pads' || id === 'keys' ? 'm' : effTier(tierOf(scaleOf(layOf(), id)), envNow()));
   const isBig = (id) => { const k = bigTier(id); return k === 'l' || k === 'xl'; };
   const elapsed = () => (S.track ? S.track.currentTime || 0 : S.playing ? Math.max(0, (performance.now() - S.startedAt) / 1000) : 0);
-  // Таймер сцены (слово автора 13.12.2026: «чисто таймер — либо обратный, либо считающий время»): без полосы; касание — между двумя
-  // режимами: обратный (сколько осталось до конца сет-листа) и счёт вперёд (сколько прошло с начала сет-листа)
-  const TM = ['left', 'up'];
-  const tmMode = () => { try { const m = sessionStorage.getItem('melete.stage.tm'); return TM.includes(m) ? m : 'left'; } catch { return 'left'; } };
-  const tmSet = (m) => { try { sessionStorage.setItem('melete.stage.tm', m); } catch { /* только на время сцены */ } };
-  const tmData = () => {
-    const ev = evOf(app, evId), L = list(), d = L.map((sg) => (sg.extra ? 60 : (ev && itemOf(ev, sg, audioFiles(app)).dur) || SLC.DEF_SEC));
-    const cur = Math.min(S.i, Math.max(0, d.length - 1)), e = Math.min(elapsed(), d[cur] || 0), total = d.reduce((a, x) => a + x, 0), done = d.slice(0, cur).reduce((a, x) => a + x, 0) + e;
-    return { done, left: Math.max(0, total - done) };
+  // Таймер сцены — секундомер (слово автора 20.12.2026: «Почему таймер сцены работает через пень колоду? А не просто как секундомер»).
+  // Прежний считал длительности песен сет-листа и прыгал при смене песни, а без звука стоял. Теперь: касание — пуск и пауза,
+  // удержание — сброс в 0:00; время — от отметки Date.now() в sessionStorage (core/stagetimer.js), идёт через смену песни и фон
+  // состояние держится в памяти сцены и дублируется в sessionStorage — переживает перерисовку, фон и повторный вход на сцену в той же сессии
+  const swGet = () => {
+    if (!S.sw) { try { S.sw = swRead(sessionStorage.getItem(SW_KEY)); } catch (e) { S.sw = swReset(); log('stage', 'секундомер: хранилище не читается — ' + ((e && e.message) || e) + '; считаю с нуля', 'w'); } }
+    return S.sw;
   };
-  const tmText = () => { const x = tmData(); return tmMode() === 'up' ? [fmtDur(x.done), t('stage.tmUp')] : ['−' + fmtDur(x.left), t('stage.tmLeft')]; };
+  const swPut = (s, why) => {
+    S.sw = s;
+    try { sessionStorage.setItem(SW_KEY, JSON.stringify(s)); } catch (e) { log('stage', 'секундомер: не сохранился (' + why + ') — ' + ((e && e.message) || e) + '; идёт, пока открыта сцена', 'w'); }
+    log('stage', 'секундомер: ' + why + ' · ' + swText(swMs(s, Date.now())));
+    timePaint();
+  };
+  const tmText = () => { const s = swGet(), ms = swMs(s, Date.now()); return [swText(ms), s.run ? '' : t(ms ? 'stage.tmPause' : 'stage.tmSw'), s.run]; };
   const timeHTML = () => {
-    if (!item()) return '<div class="sgtmr e" aria-hidden="true"></div>'; // пустая строка держит место в сетке альбомной раскладки
+    if (!item() || !sceneHides(viewOf(app.store.state.settings), isEditing(layOf())).timer) return '<div class="sgtmr e" aria-hidden="true"></div>'; // пустая строка держит место в сетке альбомной раскладки
     const tx = tmText();
-    return '<button class="sgtmr" data-sgtmr aria-label="' + esc(t('stage.tmHint')) + '"><b class="num" data-tmv>' + tx[0] + '</b><em data-tmc>' + esc(tx[1]) + '</em></button>';
+    return '<button class="sgtmr' + (tx[2] ? ' run' : '') + '" data-sgtmr role="timer" aria-label="' + esc(t('stage.tmHint')) + '"><b class="num" data-tmv>' + tx[0] + '</b><em data-tmc>' + esc(tx[1]) + '</em></button>';
   };
   const timePaint = () => {
     const el = S.el && S.el.querySelector('[data-sgtmr]'); if (!el) return;
     const tx = tmText(), vv = el.querySelector('[data-tmv]'), cc = el.querySelector('[data-tmc]');
     if (vv.textContent !== tx[0]) vv.textContent = tx[0];
     if (cc.textContent !== tx[1]) cc.textContent = tx[1];
+    el.classList.toggle('run', tx[2]);
   };
   const songBpms = () => { const ev = evOf(app, evId), L = list(); if (!ev) return []; const o = [...L.slice(S.i), ...L.slice(0, S.i)]; return o.map((sg) => ({ title: sg.title, bpm: Math.round(itemOf(ev, sg, audioFiles(app)).bpm || 0) })).filter((x) => x.bpm > 0); };
   const nextMeta = () => { const ev = evOf(app, evId), sg = list()[S.i + 1]; if (!ev || !sg) return ''; const ii = itemOf(ev, sg, audioFiles(app)); return [ii.key ? keysLine(ii) + (ii.capo ? ' c' + ii.capo : '') : '', ii.bpm ? ii.bpm + ' bpm' : '', ii.note || ''].filter(Boolean).join(' · '); };
   const bc = { app, audio, S, t, esc, tier: bigTier, render: () => render(), safe, toast, setBpm: (v) => setBpm(v), goTo: (j) => { if (j >= 0 && j < list().length) goTo(j); }, item, list, curBpm, fmtDur, elapsed, songBpms, nextMeta,
-    mixVal: (k) => mixVal(k), knobVal: (k) => knobVal(k), knobSet: (k, v) => knobSet(k, v), mixSet: () => mixSet(), mixApply: (k) => mixApply(k), sset, saveDrums: () => saveDrums(), droneOn: () => droneOn() };
+    mixVal: (k) => mixVal(k), mixReset: () => mixReset(), knobVal: (k) => knobVal(k), knobHTML: (k) => knobHTML(k), knobSet: (k, v) => knobSet(k, v), mixSet: () => mixSet(), mixApply: (k) => mixApply(k), sset, saveDrums: () => saveDrums(), droneOn: () => droneOn() };
   // Отрывок Писания или заметка на сцене: обычный текст с переносами, номера стихов — выделены; крупный шрифт (A− / A+, щипок)
   const passHTML = (s) => '<div class="sgpass' + (s.extra === 'bible' ? ' bib' : '') + '"><h3>' + esc(s.title) + '</h3>' + String(s.notes || '').split('\n').filter((l) => l.trim()).map((l) => {
     const m = s.extra === 'bible' && /^(\d+)\s+(.*)$/.exec(l);
@@ -914,16 +921,19 @@ export function openStage(app, evId, i = 0) {
     const chip = (k, on, label, avail = true) => avail ? '<button class="sgchip' + (on ? ' on' : '') + '" data-sgt="' + k + '" aria-pressed="' + on + '">' + esc(label) + '</button>' : '';
     const trName = it && it.track ? (audioFiles(app).find((r) => r.id === it.track) || {}).name || '' : '';
     const bpm = Math.round(curBpm()), run = !!audio.metro.running, pad = droneOn(), pc = keyPc();
+    const snd = !!(S.playing || run || pad || (S.track && !S.track.paused) || (S.pl && S.pl.el && !S.pl.el.paused)); // что-то звучит — «Выключить всё» горит
     S.el.classList.toggle('night', !!S.night);
     const oldLs = S.el.querySelector('.sgsongs'), lsTop = oldLs ? oldLs.scrollTop : 0, lsI = S.lsI;
     S.lsI = S.i;
     const stageLay = layOf(), pk = padsParts();
+    // сценарий сцены (слово автора 20.12.2026): прячет блоки поверх раскладки человека и части блока main; во время правки раскладки не действует
+    const vw = viewOf(app.store.state.settings), hz = sceneHides(vw, isEditing(stageLay)), noText = !hz.text && !free;
     const stageBlocks = [
       { id: 'main', html: '<div class="sgmain">' +
-      (S.view === 'tab' && !free ? '<div class="sgtext sgscorebox">' + scoreHTML() + '</div>' : S.view === 'list' || free ? (free && S.view !== 'list' ? '<div class="sgtext"><div class="sgbig free">' + esc(t('stage.freeHint')) + '<br><button class="btn" data-sg="list">' + esc(t('stage.pickSongs')) + '</button></div></div>' : '<div class="sgtext">' + listHTML(L) + '</div>') :
-        '<div class="sgtext" style="font-size:' + S.fs + 'px">' + (s.extra || !evObj ? '' : attStrip(evObj, s.id)) + (s.extra ? passHTML(s) : it.text && s.notes ? (it.scroll ? '<i class="sgprog" aria-hidden="true"><i></i></i>' : '') + '<div class="lyr">' + lyricsHTML(chordsAbove(s.notes), it.tr - it.capo, it.srcKey) + '</div>' :
+      (S.view === 'tab' && !free && !noText ? '<div class="sgtext sgscorebox">' + scoreHTML() + '</div>' : S.view === 'list' || free || noText ? (free && S.view !== 'list' ? '<div class="sgtext"><div class="sgbig free">' + esc(t('stage.freeHint')) + '<br><button class="btn" data-sg="list">' + esc(t('stage.pickSongs')) + '</button></div></div>' : '<div class="sgtext">' + listHTML(L) + '</div>') :
+        '<div class="sgtext" style="font-size:' + S.fs + 'px">' + (s.extra || !evObj ? '' : attStrip(evObj, s.id)) + (s.extra ? passHTML(s) : it.text && s.notes ? (it.scroll ? '<i class="sgprog" aria-hidden="true"><i></i></i>' : '') + '<div class="lyr' + (vw.chords === 'chords' ? ' chonly' : '') + '" data-chm="' + vw.chords + '">' + lyricsHTML(chordsAbove(s.notes), it.tr - it.capo, it.srcKey, { show: CHORD_SHOW[vw.chords] }) + '</div>' :
           '<div class="sgbig">' + esc(s.title) + (s.artist ? '<small>' + esc(s.artist) + '</small>' : '') + '</div>') + '</div>') +
-      (free || S.view === 'list' ? '' : '<div class="sgsongs" role="list" aria-label="' + esc(t('stage.list')) + '">' + L.map((sg, j) => { const ii = evObj ? itemOf(evObj, sg, audioFiles(app)) : null;
+      (free || S.view === 'list' || noText || !hz.list ? '' : '<div class="sgsongs" role="list" aria-label="' + esc(t('stage.list')) + '">' + L.map((sg, j) => { const ii = evObj ? itemOf(evObj, sg, audioFiles(app)) : null;
         const na = !sg.extra && evObj ? attCount(evObj, sg.id) : 0;
         const meta = sg.extra ? t('sl.x.' + sg.extra) : ii ? [ii.key ? keysLine(ii) + (ii.capo ? ' c' + ii.capo : '') : '', ii.bpm ? ii.bpm + ' bpm' : '', ii.note || '', na ? '📎' + na : ''].filter(Boolean).join(' · ') : '';
         return '<button class="sgsong' + (j === S.i ? ' cur' : '') + (sg.extra ? ' x ' + sg.extra : '') + '" role="listitem" data-sgreel="' + j + '"' + (j === S.i ? ' aria-current="true"' : '') + '><i class="num">' + (j + 1) + '</i><span class="sgst"><b>' + esc(sg.title) + '</b>' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</span></button>'; }).join('') + '</div>') +
@@ -942,23 +952,28 @@ export function openStage(app, evId, i = 0) {
       { id: 'keys', html: pk.keys ? '<div class="sgkw">' + pk.keys + '</div>' : '' },
       { id: 'drums', html: pk.drums },
       { id: 'pads', html: pk.pads },
-      // «играть/стоп» — справа (слово автора 26.11.2026: правша), громкости — слева и крупнее
-      { id: 'bar', html: BG.barBig(bc) + '<div class="sgbar"><div class="sgmaster" role="group" aria-label="' + esc(t('stage.vol')) + '"><label class="sgmv"><span>' + esc(t('stage.k.all')) + '</span><input type="range" class="sgrng" data-sgall min="0" max="100" value="' + allVal() + '" aria-label="' + esc(t('stage.k.all')) + '"><b class="num">' + allVal() + '</b></label>' +
-        '<button class="sgic txt sgmixb" data-sg="mix" aria-label="' + esc(t('stage.mix')) + '">' + esc(t('stage.soundBtn')) + '</button></div>' +
-        // одна главная кнопка (разбор экранов 14.12.2026): ▶ — когда тихо и есть песня (пэд, клик, минусовка по программе песни), ■ — когда звучит;
-        // раньше обработчик «играть» был, а кнопки не было: запуск — только смахом, пробелом или касанием списка
-        (!free && !S.playing && !run && !pad && !(S.track && !S.track.paused) ? '<button class="sgbtn main" data-sg="play" aria-label="' + esc(t('stage.play')) + '">' + I.play + '</button>' :
-        '<button class="sgbtn main on" data-sg="panic" aria-label="' + esc(t('stage.panic')) + '">' + I.stop + '</button>') + '</div>' },
+      // ▶ — справа (слово автора 26.11.2026: правша); громкости — слева крутилками (решение автора 19.12.2026, на «Сцене» — 20.12.2026)
+      // «Громкости» выключены в «Что показывать» (слово автора 20.12.2026: «крутилки звука нужна возможность убрать») — остаётся одна ▶
+      // Крутилки заменили шторку «Уровни» (слово автора 20.12.2026): «Общая» — слева, самая большая и всегда на месте; остальные — одной строкой, листаются вбок.
+      // ▶ — программа песни (пэд, клик, минусовка), пока тихо; когда звучит, ▶ гаснет на месте: «Выключить всё» — наверху, второй не нужно
+      { id: 'bar', html: (hz.knobs ? BG.barBig(bc) : '') + '<div class="sgbar' + (hz.knobs ? '' : ' noknobs') + '">' + (hz.knobs ? '<div class="sgknobs sgmaster" role="group" aria-label="' + esc(t('stage.vol')) + '">' + knobHTML('all', true) +
+        '<div class="sgkscroll" role="group" aria-label="' + esc(t('stage.mix')) + '">' + BAR_KNOBS.map((k) => knobHTML(k)).join('') + '</div></div>' : '') +
+        '<button class="sgbtn main" data-sg="play" aria-label="' + esc(t('stage.play')) + '"' + (free || snd ? ' disabled' : '') + '>' + I.play + '</button></div>' },
     ];
     // Верхний ряд (слово автора 14.12.2026: «слишком много кнопок… страшно что-то случайно тыкнуть»): слева «Готово» — выход только удержанием,
     // в середине песня и тональность, справа выход звука и «⋯» (размер текста, замок, сет-листы, правка экрана, выход)
     S.el.innerHTML = '<div class="sgtop"><button class="sgic txt sgdone" data-sg="exit" aria-label="' + esc(t('stage.exitHint')) + '"><span>' + esc(t('stage.done')) + '</span></button>' +
-      (free ? '<div class="sghead"><b>' + esc(t('stage.title')) + '</b><span>' + esc(t('stage.freeSub')) + '</span></div>' : '<div class="sgmid"><b class="sgmidt">' + esc(s.title) + '</b>' + (s.extra ? '' : '<button class="sgic txt sgkeyb" data-sg="key" aria-label="' + esc(t('stage.keyHdr')) + '">' + esc(it.key ? keysLine(it) + (it.capo ? ' c' + it.capo : '') : t('stage.keyShort')) + '</button>') + '</div>') +
+      (free ? '<div class="sghead"><b>' + esc(t('stage.title')) + '</b><span>' + esc(t('stage.freeSub')) + '</span></div>' : '<div class="sgmid"><b class="sgmidt">' + esc(s.title) + '</b>' + (s.extra ? '' : '<button class="sgic txt sgkeyb" data-sg="key" aria-label="' + esc(t('stage.keyHdr')) + '">' + esc(it.key ? keysLine(it) + (it.capo ? ' c' + it.capo : '') : t('stage.keyShort')) + '</button>') +
+        // аккорды: одна кнопка, три режима по кругу (слово автора 20.12.2026); видна, когда на экране слова песни
+        (!s.extra && !noText && S.view !== 'list' && S.view !== 'tab' && it.text && s.notes ? '<button class="sgic txt sgchm" data-sg="chm" data-chm="' + vw.chords + '" aria-label="' + esc(t('stage.chm.aria', { m: t('stage.chm.' + vw.chords) })) + '">' + esc(t('stage.chmS.' + vw.chords)) + '</button>' : '') + '</div>') +
+      // «Выключить всё» — в самом верху (слово автора 20.12.2026), как в «Пульте»: касание — плавно, удержание — сразу; пока тихо — блёклая, но на месте
+      '<button class="sgic sgstop' + (snd ? ' on' : '') + '" data-sg="panic" aria-label="' + esc(t('stage.panicHint')) + '">' + I.stop + '</button>' +
       '<i class="sgbeat" aria-hidden="true"></i>' + outBtnHTML(app, 'sgout') +
       '<button class="sgic sgmore' + (isEditing(layOf()) ? ' on' : '') + '" data-sg="more" aria-haspopup="menu" aria-label="' + esc(t('stage.more')) + '">' + I.more + '</button></div>' + timeHTML() +
-      arrange(stageBlocks, stageLay, { t, name: (id) => t('lay.s.' + id), grow: ['main'] }) +
+      arrange(stageBlocks, hz.blocks.length ? { ...stageLay, hidden: [...new Set([...stageLay.hidden, ...hz.blocks])] } : stageLay, { t, name: (id) => t('lay.s.' + id), grow: ['main'] }) +
       (S.locked ? '<div class="sglock"><button class="sgunlock" data-sgunlock aria-label="' + esc(t('stage.unlockHold')) + '"><i class="sgring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="rt" cx="32" cy="32" r="29"/><circle class="rv" cx="32" cy="32" r="29" pathLength="100"/></svg>' + I.lock + '</i><span>' + esc(t('stage.unlockHold')) + '</span></button></div>' : '');
     S.el.classList.toggle('pads', !!S.showPads);
+    S.el.dataset.scene = hz.blocks.length || !hz.text ? vw.scene : 'all';
     const ls = S.el.querySelector('.sgsongs');
     if (ls) { const cu = ls.querySelector('.cur'); ls.scrollTop = cu && lsI !== S.i ? cu.offsetTop - (ls.clientHeight - cu.offsetHeight) / 2 : lsTop; if (cu && lsTop === 0 && lsI == null) ls.scrollTop = cu.offsetTop - (ls.clientHeight - cu.offsetHeight) / 2; }
     if (S.view === 'tab' && !free) {
@@ -1071,9 +1086,9 @@ export function openStage(app, evId, i = 0) {
       else if (a === 'feed') import('./feed.js').then((m) => m.openFeed(app, 'сцена')); // экран зала поверх сцены
       else if (a === 'sets') openSets();
       else if (a === 'more') moreMenu(b);
+      else if (a === 'chm') chordStep();
       else if (a === 'key') keyTrSheet();
       else if (a === 'lock') lockNow();
-      else if (a === 'mix') mixSheet();
       else if (a === 'tap') tap();
       else if (a === 'panic') panic();
       else if (a === 'exit') toast(t('stage.exitHint')); // касание «Готово» только подсказывает: выход — удержанием (слово автора 14.12.2026), без вопроса «Выйти со сцены?»
@@ -1107,6 +1122,39 @@ export function openStage(app, evId, i = 0) {
     import('./setlists.js').then((m) => m.setlistEditor(app, evId, { onChange: () => { S.i = Math.max(0, Math.min(list().length - 1, S.i)); }, onClose: back })).catch((e) => { logErr('stage', e); toast(t('stage.err', { what: t('stage.workSet') })); });
   };
   const lockNow = () => { S.locked = true; buzz(); render(); };
+  // Аккорды: следующий режим по кругу — «С аккордами» → «Без аккордов» → «Аккорды»; запоминается в настройках (слово автора 20.12.2026)
+  const chordStep = () => {
+    const st = app.store.state.settings, m = nextChordMode(viewOf(st).chords);
+    setView(st, { chords: m }); app.store.save();
+    log('stage', 'сцена: аккорды — ' + m);
+    render();
+  };
+  // «Что показывать» (слово автора 20.12.2026): сценарий сцены и отдельные переключатели громкостей и драм-пэдов; меняется сразу
+  const viewSheet = () => {
+    const st = () => app.store.state.settings;
+    sheet(() => {
+      const v = viewOf(st());
+      return snav(t('stage.view')) + '<div class="hdr">' + esc(t('stage.sceneHdr')) + '</div><div class="group" role="radiogroup" aria-label="' + esc(t('stage.sceneHdr')) + '">' +
+        SCENE_IDS.map((id) => '<button class="cell" role="radio" data-sgscene="' + id + '" aria-checked="' + (v.scene === id) + '"><span class="grow" style="text-align:left">' + esc(t('stage.scene.' + id)) +
+          '<span class="bksub">' + esc(t('stage.sceneSub.' + id)) + '</span></span>' + (v.scene === id ? icons.check : '') + '</button>').join('') + '</div>' +
+        '<div class="hdr">' + esc(t('stage.partsHdr')) + '</div><div class="group">' +
+        '<div class="cell"><span class="grow">' + esc(t('stage.part.knobs')) + '</span>' + sw('sgv:knobs', v.knobs, t('stage.part.knobs')) + '</div>' +
+        '<div class="cell"><span class="grow">' + esc(t('stage.part.drums')) + '</span>' + sw('sgv:drums', v.drums, t('stage.part.drums')) + '</div></div>';
+    }, (el, sh) => {
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest && e.target.closest('[data-sgscene]'); if (!b) return;
+        setView(st(), { scene: b.dataset.sgscene }); app.store.save();
+        log('stage', 'сцена: сценарий — ' + b.dataset.sgscene);
+        sh.update(); render();
+      });
+      el.addEventListener('change', (e) => {
+        const k = e.target.dataset && e.target.dataset.sw; if (!k || !k.startsWith('sgv:')) return;
+        setView(st(), { [k.slice(4)]: e.target.checked }); app.store.save();
+        log('stage', 'сцена: ' + k.slice(4) + ' — ' + (e.target.checked ? 'видно' : 'скрыто'));
+        render();
+      });
+    });
+  };
   const openSets = () => import('./setlists.js').then((m) => m.stageSetlists(app, { cur: evId, playing: () => S.playing, onSwitch: (id) => openStage(app, id, 0),
     onChanged: () => { S.i = Math.max(0, Math.min(list().length - 1, S.i)); render(); } })).catch((e) => { logErr('stage', e); toast(t('stage.err', { what: t('sl.title') })); });
   // «⋯» верхнего ряда (слово автора 14.12.2026): всё, что редко нужно посреди песни, — в одном меню; выход здесь тоже есть (для чтения с экрана и клавиатуры)
@@ -1118,6 +1166,8 @@ export function openStage(app, evId, i = 0) {
     ...(feedOk() ? [{ icon: I.feed, label: t('feed.title'), run: () => import('./feed.js').then((m) => m.openFeed(app, 'сцена')) }] : []),
     { icon: I.edit, label: t('stage.workSet'), run: setEdit }, // прежнее удержание кнопки сет-листов: состав прямо на сцене
     { icon: I.edit, label: t('lay.edit'), run: () => { if (S.layCtl) S.layCtl.toggle(); } },
+    { icon: I.edit, label: t('stage.mixResetMenu'), run: mixReset }, // прежняя кнопка шторки «Уровни»
+    { icon: I.edit, label: t('stage.view') + ': ' + t('stage.scene.' + viewOf(app.store.state.settings).scene), run: viewSheet },
     { icon: I.x, label: t('stage.exit'), danger: true, run: () => close() },
   ], t('stage.more'));
   // строки не переносятся (аккорд — над своим слогом): шрифт уменьшается, пока самая длинная строка не поместится,
@@ -1174,7 +1224,9 @@ export function openStage(app, evId, i = 0) {
   S.el.className = 'stage';
   S.el.setAttribute('role', 'dialog');
   S.el.setAttribute('aria-label', t('stage.title'));
-  S.el.addEventListener('click', (e) => { const tm = e.target.closest && e.target.closest('[data-sgtmr]'); if (tm) { tmSet(TM[(TM.indexOf(tmMode()) + 1) % TM.length]); timePaint(); } });
+  S.el.addEventListener('click', (e) => { const tm = e.target.closest && e.target.closest('[data-sgtmr]'); if (tm && !S.locked) { const s0 = swGet(); swPut(swToggle(s0, Date.now()), s0.run ? 'пауза' : 'пуск'); } });
+  // удержание секундомера (~0,6 с) — сброс в 0:00; click после удержания гасит onHold, поэтому пуска следом не будет
+  onHold(S.el, '[data-sgtmr]', () => { if (S.locked) return; swPut(swReset(), 'сброс'); toast(t('stage.tmReset')); }, 600);
   S.el.addEventListener('click', onClick);
   // Звуки и клавиши — по касанию (pointerdown, без ожидания click): минимальная задержка, несколько пальцев — несколько звуков
   // пока правится раскладка или открыто окно настроек, пэды, клавиши и метроном молчат (слово автора 26.11.2026)
@@ -1211,12 +1263,12 @@ export function openStage(app, evId, i = 0) {
   };
   S.el.addEventListener('pointerup', padUp);
   S.el.addEventListener('pointercancel', (e) => { const g = S.md; if (g && e.pointerId === g.id) { S.md = null; } padUp(e); });
-  S.el.addEventListener('change', (e) => { if (BG.bigChange(bc, e)) return; if (e.target.closest && e.target.closest('[data-sgall]')) app.store.save(); else if (e.target.dataset && e.target.dataset.pfx && app.saveDevice) app.saveDevice(); });
+  S.el.addEventListener('change', (e) => { if (BG.bigChange(bc, e)) return; if (e.target.dataset && e.target.dataset.pfx && app.saveDevice) app.saveDevice(); });
   S.el.addEventListener('input', (e) => {
     if (BG.bigInput(bc, e)) return;
     const pf = e.target.dataset && e.target.dataset.pfx; // «Пэд: управление» — громкости и глайдер, сразу в звук
     if (pf) {
-      const v = +e.target.value, a = arpState(), d = app.device.drone, o = e.target.parentElement && e.target.parentElement.querySelector('b');
+      const v = +e.target.value, a = arpState(), d = app.device.drone, kb = e.target.classList.contains('knob'), o = kb ? e.target.querySelector('b') : e.target.parentElement && e.target.parentElement.querySelector('b');
       if (pf === 'vol') { d.vol = v; safe('pad', () => audio.drone.vol()); }
       else if (pf === 'alvl') { a.lvl = v; safe('arp', () => audio.arp.sync()); }
       else if (pf === 'glvl') a.glide.lvl = v;
@@ -1225,13 +1277,12 @@ export function openStage(app, evId, i = 0) {
       if (o) o.textContent = Math.round(v * 100);
       return;
     }
-    const a = e.target.closest && e.target.closest('[data-sgall]');
-    if (a) { mixSet().all = +a.value; MIXES.forEach(([k]) => mixApply(k)); const o = a.parentElement && a.parentElement.querySelector('b'); if (o) o.textContent = a.value; return; }
     const r = e.target.closest && e.target.closest('[data-fx]');
     if (!r) return;
     const v = +r.value / 100;
     if (r.dataset.fx === 'space') { S.space = v; sset('space', v); if (S.eng) S.eng.setSpace(v); } else { S.echo = v; sset('echo', v); if (S.eng) S.eng.setEcho(v); }
   });
+  bindKnobs(S.el); // крутилки ui/knob.js на самой сцене (уровни в блоке «Пэд: управление»)
   S.unOut = bindOutput(app, S.el); // вывод на другое устройство (dev): та же шторка, что в сессии
   document.body.appendChild(S.el);
   document.documentElement.classList.add('onstage');
@@ -1285,16 +1336,21 @@ export function openStage(app, evId, i = 0) {
   S.plT = setInterval(() => {
     plPaint(); BG.timerPaint(bc); timePaint();
   }, 250);
-  // крутилки громкости
+  // крутилки громкости: «Арп» и «Глайд» живут в настройках пэда устройства, остальные — в настройках сцены
+  const knobSave = (k) => { if (KNOB_DEV.includes(k)) { if (app.saveDevice) app.saveDevice(); } else app.store.save(); };
   S.el.addEventListener('pointerdown', (e) => {
     const kn = e.target.closest && e.target.closest('[data-sgkn]');
     if (!kn || S.locked) return;
-    e.preventDefault();
-    const k = kn.dataset.sgkn, y0 = e.clientY, v0 = knobVal(k), id = e.pointerId;
-    try { kn.setPointerCapture(id); } catch { /* */ }
-    const mv = (ev) => { if (ev.pointerId === id) paintKnob(kn, knobSet(k, v0 + ((y0 - ev.clientY) / 140) * 100)); };
-    const up = (ev) => { if (ev.pointerId !== id) return; kn.removeEventListener('pointermove', mv); kn.removeEventListener('pointerup', up); kn.removeEventListener('pointercancel', up); app.store.save(); };
-    kn.addEventListener('pointermove', mv); kn.addEventListener('pointerup', up); kn.addEventListener('pointercancel', up);
+    // только горизонтальное движение по кругу (слово автора 20.12.2026, «Движения»); вертикальный жест — прокрутка, касание — ничего
+    const k = kn.dataset.sgkn, v0 = knobVal(k);
+    knobDrag(e, kn, { move: (dx) => paintKnob(kn, knobSet(k, v0 + (dx / 160) * 100)), end: (act) => { if (act) knobSave(k); } });
+  });
+  // с клавиатуры: стрелки — по единице, Shift — по 10 (как в «Пульте»)
+  S.el.addEventListener('keydown', (e) => {
+    const kn = e.target.closest && e.target.closest('[data-sgkn]');
+    if (!kn || S.locked || !/^Arrow(Up|Right|Down|Left)$/.test(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    const k = kn.dataset.sgkn; paintKnob(kn, knobSet(k, knobVal(k) + (/Up|Right/.test(e.key) ? 1 : -1) * (e.shiftKey ? 10 : 1))); knobSave(k);
   });
 
   // Общая громкость двумя пальцами (слово автора 26.11.2026): медленно вверх — громче, вниз — тише; ~300 px = весь диапазон, чтобы не прыгала.
@@ -1315,7 +1371,7 @@ export function openStage(app, evId, i = 0) {
       return;
     }
     const v = knobSet('all', tfv.v0 - dy / 3); // вверх по экрану (dy < 0) — громче
-    const sl = S.el.querySelector('[data-sgall]'); if (sl) { sl.value = v; const o = sl.parentElement.querySelector('b'); if (o) o.textContent = v; }
+    const kn = S.el.querySelector('[data-sgkn="all"]'); if (kn) paintKnob(kn, v);
     if (tfv.hint) tfv.hint.textContent = t('stage.k.all') + ' ' + v;
     e.preventDefault();
   };
@@ -1330,7 +1386,7 @@ export function openStage(app, evId, i = 0) {
     { icon: I.next, label: t('stage.tap.open'), run: () => { if (j !== S.i) goTo(j); S.view = 'text'; sset('view', 'text'); render(); } },
     { icon: I.next, label: t('stage.noteHdr') + ' · ' + t('stage.tap.sheet'), run: () => itemSheet(app, evId, sg.id, () => render()) },
   ], sg.title); });
-  onHold(S.el, '.sgbtn.main.on', () => panic(), 800); // удержать ■ — всё затухает
+  onHold(S.el, '[data-sg="panic"]', () => panic(true), 600); // удержать «Выключить всё» — тишина сразу (касание — плавно), как в «Пульте»
   onHold(S.el, '[data-sgunlock]', () => { S.locked = false; render(); }, 700); // блокировка снимается удержанием замка
   // пока замок держат — кольцо заполняется за те же 700 мс, кнопка «вжимается»; отпустили раньше — кольцо откатывается (слово автора 06.12.2026)
   const unHold = (on) => (e) => { const b = e.target.closest && e.target.closest('[data-sgunlock]'); if (on) { if (b) { b.classList.add('holding'); buzz(); } } else S.el.querySelectorAll('.sgunlock.holding').forEach((x) => x.classList.remove('holding')); };

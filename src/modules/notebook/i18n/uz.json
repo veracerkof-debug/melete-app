@@ -25,6 +25,8 @@
   "copy": "Nusxa olish",
   "copy.suffix": "(nusxa)",
   "copied": "Nusxa olindi",
+  "copy.list": "Matn sifatida nusxalash",
+  "copy.empty": "Nusxalash uchun hech narsa yo'q",
   "copy.fail": "Nusxa olib boʻlmadi",
   "pin": "Mahkamlash",
   "unpin": "Mahkamlashni olish",

@@ -193,6 +193,27 @@ test('громкость: общая — ползунок внизу «Эфир�
   expect(errors).toEqual([]);
 });
 
+test('крутилка: меняется только движением вправо-влево по кругу, вертикальный жест не крутит (слово автора 20.12.2026)', async ({ page, melete, errors }) => {
+  await melete.open();
+  await melete.free('F', ['show']);
+  await page.waitForFunction(() => !document.querySelector('.session .modload'), null, { timeout: 15_000 });
+  const T = '.session .pane[data-tool="show"] ';
+  await page.click(T + '[data-page="pads"]');
+  const kn = page.locator(T + '.shbar [data-knob="master"]');
+  await kn.focus(); for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+ArrowDown'); // от середины, чтобы было куда крутить
+  const val = async () => +(await kn.getAttribute('aria-valuenow'));
+  const v0 = await val(), b = await kn.boundingBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+  await page.mouse.move(cx, cy); await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(cx + 2, cy - i * 8); // вверх — раньше было «громче»
+  await page.mouse.up(); await page.waitForTimeout(100);
+  expect(await val()).toBe(v0);
+  await page.mouse.move(cx, cy); await page.mouse.down();
+  for (let i = 1; i <= 8; i++) { await page.mouse.move(cx + i * 8, cy + 1); await page.waitForTimeout(30); }
+  await page.mouse.up(); await page.waitForTimeout(100);
+  expect(await val()).toBeGreaterThan(v0);
+  expect(errors).toEqual([]);
+});
+
 test('нормализация и громкости номера: запись измеряется, поправка в шторке; крутилки трека и пэда на пульте', async ({ page, melete, errors }) => {
   await melete.open();
   await melete.free('F', ['show']);

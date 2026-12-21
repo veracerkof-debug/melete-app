@@ -1,5 +1,6 @@
-// Крутилка (слово автора 12.12.2026: большие, интуитивные, гибкие; вместо ползунков в настройках пэдов). Ведёшь пальцем вверх —
-// больше, вниз — меньше; двойное касание — к значению по умолчанию; стрелки на клавиатуре — шаг. Кольцо рисует долю, внутри — значение,
+// Крутилка (слово автора 12.12.2026: большие, интуитивные, гибкие; вместо ползунков в настройках пэдов). Ведёшь пальцем по самому кругу
+// вправо — больше, влево — меньше (слово автора 20.12.2026, «Движения»: вертикальный свайп и касание рядом — прокрутка страницы);
+// двойное касание — к значению по умолчанию; стрелки на клавиатуре — шаг. Кольцо рисует долю, внутри — значение,
 // под ним — название. Для вызывающих — как ползунок: у элемента есть data-атрибут вызывающего (data-ak, data-dk…), свойство `value` и
 // события input (на ходу) и change (отпустили), поэтому прежние обработчики ползунков работают без правок.
 import './knob.css';
@@ -22,7 +23,6 @@ const bound = new WeakSet();
 export function bindKnobs(root) {
   if (bound.has(root)) return;
   bound.add(root);
-  let d = null;
   const set = (el, v, ev) => {
     const min = +el.dataset.kmin, max = +el.dataset.kmax, st = +el.dataset.kstep || 0.01;
     v = clamp(Math.round(v / st) * st, min, max);
@@ -36,25 +36,14 @@ export function bindKnobs(root) {
   const find = (e) => e.target.closest && e.target.closest('.knob');
   root.addEventListener('pointerdown', (e) => {
     const el = find(e); if (!el || (e.button != null && e.button > 0)) return;
-    d = { el, id: e.pointerId, y0: e.clientY, x0: e.clientX, v0: +el.dataset.kv, h: Math.max(120, el.getBoundingClientRect().height * 2.2), moved: false };
-    try { el.setPointerCapture(e.pointerId); } catch { /* */ }
-    el.classList.add('drag');
-    e.preventDefault();
+    const svg = e.target.closest('svg'); if (!svg) return; // подпись под кругом — не крутилка: касание рядом ничего не меняет
+    // весь ход — около 2,8 диаметра круга (не меньше 160 px), чтобы ширина колонки не меняла чувствительность
+    const v0 = +el.dataset.kv, max = +el.dataset.kmax, min = +el.dataset.kmin, h = Math.max(160, svg.getBoundingClientRect().width * 2.8);
+    knobDrag(e, el, {
+      move: (dx) => set(el, v0 + (dx / h) * (max - min)),
+      end: (act) => { if (act) el.dispatchEvent(new Event('change', { bubbles: true })); },
+    });
   });
-  root.addEventListener('pointermove', (e) => {
-    if (!d || e.pointerId !== d.id) return;
-    const dy = d.y0 - e.clientY, dx = e.clientX - d.x0, el = d.el, max = +el.dataset.kmax, min = +el.dataset.kmin;
-    if (Math.abs(dy) + Math.abs(dx) > 3) d.moved = true;
-    set(el, d.v0 + ((dy + dx * 0.4) / d.h) * (max - min));
-  });
-  const end = (e) => {
-    if (!d || (e && e.pointerId !== d.id)) return;
-    const el = d.el; d = null;
-    el.classList.remove('drag');
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-  };
-  root.addEventListener('pointerup', end);
-  root.addEventListener('pointercancel', end);
   root.addEventListener('dblclick', (e) => { const el = find(e); if (el) { set(el, +el.dataset.kdef, 'input'); el.dispatchEvent(new Event('change', { bubbles: true })); } });
   root.addEventListener('keydown', (e) => {
     const el = find(e); if (!el || !/^Arrow(Up|Right|Down|Left)$/.test(e.key)) return;
@@ -63,4 +52,41 @@ export function bindKnobs(root) {
     set(el, +el.dataset.kv + dir * st * (e.shiftKey ? 5 : 1), 'input');
     el.dispatchEvent(new Event('change', { bubbles: true }));
   });
+}
+
+// Направление жеста по первым пикселям: 'h' — крутить, 'v' — отдать прокрутке, null — ещё не ясно (мёртвая зона)
+export const KNOB_DEAD = 7;
+export function knobDir(dx, dy, th = KNOB_DEAD) {
+  const ax = Math.abs(dx), ay = Math.abs(dy);
+  if (Math.max(ax, ay) < th) return null;
+  return ax > ay ? 'h' : 'v';
+}
+
+// Общий жест крутилки (ui/knob.js, «Сцена», пульт выступления). До решения направления ничего не меняется; вертикальный жест
+// отпускается — у крутилок touch-action: pan-y, страницу прокручивает браузер. move(dx, ev) получает сдвиг по горизонтали от точки
+// решения (без скачка на мёртвую зону); end(act, ev, dir) — act: крутилку крутили; dir null — было касание без движения. Слушает окно, чтобы не потерять палец, ушедший с круга.
+export function knobDrag(e, el, { move, end, win = globalThis, th = KNOB_DEAD } = {}) {
+  const id = e.pointerId;
+  let x0 = e.clientX, dir = null;
+  const y0 = e.clientY;
+  const off = () => {
+    win.removeEventListener('pointermove', mv); win.removeEventListener('pointerup', up); win.removeEventListener('pointercancel', up);
+    if (el.classList) el.classList.remove('drag');
+  };
+  const mv = (m) => {
+    if (m.pointerId !== id) return;
+    if (!dir) {
+      dir = knobDir(m.clientX - x0, m.clientY - y0, th);
+      if (!dir) return;
+      if (dir === 'v') { off(); if (end) end(false, m, 'v'); return; }
+      x0 = m.clientX;
+      try { el.setPointerCapture(id); } catch { /* палец уже отпущен — жест кончится по pointerup */ }
+      if (el.classList) el.classList.add('drag');
+    }
+    if (m.cancelable) m.preventDefault();
+    if (move) move(m.clientX - x0, m);
+  };
+  const up = (u) => { if (u.pointerId !== id) return; off(); if (end) end(dir === 'h', u, dir); };
+  win.addEventListener('pointermove', mv); win.addEventListener('pointerup', up); win.addEventListener('pointercancel', up);
+  return { off, dir: () => dir };
 }

@@ -190,9 +190,10 @@ test('сцена: размеры блоков — сжатие, увеличен
     for (const blk of document.querySelectorAll('.lyb[data-lb]')) {
       const br = blk.getBoundingClientRect(), inner = blk.firstElementChild; if (!inner) continue;
       const ir = inner.getBoundingClientRect();
-      for (const e of blk.querySelectorAll('button, [role="slider"]')) {
+      // строка крутилок (.sgkscroll, 20.12.2026) листается вбок: внутри неё крутилки могут уходить за край — проверяем саму строку
+      for (const e of blk.querySelectorAll('button, [role="slider"], .sgkscroll')) {
         const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue; // скрытые правилом — в порядке
-        const edge = e.closest('.sgsongs, .sgtext'); if (edge) continue;
+        const edge = e.parentElement && e.parentElement.closest('.sgsongs, .sgtext, .sgkscroll'); if (edge) continue;
         if (r.left < ir.left - 1.5 || r.right > ir.right + 1.5) bad.push(lb + ' ' + blk.dataset.lb + ' вылезает ' + (e.className || e.tagName) + ' ' + Math.round(r.left) + '..' + Math.round(r.right) + ' из ' + Math.round(ir.left) + '..' + Math.round(ir.right));
         if (Math.min(r.width, r.height) < 24) bad.push(lb + ' ' + blk.dataset.lb + ' мелко ' + (e.className || e.tagName) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
       }
