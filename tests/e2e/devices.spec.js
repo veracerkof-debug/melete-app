@@ -50,6 +50,9 @@ test('устройства: пустой список и вход в масте�
   await pg.locator('.dvadd').click(); await page.waitForTimeout(600);
   const sh = page.locator('#sheetLayer .sheet');
   await expect(sh.locator('.dvtile')).toHaveCount(0);
+  // адрес на экране не показывается (23.12.2026): только по кнопке «Показать адрес для ручного ввода»
+  await expect(sh.locator('.sypair')).not.toContainText('192.168.1.23');
+  await sh.locator('[data-dvw="addr"]').click(); await page.waitForTimeout(200);
   await expect(sh.locator('.sypair')).toContainText('192.168.1.23');
   await expect(sh.locator('[data-mycode]')).toHaveText(/^\d{3} \d{3}$/);
   await expect(sh.locator('.syqr')).toBeVisible();
@@ -94,7 +97,7 @@ test('устройства: карточки, шторка устройства,
   await expect(sh.locator('[data-dvrole-now]')).toHaveAttribute('data-dvrole-now', 'own'); // старое сопряжение без роли — «Моё устройство»
   await expect(sh.locator('[data-dvrole]')).toHaveCount(0); // роль у исходящего меняет то устройство, не здесь
   await expect(sh.locator('[data-dvs="check"]')).toBeVisible();
-  await expect(sh).toContainText('192.168.1.126');
+  await expect(sh).not.toContainText('192.168.1.126'); // адрес не на экране (23.12.2026)
   await page.screenshot({ path: 'test-results/devices-sheet.png' });
   // включить «Синхронизацию» — на карточке появится кнопка
   await sh.locator('[data-dvlm="sync"]').evaluate((el) => el.click()); await page.waitForTimeout(300);
@@ -292,7 +295,8 @@ test('устройства: карточки — значок, имя, одна 
   await page.waitForTimeout(3500); // быстрая проверка /hello (таймаут 2 с)
   const card = (name) => page.locator('.panel .dvcard', { hasText: name });
   await expect(card('SM-A145F')).toHaveAttribute('data-dot', 'green');
-  await expect(card('SM-A145F')).toContainText('В сети · Wi-Fi 192.168.1.101');
+  await expect(card('SM-A145F')).toContainText('В сети · Wi-Fi');
+  await expect(card('SM-A145F')).not.toContainText('192.168.1.101'); // адрес не на экране (23.12.2026)
   await expect(card('SM-A145F')).toContainText(/Синхронизировано [23] мин назад \(песен 116, занятий 197\)/);
   await expect(card('SM-A145F').locator('.dvpill')).toHaveText('Моё устройство');
   await expect(card('Honor MTN-NX1')).toHaveAttribute('data-dot', 'gray');
