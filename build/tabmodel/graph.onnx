@@ -1,0 +1,3608 @@
+pytorch2.16.0:кн
+q
+/m.feature_branches.hcqt.0.branches.0.0.weight.h-m.feature_branches.hcqt.0.branches.0.0.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.0.branches.0.0.bias.h+m.feature_branches.hcqt.0.branches.0.0.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.0.branches.0.1.weight.h-m.feature_branches.hcqt.0.branches.0.1.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.0.branches.0.1.bias.h+m.feature_branches.hcqt.0.branches.0.1.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.0.branches.0.1.running_mean.h3m.feature_branches.hcqt.0.branches.0.1.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.0.branches.0.1.running_var.h2m.feature_branches.hcqt.0.branches.0.1.running_var"Cast*	
+toа
+q
+/m.feature_branches.hcqt.0.branches.0.3.weight.h-m.feature_branches.hcqt.0.branches.0.3.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.0.branches.0.3.bias.h+m.feature_branches.hcqt.0.branches.0.3.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.0.branches.0.4.weight.h-m.feature_branches.hcqt.0.branches.0.4.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.0.branches.0.4.bias.h+m.feature_branches.hcqt.0.branches.0.4.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.0.branches.0.4.running_mean.h3m.feature_branches.hcqt.0.branches.0.4.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.0.branches.0.4.running_var.h2m.feature_branches.hcqt.0.branches.0.4.running_var"Cast*	
+toа
+q
+/m.feature_branches.hcqt.0.branches.1.0.weight.h-m.feature_branches.hcqt.0.branches.1.0.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.0.branches.1.0.bias.h+m.feature_branches.hcqt.0.branches.1.0.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.0.branches.1.1.weight.h-m.feature_branches.hcqt.0.branches.1.1.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.0.branches.1.1.bias.h+m.feature_branches.hcqt.0.branches.1.1.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.0.branches.1.1.running_mean.h3m.feature_branches.hcqt.0.branches.1.1.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.0.branches.1.1.running_var.h2m.feature_branches.hcqt.0.branches.1.1.running_var"Cast*	
+toа
+q
+/m.feature_branches.hcqt.0.branches.1.3.weight.h-m.feature_branches.hcqt.0.branches.1.3.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.0.branches.1.3.bias.h+m.feature_branches.hcqt.0.branches.1.3.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.0.branches.1.4.weight.h-m.feature_branches.hcqt.0.branches.1.4.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.0.branches.1.4.bias.h+m.feature_branches.hcqt.0.branches.1.4.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.0.branches.1.4.running_mean.h3m.feature_branches.hcqt.0.branches.1.4.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.0.branches.1.4.running_var.h2m.feature_branches.hcqt.0.branches.1.4.running_var"Cast*	
+toа
+q
+/m.feature_branches.hcqt.0.branches.2.0.weight.h-m.feature_branches.hcqt.0.branches.2.0.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.0.branches.2.0.bias.h+m.feature_branches.hcqt.0.branches.2.0.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.0.branches.2.1.weight.h-m.feature_branches.hcqt.0.branches.2.1.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.0.branches.2.1.bias.h+m.feature_branches.hcqt.0.branches.2.1.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.0.branches.2.1.running_mean.h3m.feature_branches.hcqt.0.branches.2.1.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.0.branches.2.1.running_var.h2m.feature_branches.hcqt.0.branches.2.1.running_var"Cast*	
+toа
+q
+/m.feature_branches.hcqt.0.branches.2.3.weight.h-m.feature_branches.hcqt.0.branches.2.3.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.0.branches.2.3.bias.h+m.feature_branches.hcqt.0.branches.2.3.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.0.branches.2.4.weight.h-m.feature_branches.hcqt.0.branches.2.4.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.0.branches.2.4.bias.h+m.feature_branches.hcqt.0.branches.2.4.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.0.branches.2.4.running_mean.h3m.feature_branches.hcqt.0.branches.2.4.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.0.branches.2.4.running_var.h2m.feature_branches.hcqt.0.branches.2.4.running_var"Cast*	
+toа
+i
++m.feature_branches.hcqt.0.fusion.0.weight.h)m.feature_branches.hcqt.0.fusion.0.weight"Cast*	
+toа
+e
+)m.feature_branches.hcqt.0.fusion.0.bias.h'm.feature_branches.hcqt.0.fusion.0.bias"Cast*	
+toа
+i
++m.feature_branches.hcqt.0.fusion.1.weight.h)m.feature_branches.hcqt.0.fusion.1.weight"Cast*	
+toа
+e
+)m.feature_branches.hcqt.0.fusion.1.bias.h'm.feature_branches.hcqt.0.fusion.1.bias"Cast*	
+toа
+u
+1m.feature_branches.hcqt.0.fusion.1.running_mean.h/m.feature_branches.hcqt.0.fusion.1.running_mean"Cast*	
+toа
+s
+0m.feature_branches.hcqt.0.fusion.1.running_var.h.m.feature_branches.hcqt.0.fusion.1.running_var"Cast*	
+toа
+g
+*m.feature_branches.hcqt.0.se.fc.0.weight.h(m.feature_branches.hcqt.0.se.fc.0.weight"Cast*	
+toа
+g
+*m.feature_branches.hcqt.0.se.fc.2.weight.h(m.feature_branches.hcqt.0.se.fc.2.weight"Cast*	
+toа
+q
+/m.feature_branches.hcqt.1.branches.0.0.weight.h-m.feature_branches.hcqt.1.branches.0.0.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.1.branches.0.0.bias.h+m.feature_branches.hcqt.1.branches.0.0.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.1.branches.0.1.weight.h-m.feature_branches.hcqt.1.branches.0.1.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.1.branches.0.1.bias.h+m.feature_branches.hcqt.1.branches.0.1.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.1.branches.0.1.running_mean.h3m.feature_branches.hcqt.1.branches.0.1.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.1.branches.0.1.running_var.h2m.feature_branches.hcqt.1.branches.0.1.running_var"Cast*	
+toа
+q
+/m.feature_branches.hcqt.1.branches.0.3.weight.h-m.feature_branches.hcqt.1.branches.0.3.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.1.branches.0.3.bias.h+m.feature_branches.hcqt.1.branches.0.3.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.1.branches.0.4.weight.h-m.feature_branches.hcqt.1.branches.0.4.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.1.branches.0.4.bias.h+m.feature_branches.hcqt.1.branches.0.4.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.1.branches.0.4.running_mean.h3m.feature_branches.hcqt.1.branches.0.4.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.1.branches.0.4.running_var.h2m.feature_branches.hcqt.1.branches.0.4.running_var"Cast*	
+toа
+q
+/m.feature_branches.hcqt.1.branches.1.0.weight.h-m.feature_branches.hcqt.1.branches.1.0.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.1.branches.1.0.bias.h+m.feature_branches.hcqt.1.branches.1.0.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.1.branches.1.1.weight.h-m.feature_branches.hcqt.1.branches.1.1.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.1.branches.1.1.bias.h+m.feature_branches.hcqt.1.branches.1.1.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.1.branches.1.1.running_mean.h3m.feature_branches.hcqt.1.branches.1.1.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.1.branches.1.1.running_var.h2m.feature_branches.hcqt.1.branches.1.1.running_var"Cast*	
+toа
+q
+/m.feature_branches.hcqt.1.branches.1.3.weight.h-m.feature_branches.hcqt.1.branches.1.3.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.1.branches.1.3.bias.h+m.feature_branches.hcqt.1.branches.1.3.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.1.branches.1.4.weight.h-m.feature_branches.hcqt.1.branches.1.4.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.1.branches.1.4.bias.h+m.feature_branches.hcqt.1.branches.1.4.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.1.branches.1.4.running_mean.h3m.feature_branches.hcqt.1.branches.1.4.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.1.branches.1.4.running_var.h2m.feature_branches.hcqt.1.branches.1.4.running_var"Cast*	
+toа
+q
+/m.feature_branches.hcqt.1.branches.2.0.weight.h-m.feature_branches.hcqt.1.branches.2.0.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.1.branches.2.0.bias.h+m.feature_branches.hcqt.1.branches.2.0.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.1.branches.2.1.weight.h-m.feature_branches.hcqt.1.branches.2.1.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.1.branches.2.1.bias.h+m.feature_branches.hcqt.1.branches.2.1.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.1.branches.2.1.running_mean.h3m.feature_branches.hcqt.1.branches.2.1.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.1.branches.2.1.running_var.h2m.feature_branches.hcqt.1.branches.2.1.running_var"Cast*	
+toа
+q
+/m.feature_branches.hcqt.1.branches.2.3.weight.h-m.feature_branches.hcqt.1.branches.2.3.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.1.branches.2.3.bias.h+m.feature_branches.hcqt.1.branches.2.3.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.1.branches.2.4.weight.h-m.feature_branches.hcqt.1.branches.2.4.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.1.branches.2.4.bias.h+m.feature_branches.hcqt.1.branches.2.4.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.1.branches.2.4.running_mean.h3m.feature_branches.hcqt.1.branches.2.4.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.1.branches.2.4.running_var.h2m.feature_branches.hcqt.1.branches.2.4.running_var"Cast*	
+toа
+i
++m.feature_branches.hcqt.1.fusion.0.weight.h)m.feature_branches.hcqt.1.fusion.0.weight"Cast*	
+toа
+e
+)m.feature_branches.hcqt.1.fusion.0.bias.h'm.feature_branches.hcqt.1.fusion.0.bias"Cast*	
+toа
+i
++m.feature_branches.hcqt.1.fusion.1.weight.h)m.feature_branches.hcqt.1.fusion.1.weight"Cast*	
+toа
+e
+)m.feature_branches.hcqt.1.fusion.1.bias.h'm.feature_branches.hcqt.1.fusion.1.bias"Cast*	
+toа
+u
+1m.feature_branches.hcqt.1.fusion.1.running_mean.h/m.feature_branches.hcqt.1.fusion.1.running_mean"Cast*	
+toа
+s
+0m.feature_branches.hcqt.1.fusion.1.running_var.h.m.feature_branches.hcqt.1.fusion.1.running_var"Cast*	
+toа
+g
+*m.feature_branches.hcqt.1.se.fc.0.weight.h(m.feature_branches.hcqt.1.se.fc.0.weight"Cast*	
+toа
+g
+*m.feature_branches.hcqt.1.se.fc.2.weight.h(m.feature_branches.hcqt.1.se.fc.2.weight"Cast*	
+toа
+q
+/m.feature_branches.hcqt.2.branches.0.0.weight.h-m.feature_branches.hcqt.2.branches.0.0.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.2.branches.0.0.bias.h+m.feature_branches.hcqt.2.branches.0.0.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.2.branches.0.1.weight.h-m.feature_branches.hcqt.2.branches.0.1.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.2.branches.0.1.bias.h+m.feature_branches.hcqt.2.branches.0.1.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.2.branches.0.1.running_mean.h3m.feature_branches.hcqt.2.branches.0.1.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.2.branches.0.1.running_var.h2m.feature_branches.hcqt.2.branches.0.1.running_var"Cast*	
+toа
+q
+/m.feature_branches.hcqt.2.branches.0.3.weight.h-m.feature_branches.hcqt.2.branches.0.3.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.2.branches.0.3.bias.h+m.feature_branches.hcqt.2.branches.0.3.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.2.branches.0.4.weight.h-m.feature_branches.hcqt.2.branches.0.4.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.2.branches.0.4.bias.h+m.feature_branches.hcqt.2.branches.0.4.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.2.branches.0.4.running_mean.h3m.feature_branches.hcqt.2.branches.0.4.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.2.branches.0.4.running_var.h2m.feature_branches.hcqt.2.branches.0.4.running_var"Cast*	
+toа
+q
+/m.feature_branches.hcqt.2.branches.1.0.weight.h-m.feature_branches.hcqt.2.branches.1.0.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.2.branches.1.0.bias.h+m.feature_branches.hcqt.2.branches.1.0.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.2.branches.1.1.weight.h-m.feature_branches.hcqt.2.branches.1.1.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.2.branches.1.1.bias.h+m.feature_branches.hcqt.2.branches.1.1.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.2.branches.1.1.running_mean.h3m.feature_branches.hcqt.2.branches.1.1.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.2.branches.1.1.running_var.h2m.feature_branches.hcqt.2.branches.1.1.running_var"Cast*	
+toа
+q
+/m.feature_branches.hcqt.2.branches.1.3.weight.h-m.feature_branches.hcqt.2.branches.1.3.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.2.branches.1.3.bias.h+m.feature_branches.hcqt.2.branches.1.3.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.2.branches.1.4.weight.h-m.feature_branches.hcqt.2.branches.1.4.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.2.branches.1.4.bias.h+m.feature_branches.hcqt.2.branches.1.4.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.2.branches.1.4.running_mean.h3m.feature_branches.hcqt.2.branches.1.4.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.2.branches.1.4.running_var.h2m.feature_branches.hcqt.2.branches.1.4.running_var"Cast*	
+toа
+q
+/m.feature_branches.hcqt.2.branches.2.0.weight.h-m.feature_branches.hcqt.2.branches.2.0.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.2.branches.2.0.bias.h+m.feature_branches.hcqt.2.branches.2.0.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.2.branches.2.1.weight.h-m.feature_branches.hcqt.2.branches.2.1.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.2.branches.2.1.bias.h+m.feature_branches.hcqt.2.branches.2.1.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.2.branches.2.1.running_mean.h3m.feature_branches.hcqt.2.branches.2.1.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.2.branches.2.1.running_var.h2m.feature_branches.hcqt.2.branches.2.1.running_var"Cast*	
+toа
+q
+/m.feature_branches.hcqt.2.branches.2.3.weight.h-m.feature_branches.hcqt.2.branches.2.3.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.2.branches.2.3.bias.h+m.feature_branches.hcqt.2.branches.2.3.bias"Cast*	
+toа
+q
+/m.feature_branches.hcqt.2.branches.2.4.weight.h-m.feature_branches.hcqt.2.branches.2.4.weight"Cast*	
+toа
+m
+-m.feature_branches.hcqt.2.branches.2.4.bias.h+m.feature_branches.hcqt.2.branches.2.4.bias"Cast*	
+toа
+}
+5m.feature_branches.hcqt.2.branches.2.4.running_mean.h3m.feature_branches.hcqt.2.branches.2.4.running_mean"Cast*	
+toа
+{
+4m.feature_branches.hcqt.2.branches.2.4.running_var.h2m.feature_branches.hcqt.2.branches.2.4.running_var"Cast*	
+toа
+i
++m.feature_branches.hcqt.2.fusion.0.weight.h)m.feature_branches.hcqt.2.fusion.0.weight"Cast*	
+toа
+e
+)m.feature_branches.hcqt.2.fusion.0.bias.h'm.feature_branches.hcqt.2.fusion.0.bias"Cast*	
+toа
+i
++m.feature_branches.hcqt.2.fusion.1.weight.h)m.feature_branches.hcqt.2.fusion.1.weight"Cast*	
+toа
+e
+)m.feature_branches.hcqt.2.fusion.1.bias.h'm.feature_branches.hcqt.2.fusion.1.bias"Cast*	
+toа
+u
+1m.feature_branches.hcqt.2.fusion.1.running_mean.h/m.feature_branches.hcqt.2.fusion.1.running_mean"Cast*	
+toа
+s
+0m.feature_branches.hcqt.2.fusion.1.running_var.h.m.feature_branches.hcqt.2.fusion.1.running_var"Cast*	
+toа
+g
+*m.feature_branches.hcqt.2.se.fc.0.weight.h(m.feature_branches.hcqt.2.se.fc.0.weight"Cast*	
+toа
+g
+*m.feature_branches.hcqt.2.se.fc.2.weight.h(m.feature_branches.hcqt.2.se.fc.2.weight"Cast*	
+toа
+o
+.m.feature_branches.mel.0.branches.0.0.weight.h,m.feature_branches.mel.0.branches.0.0.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.0.branches.0.0.bias.h*m.feature_branches.mel.0.branches.0.0.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.0.branches.0.1.weight.h,m.feature_branches.mel.0.branches.0.1.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.0.branches.0.1.bias.h*m.feature_branches.mel.0.branches.0.1.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.0.branches.0.1.running_mean.h2m.feature_branches.mel.0.branches.0.1.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.0.branches.0.1.running_var.h1m.feature_branches.mel.0.branches.0.1.running_var"Cast*	
+toа
+o
+.m.feature_branches.mel.0.branches.0.3.weight.h,m.feature_branches.mel.0.branches.0.3.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.0.branches.0.3.bias.h*m.feature_branches.mel.0.branches.0.3.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.0.branches.0.4.weight.h,m.feature_branches.mel.0.branches.0.4.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.0.branches.0.4.bias.h*m.feature_branches.mel.0.branches.0.4.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.0.branches.0.4.running_mean.h2m.feature_branches.mel.0.branches.0.4.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.0.branches.0.4.running_var.h1m.feature_branches.mel.0.branches.0.4.running_var"Cast*	
+toа
+o
+.m.feature_branches.mel.0.branches.1.0.weight.h,m.feature_branches.mel.0.branches.1.0.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.0.branches.1.0.bias.h*m.feature_branches.mel.0.branches.1.0.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.0.branches.1.1.weight.h,m.feature_branches.mel.0.branches.1.1.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.0.branches.1.1.bias.h*m.feature_branches.mel.0.branches.1.1.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.0.branches.1.1.running_mean.h2m.feature_branches.mel.0.branches.1.1.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.0.branches.1.1.running_var.h1m.feature_branches.mel.0.branches.1.1.running_var"Cast*	
+toа
+o
+.m.feature_branches.mel.0.branches.1.3.weight.h,m.feature_branches.mel.0.branches.1.3.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.0.branches.1.3.bias.h*m.feature_branches.mel.0.branches.1.3.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.0.branches.1.4.weight.h,m.feature_branches.mel.0.branches.1.4.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.0.branches.1.4.bias.h*m.feature_branches.mel.0.branches.1.4.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.0.branches.1.4.running_mean.h2m.feature_branches.mel.0.branches.1.4.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.0.branches.1.4.running_var.h1m.feature_branches.mel.0.branches.1.4.running_var"Cast*	
+toа
+o
+.m.feature_branches.mel.0.branches.2.0.weight.h,m.feature_branches.mel.0.branches.2.0.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.0.branches.2.0.bias.h*m.feature_branches.mel.0.branches.2.0.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.0.branches.2.1.weight.h,m.feature_branches.mel.0.branches.2.1.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.0.branches.2.1.bias.h*m.feature_branches.mel.0.branches.2.1.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.0.branches.2.1.running_mean.h2m.feature_branches.mel.0.branches.2.1.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.0.branches.2.1.running_var.h1m.feature_branches.mel.0.branches.2.1.running_var"Cast*	
+toа
+o
+.m.feature_branches.mel.0.branches.2.3.weight.h,m.feature_branches.mel.0.branches.2.3.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.0.branches.2.3.bias.h*m.feature_branches.mel.0.branches.2.3.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.0.branches.2.4.weight.h,m.feature_branches.mel.0.branches.2.4.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.0.branches.2.4.bias.h*m.feature_branches.mel.0.branches.2.4.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.0.branches.2.4.running_mean.h2m.feature_branches.mel.0.branches.2.4.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.0.branches.2.4.running_var.h1m.feature_branches.mel.0.branches.2.4.running_var"Cast*	
+toа
+g
+*m.feature_branches.mel.0.fusion.0.weight.h(m.feature_branches.mel.0.fusion.0.weight"Cast*	
+toа
+c
+(m.feature_branches.mel.0.fusion.0.bias.h&m.feature_branches.mel.0.fusion.0.bias"Cast*	
+toа
+g
+*m.feature_branches.mel.0.fusion.1.weight.h(m.feature_branches.mel.0.fusion.1.weight"Cast*	
+toа
+c
+(m.feature_branches.mel.0.fusion.1.bias.h&m.feature_branches.mel.0.fusion.1.bias"Cast*	
+toа
+s
+0m.feature_branches.mel.0.fusion.1.running_mean.h.m.feature_branches.mel.0.fusion.1.running_mean"Cast*	
+toа
+q
+/m.feature_branches.mel.0.fusion.1.running_var.h-m.feature_branches.mel.0.fusion.1.running_var"Cast*	
+toа
+e
+)m.feature_branches.mel.0.se.fc.0.weight.h'm.feature_branches.mel.0.se.fc.0.weight"Cast*	
+toа
+e
+)m.feature_branches.mel.0.se.fc.2.weight.h'm.feature_branches.mel.0.se.fc.2.weight"Cast*	
+toа
+o
+.m.feature_branches.mel.1.branches.0.0.weight.h,m.feature_branches.mel.1.branches.0.0.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.1.branches.0.0.bias.h*m.feature_branches.mel.1.branches.0.0.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.1.branches.0.1.weight.h,m.feature_branches.mel.1.branches.0.1.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.1.branches.0.1.bias.h*m.feature_branches.mel.1.branches.0.1.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.1.branches.0.1.running_mean.h2m.feature_branches.mel.1.branches.0.1.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.1.branches.0.1.running_var.h1m.feature_branches.mel.1.branches.0.1.running_var"Cast*	
+toа
+o
+.m.feature_branches.mel.1.branches.0.3.weight.h,m.feature_branches.mel.1.branches.0.3.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.1.branches.0.3.bias.h*m.feature_branches.mel.1.branches.0.3.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.1.branches.0.4.weight.h,m.feature_branches.mel.1.branches.0.4.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.1.branches.0.4.bias.h*m.feature_branches.mel.1.branches.0.4.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.1.branches.0.4.running_mean.h2m.feature_branches.mel.1.branches.0.4.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.1.branches.0.4.running_var.h1m.feature_branches.mel.1.branches.0.4.running_var"Cast*	
+toа
+o
+.m.feature_branches.mel.1.branches.1.0.weight.h,m.feature_branches.mel.1.branches.1.0.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.1.branches.1.0.bias.h*m.feature_branches.mel.1.branches.1.0.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.1.branches.1.1.weight.h,m.feature_branches.mel.1.branches.1.1.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.1.branches.1.1.bias.h*m.feature_branches.mel.1.branches.1.1.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.1.branches.1.1.running_mean.h2m.feature_branches.mel.1.branches.1.1.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.1.branches.1.1.running_var.h1m.feature_branches.mel.1.branches.1.1.running_var"Cast*	
+toа
+o
+.m.feature_branches.mel.1.branches.1.3.weight.h,m.feature_branches.mel.1.branches.1.3.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.1.branches.1.3.bias.h*m.feature_branches.mel.1.branches.1.3.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.1.branches.1.4.weight.h,m.feature_branches.mel.1.branches.1.4.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.1.branches.1.4.bias.h*m.feature_branches.mel.1.branches.1.4.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.1.branches.1.4.running_mean.h2m.feature_branches.mel.1.branches.1.4.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.1.branches.1.4.running_var.h1m.feature_branches.mel.1.branches.1.4.running_var"Cast*	
+toа
+o
+.m.feature_branches.mel.1.branches.2.0.weight.h,m.feature_branches.mel.1.branches.2.0.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.1.branches.2.0.bias.h*m.feature_branches.mel.1.branches.2.0.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.1.branches.2.1.weight.h,m.feature_branches.mel.1.branches.2.1.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.1.branches.2.1.bias.h*m.feature_branches.mel.1.branches.2.1.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.1.branches.2.1.running_mean.h2m.feature_branches.mel.1.branches.2.1.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.1.branches.2.1.running_var.h1m.feature_branches.mel.1.branches.2.1.running_var"Cast*	
+toа
+o
+.m.feature_branches.mel.1.branches.2.3.weight.h,m.feature_branches.mel.1.branches.2.3.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.1.branches.2.3.bias.h*m.feature_branches.mel.1.branches.2.3.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.1.branches.2.4.weight.h,m.feature_branches.mel.1.branches.2.4.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.1.branches.2.4.bias.h*m.feature_branches.mel.1.branches.2.4.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.1.branches.2.4.running_mean.h2m.feature_branches.mel.1.branches.2.4.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.1.branches.2.4.running_var.h1m.feature_branches.mel.1.branches.2.4.running_var"Cast*	
+toа
+g
+*m.feature_branches.mel.1.fusion.0.weight.h(m.feature_branches.mel.1.fusion.0.weight"Cast*	
+toа
+c
+(m.feature_branches.mel.1.fusion.0.bias.h&m.feature_branches.mel.1.fusion.0.bias"Cast*	
+toа
+g
+*m.feature_branches.mel.1.fusion.1.weight.h(m.feature_branches.mel.1.fusion.1.weight"Cast*	
+toа
+c
+(m.feature_branches.mel.1.fusion.1.bias.h&m.feature_branches.mel.1.fusion.1.bias"Cast*	
+toа
+s
+0m.feature_branches.mel.1.fusion.1.running_mean.h.m.feature_branches.mel.1.fusion.1.running_mean"Cast*	
+toа
+q
+/m.feature_branches.mel.1.fusion.1.running_var.h-m.feature_branches.mel.1.fusion.1.running_var"Cast*	
+toа
+e
+)m.feature_branches.mel.1.se.fc.0.weight.h'm.feature_branches.mel.1.se.fc.0.weight"Cast*	
+toа
+e
+)m.feature_branches.mel.1.se.fc.2.weight.h'm.feature_branches.mel.1.se.fc.2.weight"Cast*	
+toа
+o
+.m.feature_branches.mel.2.branches.0.0.weight.h,m.feature_branches.mel.2.branches.0.0.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.2.branches.0.0.bias.h*m.feature_branches.mel.2.branches.0.0.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.2.branches.0.1.weight.h,m.feature_branches.mel.2.branches.0.1.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.2.branches.0.1.bias.h*m.feature_branches.mel.2.branches.0.1.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.2.branches.0.1.running_mean.h2m.feature_branches.mel.2.branches.0.1.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.2.branches.0.1.running_var.h1m.feature_branches.mel.2.branches.0.1.running_var"Cast*	
+toа
+o
+.m.feature_branches.mel.2.branches.0.3.weight.h,m.feature_branches.mel.2.branches.0.3.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.2.branches.0.3.bias.h*m.feature_branches.mel.2.branches.0.3.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.2.branches.0.4.weight.h,m.feature_branches.mel.2.branches.0.4.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.2.branches.0.4.bias.h*m.feature_branches.mel.2.branches.0.4.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.2.branches.0.4.running_mean.h2m.feature_branches.mel.2.branches.0.4.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.2.branches.0.4.running_var.h1m.feature_branches.mel.2.branches.0.4.running_var"Cast*	
+toа
+o
+.m.feature_branches.mel.2.branches.1.0.weight.h,m.feature_branches.mel.2.branches.1.0.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.2.branches.1.0.bias.h*m.feature_branches.mel.2.branches.1.0.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.2.branches.1.1.weight.h,m.feature_branches.mel.2.branches.1.1.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.2.branches.1.1.bias.h*m.feature_branches.mel.2.branches.1.1.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.2.branches.1.1.running_mean.h2m.feature_branches.mel.2.branches.1.1.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.2.branches.1.1.running_var.h1m.feature_branches.mel.2.branches.1.1.running_var"Cast*	
+toа
+o
+.m.feature_branches.mel.2.branches.1.3.weight.h,m.feature_branches.mel.2.branches.1.3.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.2.branches.1.3.bias.h*m.feature_branches.mel.2.branches.1.3.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.2.branches.1.4.weight.h,m.feature_branches.mel.2.branches.1.4.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.2.branches.1.4.bias.h*m.feature_branches.mel.2.branches.1.4.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.2.branches.1.4.running_mean.h2m.feature_branches.mel.2.branches.1.4.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.2.branches.1.4.running_var.h1m.feature_branches.mel.2.branches.1.4.running_var"Cast*	
+toа
+o
+.m.feature_branches.mel.2.branches.2.0.weight.h,m.feature_branches.mel.2.branches.2.0.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.2.branches.2.0.bias.h*m.feature_branches.mel.2.branches.2.0.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.2.branches.2.1.weight.h,m.feature_branches.mel.2.branches.2.1.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.2.branches.2.1.bias.h*m.feature_branches.mel.2.branches.2.1.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.2.branches.2.1.running_mean.h2m.feature_branches.mel.2.branches.2.1.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.2.branches.2.1.running_var.h1m.feature_branches.mel.2.branches.2.1.running_var"Cast*	
+toа
+o
+.m.feature_branches.mel.2.branches.2.3.weight.h,m.feature_branches.mel.2.branches.2.3.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.2.branches.2.3.bias.h*m.feature_branches.mel.2.branches.2.3.bias"Cast*	
+toа
+o
+.m.feature_branches.mel.2.branches.2.4.weight.h,m.feature_branches.mel.2.branches.2.4.weight"Cast*	
+toа
+k
+,m.feature_branches.mel.2.branches.2.4.bias.h*m.feature_branches.mel.2.branches.2.4.bias"Cast*	
+toа
+{
+4m.feature_branches.mel.2.branches.2.4.running_mean.h2m.feature_branches.mel.2.branches.2.4.running_mean"Cast*	
+toа
+y
+3m.feature_branches.mel.2.branches.2.4.running_var.h1m.feature_branches.mel.2.branches.2.4.running_var"Cast*	
+toа
+g
+*m.feature_branches.mel.2.fusion.0.weight.h(m.feature_branches.mel.2.fusion.0.weight"Cast*	
+toа
+c
+(m.feature_branches.mel.2.fusion.0.bias.h&m.feature_branches.mel.2.fusion.0.bias"Cast*	
+toа
+g
+*m.feature_branches.mel.2.fusion.1.weight.h(m.feature_branches.mel.2.fusion.1.weight"Cast*	
+toа
+c
+(m.feature_branches.mel.2.fusion.1.bias.h&m.feature_branches.mel.2.fusion.1.bias"Cast*	
+toа
+s
+0m.feature_branches.mel.2.fusion.1.running_mean.h.m.feature_branches.mel.2.fusion.1.running_mean"Cast*	
+toа
+q
+/m.feature_branches.mel.2.fusion.1.running_var.h-m.feature_branches.mel.2.fusion.1.running_var"Cast*	
+toа
+e
+)m.feature_branches.mel.2.se.fc.0.weight.h'm.feature_branches.mel.2.se.fc.0.weight"Cast*	
+toа
+e
+)m.feature_branches.mel.2.se.fc.2.weight.h'm.feature_branches.mel.2.se.fc.2.weight"Cast*	
+toа
+I
+m.projections.hcqt.weight.hm.projections.hcqt.weight"Cast*	
+toа
+E
+m.projections.hcqt.bias.hm.projections.hcqt.bias"Cast*	
+toа
+G
+m.projections.mel.weight.hm.projections.mel.weight"Cast*	
+toа
+C
+m.projections.mel.bias.hm.projections.mel.bias"Cast*	
+toа
+M
+m.heads.multipitch.0.weight.hm.heads.multipitch.0.weight"Cast*	
+toа
+I
+m.heads.multipitch.0.bias.hm.heads.multipitch.0.bias"Cast*	
+toа
+M
+m.heads.multipitch.3.weight.hm.heads.multipitch.3.weight"Cast*	
+toа
+I
+m.heads.multipitch.3.bias.hm.heads.multipitch.3.bias"Cast*	
+toа
+S
+ m.heads.hand_position.0.weight.hm.heads.hand_position.0.weight"Cast*	
+toа
+O
+m.heads.hand_position.0.bias.hm.heads.hand_position.0.bias"Cast*	
+toа
+S
+ m.heads.hand_position.3.weight.hm.heads.hand_position.3.weight"Cast*	
+toа
+W
+"m.heads.string_activity.0.weight.h m.heads.string_activity.0.weight"Cast*	
+toа
+S
+ m.heads.string_activity.0.bias.hm.heads.string_activity.0.bias"Cast*	
+toа
+W
+"m.heads.string_activity.3.weight.h m.heads.string_activity.3.weight"Cast*	
+toа
+O
+m.heads.pitch_class.0.weight.hm.heads.pitch_class.0.weight"Cast*	
+toа
+K
+m.heads.pitch_class.0.bias.hm.heads.pitch_class.0.bias"Cast*	
+toа
+O
+m.heads.pitch_class.3.weight.hm.heads.pitch_class.3.weight"Cast*	
+toа
+K
+m.heads.pitch_class.3.bias.hm.heads.pitch_class.3.bias"Cast*	
+toа
+K
+m.heads.tablature.0.weight.hm.heads.tablature.0.weight"Cast*	
+toа
+G
+m.heads.tablature.0.bias.hm.heads.tablature.0.bias"Cast*	
+toа
+K
+m.heads.tablature.3.weight.hm.heads.tablature.3.weight"Cast*	
+toа
+G
+m.heads.tablature.3.bias.hm.heads.tablature.3.bias"Cast*	
+toа
+П8/m/hcqt/hcqt.0/branches.0/branches.0.0/Constant_output_0//m/hcqt/hcqt.0/branches.0/branches.0.0/Constant"Constant*
+value*J       а
+й
+hcqt
+-m.feature_branches.hcqt.0.branches.0.0.weight
++m.feature_branches.hcqt.0.branches.0.0.bias4/m/hcqt/hcqt.0/branches.0/branches.0.0/Conv_output_0+/m/hcqt/hcqt.0/branches.0/branches.0.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+╦
+4/m/hcqt/hcqt.0/branches.0/branches.0.0/Conv_output_0
+-m.feature_branches.hcqt.0.branches.0.1.weight
++m.feature_branches.hcqt.0.branches.0.1.bias
+3m.feature_branches.hcqt.0.branches.0.1.running_mean
+2m.feature_branches.hcqt.0.branches.0.1.running_varB/m/hcqt/hcqt.0/branches.0/branches.0.1/BatchNormalization_output_09/m/hcqt/hcqt.0/branches.0/branches.0.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.0/branches.0/branches.0.1/BatchNormalization_output_04/m/hcqt/hcqt.0/branches.0/branches.0.2/Relu_output_0+/m/hcqt/hcqt.0/branches.0/branches.0.2/Relu"Relu
+┘
+4/m/hcqt/hcqt.0/branches.0/branches.0.2/Relu_output_0
+-m.feature_branches.hcqt.0.branches.0.3.weight
++m.feature_branches.hcqt.0.branches.0.3.bias4/m/hcqt/hcqt.0/branches.0/branches.0.3/Conv_output_0+/m/hcqt/hcqt.0/branches.0/branches.0.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+╦
+4/m/hcqt/hcqt.0/branches.0/branches.0.3/Conv_output_0
+-m.feature_branches.hcqt.0.branches.0.4.weight
++m.feature_branches.hcqt.0.branches.0.4.bias
+3m.feature_branches.hcqt.0.branches.0.4.running_mean
+2m.feature_branches.hcqt.0.branches.0.4.running_varB/m/hcqt/hcqt.0/branches.0/branches.0.4/BatchNormalization_output_09/m/hcqt/hcqt.0/branches.0/branches.0.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.0/branches.0/branches.0.4/BatchNormalization_output_04/m/hcqt/hcqt.0/branches.0/branches.0.5/Relu_output_0+/m/hcqt/hcqt.0/branches.0/branches.0.5/Relu"Relu
+й
+hcqt
+-m.feature_branches.hcqt.0.branches.1.0.weight
++m.feature_branches.hcqt.0.branches.1.0.bias4/m/hcqt/hcqt.0/branches.1/branches.1.0/Conv_output_0+/m/hcqt/hcqt.0/branches.1/branches.1.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+╦
+4/m/hcqt/hcqt.0/branches.1/branches.1.0/Conv_output_0
+-m.feature_branches.hcqt.0.branches.1.1.weight
++m.feature_branches.hcqt.0.branches.1.1.bias
+3m.feature_branches.hcqt.0.branches.1.1.running_mean
+2m.feature_branches.hcqt.0.branches.1.1.running_varB/m/hcqt/hcqt.0/branches.1/branches.1.1/BatchNormalization_output_09/m/hcqt/hcqt.0/branches.1/branches.1.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.0/branches.1/branches.1.1/BatchNormalization_output_04/m/hcqt/hcqt.0/branches.1/branches.1.2/Relu_output_0+/m/hcqt/hcqt.0/branches.1/branches.1.2/Relu"Relu
+┘
+4/m/hcqt/hcqt.0/branches.1/branches.1.2/Relu_output_0
+-m.feature_branches.hcqt.0.branches.1.3.weight
++m.feature_branches.hcqt.0.branches.1.3.bias4/m/hcqt/hcqt.0/branches.1/branches.1.3/Conv_output_0+/m/hcqt/hcqt.0/branches.1/branches.1.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+╦
+4/m/hcqt/hcqt.0/branches.1/branches.1.3/Conv_output_0
+-m.feature_branches.hcqt.0.branches.1.4.weight
++m.feature_branches.hcqt.0.branches.1.4.bias
+3m.feature_branches.hcqt.0.branches.1.4.running_mean
+2m.feature_branches.hcqt.0.branches.1.4.running_varB/m/hcqt/hcqt.0/branches.1/branches.1.4/BatchNormalization_output_09/m/hcqt/hcqt.0/branches.1/branches.1.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.0/branches.1/branches.1.4/BatchNormalization_output_04/m/hcqt/hcqt.0/branches.1/branches.1.5/Relu_output_0+/m/hcqt/hcqt.0/branches.1/branches.1.5/Relu"Relu
+й
+hcqt
+-m.feature_branches.hcqt.0.branches.2.0.weight
++m.feature_branches.hcqt.0.branches.2.0.bias4/m/hcqt/hcqt.0/branches.2/branches.2.0/Conv_output_0+/m/hcqt/hcqt.0/branches.2/branches.2.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@	а*
+pads@ @@ @а*
+strides@@а
+╦
+4/m/hcqt/hcqt.0/branches.2/branches.2.0/Conv_output_0
+-m.feature_branches.hcqt.0.branches.2.1.weight
++m.feature_branches.hcqt.0.branches.2.1.bias
+3m.feature_branches.hcqt.0.branches.2.1.running_mean
+2m.feature_branches.hcqt.0.branches.2.1.running_varB/m/hcqt/hcqt.0/branches.2/branches.2.1/BatchNormalization_output_09/m/hcqt/hcqt.0/branches.2/branches.2.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.0/branches.2/branches.2.1/BatchNormalization_output_04/m/hcqt/hcqt.0/branches.2/branches.2.2/Relu_output_0+/m/hcqt/hcqt.0/branches.2/branches.2.2/Relu"Relu
+┘
+4/m/hcqt/hcqt.0/branches.2/branches.2.2/Relu_output_0
+-m.feature_branches.hcqt.0.branches.2.3.weight
++m.feature_branches.hcqt.0.branches.2.3.bias4/m/hcqt/hcqt.0/branches.2/branches.2.3/Conv_output_0+/m/hcqt/hcqt.0/branches.2/branches.2.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@	а*
+pads@ @@ @а*
+strides@@а
+╦
+4/m/hcqt/hcqt.0/branches.2/branches.2.3/Conv_output_0
+-m.feature_branches.hcqt.0.branches.2.4.weight
++m.feature_branches.hcqt.0.branches.2.4.bias
+3m.feature_branches.hcqt.0.branches.2.4.running_mean
+2m.feature_branches.hcqt.0.branches.2.4.running_varB/m/hcqt/hcqt.0/branches.2/branches.2.4/BatchNormalization_output_09/m/hcqt/hcqt.0/branches.2/branches.2.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.0/branches.2/branches.2.4/BatchNormalization_output_04/m/hcqt/hcqt.0/branches.2/branches.2.5/Relu_output_0+/m/hcqt/hcqt.0/branches.2/branches.2.5/Relu"Relu
+ю
+4/m/hcqt/hcqt.0/branches.0/branches.0.5/Relu_output_0
+4/m/hcqt/hcqt.0/branches.1/branches.1.5/Relu_output_0
+4/m/hcqt/hcqt.0/branches.2/branches.2.5/Relu_output_0/m/hcqt/hcqt.0/Concat_output_0/m/hcqt/hcqt.0/Concat"Concat*
+axisа
+л
+/m/hcqt/hcqt.0/Concat_output_0
+)m.feature_branches.hcqt.0.fusion.0.weight
+'m.feature_branches.hcqt.0.fusion.0.bias,/m/hcqt/hcqt.0/fusion/fusion.0/Conv_output_0#/m/hcqt/hcqt.0/fusion/fusion.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@ @ @ @ а*
+strides@@а
+г
+,/m/hcqt/hcqt.0/fusion/fusion.0/Conv_output_0
+)m.feature_branches.hcqt.0.fusion.1.weight
+'m.feature_branches.hcqt.0.fusion.1.bias
+/m.feature_branches.hcqt.0.fusion.1.running_mean
+.m.feature_branches.hcqt.0.fusion.1.running_var:/m/hcqt/hcqt.0/fusion/fusion.1/BatchNormalization_output_01/m/hcqt/hcqt.0/fusion/fusion.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+Х
+:/m/hcqt/hcqt.0/fusion/fusion.1/BatchNormalization_output_0,/m/hcqt/hcqt.0/fusion/fusion.2/Relu_output_0#/m/hcqt/hcqt.0/fusion/fusion.2/Relu"Relu
+p
+,/m/hcqt/hcqt.0/fusion/fusion.2/Relu_output_0 /m/hcqt/hcqt.0/se/Shape_output_0/m/hcqt/hcqt.0/se/Shape"Shape
+e#/m/hcqt/hcqt.0/se/Constant_output_0/m/hcqt/hcqt.0/se/Constant"Constant*
+value*J        а
+Щ
+ /m/hcqt/hcqt.0/se/Shape_output_0
+#/m/hcqt/hcqt.0/se/Constant_output_0!/m/hcqt/hcqt.0/se/Gather_output_0/m/hcqt/hcqt.0/se/Gather"Gather*
+axis а
+t
+,/m/hcqt/hcqt.0/fusion/fusion.2/Relu_output_0"/m/hcqt/hcqt.0/se/Shape_1_output_0/m/hcqt/hcqt.0/se/Shape_1"Shape
+i%/m/hcqt/hcqt.0/se/Constant_1_output_0/m/hcqt/hcqt.0/se/Constant_1"Constant*
+value*J       а
+б
+"/m/hcqt/hcqt.0/se/Shape_1_output_0
+%/m/hcqt/hcqt.0/se/Constant_1_output_0#/m/hcqt/hcqt.0/se/Gather_1_output_0/m/hcqt/hcqt.0/se/Gather_1"Gather*
+axis а
+ж
+,/m/hcqt/hcqt.0/fusion/fusion.2/Relu_output_05/m/hcqt/hcqt.0/se/avg_pool/GlobalAveragePool_output_0,/m/hcqt/hcqt.0/se/avg_pool/GlobalAveragePool"GlobalAveragePool
+Honnx::Unsqueeze_362Constant_80"Constant*
+value*J        а
+Ж
+!/m/hcqt/hcqt.0/se/Gather_output_0
+onnx::Unsqueeze_362$/m/hcqt/hcqt.0/se/Unsqueeze_output_0/m/hcqt/hcqt.0/se/Unsqueeze"	Unsqueeze
+Honnx::Unsqueeze_364Constant_82"Constant*
+value*J        а
+М
+#/m/hcqt/hcqt.0/se/Gather_1_output_0
+onnx::Unsqueeze_364&/m/hcqt/hcqt.0/se/Unsqueeze_1_output_0/m/hcqt/hcqt.0/se/Unsqueeze_1"	Unsqueeze
+а
+$/m/hcqt/hcqt.0/se/Unsqueeze_output_0
+&/m/hcqt/hcqt.0/se/Unsqueeze_1_output_0!/m/hcqt/hcqt.0/se/Concat_output_0/m/hcqt/hcqt.0/se/Concat"Concat*
+axis а
+┤
+5/m/hcqt/hcqt.0/se/avg_pool/GlobalAveragePool_output_0
+!/m/hcqt/hcqt.0/se/Concat_output_0"/m/hcqt/hcqt.0/se/Reshape_output_0/m/hcqt/hcqt.0/se/Reshape"Reshape*
+	allowzero а
+Ч
+(m.feature_branches.hcqt.0.se.fc.0.weight,/m/hcqt/hcqt.0/se/fc/fc.0/Transpose_output_0#/m/hcqt/hcqt.0/se/fc/fc.0/Transpose"	Transpose*
+perm@@ а
+з
+"/m/hcqt/hcqt.0/se/Reshape_output_0
+,/m/hcqt/hcqt.0/se/fc/fc.0/Transpose_output_0)/m/hcqt/hcqt.0/se/fc/fc.0/MatMul_output_0 /m/hcqt/hcqt.0/se/fc/fc.0/MatMul"MatMul
+z
+)/m/hcqt/hcqt.0/se/fc/fc.0/MatMul_output_0'/m/hcqt/hcqt.0/se/fc/fc.1/Relu_output_0/m/hcqt/hcqt.0/se/fc/fc.1/Relu"Relu
+Ч
+(m.feature_branches.hcqt.0.se.fc.2.weight,/m/hcqt/hcqt.0/se/fc/fc.2/Transpose_output_0#/m/hcqt/hcqt.0/se/fc/fc.2/Transpose"	Transpose*
+perm@@ а
+м
+'/m/hcqt/hcqt.0/se/fc/fc.1/Relu_output_0
+,/m/hcqt/hcqt.0/se/fc/fc.2/Transpose_output_0)/m/hcqt/hcqt.0/se/fc/fc.2/MatMul_output_0 /m/hcqt/hcqt.0/se/fc/fc.2/MatMul"MatMul
+Г
+)/m/hcqt/hcqt.0/se/fc/fc.2/MatMul_output_0*/m/hcqt/hcqt.0/se/fc/fc.3/Sigmoid_output_0!/m/hcqt/hcqt.0/se/fc/fc.3/Sigmoid"Sigmoid
+Honnx::Unsqueeze_374Constant_92"Constant*
+value*J        а
+К
+!/m/hcqt/hcqt.0/se/Gather_output_0
+onnx::Unsqueeze_374&/m/hcqt/hcqt.0/se/Unsqueeze_2_output_0/m/hcqt/hcqt.0/se/Unsqueeze_2"	Unsqueeze
+Honnx::Unsqueeze_376Constant_94"Constant*
+value*J        а
+М
+#/m/hcqt/hcqt.0/se/Gather_1_output_0
+onnx::Unsqueeze_376&/m/hcqt/hcqt.0/se/Unsqueeze_3_output_0/m/hcqt/hcqt.0/se/Unsqueeze_3"	Unsqueeze
+Honnx::Unsqueeze_378Constant_96"Constant*
+value*J        а
+б
+8/m/hcqt/hcqt.0/branches.0/branches.0.0/Constant_output_0
+onnx::Unsqueeze_378&/m/hcqt/hcqt.0/se/Unsqueeze_4_output_0/m/hcqt/hcqt.0/se/Unsqueeze_4"	Unsqueeze
+Honnx::Unsqueeze_380Constant_98"Constant*
+value*J        а
+б
+8/m/hcqt/hcqt.0/branches.0/branches.0.0/Constant_output_0
+onnx::Unsqueeze_380&/m/hcqt/hcqt.0/se/Unsqueeze_5_output_0/m/hcqt/hcqt.0/se/Unsqueeze_5"	Unsqueeze
+Ў
+&/m/hcqt/hcqt.0/se/Unsqueeze_2_output_0
+&/m/hcqt/hcqt.0/se/Unsqueeze_3_output_0
+&/m/hcqt/hcqt.0/se/Unsqueeze_4_output_0
+&/m/hcqt/hcqt.0/se/Unsqueeze_5_output_0#/m/hcqt/hcqt.0/se/Concat_1_output_0/m/hcqt/hcqt.0/se/Concat_1"Concat*
+axis а
+п
+*/m/hcqt/hcqt.0/se/fc/fc.3/Sigmoid_output_0
+#/m/hcqt/hcqt.0/se/Concat_1_output_0$/m/hcqt/hcqt.0/se/Reshape_1_output_0/m/hcqt/hcqt.0/se/Reshape_1"Reshape*
+	allowzero а
+t
+,/m/hcqt/hcqt.0/fusion/fusion.2/Relu_output_0"/m/hcqt/hcqt.0/se/Shape_2_output_0/m/hcqt/hcqt.0/se/Shape_2"Shape
+П
+$/m/hcqt/hcqt.0/se/Reshape_1_output_0
+"/m/hcqt/hcqt.0/se/Shape_2_output_0!/m/hcqt/hcqt.0/se/Expand_output_0/m/hcqt/hcqt.0/se/Expand"Expand
+Н
+,/m/hcqt/hcqt.0/fusion/fusion.2/Relu_output_0
+!/m/hcqt/hcqt.0/se/Expand_output_0/m/hcqt/hcqt.0/se/Mul_output_0/m/hcqt/hcqt.0/se/Mul"Mul
+╬
+/m/hcqt/hcqt.0/se/Mul_output_0$/m/hcqt/hcqt.0/pool/MaxPool_output_0/m/hcqt/hcqt.0/pool/MaxPool"MaxPool*
+	ceil_mode а*
+	dilations@@а*
+kernel_shape@@а*
+pads@ @ @ @ а*
+strides@@а
+╔
+$/m/hcqt/hcqt.0/pool/MaxPool_output_0
+-m.feature_branches.hcqt.1.branches.0.0.weight
++m.feature_branches.hcqt.1.branches.0.0.bias4/m/hcqt/hcqt.1/branches.0/branches.0.0/Conv_output_0+/m/hcqt/hcqt.1/branches.0/branches.0.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+╦
+4/m/hcqt/hcqt.1/branches.0/branches.0.0/Conv_output_0
+-m.feature_branches.hcqt.1.branches.0.1.weight
++m.feature_branches.hcqt.1.branches.0.1.bias
+3m.feature_branches.hcqt.1.branches.0.1.running_mean
+2m.feature_branches.hcqt.1.branches.0.1.running_varB/m/hcqt/hcqt.1/branches.0/branches.0.1/BatchNormalization_output_09/m/hcqt/hcqt.1/branches.0/branches.0.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.1/branches.0/branches.0.1/BatchNormalization_output_04/m/hcqt/hcqt.1/branches.0/branches.0.2/Relu_output_0+/m/hcqt/hcqt.1/branches.0/branches.0.2/Relu"Relu
+┘
+4/m/hcqt/hcqt.1/branches.0/branches.0.2/Relu_output_0
+-m.feature_branches.hcqt.1.branches.0.3.weight
++m.feature_branches.hcqt.1.branches.0.3.bias4/m/hcqt/hcqt.1/branches.0/branches.0.3/Conv_output_0+/m/hcqt/hcqt.1/branches.0/branches.0.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+╦
+4/m/hcqt/hcqt.1/branches.0/branches.0.3/Conv_output_0
+-m.feature_branches.hcqt.1.branches.0.4.weight
++m.feature_branches.hcqt.1.branches.0.4.bias
+3m.feature_branches.hcqt.1.branches.0.4.running_mean
+2m.feature_branches.hcqt.1.branches.0.4.running_varB/m/hcqt/hcqt.1/branches.0/branches.0.4/BatchNormalization_output_09/m/hcqt/hcqt.1/branches.0/branches.0.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.1/branches.0/branches.0.4/BatchNormalization_output_04/m/hcqt/hcqt.1/branches.0/branches.0.5/Relu_output_0+/m/hcqt/hcqt.1/branches.0/branches.0.5/Relu"Relu
+╔
+$/m/hcqt/hcqt.0/pool/MaxPool_output_0
+-m.feature_branches.hcqt.1.branches.1.0.weight
++m.feature_branches.hcqt.1.branches.1.0.bias4/m/hcqt/hcqt.1/branches.1/branches.1.0/Conv_output_0+/m/hcqt/hcqt.1/branches.1/branches.1.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+╦
+4/m/hcqt/hcqt.1/branches.1/branches.1.0/Conv_output_0
+-m.feature_branches.hcqt.1.branches.1.1.weight
++m.feature_branches.hcqt.1.branches.1.1.bias
+3m.feature_branches.hcqt.1.branches.1.1.running_mean
+2m.feature_branches.hcqt.1.branches.1.1.running_varB/m/hcqt/hcqt.1/branches.1/branches.1.1/BatchNormalization_output_09/m/hcqt/hcqt.1/branches.1/branches.1.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.1/branches.1/branches.1.1/BatchNormalization_output_04/m/hcqt/hcqt.1/branches.1/branches.1.2/Relu_output_0+/m/hcqt/hcqt.1/branches.1/branches.1.2/Relu"Relu
+┘
+4/m/hcqt/hcqt.1/branches.1/branches.1.2/Relu_output_0
+-m.feature_branches.hcqt.1.branches.1.3.weight
++m.feature_branches.hcqt.1.branches.1.3.bias4/m/hcqt/hcqt.1/branches.1/branches.1.3/Conv_output_0+/m/hcqt/hcqt.1/branches.1/branches.1.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+╦
+4/m/hcqt/hcqt.1/branches.1/branches.1.3/Conv_output_0
+-m.feature_branches.hcqt.1.branches.1.4.weight
++m.feature_branches.hcqt.1.branches.1.4.bias
+3m.feature_branches.hcqt.1.branches.1.4.running_mean
+2m.feature_branches.hcqt.1.branches.1.4.running_varB/m/hcqt/hcqt.1/branches.1/branches.1.4/BatchNormalization_output_09/m/hcqt/hcqt.1/branches.1/branches.1.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.1/branches.1/branches.1.4/BatchNormalization_output_04/m/hcqt/hcqt.1/branches.1/branches.1.5/Relu_output_0+/m/hcqt/hcqt.1/branches.1/branches.1.5/Relu"Relu
+╔
+$/m/hcqt/hcqt.0/pool/MaxPool_output_0
+-m.feature_branches.hcqt.1.branches.2.0.weight
++m.feature_branches.hcqt.1.branches.2.0.bias4/m/hcqt/hcqt.1/branches.2/branches.2.0/Conv_output_0+/m/hcqt/hcqt.1/branches.2/branches.2.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@	а*
+pads@ @@ @а*
+strides@@а
+╦
+4/m/hcqt/hcqt.1/branches.2/branches.2.0/Conv_output_0
+-m.feature_branches.hcqt.1.branches.2.1.weight
++m.feature_branches.hcqt.1.branches.2.1.bias
+3m.feature_branches.hcqt.1.branches.2.1.running_mean
+2m.feature_branches.hcqt.1.branches.2.1.running_varB/m/hcqt/hcqt.1/branches.2/branches.2.1/BatchNormalization_output_09/m/hcqt/hcqt.1/branches.2/branches.2.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.1/branches.2/branches.2.1/BatchNormalization_output_04/m/hcqt/hcqt.1/branches.2/branches.2.2/Relu_output_0+/m/hcqt/hcqt.1/branches.2/branches.2.2/Relu"Relu
+┘
+4/m/hcqt/hcqt.1/branches.2/branches.2.2/Relu_output_0
+-m.feature_branches.hcqt.1.branches.2.3.weight
++m.feature_branches.hcqt.1.branches.2.3.bias4/m/hcqt/hcqt.1/branches.2/branches.2.3/Conv_output_0+/m/hcqt/hcqt.1/branches.2/branches.2.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@	а*
+pads@ @@ @а*
+strides@@а
+╦
+4/m/hcqt/hcqt.1/branches.2/branches.2.3/Conv_output_0
+-m.feature_branches.hcqt.1.branches.2.4.weight
++m.feature_branches.hcqt.1.branches.2.4.bias
+3m.feature_branches.hcqt.1.branches.2.4.running_mean
+2m.feature_branches.hcqt.1.branches.2.4.running_varB/m/hcqt/hcqt.1/branches.2/branches.2.4/BatchNormalization_output_09/m/hcqt/hcqt.1/branches.2/branches.2.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.1/branches.2/branches.2.4/BatchNormalization_output_04/m/hcqt/hcqt.1/branches.2/branches.2.5/Relu_output_0+/m/hcqt/hcqt.1/branches.2/branches.2.5/Relu"Relu
+ю
+4/m/hcqt/hcqt.1/branches.0/branches.0.5/Relu_output_0
+4/m/hcqt/hcqt.1/branches.1/branches.1.5/Relu_output_0
+4/m/hcqt/hcqt.1/branches.2/branches.2.5/Relu_output_0/m/hcqt/hcqt.1/Concat_output_0/m/hcqt/hcqt.1/Concat"Concat*
+axisа
+л
+/m/hcqt/hcqt.1/Concat_output_0
+)m.feature_branches.hcqt.1.fusion.0.weight
+'m.feature_branches.hcqt.1.fusion.0.bias,/m/hcqt/hcqt.1/fusion/fusion.0/Conv_output_0#/m/hcqt/hcqt.1/fusion/fusion.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@ @ @ @ а*
+strides@@а
+г
+,/m/hcqt/hcqt.1/fusion/fusion.0/Conv_output_0
+)m.feature_branches.hcqt.1.fusion.1.weight
+'m.feature_branches.hcqt.1.fusion.1.bias
+/m.feature_branches.hcqt.1.fusion.1.running_mean
+.m.feature_branches.hcqt.1.fusion.1.running_var:/m/hcqt/hcqt.1/fusion/fusion.1/BatchNormalization_output_01/m/hcqt/hcqt.1/fusion/fusion.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+Х
+:/m/hcqt/hcqt.1/fusion/fusion.1/BatchNormalization_output_0,/m/hcqt/hcqt.1/fusion/fusion.2/Relu_output_0#/m/hcqt/hcqt.1/fusion/fusion.2/Relu"Relu
+p
+,/m/hcqt/hcqt.1/fusion/fusion.2/Relu_output_0 /m/hcqt/hcqt.1/se/Shape_output_0/m/hcqt/hcqt.1/se/Shape"Shape
+e#/m/hcqt/hcqt.1/se/Constant_output_0/m/hcqt/hcqt.1/se/Constant"Constant*
+value*J        а
+Щ
+ /m/hcqt/hcqt.1/se/Shape_output_0
+#/m/hcqt/hcqt.1/se/Constant_output_0!/m/hcqt/hcqt.1/se/Gather_output_0/m/hcqt/hcqt.1/se/Gather"Gather*
+axis а
+t
+,/m/hcqt/hcqt.1/fusion/fusion.2/Relu_output_0"/m/hcqt/hcqt.1/se/Shape_1_output_0/m/hcqt/hcqt.1/se/Shape_1"Shape
+i%/m/hcqt/hcqt.1/se/Constant_1_output_0/m/hcqt/hcqt.1/se/Constant_1"Constant*
+value*J       а
+б
+"/m/hcqt/hcqt.1/se/Shape_1_output_0
+%/m/hcqt/hcqt.1/se/Constant_1_output_0#/m/hcqt/hcqt.1/se/Gather_1_output_0/m/hcqt/hcqt.1/se/Gather_1"Gather*
+axis а
+ж
+,/m/hcqt/hcqt.1/fusion/fusion.2/Relu_output_05/m/hcqt/hcqt.1/se/avg_pool/GlobalAveragePool_output_0,/m/hcqt/hcqt.1/se/avg_pool/GlobalAveragePool"GlobalAveragePool
+Ionnx::Unsqueeze_417Constant_135"Constant*
+value*J        а
+Ж
+!/m/hcqt/hcqt.1/se/Gather_output_0
+onnx::Unsqueeze_417$/m/hcqt/hcqt.1/se/Unsqueeze_output_0/m/hcqt/hcqt.1/se/Unsqueeze"	Unsqueeze
+Ionnx::Unsqueeze_419Constant_137"Constant*
+value*J        а
+М
+#/m/hcqt/hcqt.1/se/Gather_1_output_0
+onnx::Unsqueeze_419&/m/hcqt/hcqt.1/se/Unsqueeze_1_output_0/m/hcqt/hcqt.1/se/Unsqueeze_1"	Unsqueeze
+а
+$/m/hcqt/hcqt.1/se/Unsqueeze_output_0
+&/m/hcqt/hcqt.1/se/Unsqueeze_1_output_0!/m/hcqt/hcqt.1/se/Concat_output_0/m/hcqt/hcqt.1/se/Concat"Concat*
+axis а
+┤
+5/m/hcqt/hcqt.1/se/avg_pool/GlobalAveragePool_output_0
+!/m/hcqt/hcqt.1/se/Concat_output_0"/m/hcqt/hcqt.1/se/Reshape_output_0/m/hcqt/hcqt.1/se/Reshape"Reshape*
+	allowzero а
+Ч
+(m.feature_branches.hcqt.1.se.fc.0.weight,/m/hcqt/hcqt.1/se/fc/fc.0/Transpose_output_0#/m/hcqt/hcqt.1/se/fc/fc.0/Transpose"	Transpose*
+perm@@ а
+з
+"/m/hcqt/hcqt.1/se/Reshape_output_0
+,/m/hcqt/hcqt.1/se/fc/fc.0/Transpose_output_0)/m/hcqt/hcqt.1/se/fc/fc.0/MatMul_output_0 /m/hcqt/hcqt.1/se/fc/fc.0/MatMul"MatMul
+z
+)/m/hcqt/hcqt.1/se/fc/fc.0/MatMul_output_0'/m/hcqt/hcqt.1/se/fc/fc.1/Relu_output_0/m/hcqt/hcqt.1/se/fc/fc.1/Relu"Relu
+Ч
+(m.feature_branches.hcqt.1.se.fc.2.weight,/m/hcqt/hcqt.1/se/fc/fc.2/Transpose_output_0#/m/hcqt/hcqt.1/se/fc/fc.2/Transpose"	Transpose*
+perm@@ а
+м
+'/m/hcqt/hcqt.1/se/fc/fc.1/Relu_output_0
+,/m/hcqt/hcqt.1/se/fc/fc.2/Transpose_output_0)/m/hcqt/hcqt.1/se/fc/fc.2/MatMul_output_0 /m/hcqt/hcqt.1/se/fc/fc.2/MatMul"MatMul
+Г
+)/m/hcqt/hcqt.1/se/fc/fc.2/MatMul_output_0*/m/hcqt/hcqt.1/se/fc/fc.3/Sigmoid_output_0!/m/hcqt/hcqt.1/se/fc/fc.3/Sigmoid"Sigmoid
+Ionnx::Unsqueeze_429Constant_147"Constant*
+value*J        а
+К
+!/m/hcqt/hcqt.1/se/Gather_output_0
+onnx::Unsqueeze_429&/m/hcqt/hcqt.1/se/Unsqueeze_2_output_0/m/hcqt/hcqt.1/se/Unsqueeze_2"	Unsqueeze
+Ionnx::Unsqueeze_431Constant_149"Constant*
+value*J        а
+М
+#/m/hcqt/hcqt.1/se/Gather_1_output_0
+onnx::Unsqueeze_431&/m/hcqt/hcqt.1/se/Unsqueeze_3_output_0/m/hcqt/hcqt.1/se/Unsqueeze_3"	Unsqueeze
+Ionnx::Unsqueeze_433Constant_151"Constant*
+value*J        а
+б
+8/m/hcqt/hcqt.0/branches.0/branches.0.0/Constant_output_0
+onnx::Unsqueeze_433&/m/hcqt/hcqt.1/se/Unsqueeze_4_output_0/m/hcqt/hcqt.1/se/Unsqueeze_4"	Unsqueeze
+Ionnx::Unsqueeze_435Constant_153"Constant*
+value*J        а
+б
+8/m/hcqt/hcqt.0/branches.0/branches.0.0/Constant_output_0
+onnx::Unsqueeze_435&/m/hcqt/hcqt.1/se/Unsqueeze_5_output_0/m/hcqt/hcqt.1/se/Unsqueeze_5"	Unsqueeze
+Ў
+&/m/hcqt/hcqt.1/se/Unsqueeze_2_output_0
+&/m/hcqt/hcqt.1/se/Unsqueeze_3_output_0
+&/m/hcqt/hcqt.1/se/Unsqueeze_4_output_0
+&/m/hcqt/hcqt.1/se/Unsqueeze_5_output_0#/m/hcqt/hcqt.1/se/Concat_1_output_0/m/hcqt/hcqt.1/se/Concat_1"Concat*
+axis а
+п
+*/m/hcqt/hcqt.1/se/fc/fc.3/Sigmoid_output_0
+#/m/hcqt/hcqt.1/se/Concat_1_output_0$/m/hcqt/hcqt.1/se/Reshape_1_output_0/m/hcqt/hcqt.1/se/Reshape_1"Reshape*
+	allowzero а
+t
+,/m/hcqt/hcqt.1/fusion/fusion.2/Relu_output_0"/m/hcqt/hcqt.1/se/Shape_2_output_0/m/hcqt/hcqt.1/se/Shape_2"Shape
+П
+$/m/hcqt/hcqt.1/se/Reshape_1_output_0
+"/m/hcqt/hcqt.1/se/Shape_2_output_0!/m/hcqt/hcqt.1/se/Expand_output_0/m/hcqt/hcqt.1/se/Expand"Expand
+Н
+,/m/hcqt/hcqt.1/fusion/fusion.2/Relu_output_0
+!/m/hcqt/hcqt.1/se/Expand_output_0/m/hcqt/hcqt.1/se/Mul_output_0/m/hcqt/hcqt.1/se/Mul"Mul
+╬
+/m/hcqt/hcqt.1/se/Mul_output_0$/m/hcqt/hcqt.1/pool/MaxPool_output_0/m/hcqt/hcqt.1/pool/MaxPool"MaxPool*
+	ceil_mode а*
+	dilations@@а*
+kernel_shape@@а*
+pads@ @ @ @ а*
+strides@@а
+╔
+$/m/hcqt/hcqt.1/pool/MaxPool_output_0
+-m.feature_branches.hcqt.2.branches.0.0.weight
++m.feature_branches.hcqt.2.branches.0.0.bias4/m/hcqt/hcqt.2/branches.0/branches.0.0/Conv_output_0+/m/hcqt/hcqt.2/branches.0/branches.0.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+╦
+4/m/hcqt/hcqt.2/branches.0/branches.0.0/Conv_output_0
+-m.feature_branches.hcqt.2.branches.0.1.weight
++m.feature_branches.hcqt.2.branches.0.1.bias
+3m.feature_branches.hcqt.2.branches.0.1.running_mean
+2m.feature_branches.hcqt.2.branches.0.1.running_varB/m/hcqt/hcqt.2/branches.0/branches.0.1/BatchNormalization_output_09/m/hcqt/hcqt.2/branches.0/branches.0.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.2/branches.0/branches.0.1/BatchNormalization_output_04/m/hcqt/hcqt.2/branches.0/branches.0.2/Relu_output_0+/m/hcqt/hcqt.2/branches.0/branches.0.2/Relu"Relu
+┘
+4/m/hcqt/hcqt.2/branches.0/branches.0.2/Relu_output_0
+-m.feature_branches.hcqt.2.branches.0.3.weight
++m.feature_branches.hcqt.2.branches.0.3.bias4/m/hcqt/hcqt.2/branches.0/branches.0.3/Conv_output_0+/m/hcqt/hcqt.2/branches.0/branches.0.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+╦
+4/m/hcqt/hcqt.2/branches.0/branches.0.3/Conv_output_0
+-m.feature_branches.hcqt.2.branches.0.4.weight
++m.feature_branches.hcqt.2.branches.0.4.bias
+3m.feature_branches.hcqt.2.branches.0.4.running_mean
+2m.feature_branches.hcqt.2.branches.0.4.running_varB/m/hcqt/hcqt.2/branches.0/branches.0.4/BatchNormalization_output_09/m/hcqt/hcqt.2/branches.0/branches.0.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.2/branches.0/branches.0.4/BatchNormalization_output_04/m/hcqt/hcqt.2/branches.0/branches.0.5/Relu_output_0+/m/hcqt/hcqt.2/branches.0/branches.0.5/Relu"Relu
+╔
+$/m/hcqt/hcqt.1/pool/MaxPool_output_0
+-m.feature_branches.hcqt.2.branches.1.0.weight
++m.feature_branches.hcqt.2.branches.1.0.bias4/m/hcqt/hcqt.2/branches.1/branches.1.0/Conv_output_0+/m/hcqt/hcqt.2/branches.1/branches.1.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+╦
+4/m/hcqt/hcqt.2/branches.1/branches.1.0/Conv_output_0
+-m.feature_branches.hcqt.2.branches.1.1.weight
++m.feature_branches.hcqt.2.branches.1.1.bias
+3m.feature_branches.hcqt.2.branches.1.1.running_mean
+2m.feature_branches.hcqt.2.branches.1.1.running_varB/m/hcqt/hcqt.2/branches.1/branches.1.1/BatchNormalization_output_09/m/hcqt/hcqt.2/branches.1/branches.1.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.2/branches.1/branches.1.1/BatchNormalization_output_04/m/hcqt/hcqt.2/branches.1/branches.1.2/Relu_output_0+/m/hcqt/hcqt.2/branches.1/branches.1.2/Relu"Relu
+┘
+4/m/hcqt/hcqt.2/branches.1/branches.1.2/Relu_output_0
+-m.feature_branches.hcqt.2.branches.1.3.weight
++m.feature_branches.hcqt.2.branches.1.3.bias4/m/hcqt/hcqt.2/branches.1/branches.1.3/Conv_output_0+/m/hcqt/hcqt.2/branches.1/branches.1.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+╦
+4/m/hcqt/hcqt.2/branches.1/branches.1.3/Conv_output_0
+-m.feature_branches.hcqt.2.branches.1.4.weight
++m.feature_branches.hcqt.2.branches.1.4.bias
+3m.feature_branches.hcqt.2.branches.1.4.running_mean
+2m.feature_branches.hcqt.2.branches.1.4.running_varB/m/hcqt/hcqt.2/branches.1/branches.1.4/BatchNormalization_output_09/m/hcqt/hcqt.2/branches.1/branches.1.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.2/branches.1/branches.1.4/BatchNormalization_output_04/m/hcqt/hcqt.2/branches.1/branches.1.5/Relu_output_0+/m/hcqt/hcqt.2/branches.1/branches.1.5/Relu"Relu
+╔
+$/m/hcqt/hcqt.1/pool/MaxPool_output_0
+-m.feature_branches.hcqt.2.branches.2.0.weight
++m.feature_branches.hcqt.2.branches.2.0.bias4/m/hcqt/hcqt.2/branches.2/branches.2.0/Conv_output_0+/m/hcqt/hcqt.2/branches.2/branches.2.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@	а*
+pads@ @@ @а*
+strides@@а
+╦
+4/m/hcqt/hcqt.2/branches.2/branches.2.0/Conv_output_0
+-m.feature_branches.hcqt.2.branches.2.1.weight
++m.feature_branches.hcqt.2.branches.2.1.bias
+3m.feature_branches.hcqt.2.branches.2.1.running_mean
+2m.feature_branches.hcqt.2.branches.2.1.running_varB/m/hcqt/hcqt.2/branches.2/branches.2.1/BatchNormalization_output_09/m/hcqt/hcqt.2/branches.2/branches.2.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.2/branches.2/branches.2.1/BatchNormalization_output_04/m/hcqt/hcqt.2/branches.2/branches.2.2/Relu_output_0+/m/hcqt/hcqt.2/branches.2/branches.2.2/Relu"Relu
+┘
+4/m/hcqt/hcqt.2/branches.2/branches.2.2/Relu_output_0
+-m.feature_branches.hcqt.2.branches.2.3.weight
++m.feature_branches.hcqt.2.branches.2.3.bias4/m/hcqt/hcqt.2/branches.2/branches.2.3/Conv_output_0+/m/hcqt/hcqt.2/branches.2/branches.2.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@	а*
+pads@ @@ @а*
+strides@@а
+╦
+4/m/hcqt/hcqt.2/branches.2/branches.2.3/Conv_output_0
+-m.feature_branches.hcqt.2.branches.2.4.weight
++m.feature_branches.hcqt.2.branches.2.4.bias
+3m.feature_branches.hcqt.2.branches.2.4.running_mean
+2m.feature_branches.hcqt.2.branches.2.4.running_varB/m/hcqt/hcqt.2/branches.2/branches.2.4/BatchNormalization_output_09/m/hcqt/hcqt.2/branches.2/branches.2.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+н
+B/m/hcqt/hcqt.2/branches.2/branches.2.4/BatchNormalization_output_04/m/hcqt/hcqt.2/branches.2/branches.2.5/Relu_output_0+/m/hcqt/hcqt.2/branches.2/branches.2.5/Relu"Relu
+ю
+4/m/hcqt/hcqt.2/branches.0/branches.0.5/Relu_output_0
+4/m/hcqt/hcqt.2/branches.1/branches.1.5/Relu_output_0
+4/m/hcqt/hcqt.2/branches.2/branches.2.5/Relu_output_0/m/hcqt/hcqt.2/Concat_output_0/m/hcqt/hcqt.2/Concat"Concat*
+axisа
+л
+/m/hcqt/hcqt.2/Concat_output_0
+)m.feature_branches.hcqt.2.fusion.0.weight
+'m.feature_branches.hcqt.2.fusion.0.bias,/m/hcqt/hcqt.2/fusion/fusion.0/Conv_output_0#/m/hcqt/hcqt.2/fusion/fusion.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@ @ @ @ а*
+strides@@а
+г
+,/m/hcqt/hcqt.2/fusion/fusion.0/Conv_output_0
+)m.feature_branches.hcqt.2.fusion.1.weight
+'m.feature_branches.hcqt.2.fusion.1.bias
+/m.feature_branches.hcqt.2.fusion.1.running_mean
+.m.feature_branches.hcqt.2.fusion.1.running_var:/m/hcqt/hcqt.2/fusion/fusion.1/BatchNormalization_output_01/m/hcqt/hcqt.2/fusion/fusion.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+Х
+:/m/hcqt/hcqt.2/fusion/fusion.1/BatchNormalization_output_0,/m/hcqt/hcqt.2/fusion/fusion.2/Relu_output_0#/m/hcqt/hcqt.2/fusion/fusion.2/Relu"Relu
+p
+,/m/hcqt/hcqt.2/fusion/fusion.2/Relu_output_0 /m/hcqt/hcqt.2/se/Shape_output_0/m/hcqt/hcqt.2/se/Shape"Shape
+e#/m/hcqt/hcqt.2/se/Constant_output_0/m/hcqt/hcqt.2/se/Constant"Constant*
+value*J        а
+Щ
+ /m/hcqt/hcqt.2/se/Shape_output_0
+#/m/hcqt/hcqt.2/se/Constant_output_0!/m/hcqt/hcqt.2/se/Gather_output_0/m/hcqt/hcqt.2/se/Gather"Gather*
+axis а
+t
+,/m/hcqt/hcqt.2/fusion/fusion.2/Relu_output_0"/m/hcqt/hcqt.2/se/Shape_1_output_0/m/hcqt/hcqt.2/se/Shape_1"Shape
+i%/m/hcqt/hcqt.2/se/Constant_1_output_0/m/hcqt/hcqt.2/se/Constant_1"Constant*
+value*J       а
+б
+"/m/hcqt/hcqt.2/se/Shape_1_output_0
+%/m/hcqt/hcqt.2/se/Constant_1_output_0#/m/hcqt/hcqt.2/se/Gather_1_output_0/m/hcqt/hcqt.2/se/Gather_1"Gather*
+axis а
+ж
+,/m/hcqt/hcqt.2/fusion/fusion.2/Relu_output_05/m/hcqt/hcqt.2/se/avg_pool/GlobalAveragePool_output_0,/m/hcqt/hcqt.2/se/avg_pool/GlobalAveragePool"GlobalAveragePool
+Ionnx::Unsqueeze_472Constant_190"Constant*
+value*J        а
+Ж
+!/m/hcqt/hcqt.2/se/Gather_output_0
+onnx::Unsqueeze_472$/m/hcqt/hcqt.2/se/Unsqueeze_output_0/m/hcqt/hcqt.2/se/Unsqueeze"	Unsqueeze
+Ionnx::Unsqueeze_474Constant_192"Constant*
+value*J        а
+М
+#/m/hcqt/hcqt.2/se/Gather_1_output_0
+onnx::Unsqueeze_474&/m/hcqt/hcqt.2/se/Unsqueeze_1_output_0/m/hcqt/hcqt.2/se/Unsqueeze_1"	Unsqueeze
+а
+$/m/hcqt/hcqt.2/se/Unsqueeze_output_0
+&/m/hcqt/hcqt.2/se/Unsqueeze_1_output_0!/m/hcqt/hcqt.2/se/Concat_output_0/m/hcqt/hcqt.2/se/Concat"Concat*
+axis а
+┤
+5/m/hcqt/hcqt.2/se/avg_pool/GlobalAveragePool_output_0
+!/m/hcqt/hcqt.2/se/Concat_output_0"/m/hcqt/hcqt.2/se/Reshape_output_0/m/hcqt/hcqt.2/se/Reshape"Reshape*
+	allowzero а
+Ч
+(m.feature_branches.hcqt.2.se.fc.0.weight,/m/hcqt/hcqt.2/se/fc/fc.0/Transpose_output_0#/m/hcqt/hcqt.2/se/fc/fc.0/Transpose"	Transpose*
+perm@@ а
+з
+"/m/hcqt/hcqt.2/se/Reshape_output_0
+,/m/hcqt/hcqt.2/se/fc/fc.0/Transpose_output_0)/m/hcqt/hcqt.2/se/fc/fc.0/MatMul_output_0 /m/hcqt/hcqt.2/se/fc/fc.0/MatMul"MatMul
+z
+)/m/hcqt/hcqt.2/se/fc/fc.0/MatMul_output_0'/m/hcqt/hcqt.2/se/fc/fc.1/Relu_output_0/m/hcqt/hcqt.2/se/fc/fc.1/Relu"Relu
+Ч
+(m.feature_branches.hcqt.2.se.fc.2.weight,/m/hcqt/hcqt.2/se/fc/fc.2/Transpose_output_0#/m/hcqt/hcqt.2/se/fc/fc.2/Transpose"	Transpose*
+perm@@ а
+м
+'/m/hcqt/hcqt.2/se/fc/fc.1/Relu_output_0
+,/m/hcqt/hcqt.2/se/fc/fc.2/Transpose_output_0)/m/hcqt/hcqt.2/se/fc/fc.2/MatMul_output_0 /m/hcqt/hcqt.2/se/fc/fc.2/MatMul"MatMul
+Г
+)/m/hcqt/hcqt.2/se/fc/fc.2/MatMul_output_0*/m/hcqt/hcqt.2/se/fc/fc.3/Sigmoid_output_0!/m/hcqt/hcqt.2/se/fc/fc.3/Sigmoid"Sigmoid
+Ionnx::Unsqueeze_484Constant_202"Constant*
+value*J        а
+К
+!/m/hcqt/hcqt.2/se/Gather_output_0
+onnx::Unsqueeze_484&/m/hcqt/hcqt.2/se/Unsqueeze_2_output_0/m/hcqt/hcqt.2/se/Unsqueeze_2"	Unsqueeze
+Ionnx::Unsqueeze_486Constant_204"Constant*
+value*J        а
+М
+#/m/hcqt/hcqt.2/se/Gather_1_output_0
+onnx::Unsqueeze_486&/m/hcqt/hcqt.2/se/Unsqueeze_3_output_0/m/hcqt/hcqt.2/se/Unsqueeze_3"	Unsqueeze
+Ionnx::Unsqueeze_488Constant_206"Constant*
+value*J        а
+б
+8/m/hcqt/hcqt.0/branches.0/branches.0.0/Constant_output_0
+onnx::Unsqueeze_488&/m/hcqt/hcqt.2/se/Unsqueeze_4_output_0/m/hcqt/hcqt.2/se/Unsqueeze_4"	Unsqueeze
+Ionnx::Unsqueeze_490Constant_208"Constant*
+value*J        а
+б
+8/m/hcqt/hcqt.0/branches.0/branches.0.0/Constant_output_0
+onnx::Unsqueeze_490&/m/hcqt/hcqt.2/se/Unsqueeze_5_output_0/m/hcqt/hcqt.2/se/Unsqueeze_5"	Unsqueeze
+Ў
+&/m/hcqt/hcqt.2/se/Unsqueeze_2_output_0
+&/m/hcqt/hcqt.2/se/Unsqueeze_3_output_0
+&/m/hcqt/hcqt.2/se/Unsqueeze_4_output_0
+&/m/hcqt/hcqt.2/se/Unsqueeze_5_output_0#/m/hcqt/hcqt.2/se/Concat_1_output_0/m/hcqt/hcqt.2/se/Concat_1"Concat*
+axis а
+п
+*/m/hcqt/hcqt.2/se/fc/fc.3/Sigmoid_output_0
+#/m/hcqt/hcqt.2/se/Concat_1_output_0$/m/hcqt/hcqt.2/se/Reshape_1_output_0/m/hcqt/hcqt.2/se/Reshape_1"Reshape*
+	allowzero а
+t
+,/m/hcqt/hcqt.2/fusion/fusion.2/Relu_output_0"/m/hcqt/hcqt.2/se/Shape_2_output_0/m/hcqt/hcqt.2/se/Shape_2"Shape
+П
+$/m/hcqt/hcqt.2/se/Reshape_1_output_0
+"/m/hcqt/hcqt.2/se/Shape_2_output_0!/m/hcqt/hcqt.2/se/Expand_output_0/m/hcqt/hcqt.2/se/Expand"Expand
+Н
+,/m/hcqt/hcqt.2/fusion/fusion.2/Relu_output_0
+!/m/hcqt/hcqt.2/se/Expand_output_0/m/hcqt/hcqt.2/se/Mul_output_0/m/hcqt/hcqt.2/se/Mul"Mul
+╬
+/m/hcqt/hcqt.2/se/Mul_output_0$/m/hcqt/hcqt.2/pool/MaxPool_output_0/m/hcqt/hcqt.2/pool/MaxPool"MaxPool*
+	ceil_mode а*
+	dilations@@а*
+kernel_shape@@а*
+pads@ @ @ @ а*
+strides@@а
+]
+$/m/hcqt/hcqt.2/pool/MaxPool_output_0/m/Flatten_output_0
+/m/Flatten"Flatten*
+axisа
+д
+/m/Flatten_output_0
+m.projections.hcqt.weight
+m.projections.hcqt.bias/m/hcqt/Gemm_output_0/m/hcqt/Gemm"Gemm*
+alpha  А?а*
+beta  А?а*
+transBа
+в
+mel
+,m.feature_branches.mel.0.branches.0.0.weight
+*m.feature_branches.mel.0.branches.0.0.bias2/m/mel/mel.0/branches.0/branches.0.0/Conv_output_0)/m/mel/mel.0/branches.0/branches.0.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+┴
+2/m/mel/mel.0/branches.0/branches.0.0/Conv_output_0
+,m.feature_branches.mel.0.branches.0.1.weight
+*m.feature_branches.mel.0.branches.0.1.bias
+2m.feature_branches.mel.0.branches.0.1.running_mean
+1m.feature_branches.mel.0.branches.0.1.running_var@/m/mel/mel.0/branches.0/branches.0.1/BatchNormalization_output_07/m/mel/mel.0/branches.0/branches.0.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.0/branches.0/branches.0.1/BatchNormalization_output_02/m/mel/mel.0/branches.0/branches.0.2/Relu_output_0)/m/mel/mel.0/branches.0/branches.0.2/Relu"Relu
+╤
+2/m/mel/mel.0/branches.0/branches.0.2/Relu_output_0
+,m.feature_branches.mel.0.branches.0.3.weight
+*m.feature_branches.mel.0.branches.0.3.bias2/m/mel/mel.0/branches.0/branches.0.3/Conv_output_0)/m/mel/mel.0/branches.0/branches.0.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+┴
+2/m/mel/mel.0/branches.0/branches.0.3/Conv_output_0
+,m.feature_branches.mel.0.branches.0.4.weight
+*m.feature_branches.mel.0.branches.0.4.bias
+2m.feature_branches.mel.0.branches.0.4.running_mean
+1m.feature_branches.mel.0.branches.0.4.running_var@/m/mel/mel.0/branches.0/branches.0.4/BatchNormalization_output_07/m/mel/mel.0/branches.0/branches.0.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.0/branches.0/branches.0.4/BatchNormalization_output_02/m/mel/mel.0/branches.0/branches.0.5/Relu_output_0)/m/mel/mel.0/branches.0/branches.0.5/Relu"Relu
+в
+mel
+,m.feature_branches.mel.0.branches.1.0.weight
+*m.feature_branches.mel.0.branches.1.0.bias2/m/mel/mel.0/branches.1/branches.1.0/Conv_output_0)/m/mel/mel.0/branches.1/branches.1.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+┴
+2/m/mel/mel.0/branches.1/branches.1.0/Conv_output_0
+,m.feature_branches.mel.0.branches.1.1.weight
+*m.feature_branches.mel.0.branches.1.1.bias
+2m.feature_branches.mel.0.branches.1.1.running_mean
+1m.feature_branches.mel.0.branches.1.1.running_var@/m/mel/mel.0/branches.1/branches.1.1/BatchNormalization_output_07/m/mel/mel.0/branches.1/branches.1.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.0/branches.1/branches.1.1/BatchNormalization_output_02/m/mel/mel.0/branches.1/branches.1.2/Relu_output_0)/m/mel/mel.0/branches.1/branches.1.2/Relu"Relu
+╤
+2/m/mel/mel.0/branches.1/branches.1.2/Relu_output_0
+,m.feature_branches.mel.0.branches.1.3.weight
+*m.feature_branches.mel.0.branches.1.3.bias2/m/mel/mel.0/branches.1/branches.1.3/Conv_output_0)/m/mel/mel.0/branches.1/branches.1.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+┴
+2/m/mel/mel.0/branches.1/branches.1.3/Conv_output_0
+,m.feature_branches.mel.0.branches.1.4.weight
+*m.feature_branches.mel.0.branches.1.4.bias
+2m.feature_branches.mel.0.branches.1.4.running_mean
+1m.feature_branches.mel.0.branches.1.4.running_var@/m/mel/mel.0/branches.1/branches.1.4/BatchNormalization_output_07/m/mel/mel.0/branches.1/branches.1.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.0/branches.1/branches.1.4/BatchNormalization_output_02/m/mel/mel.0/branches.1/branches.1.5/Relu_output_0)/m/mel/mel.0/branches.1/branches.1.5/Relu"Relu
+в
+mel
+,m.feature_branches.mel.0.branches.2.0.weight
+*m.feature_branches.mel.0.branches.2.0.bias2/m/mel/mel.0/branches.2/branches.2.0/Conv_output_0)/m/mel/mel.0/branches.2/branches.2.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@	а*
+pads@ @@ @а*
+strides@@а
+┴
+2/m/mel/mel.0/branches.2/branches.2.0/Conv_output_0
+,m.feature_branches.mel.0.branches.2.1.weight
+*m.feature_branches.mel.0.branches.2.1.bias
+2m.feature_branches.mel.0.branches.2.1.running_mean
+1m.feature_branches.mel.0.branches.2.1.running_var@/m/mel/mel.0/branches.2/branches.2.1/BatchNormalization_output_07/m/mel/mel.0/branches.2/branches.2.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.0/branches.2/branches.2.1/BatchNormalization_output_02/m/mel/mel.0/branches.2/branches.2.2/Relu_output_0)/m/mel/mel.0/branches.2/branches.2.2/Relu"Relu
+╤
+2/m/mel/mel.0/branches.2/branches.2.2/Relu_output_0
+,m.feature_branches.mel.0.branches.2.3.weight
+*m.feature_branches.mel.0.branches.2.3.bias2/m/mel/mel.0/branches.2/branches.2.3/Conv_output_0)/m/mel/mel.0/branches.2/branches.2.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@	а*
+pads@ @@ @а*
+strides@@а
+┴
+2/m/mel/mel.0/branches.2/branches.2.3/Conv_output_0
+,m.feature_branches.mel.0.branches.2.4.weight
+*m.feature_branches.mel.0.branches.2.4.bias
+2m.feature_branches.mel.0.branches.2.4.running_mean
+1m.feature_branches.mel.0.branches.2.4.running_var@/m/mel/mel.0/branches.2/branches.2.4/BatchNormalization_output_07/m/mel/mel.0/branches.2/branches.2.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.0/branches.2/branches.2.4/BatchNormalization_output_02/m/mel/mel.0/branches.2/branches.2.5/Relu_output_0)/m/mel/mel.0/branches.2/branches.2.5/Relu"Relu
+ф
+2/m/mel/mel.0/branches.0/branches.0.5/Relu_output_0
+2/m/mel/mel.0/branches.1/branches.1.5/Relu_output_0
+2/m/mel/mel.0/branches.2/branches.2.5/Relu_output_0/m/mel/mel.0/Concat_output_0/m/mel/mel.0/Concat"Concat*
+axisа
+г
+/m/mel/mel.0/Concat_output_0
+(m.feature_branches.mel.0.fusion.0.weight
+&m.feature_branches.mel.0.fusion.0.bias*/m/mel/mel.0/fusion/fusion.0/Conv_output_0!/m/mel/mel.0/fusion/fusion.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@ @ @ @ а*
+strides@@а
+Щ
+*/m/mel/mel.0/fusion/fusion.0/Conv_output_0
+(m.feature_branches.mel.0.fusion.1.weight
+&m.feature_branches.mel.0.fusion.1.bias
+.m.feature_branches.mel.0.fusion.1.running_mean
+-m.feature_branches.mel.0.fusion.1.running_var8/m/mel/mel.0/fusion/fusion.1/BatchNormalization_output_0//m/mel/mel.0/fusion/fusion.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+П
+8/m/mel/mel.0/fusion/fusion.1/BatchNormalization_output_0*/m/mel/mel.0/fusion/fusion.2/Relu_output_0!/m/mel/mel.0/fusion/fusion.2/Relu"Relu
+j
+*/m/mel/mel.0/fusion/fusion.2/Relu_output_0/m/mel/mel.0/se/Shape_output_0/m/mel/mel.0/se/Shape"Shape
+a!/m/mel/mel.0/se/Constant_output_0/m/mel/mel.0/se/Constant"Constant*
+value*J        а
+С
+/m/mel/mel.0/se/Shape_output_0
+!/m/mel/mel.0/se/Constant_output_0/m/mel/mel.0/se/Gather_output_0/m/mel/mel.0/se/Gather"Gather*
+axis а
+n
+*/m/mel/mel.0/fusion/fusion.2/Relu_output_0 /m/mel/mel.0/se/Shape_1_output_0/m/mel/mel.0/se/Shape_1"Shape
+e#/m/mel/mel.0/se/Constant_1_output_0/m/mel/mel.0/se/Constant_1"Constant*
+value*J       а
+Щ
+ /m/mel/mel.0/se/Shape_1_output_0
+#/m/mel/mel.0/se/Constant_1_output_0!/m/mel/mel.0/se/Gather_1_output_0/m/mel/mel.0/se/Gather_1"Gather*
+axis а
+а
+*/m/mel/mel.0/fusion/fusion.2/Relu_output_03/m/mel/mel.0/se/avg_pool/GlobalAveragePool_output_0*/m/mel/mel.0/se/avg_pool/GlobalAveragePool"GlobalAveragePool
+Ionnx::Unsqueeze_529Constant_247"Constant*
+value*J        а
+А
+/m/mel/mel.0/se/Gather_output_0
+onnx::Unsqueeze_529"/m/mel/mel.0/se/Unsqueeze_output_0/m/mel/mel.0/se/Unsqueeze"	Unsqueeze
+Ionnx::Unsqueeze_531Constant_249"Constant*
+value*J        а
+Ж
+!/m/mel/mel.0/se/Gather_1_output_0
+onnx::Unsqueeze_531$/m/mel/mel.0/se/Unsqueeze_1_output_0/m/mel/mel.0/se/Unsqueeze_1"	Unsqueeze
+Ш
+"/m/mel/mel.0/se/Unsqueeze_output_0
+$/m/mel/mel.0/se/Unsqueeze_1_output_0/m/mel/mel.0/se/Concat_output_0/m/mel/mel.0/se/Concat"Concat*
+axis а
+м
+3/m/mel/mel.0/se/avg_pool/GlobalAveragePool_output_0
+/m/mel/mel.0/se/Concat_output_0 /m/mel/mel.0/se/Reshape_output_0/m/mel/mel.0/se/Reshape"Reshape*
+	allowzero а
+Т
+'m.feature_branches.mel.0.se.fc.0.weight*/m/mel/mel.0/se/fc/fc.0/Transpose_output_0!/m/mel/mel.0/se/fc/fc.0/Transpose"	Transpose*
+perm@@ а
+Я
+ /m/mel/mel.0/se/Reshape_output_0
+*/m/mel/mel.0/se/fc/fc.0/Transpose_output_0'/m/mel/mel.0/se/fc/fc.0/MatMul_output_0/m/mel/mel.0/se/fc/fc.0/MatMul"MatMul
+t
+'/m/mel/mel.0/se/fc/fc.0/MatMul_output_0%/m/mel/mel.0/se/fc/fc.1/Relu_output_0/m/mel/mel.0/se/fc/fc.1/Relu"Relu
+Т
+'m.feature_branches.mel.0.se.fc.2.weight*/m/mel/mel.0/se/fc/fc.2/Transpose_output_0!/m/mel/mel.0/se/fc/fc.2/Transpose"	Transpose*
+perm@@ а
+д
+%/m/mel/mel.0/se/fc/fc.1/Relu_output_0
+*/m/mel/mel.0/se/fc/fc.2/Transpose_output_0'/m/mel/mel.0/se/fc/fc.2/MatMul_output_0/m/mel/mel.0/se/fc/fc.2/MatMul"MatMul
+}
+'/m/mel/mel.0/se/fc/fc.2/MatMul_output_0(/m/mel/mel.0/se/fc/fc.3/Sigmoid_output_0/m/mel/mel.0/se/fc/fc.3/Sigmoid"Sigmoid
+Ionnx::Unsqueeze_541Constant_259"Constant*
+value*J        а
+Д
+/m/mel/mel.0/se/Gather_output_0
+onnx::Unsqueeze_541$/m/mel/mel.0/se/Unsqueeze_2_output_0/m/mel/mel.0/se/Unsqueeze_2"	Unsqueeze
+Ionnx::Unsqueeze_543Constant_261"Constant*
+value*J        а
+Ж
+!/m/mel/mel.0/se/Gather_1_output_0
+onnx::Unsqueeze_543$/m/mel/mel.0/se/Unsqueeze_3_output_0/m/mel/mel.0/se/Unsqueeze_3"	Unsqueeze
+Ionnx::Unsqueeze_545Constant_263"Constant*
+value*J        а
+Э
+8/m/hcqt/hcqt.0/branches.0/branches.0.0/Constant_output_0
+onnx::Unsqueeze_545$/m/mel/mel.0/se/Unsqueeze_4_output_0/m/mel/mel.0/se/Unsqueeze_4"	Unsqueeze
+Ionnx::Unsqueeze_547Constant_265"Constant*
+value*J        а
+Э
+8/m/hcqt/hcqt.0/branches.0/branches.0.0/Constant_output_0
+onnx::Unsqueeze_547$/m/mel/mel.0/se/Unsqueeze_5_output_0/m/mel/mel.0/se/Unsqueeze_5"	Unsqueeze
+ъ
+$/m/mel/mel.0/se/Unsqueeze_2_output_0
+$/m/mel/mel.0/se/Unsqueeze_3_output_0
+$/m/mel/mel.0/se/Unsqueeze_4_output_0
+$/m/mel/mel.0/se/Unsqueeze_5_output_0!/m/mel/mel.0/se/Concat_1_output_0/m/mel/mel.0/se/Concat_1"Concat*
+axis а
+з
+(/m/mel/mel.0/se/fc/fc.3/Sigmoid_output_0
+!/m/mel/mel.0/se/Concat_1_output_0"/m/mel/mel.0/se/Reshape_1_output_0/m/mel/mel.0/se/Reshape_1"Reshape*
+	allowzero а
+n
+*/m/mel/mel.0/fusion/fusion.2/Relu_output_0 /m/mel/mel.0/se/Shape_2_output_0/m/mel/mel.0/se/Shape_2"Shape
+З
+"/m/mel/mel.0/se/Reshape_1_output_0
+ /m/mel/mel.0/se/Shape_2_output_0/m/mel/mel.0/se/Expand_output_0/m/mel/mel.0/se/Expand"Expand
+Е
+*/m/mel/mel.0/fusion/fusion.2/Relu_output_0
+/m/mel/mel.0/se/Expand_output_0/m/mel/mel.0/se/Mul_output_0/m/mel/mel.0/se/Mul"Mul
+╚
+/m/mel/mel.0/se/Mul_output_0"/m/mel/mel.0/pool/MaxPool_output_0/m/mel/mel.0/pool/MaxPool"MaxPool*
+	ceil_mode а*
+	dilations@@а*
+kernel_shape@@а*
+pads@ @ @ @ а*
+strides@@а
+┴
+"/m/mel/mel.0/pool/MaxPool_output_0
+,m.feature_branches.mel.1.branches.0.0.weight
+*m.feature_branches.mel.1.branches.0.0.bias2/m/mel/mel.1/branches.0/branches.0.0/Conv_output_0)/m/mel/mel.1/branches.0/branches.0.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+┴
+2/m/mel/mel.1/branches.0/branches.0.0/Conv_output_0
+,m.feature_branches.mel.1.branches.0.1.weight
+*m.feature_branches.mel.1.branches.0.1.bias
+2m.feature_branches.mel.1.branches.0.1.running_mean
+1m.feature_branches.mel.1.branches.0.1.running_var@/m/mel/mel.1/branches.0/branches.0.1/BatchNormalization_output_07/m/mel/mel.1/branches.0/branches.0.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.1/branches.0/branches.0.1/BatchNormalization_output_02/m/mel/mel.1/branches.0/branches.0.2/Relu_output_0)/m/mel/mel.1/branches.0/branches.0.2/Relu"Relu
+╤
+2/m/mel/mel.1/branches.0/branches.0.2/Relu_output_0
+,m.feature_branches.mel.1.branches.0.3.weight
+*m.feature_branches.mel.1.branches.0.3.bias2/m/mel/mel.1/branches.0/branches.0.3/Conv_output_0)/m/mel/mel.1/branches.0/branches.0.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+┴
+2/m/mel/mel.1/branches.0/branches.0.3/Conv_output_0
+,m.feature_branches.mel.1.branches.0.4.weight
+*m.feature_branches.mel.1.branches.0.4.bias
+2m.feature_branches.mel.1.branches.0.4.running_mean
+1m.feature_branches.mel.1.branches.0.4.running_var@/m/mel/mel.1/branches.0/branches.0.4/BatchNormalization_output_07/m/mel/mel.1/branches.0/branches.0.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.1/branches.0/branches.0.4/BatchNormalization_output_02/m/mel/mel.1/branches.0/branches.0.5/Relu_output_0)/m/mel/mel.1/branches.0/branches.0.5/Relu"Relu
+┴
+"/m/mel/mel.0/pool/MaxPool_output_0
+,m.feature_branches.mel.1.branches.1.0.weight
+*m.feature_branches.mel.1.branches.1.0.bias2/m/mel/mel.1/branches.1/branches.1.0/Conv_output_0)/m/mel/mel.1/branches.1/branches.1.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+┴
+2/m/mel/mel.1/branches.1/branches.1.0/Conv_output_0
+,m.feature_branches.mel.1.branches.1.1.weight
+*m.feature_branches.mel.1.branches.1.1.bias
+2m.feature_branches.mel.1.branches.1.1.running_mean
+1m.feature_branches.mel.1.branches.1.1.running_var@/m/mel/mel.1/branches.1/branches.1.1/BatchNormalization_output_07/m/mel/mel.1/branches.1/branches.1.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.1/branches.1/branches.1.1/BatchNormalization_output_02/m/mel/mel.1/branches.1/branches.1.2/Relu_output_0)/m/mel/mel.1/branches.1/branches.1.2/Relu"Relu
+╤
+2/m/mel/mel.1/branches.1/branches.1.2/Relu_output_0
+,m.feature_branches.mel.1.branches.1.3.weight
+*m.feature_branches.mel.1.branches.1.3.bias2/m/mel/mel.1/branches.1/branches.1.3/Conv_output_0)/m/mel/mel.1/branches.1/branches.1.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+┴
+2/m/mel/mel.1/branches.1/branches.1.3/Conv_output_0
+,m.feature_branches.mel.1.branches.1.4.weight
+*m.feature_branches.mel.1.branches.1.4.bias
+2m.feature_branches.mel.1.branches.1.4.running_mean
+1m.feature_branches.mel.1.branches.1.4.running_var@/m/mel/mel.1/branches.1/branches.1.4/BatchNormalization_output_07/m/mel/mel.1/branches.1/branches.1.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.1/branches.1/branches.1.4/BatchNormalization_output_02/m/mel/mel.1/branches.1/branches.1.5/Relu_output_0)/m/mel/mel.1/branches.1/branches.1.5/Relu"Relu
+┴
+"/m/mel/mel.0/pool/MaxPool_output_0
+,m.feature_branches.mel.1.branches.2.0.weight
+*m.feature_branches.mel.1.branches.2.0.bias2/m/mel/mel.1/branches.2/branches.2.0/Conv_output_0)/m/mel/mel.1/branches.2/branches.2.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@	а*
+pads@ @@ @а*
+strides@@а
+┴
+2/m/mel/mel.1/branches.2/branches.2.0/Conv_output_0
+,m.feature_branches.mel.1.branches.2.1.weight
+*m.feature_branches.mel.1.branches.2.1.bias
+2m.feature_branches.mel.1.branches.2.1.running_mean
+1m.feature_branches.mel.1.branches.2.1.running_var@/m/mel/mel.1/branches.2/branches.2.1/BatchNormalization_output_07/m/mel/mel.1/branches.2/branches.2.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.1/branches.2/branches.2.1/BatchNormalization_output_02/m/mel/mel.1/branches.2/branches.2.2/Relu_output_0)/m/mel/mel.1/branches.2/branches.2.2/Relu"Relu
+╤
+2/m/mel/mel.1/branches.2/branches.2.2/Relu_output_0
+,m.feature_branches.mel.1.branches.2.3.weight
+*m.feature_branches.mel.1.branches.2.3.bias2/m/mel/mel.1/branches.2/branches.2.3/Conv_output_0)/m/mel/mel.1/branches.2/branches.2.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@	а*
+pads@ @@ @а*
+strides@@а
+┴
+2/m/mel/mel.1/branches.2/branches.2.3/Conv_output_0
+,m.feature_branches.mel.1.branches.2.4.weight
+*m.feature_branches.mel.1.branches.2.4.bias
+2m.feature_branches.mel.1.branches.2.4.running_mean
+1m.feature_branches.mel.1.branches.2.4.running_var@/m/mel/mel.1/branches.2/branches.2.4/BatchNormalization_output_07/m/mel/mel.1/branches.2/branches.2.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.1/branches.2/branches.2.4/BatchNormalization_output_02/m/mel/mel.1/branches.2/branches.2.5/Relu_output_0)/m/mel/mel.1/branches.2/branches.2.5/Relu"Relu
+ф
+2/m/mel/mel.1/branches.0/branches.0.5/Relu_output_0
+2/m/mel/mel.1/branches.1/branches.1.5/Relu_output_0
+2/m/mel/mel.1/branches.2/branches.2.5/Relu_output_0/m/mel/mel.1/Concat_output_0/m/mel/mel.1/Concat"Concat*
+axisа
+г
+/m/mel/mel.1/Concat_output_0
+(m.feature_branches.mel.1.fusion.0.weight
+&m.feature_branches.mel.1.fusion.0.bias*/m/mel/mel.1/fusion/fusion.0/Conv_output_0!/m/mel/mel.1/fusion/fusion.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@ @ @ @ а*
+strides@@а
+Щ
+*/m/mel/mel.1/fusion/fusion.0/Conv_output_0
+(m.feature_branches.mel.1.fusion.1.weight
+&m.feature_branches.mel.1.fusion.1.bias
+.m.feature_branches.mel.1.fusion.1.running_mean
+-m.feature_branches.mel.1.fusion.1.running_var8/m/mel/mel.1/fusion/fusion.1/BatchNormalization_output_0//m/mel/mel.1/fusion/fusion.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+П
+8/m/mel/mel.1/fusion/fusion.1/BatchNormalization_output_0*/m/mel/mel.1/fusion/fusion.2/Relu_output_0!/m/mel/mel.1/fusion/fusion.2/Relu"Relu
+j
+*/m/mel/mel.1/fusion/fusion.2/Relu_output_0/m/mel/mel.1/se/Shape_output_0/m/mel/mel.1/se/Shape"Shape
+a!/m/mel/mel.1/se/Constant_output_0/m/mel/mel.1/se/Constant"Constant*
+value*J        а
+С
+/m/mel/mel.1/se/Shape_output_0
+!/m/mel/mel.1/se/Constant_output_0/m/mel/mel.1/se/Gather_output_0/m/mel/mel.1/se/Gather"Gather*
+axis а
+n
+*/m/mel/mel.1/fusion/fusion.2/Relu_output_0 /m/mel/mel.1/se/Shape_1_output_0/m/mel/mel.1/se/Shape_1"Shape
+e#/m/mel/mel.1/se/Constant_1_output_0/m/mel/mel.1/se/Constant_1"Constant*
+value*J       а
+Щ
+ /m/mel/mel.1/se/Shape_1_output_0
+#/m/mel/mel.1/se/Constant_1_output_0!/m/mel/mel.1/se/Gather_1_output_0/m/mel/mel.1/se/Gather_1"Gather*
+axis а
+а
+*/m/mel/mel.1/fusion/fusion.2/Relu_output_03/m/mel/mel.1/se/avg_pool/GlobalAveragePool_output_0*/m/mel/mel.1/se/avg_pool/GlobalAveragePool"GlobalAveragePool
+Ionnx::Unsqueeze_584Constant_302"Constant*
+value*J        а
+А
+/m/mel/mel.1/se/Gather_output_0
+onnx::Unsqueeze_584"/m/mel/mel.1/se/Unsqueeze_output_0/m/mel/mel.1/se/Unsqueeze"	Unsqueeze
+Ionnx::Unsqueeze_586Constant_304"Constant*
+value*J        а
+Ж
+!/m/mel/mel.1/se/Gather_1_output_0
+onnx::Unsqueeze_586$/m/mel/mel.1/se/Unsqueeze_1_output_0/m/mel/mel.1/se/Unsqueeze_1"	Unsqueeze
+Ш
+"/m/mel/mel.1/se/Unsqueeze_output_0
+$/m/mel/mel.1/se/Unsqueeze_1_output_0/m/mel/mel.1/se/Concat_output_0/m/mel/mel.1/se/Concat"Concat*
+axis а
+м
+3/m/mel/mel.1/se/avg_pool/GlobalAveragePool_output_0
+/m/mel/mel.1/se/Concat_output_0 /m/mel/mel.1/se/Reshape_output_0/m/mel/mel.1/se/Reshape"Reshape*
+	allowzero а
+Т
+'m.feature_branches.mel.1.se.fc.0.weight*/m/mel/mel.1/se/fc/fc.0/Transpose_output_0!/m/mel/mel.1/se/fc/fc.0/Transpose"	Transpose*
+perm@@ а
+Я
+ /m/mel/mel.1/se/Reshape_output_0
+*/m/mel/mel.1/se/fc/fc.0/Transpose_output_0'/m/mel/mel.1/se/fc/fc.0/MatMul_output_0/m/mel/mel.1/se/fc/fc.0/MatMul"MatMul
+t
+'/m/mel/mel.1/se/fc/fc.0/MatMul_output_0%/m/mel/mel.1/se/fc/fc.1/Relu_output_0/m/mel/mel.1/se/fc/fc.1/Relu"Relu
+Т
+'m.feature_branches.mel.1.se.fc.2.weight*/m/mel/mel.1/se/fc/fc.2/Transpose_output_0!/m/mel/mel.1/se/fc/fc.2/Transpose"	Transpose*
+perm@@ а
+д
+%/m/mel/mel.1/se/fc/fc.1/Relu_output_0
+*/m/mel/mel.1/se/fc/fc.2/Transpose_output_0'/m/mel/mel.1/se/fc/fc.2/MatMul_output_0/m/mel/mel.1/se/fc/fc.2/MatMul"MatMul
+}
+'/m/mel/mel.1/se/fc/fc.2/MatMul_output_0(/m/mel/mel.1/se/fc/fc.3/Sigmoid_output_0/m/mel/mel.1/se/fc/fc.3/Sigmoid"Sigmoid
+Ionnx::Unsqueeze_596Constant_314"Constant*
+value*J        а
+Д
+/m/mel/mel.1/se/Gather_output_0
+onnx::Unsqueeze_596$/m/mel/mel.1/se/Unsqueeze_2_output_0/m/mel/mel.1/se/Unsqueeze_2"	Unsqueeze
+Ionnx::Unsqueeze_598Constant_316"Constant*
+value*J        а
+Ж
+!/m/mel/mel.1/se/Gather_1_output_0
+onnx::Unsqueeze_598$/m/mel/mel.1/se/Unsqueeze_3_output_0/m/mel/mel.1/se/Unsqueeze_3"	Unsqueeze
+Ionnx::Unsqueeze_600Constant_318"Constant*
+value*J        а
+Э
+8/m/hcqt/hcqt.0/branches.0/branches.0.0/Constant_output_0
+onnx::Unsqueeze_600$/m/mel/mel.1/se/Unsqueeze_4_output_0/m/mel/mel.1/se/Unsqueeze_4"	Unsqueeze
+Ionnx::Unsqueeze_602Constant_320"Constant*
+value*J        а
+Э
+8/m/hcqt/hcqt.0/branches.0/branches.0.0/Constant_output_0
+onnx::Unsqueeze_602$/m/mel/mel.1/se/Unsqueeze_5_output_0/m/mel/mel.1/se/Unsqueeze_5"	Unsqueeze
+ъ
+$/m/mel/mel.1/se/Unsqueeze_2_output_0
+$/m/mel/mel.1/se/Unsqueeze_3_output_0
+$/m/mel/mel.1/se/Unsqueeze_4_output_0
+$/m/mel/mel.1/se/Unsqueeze_5_output_0!/m/mel/mel.1/se/Concat_1_output_0/m/mel/mel.1/se/Concat_1"Concat*
+axis а
+з
+(/m/mel/mel.1/se/fc/fc.3/Sigmoid_output_0
+!/m/mel/mel.1/se/Concat_1_output_0"/m/mel/mel.1/se/Reshape_1_output_0/m/mel/mel.1/se/Reshape_1"Reshape*
+	allowzero а
+n
+*/m/mel/mel.1/fusion/fusion.2/Relu_output_0 /m/mel/mel.1/se/Shape_2_output_0/m/mel/mel.1/se/Shape_2"Shape
+З
+"/m/mel/mel.1/se/Reshape_1_output_0
+ /m/mel/mel.1/se/Shape_2_output_0/m/mel/mel.1/se/Expand_output_0/m/mel/mel.1/se/Expand"Expand
+Е
+*/m/mel/mel.1/fusion/fusion.2/Relu_output_0
+/m/mel/mel.1/se/Expand_output_0/m/mel/mel.1/se/Mul_output_0/m/mel/mel.1/se/Mul"Mul
+╚
+/m/mel/mel.1/se/Mul_output_0"/m/mel/mel.1/pool/MaxPool_output_0/m/mel/mel.1/pool/MaxPool"MaxPool*
+	ceil_mode а*
+	dilations@@а*
+kernel_shape@@а*
+pads@ @ @ @ а*
+strides@@а
+┴
+"/m/mel/mel.1/pool/MaxPool_output_0
+,m.feature_branches.mel.2.branches.0.0.weight
+*m.feature_branches.mel.2.branches.0.0.bias2/m/mel/mel.2/branches.0/branches.0.0/Conv_output_0)/m/mel/mel.2/branches.0/branches.0.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+┴
+2/m/mel/mel.2/branches.0/branches.0.0/Conv_output_0
+,m.feature_branches.mel.2.branches.0.1.weight
+*m.feature_branches.mel.2.branches.0.1.bias
+2m.feature_branches.mel.2.branches.0.1.running_mean
+1m.feature_branches.mel.2.branches.0.1.running_var@/m/mel/mel.2/branches.0/branches.0.1/BatchNormalization_output_07/m/mel/mel.2/branches.0/branches.0.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.2/branches.0/branches.0.1/BatchNormalization_output_02/m/mel/mel.2/branches.0/branches.0.2/Relu_output_0)/m/mel/mel.2/branches.0/branches.0.2/Relu"Relu
+╤
+2/m/mel/mel.2/branches.0/branches.0.2/Relu_output_0
+,m.feature_branches.mel.2.branches.0.3.weight
+*m.feature_branches.mel.2.branches.0.3.bias2/m/mel/mel.2/branches.0/branches.0.3/Conv_output_0)/m/mel/mel.2/branches.0/branches.0.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+┴
+2/m/mel/mel.2/branches.0/branches.0.3/Conv_output_0
+,m.feature_branches.mel.2.branches.0.4.weight
+*m.feature_branches.mel.2.branches.0.4.bias
+2m.feature_branches.mel.2.branches.0.4.running_mean
+1m.feature_branches.mel.2.branches.0.4.running_var@/m/mel/mel.2/branches.0/branches.0.4/BatchNormalization_output_07/m/mel/mel.2/branches.0/branches.0.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.2/branches.0/branches.0.4/BatchNormalization_output_02/m/mel/mel.2/branches.0/branches.0.5/Relu_output_0)/m/mel/mel.2/branches.0/branches.0.5/Relu"Relu
+┴
+"/m/mel/mel.1/pool/MaxPool_output_0
+,m.feature_branches.mel.2.branches.1.0.weight
+*m.feature_branches.mel.2.branches.1.0.bias2/m/mel/mel.2/branches.1/branches.1.0/Conv_output_0)/m/mel/mel.2/branches.1/branches.1.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+┴
+2/m/mel/mel.2/branches.1/branches.1.0/Conv_output_0
+,m.feature_branches.mel.2.branches.1.1.weight
+*m.feature_branches.mel.2.branches.1.1.bias
+2m.feature_branches.mel.2.branches.1.1.running_mean
+1m.feature_branches.mel.2.branches.1.1.running_var@/m/mel/mel.2/branches.1/branches.1.1/BatchNormalization_output_07/m/mel/mel.2/branches.1/branches.1.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.2/branches.1/branches.1.1/BatchNormalization_output_02/m/mel/mel.2/branches.1/branches.1.2/Relu_output_0)/m/mel/mel.2/branches.1/branches.1.2/Relu"Relu
+╤
+2/m/mel/mel.2/branches.1/branches.1.2/Relu_output_0
+,m.feature_branches.mel.2.branches.1.3.weight
+*m.feature_branches.mel.2.branches.1.3.bias2/m/mel/mel.2/branches.1/branches.1.3/Conv_output_0)/m/mel/mel.2/branches.1/branches.1.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@@@@а*
+strides@@а
+┴
+2/m/mel/mel.2/branches.1/branches.1.3/Conv_output_0
+,m.feature_branches.mel.2.branches.1.4.weight
+*m.feature_branches.mel.2.branches.1.4.bias
+2m.feature_branches.mel.2.branches.1.4.running_mean
+1m.feature_branches.mel.2.branches.1.4.running_var@/m/mel/mel.2/branches.1/branches.1.4/BatchNormalization_output_07/m/mel/mel.2/branches.1/branches.1.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.2/branches.1/branches.1.4/BatchNormalization_output_02/m/mel/mel.2/branches.1/branches.1.5/Relu_output_0)/m/mel/mel.2/branches.1/branches.1.5/Relu"Relu
+┴
+"/m/mel/mel.1/pool/MaxPool_output_0
+,m.feature_branches.mel.2.branches.2.0.weight
+*m.feature_branches.mel.2.branches.2.0.bias2/m/mel/mel.2/branches.2/branches.2.0/Conv_output_0)/m/mel/mel.2/branches.2/branches.2.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@	а*
+pads@ @@ @а*
+strides@@а
+┴
+2/m/mel/mel.2/branches.2/branches.2.0/Conv_output_0
+,m.feature_branches.mel.2.branches.2.1.weight
+*m.feature_branches.mel.2.branches.2.1.bias
+2m.feature_branches.mel.2.branches.2.1.running_mean
+1m.feature_branches.mel.2.branches.2.1.running_var@/m/mel/mel.2/branches.2/branches.2.1/BatchNormalization_output_07/m/mel/mel.2/branches.2/branches.2.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.2/branches.2/branches.2.1/BatchNormalization_output_02/m/mel/mel.2/branches.2/branches.2.2/Relu_output_0)/m/mel/mel.2/branches.2/branches.2.2/Relu"Relu
+╤
+2/m/mel/mel.2/branches.2/branches.2.2/Relu_output_0
+,m.feature_branches.mel.2.branches.2.3.weight
+*m.feature_branches.mel.2.branches.2.3.bias2/m/mel/mel.2/branches.2/branches.2.3/Conv_output_0)/m/mel/mel.2/branches.2/branches.2.3/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@	а*
+pads@ @@ @а*
+strides@@а
+┴
+2/m/mel/mel.2/branches.2/branches.2.3/Conv_output_0
+,m.feature_branches.mel.2.branches.2.4.weight
+*m.feature_branches.mel.2.branches.2.4.bias
+2m.feature_branches.mel.2.branches.2.4.running_mean
+1m.feature_branches.mel.2.branches.2.4.running_var@/m/mel/mel.2/branches.2/branches.2.4/BatchNormalization_output_07/m/mel/mel.2/branches.2/branches.2.4/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+з
+@/m/mel/mel.2/branches.2/branches.2.4/BatchNormalization_output_02/m/mel/mel.2/branches.2/branches.2.5/Relu_output_0)/m/mel/mel.2/branches.2/branches.2.5/Relu"Relu
+ф
+2/m/mel/mel.2/branches.0/branches.0.5/Relu_output_0
+2/m/mel/mel.2/branches.1/branches.1.5/Relu_output_0
+2/m/mel/mel.2/branches.2/branches.2.5/Relu_output_0/m/mel/mel.2/Concat_output_0/m/mel/mel.2/Concat"Concat*
+axisа
+г
+/m/mel/mel.2/Concat_output_0
+(m.feature_branches.mel.2.fusion.0.weight
+&m.feature_branches.mel.2.fusion.0.bias*/m/mel/mel.2/fusion/fusion.0/Conv_output_0!/m/mel/mel.2/fusion/fusion.0/Conv"Conv*
+	dilations@@а*
+groupа*
+kernel_shape@@а*
+pads@ @ @ @ а*
+strides@@а
+Щ
+*/m/mel/mel.2/fusion/fusion.0/Conv_output_0
+(m.feature_branches.mel.2.fusion.1.weight
+&m.feature_branches.mel.2.fusion.1.bias
+.m.feature_branches.mel.2.fusion.1.running_mean
+-m.feature_branches.mel.2.fusion.1.running_var8/m/mel/mel.2/fusion/fusion.1/BatchNormalization_output_0//m/mel/mel.2/fusion/fusion.1/BatchNormalization"BatchNormalization*
+epsilonм┼'7а*
+momentumfff?а*
+training_mode а
+П
+8/m/mel/mel.2/fusion/fusion.1/BatchNormalization_output_0*/m/mel/mel.2/fusion/fusion.2/Relu_output_0!/m/mel/mel.2/fusion/fusion.2/Relu"Relu
+j
+*/m/mel/mel.2/fusion/fusion.2/Relu_output_0/m/mel/mel.2/se/Shape_output_0/m/mel/mel.2/se/Shape"Shape
+a!/m/mel/mel.2/se/Constant_output_0/m/mel/mel.2/se/Constant"Constant*
+value*J        а
+С
+/m/mel/mel.2/se/Shape_output_0
+!/m/mel/mel.2/se/Constant_output_0/m/mel/mel.2/se/Gather_output_0/m/mel/mel.2/se/Gather"Gather*
+axis а
+n
+*/m/mel/mel.2/fusion/fusion.2/Relu_output_0 /m/mel/mel.2/se/Shape_1_output_0/m/mel/mel.2/se/Shape_1"Shape
+e#/m/mel/mel.2/se/Constant_1_output_0/m/mel/mel.2/se/Constant_1"Constant*
+value*J       а
+Щ
+ /m/mel/mel.2/se/Shape_1_output_0
+#/m/mel/mel.2/se/Constant_1_output_0!/m/mel/mel.2/se/Gather_1_output_0/m/mel/mel.2/se/Gather_1"Gather*
+axis а
+а
+*/m/mel/mel.2/fusion/fusion.2/Relu_output_03/m/mel/mel.2/se/avg_pool/GlobalAveragePool_output_0*/m/mel/mel.2/se/avg_pool/GlobalAveragePool"GlobalAveragePool
+Ionnx::Unsqueeze_639Constant_357"Constant*
+value*J        а
+А
+/m/mel/mel.2/se/Gather_output_0
+onnx::Unsqueeze_639"/m/mel/mel.2/se/Unsqueeze_output_0/m/mel/mel.2/se/Unsqueeze"	Unsqueeze
+Ionnx::Unsqueeze_641Constant_359"Constant*
+value*J        а
+Ж
+!/m/mel/mel.2/se/Gather_1_output_0
+onnx::Unsqueeze_641$/m/mel/mel.2/se/Unsqueeze_1_output_0/m/mel/mel.2/se/Unsqueeze_1"	Unsqueeze
+Ш
+"/m/mel/mel.2/se/Unsqueeze_output_0
+$/m/mel/mel.2/se/Unsqueeze_1_output_0/m/mel/mel.2/se/Concat_output_0/m/mel/mel.2/se/Concat"Concat*
+axis а
+м
+3/m/mel/mel.2/se/avg_pool/GlobalAveragePool_output_0
+/m/mel/mel.2/se/Concat_output_0 /m/mel/mel.2/se/Reshape_output_0/m/mel/mel.2/se/Reshape"Reshape*
+	allowzero а
+Т
+'m.feature_branches.mel.2.se.fc.0.weight*/m/mel/mel.2/se/fc/fc.0/Transpose_output_0!/m/mel/mel.2/se/fc/fc.0/Transpose"	Transpose*
+perm@@ а
+Я
+ /m/mel/mel.2/se/Reshape_output_0
+*/m/mel/mel.2/se/fc/fc.0/Transpose_output_0'/m/mel/mel.2/se/fc/fc.0/MatMul_output_0/m/mel/mel.2/se/fc/fc.0/MatMul"MatMul
+t
+'/m/mel/mel.2/se/fc/fc.0/MatMul_output_0%/m/mel/mel.2/se/fc/fc.1/Relu_output_0/m/mel/mel.2/se/fc/fc.1/Relu"Relu
+Т
+'m.feature_branches.mel.2.se.fc.2.weight*/m/mel/mel.2/se/fc/fc.2/Transpose_output_0!/m/mel/mel.2/se/fc/fc.2/Transpose"	Transpose*
+perm@@ а
+д
+%/m/mel/mel.2/se/fc/fc.1/Relu_output_0
+*/m/mel/mel.2/se/fc/fc.2/Transpose_output_0'/m/mel/mel.2/se/fc/fc.2/MatMul_output_0/m/mel/mel.2/se/fc/fc.2/MatMul"MatMul
+}
+'/m/mel/mel.2/se/fc/fc.2/MatMul_output_0(/m/mel/mel.2/se/fc/fc.3/Sigmoid_output_0/m/mel/mel.2/se/fc/fc.3/Sigmoid"Sigmoid
+Ionnx::Unsqueeze_651Constant_369"Constant*
+value*J        а
+Д
+/m/mel/mel.2/se/Gather_output_0
+onnx::Unsqueeze_651$/m/mel/mel.2/se/Unsqueeze_2_output_0/m/mel/mel.2/se/Unsqueeze_2"	Unsqueeze
+Ionnx::Unsqueeze_653Constant_371"Constant*
+value*J        а
+Ж
+!/m/mel/mel.2/se/Gather_1_output_0
+onnx::Unsqueeze_653$/m/mel/mel.2/se/Unsqueeze_3_output_0/m/mel/mel.2/se/Unsqueeze_3"	Unsqueeze
+Ionnx::Unsqueeze_655Constant_373"Constant*
+value*J        а
+Э
+8/m/hcqt/hcqt.0/branches.0/branches.0.0/Constant_output_0
+onnx::Unsqueeze_655$/m/mel/mel.2/se/Unsqueeze_4_output_0/m/mel/mel.2/se/Unsqueeze_4"	Unsqueeze
+Ionnx::Unsqueeze_657Constant_375"Constant*
+value*J        а
+Э
+8/m/hcqt/hcqt.0/branches.0/branches.0.0/Constant_output_0
+onnx::Unsqueeze_657$/m/mel/mel.2/se/Unsqueeze_5_output_0/m/mel/mel.2/se/Unsqueeze_5"	Unsqueeze
+ъ
+$/m/mel/mel.2/se/Unsqueeze_2_output_0
+$/m/mel/mel.2/se/Unsqueeze_3_output_0
+$/m/mel/mel.2/se/Unsqueeze_4_output_0
+$/m/mel/mel.2/se/Unsqueeze_5_output_0!/m/mel/mel.2/se/Concat_1_output_0/m/mel/mel.2/se/Concat_1"Concat*
+axis а
+з
+(/m/mel/mel.2/se/fc/fc.3/Sigmoid_output_0
+!/m/mel/mel.2/se/Concat_1_output_0"/m/mel/mel.2/se/Reshape_1_output_0/m/mel/mel.2/se/Reshape_1"Reshape*
+	allowzero а
+n
+*/m/mel/mel.2/fusion/fusion.2/Relu_output_0 /m/mel/mel.2/se/Shape_2_output_0/m/mel/mel.2/se/Shape_2"Shape
+З
+"/m/mel/mel.2/se/Reshape_1_output_0
+ /m/mel/mel.2/se/Shape_2_output_0/m/mel/mel.2/se/Expand_output_0/m/mel/mel.2/se/Expand"Expand
+Е
+*/m/mel/mel.2/fusion/fusion.2/Relu_output_0
+/m/mel/mel.2/se/Expand_output_0/m/mel/mel.2/se/Mul_output_0/m/mel/mel.2/se/Mul"Mul
+╚
+/m/mel/mel.2/se/Mul_output_0"/m/mel/mel.2/pool/MaxPool_output_0/m/mel/mel.2/pool/MaxPool"MaxPool*
+	ceil_mode а*
+	dilations@@а*
+kernel_shape@@а*
+pads@ @ @ @ а*
+strides@@а
+_
+"/m/mel/mel.2/pool/MaxPool_output_0/m/Flatten_1_output_0/m/Flatten_1"Flatten*
+axisа
+в
+/m/Flatten_1_output_0
+m.projections.mel.weight
+m.projections.mel.bias/m/mel/Gemm_output_0/m/mel/Gemm"Gemm*
+alpha  А?а*
+beta  А?а*
+transBа
+a
+/m/hcqt/Gemm_output_0
+/m/mel/Gemm_output_0/m/Concat_output_0	/m/Concat"Concat*
+axisа
+═
+/m/Concat_output_0
+m.heads.multipitch.0.weight
+m.heads.multipitch.0.bias(/m/multipitch/multipitch.0/Gemm_output_0/m/multipitch/multipitch.0/Gemm"Gemm*
+alpha  А?а*
+beta  А?а*
+transBа
+{
+(/m/multipitch/multipitch.0/Gemm_output_0(/m/multipitch/multipitch.1/Relu_output_0/m/multipitch/multipitch.1/Relu"Relu
+у
+(/m/multipitch/multipitch.1/Relu_output_0
+m.heads.multipitch.3.weight
+m.heads.multipitch.3.bias(/m/multipitch/multipitch.3/Gemm_output_0/m/multipitch/multipitch.3/Gemm"Gemm*
+alpha  А?а*
+beta  А?а*
+transBа
+T
+(/m/multipitch/multipitch.3/Gemm_output_0/m/Sigmoid_output_0
+/m/Sigmoid"Sigmoid
+▀
+/m/Concat_output_0
+m.heads.hand_position.0.weight
+m.heads.hand_position.0.bias./m/hand_position/hand_position.0/Gemm_output_0%/m/hand_position/hand_position.0/Gemm"Gemm*
+alpha  А?а*
+beta  А?а*
+transBа
+Н
+./m/hand_position/hand_position.0/Gemm_output_0./m/hand_position/hand_position.1/Relu_output_0%/m/hand_position/hand_position.1/Relu"Relu
+√
+./m/hand_position/hand_position.1/Relu_output_0
+m.heads.hand_position.3.weight
+m.heads.hand_position.3.bias./m/hand_position/hand_position.3/Gemm_output_0%/m/hand_position/hand_position.3/Gemm"Gemm*
+alpha  А?а*
+beta  А?а*
+transBа
+g
+./m/hand_position/hand_position.3/Gemm_output_0/m/Softmax_output_0
+/m/Softmax"Softmax*
+axisа
+ы
+/m/Concat_output_0
+ m.heads.string_activity.0.weight
+m.heads.string_activity.0.bias2/m/string_activity/string_activity.0/Gemm_output_0)/m/string_activity/string_activity.0/Gemm"Gemm*
+alpha  А?а*
+beta  А?а*
+transBа
+Щ
+2/m/string_activity/string_activity.0/Gemm_output_02/m/string_activity/string_activity.1/Relu_output_0)/m/string_activity/string_activity.1/Relu"Relu
+Л
+2/m/string_activity/string_activity.1/Relu_output_0
+ m.heads.string_activity.3.weight
+m.heads.string_activity.3.bias2/m/string_activity/string_activity.3/Gemm_output_0)/m/string_activity/string_activity.3/Gemm"Gemm*
+alpha  А?а*
+beta  А?а*
+transBа
+b
+2/m/string_activity/string_activity.3/Gemm_output_0/m/Sigmoid_1_output_0/m/Sigmoid_1"Sigmoid
+╙
+/m/Concat_output_0
+m.heads.pitch_class.0.weight
+m.heads.pitch_class.0.bias*/m/pitch_class/pitch_class.0/Gemm_output_0!/m/pitch_class/pitch_class.0/Gemm"Gemm*
+alpha  А?а*
+beta  А?а*
+transBа
+Б
+*/m/pitch_class/pitch_class.0/Gemm_output_0*/m/pitch_class/pitch_class.1/Relu_output_0!/m/pitch_class/pitch_class.1/Relu"Relu
+ы
+*/m/pitch_class/pitch_class.1/Relu_output_0
+m.heads.pitch_class.3.weight
+m.heads.pitch_class.3.bias*/m/pitch_class/pitch_class.3/Gemm_output_0!/m/pitch_class/pitch_class.3/Gemm"Gemm*
+alpha  А?а*
+beta  А?а*
+transBа
+Z
+*/m/pitch_class/pitch_class.3/Gemm_output_0/m/Sigmoid_2_output_0/m/Sigmoid_2"Sigmoid
+д
+/m/Concat_output_0
+/m/Sigmoid_output_0
+/m/Softmax_output_0
+/m/Sigmoid_1_output_0
+/m/Sigmoid_2_output_0/m/Concat_1_output_0/m/Concat_1"Concat*
+axisа
+╔
+/m/Concat_1_output_0
+m.heads.tablature.0.weight
+m.heads.tablature.0.bias&/m/tablature/tablature.0/Gemm_output_0/m/tablature/tablature.0/Gemm"Gemm*
+alpha  А?а*
+beta  А?а*
+transBа
+u
+&/m/tablature/tablature.0/Gemm_output_0&/m/tablature/tablature.1/Relu_output_0/m/tablature/tablature.1/Relu"Relu
+█
+&/m/tablature/tablature.1/Relu_output_0
+m.heads.tablature.3.weight
+m.heads.tablature.3.bias&/m/tablature/tablature.3/Gemm_output_0/m/tablature/tablature.3/Gemm"Gemm*
+alpha  А?а*
+beta  А?а*
+transBа
+U/Constant_output_0	/Constant"Constant**
+value*J                      а
+t
+&/m/tablature/tablature.3/Gemm_output_0
+/Constant_output_0/Reshape_output_0/Reshape"Reshape*
+	allowzero а
+B
+/Reshape_output_0prob/Softmax"Softmax*
+axis         а
+main_graph*o 
+B/m.feature_branches.hcqt.0.branches.0.0.weight.hj
+locationtab.binj
+offset0j
+length3456p*h 
+B-m.feature_branches.hcqt.0.branches.0.0.bias.hj
+locationtab.binj
+offset3456j
+length64p*j 
+B/m.feature_branches.hcqt.0.branches.0.1.weight.hj
+locationtab.binj
+offset3520j
+length64p*h 
+B-m.feature_branches.hcqt.0.branches.0.1.bias.hj
+locationtab.binj
+offset3584j
+length64p*p 
+B5m.feature_branches.hcqt.0.branches.0.1.running_mean.hj
+locationtab.binj
+offset3648j
+length64p*o 
+B4m.feature_branches.hcqt.0.branches.0.1.running_var.hj
+locationtab.binj
+offset3712j
+length64p*s  
+B/m.feature_branches.hcqt.0.branches.0.3.weight.hj
+locationtab.binj
+offset3776j
+length18432p*i 
+B-m.feature_branches.hcqt.0.branches.0.3.bias.hj
+locationtab.binj
+offset22208j
+length64p*k 
+B/m.feature_branches.hcqt.0.branches.0.4.weight.hj
+locationtab.binj
+offset22272j
+length64p*i 
+B-m.feature_branches.hcqt.0.branches.0.4.bias.hj
+locationtab.binj
+offset22336j
+length64p*q 
+B5m.feature_branches.hcqt.0.branches.0.4.running_mean.hj
+locationtab.binj
+offset22400j
+length64p*p 
+B4m.feature_branches.hcqt.0.branches.0.4.running_var.hj
+locationtab.binj
+offset22464j
+length64p*s 
+B/m.feature_branches.hcqt.0.branches.1.0.weight.hj
+locationtab.binj
+offset22528j
+length9600p*i 
+B-m.feature_branches.hcqt.0.branches.1.0.bias.hj
+locationtab.binj
+offset32128j
+length64p*k 
+B/m.feature_branches.hcqt.0.branches.1.1.weight.hj
+locationtab.binj
+offset32192j
+length64p*i 
+B-m.feature_branches.hcqt.0.branches.1.1.bias.hj
+locationtab.binj
+offset32256j
+length64p*q 
+B5m.feature_branches.hcqt.0.branches.1.1.running_mean.hj
+locationtab.binj
+offset32320j
+length64p*p 
+B4m.feature_branches.hcqt.0.branches.1.1.running_var.hj
+locationtab.binj
+offset32384j
+length64p*t  
+B/m.feature_branches.hcqt.0.branches.1.3.weight.hj
+locationtab.binj
+offset32448j
+length51200p*i 
+B-m.feature_branches.hcqt.0.branches.1.3.bias.hj
+locationtab.binj
+offset83648j
+length64p*k 
+B/m.feature_branches.hcqt.0.branches.1.4.weight.hj
+locationtab.binj
+offset83712j
+length64p*i 
+B-m.feature_branches.hcqt.0.branches.1.4.bias.hj
+locationtab.binj
+offset83776j
+length64p*q 
+B5m.feature_branches.hcqt.0.branches.1.4.running_mean.hj
+locationtab.binj
+offset83840j
+length64p*p 
+B4m.feature_branches.hcqt.0.branches.1.4.running_var.hj
+locationtab.binj
+offset83904j
+length64p*s 	
+B/m.feature_branches.hcqt.0.branches.2.0.weight.hj
+locationtab.binj
+offset83968j
+length3456p*i 
+B-m.feature_branches.hcqt.0.branches.2.0.bias.hj
+locationtab.binj
+offset87424j
+length64p*k 
+B/m.feature_branches.hcqt.0.branches.2.1.weight.hj
+locationtab.binj
+offset87488j
+length64p*i 
+B-m.feature_branches.hcqt.0.branches.2.1.bias.hj
+locationtab.binj
+offset87552j
+length64p*q 
+B5m.feature_branches.hcqt.0.branches.2.1.running_mean.hj
+locationtab.binj
+offset87616j
+length64p*p 
+B4m.feature_branches.hcqt.0.branches.2.1.running_var.hj
+locationtab.binj
+offset87680j
+length64p*t  	
+B/m.feature_branches.hcqt.0.branches.2.3.weight.hj
+locationtab.binj
+offset87744j
+length18432p*j 
+B-m.feature_branches.hcqt.0.branches.2.3.bias.hj
+locationtab.binj
+offset106176j
+length64p*l 
+B/m.feature_branches.hcqt.0.branches.2.4.weight.hj
+locationtab.binj
+offset106240j
+length64p*j 
+B-m.feature_branches.hcqt.0.branches.2.4.bias.hj
+locationtab.binj
+offset106304j
+length64p*r 
+B5m.feature_branches.hcqt.0.branches.2.4.running_mean.hj
+locationtab.binj
+offset106368j
+length64p*q 
+B4m.feature_branches.hcqt.0.branches.2.4.running_var.hj
+locationtab.binj
+offset106432j
+length64p*p `
+B+m.feature_branches.hcqt.0.fusion.0.weight.hj
+locationtab.binj
+offset106496j
+length6144p*f 
+B)m.feature_branches.hcqt.0.fusion.0.bias.hj
+locationtab.binj
+offset112640j
+length64p*h 
+B+m.feature_branches.hcqt.0.fusion.1.weight.hj
+locationtab.binj
+offset112704j
+length64p*f 
+B)m.feature_branches.hcqt.0.fusion.1.bias.hj
+locationtab.binj
+offset112768j
+length64p*n 
+B1m.feature_branches.hcqt.0.fusion.1.running_mean.hj
+locationtab.binj
+offset112832j
+length64p*m 
+B0m.feature_branches.hcqt.0.fusion.1.running_var.hj
+locationtab.binj
+offset112896j
+length64p*j 
+B*m.feature_branches.hcqt.0.se.fc.0.weight.hj
+locationtab.binj
+offset112960j
+length128p*j 
+B*m.feature_branches.hcqt.0.se.fc.2.weight.hj
+locationtab.binj
+offset113088j
+length128p*u@ 
+B/m.feature_branches.hcqt.1.branches.0.0.weight.hj
+locationtab.binj
+offset113216j
+length36864p*k@
+B-m.feature_branches.hcqt.1.branches.0.0.bias.hj
+locationtab.binj
+offset150080j
+length128p*m@
+B/m.feature_branches.hcqt.1.branches.0.1.weight.hj
+locationtab.binj
+offset150208j
+length128p*k@
+B-m.feature_branches.hcqt.1.branches.0.1.bias.hj
+locationtab.binj
+offset150336j
+length128p*s@
+B5m.feature_branches.hcqt.1.branches.0.1.running_mean.hj
+locationtab.binj
+offset150464j
+length128p*r@
+B4m.feature_branches.hcqt.1.branches.0.1.running_var.hj
+locationtab.binj
+offset150592j
+length128p*u@@
+B/m.feature_branches.hcqt.1.branches.0.3.weight.hj
+locationtab.binj
+offset150720j
+length73728p*k@
+B-m.feature_branches.hcqt.1.branches.0.3.bias.hj
+locationtab.binj
+offset224448j
+length128p*m@
+B/m.feature_branches.hcqt.1.branches.0.4.weight.hj
+locationtab.binj
+offset224576j
+length128p*k@
+B-m.feature_branches.hcqt.1.branches.0.4.bias.hj
+locationtab.binj
+offset224704j
+length128p*s@
+B5m.feature_branches.hcqt.1.branches.0.4.running_mean.hj
+locationtab.binj
+offset224832j
+length128p*r@
+B4m.feature_branches.hcqt.1.branches.0.4.running_var.hj
+locationtab.binj
+offset224960j
+length128p*v@ 
+B/m.feature_branches.hcqt.1.branches.1.0.weight.hj
+locationtab.binj
+offset225088j
+length102400p*k@
+B-m.feature_branches.hcqt.1.branches.1.0.bias.hj
+locationtab.binj
+offset327488j
+length128p*m@
+B/m.feature_branches.hcqt.1.branches.1.1.weight.hj
+locationtab.binj
+offset327616j
+length128p*k@
+B-m.feature_branches.hcqt.1.branches.1.1.bias.hj
+locationtab.binj
+offset327744j
+length128p*s@
+B5m.feature_branches.hcqt.1.branches.1.1.running_mean.hj
+locationtab.binj
+offset327872j
+length128p*r@
+B4m.feature_branches.hcqt.1.branches.1.1.running_var.hj
+locationtab.binj
+offset328000j
+length128p*v@@
+B/m.feature_branches.hcqt.1.branches.1.3.weight.hj
+locationtab.binj
+offset328128j
+length204800p*k@
+B-m.feature_branches.hcqt.1.branches.1.3.bias.hj
+locationtab.binj
+offset532928j
+length128p*m@
+B/m.feature_branches.hcqt.1.branches.1.4.weight.hj
+locationtab.binj
+offset533056j
+length128p*k@
+B-m.feature_branches.hcqt.1.branches.1.4.bias.hj
+locationtab.binj
+offset533184j
+length128p*s@
+B5m.feature_branches.hcqt.1.branches.1.4.running_mean.hj
+locationtab.binj
+offset533312j
+length128p*r@
+B4m.feature_branches.hcqt.1.branches.1.4.running_var.hj
+locationtab.binj
+offset533440j
+length128p*u@ 	
+B/m.feature_branches.hcqt.1.branches.2.0.weight.hj
+locationtab.binj
+offset533568j
+length36864p*k@
+B-m.feature_branches.hcqt.1.branches.2.0.bias.hj
+locationtab.binj
+offset570432j
+length128p*m@
+B/m.feature_branches.hcqt.1.branches.2.1.weight.hj
+locationtab.binj
+offset570560j
+length128p*k@
+B-m.feature_branches.hcqt.1.branches.2.1.bias.hj
+locationtab.binj
+offset570688j
+length128p*s@
+B5m.feature_branches.hcqt.1.branches.2.1.running_mean.hj
+locationtab.binj
+offset570816j
+length128p*r@
+B4m.feature_branches.hcqt.1.branches.2.1.running_var.hj
+locationtab.binj
+offset570944j
+length128p*u@@	
+B/m.feature_branches.hcqt.1.branches.2.3.weight.hj
+locationtab.binj
+offset571072j
+length73728p*k@
+B-m.feature_branches.hcqt.1.branches.2.3.bias.hj
+locationtab.binj
+offset644800j
+length128p*m@
+B/m.feature_branches.hcqt.1.branches.2.4.weight.hj
+locationtab.binj
+offset644928j
+length128p*k@
+B-m.feature_branches.hcqt.1.branches.2.4.bias.hj
+locationtab.binj
+offset645056j
+length128p*s@
+B5m.feature_branches.hcqt.1.branches.2.4.running_mean.hj
+locationtab.binj
+offset645184j
+length128p*r@
+B4m.feature_branches.hcqt.1.branches.2.4.running_var.hj
+locationtab.binj
+offset645312j
+length128p*r@└
+B+m.feature_branches.hcqt.1.fusion.0.weight.hj
+locationtab.binj
+offset645440j
+length24576p*g@
+B)m.feature_branches.hcqt.1.fusion.0.bias.hj
+locationtab.binj
+offset670016j
+length128p*i@
+B+m.feature_branches.hcqt.1.fusion.1.weight.hj
+locationtab.binj
+offset670144j
+length128p*g@
+B)m.feature_branches.hcqt.1.fusion.1.bias.hj
+locationtab.binj
+offset670272j
+length128p*o@
+B1m.feature_branches.hcqt.1.fusion.1.running_mean.hj
+locationtab.binj
+offset670400j
+length128p*n@
+B0m.feature_branches.hcqt.1.fusion.1.running_var.hj
+locationtab.binj
+offset670528j
+length128p*j@
+B*m.feature_branches.hcqt.1.se.fc.0.weight.hj
+locationtab.binj
+offset670656j
+length512p*j@
+B*m.feature_branches.hcqt.1.se.fc.2.weight.hj
+locationtab.binj
+offset671168j
+length512p*wА@
+B/m.feature_branches.hcqt.2.branches.0.0.weight.hj
+locationtab.binj
+offset671680j
+length147456p*lА
+B-m.feature_branches.hcqt.2.branches.0.0.bias.hj
+locationtab.binj
+offset819136j
+length256p*nА
+B/m.feature_branches.hcqt.2.branches.0.1.weight.hj
+locationtab.binj
+offset819392j
+length256p*lА
+B-m.feature_branches.hcqt.2.branches.0.1.bias.hj
+locationtab.binj
+offset819648j
+length256p*tА
+B5m.feature_branches.hcqt.2.branches.0.1.running_mean.hj
+locationtab.binj
+offset819904j
+length256p*sА
+B4m.feature_branches.hcqt.2.branches.0.1.running_var.hj
+locationtab.binj
+offset820160j
+length256p*xАА
+B/m.feature_branches.hcqt.2.branches.0.3.weight.hj
+locationtab.binj
+offset820416j
+length294912p*mА
+B-m.feature_branches.hcqt.2.branches.0.3.bias.hj
+locationtab.binj
+offset1115328j
+length256p*oА
+B/m.feature_branches.hcqt.2.branches.0.4.weight.hj
+locationtab.binj
+offset1115584j
+length256p*mА
+B-m.feature_branches.hcqt.2.branches.0.4.bias.hj
+locationtab.binj
+offset1115840j
+length256p*uА
+B5m.feature_branches.hcqt.2.branches.0.4.running_mean.hj
+locationtab.binj
+offset1116096j
+length256p*tА
+B4m.feature_branches.hcqt.2.branches.0.4.running_var.hj
+locationtab.binj
+offset1116352j
+length256p*xА@
+B/m.feature_branches.hcqt.2.branches.1.0.weight.hj
+locationtab.binj
+offset1116608j
+length409600p*mА
+B-m.feature_branches.hcqt.2.branches.1.0.bias.hj
+locationtab.binj
+offset1526208j
+length256p*oА
+B/m.feature_branches.hcqt.2.branches.1.1.weight.hj
+locationtab.binj
+offset1526464j
+length256p*mА
+B-m.feature_branches.hcqt.2.branches.1.1.bias.hj
+locationtab.binj
+offset1526720j
+length256p*uА
+B5m.feature_branches.hcqt.2.branches.1.1.running_mean.hj
+locationtab.binj
+offset1526976j
+length256p*tА
+B4m.feature_branches.hcqt.2.branches.1.1.running_var.hj
+locationtab.binj
+offset1527232j
+length256p*yАА
+B/m.feature_branches.hcqt.2.branches.1.3.weight.hj
+locationtab.binj
+offset1527488j
+length819200p*mА
+B-m.feature_branches.hcqt.2.branches.1.3.bias.hj
+locationtab.binj
+offset2346688j
+length256p*oА
+B/m.feature_branches.hcqt.2.branches.1.4.weight.hj
+locationtab.binj
+offset2346944j
+length256p*mА
+B-m.feature_branches.hcqt.2.branches.1.4.bias.hj
+locationtab.binj
+offset2347200j
+length256p*uА
+B5m.feature_branches.hcqt.2.branches.1.4.running_mean.hj
+locationtab.binj
+offset2347456j
+length256p*tА
+B4m.feature_branches.hcqt.2.branches.1.4.running_var.hj
+locationtab.binj
+offset2347712j
+length256p*xА@	
+B/m.feature_branches.hcqt.2.branches.2.0.weight.hj
+locationtab.binj
+offset2347968j
+length147456p*mА
+B-m.feature_branches.hcqt.2.branches.2.0.bias.hj
+locationtab.binj
+offset2495424j
+length256p*oА
+B/m.feature_branches.hcqt.2.branches.2.1.weight.hj
+locationtab.binj
+offset2495680j
+length256p*mА
+B-m.feature_branches.hcqt.2.branches.2.1.bias.hj
+locationtab.binj
+offset2495936j
+length256p*uА
+B5m.feature_branches.hcqt.2.branches.2.1.running_mean.hj
+locationtab.binj
+offset2496192j
+length256p*tА
+B4m.feature_branches.hcqt.2.branches.2.1.running_var.hj
+locationtab.binj
+offset2496448j
+length256p*yАА	
+B/m.feature_branches.hcqt.2.branches.2.3.weight.hj
+locationtab.binj
+offset2496704j
+length294912p*mА
+B-m.feature_branches.hcqt.2.branches.2.3.bias.hj
+locationtab.binj
+offset2791616j
+length256p*oА
+B/m.feature_branches.hcqt.2.branches.2.4.weight.hj
+locationtab.binj
+offset2791872j
+length256p*mА
+B-m.feature_branches.hcqt.2.branches.2.4.bias.hj
+locationtab.binj
+offset2792128j
+length256p*uА
+B5m.feature_branches.hcqt.2.branches.2.4.running_mean.hj
+locationtab.binj
+offset2792384j
+length256p*tА
+B4m.feature_branches.hcqt.2.branches.2.4.running_var.hj
+locationtab.binj
+offset2792640j
+length256p*tАА
+B+m.feature_branches.hcqt.2.fusion.0.weight.hj
+locationtab.binj
+offset2792896j
+length98304p*iА
+B)m.feature_branches.hcqt.2.fusion.0.bias.hj
+locationtab.binj
+offset2891200j
+length256p*kА
+B+m.feature_branches.hcqt.2.fusion.1.weight.hj
+locationtab.binj
+offset2891456j
+length256p*iА
+B)m.feature_branches.hcqt.2.fusion.1.bias.hj
+locationtab.binj
+offset2891712j
+length256p*qА
+B1m.feature_branches.hcqt.2.fusion.1.running_mean.hj
+locationtab.binj
+offset2891968j
+length256p*pА
+B0m.feature_branches.hcqt.2.fusion.1.running_var.hj
+locationtab.binj
+offset2892224j
+length256p*mА
+B*m.feature_branches.hcqt.2.se.fc.0.weight.hj
+locationtab.binj
+offset2892480j
+length2048p*mА
+B*m.feature_branches.hcqt.2.se.fc.2.weight.hj
+locationtab.binj
+offset2894528j
+length2048p*s 
+B.m.feature_branches.mel.0.branches.0.0.weight.hj
+locationtab.binj
+offset2896576j
+length576p*j 
+B,m.feature_branches.mel.0.branches.0.0.bias.hj
+locationtab.binj
+offset2897152j
+length64p*l 
+B.m.feature_branches.mel.0.branches.0.1.weight.hj
+locationtab.binj
+offset2897216j
+length64p*j 
+B,m.feature_branches.mel.0.branches.0.1.bias.hj
+locationtab.binj
+offset2897280j
+length64p*r 
+B4m.feature_branches.mel.0.branches.0.1.running_mean.hj
+locationtab.binj
+offset2897344j
+length64p*q 
+B3m.feature_branches.mel.0.branches.0.1.running_var.hj
+locationtab.binj
+offset2897408j
+length64p*u  
+B.m.feature_branches.mel.0.branches.0.3.weight.hj
+locationtab.binj
+offset2897472j
+length18432p*j 
+B,m.feature_branches.mel.0.branches.0.3.bias.hj
+locationtab.binj
+offset2915904j
+length64p*l 
+B.m.feature_branches.mel.0.branches.0.4.weight.hj
+locationtab.binj
+offset2915968j
+length64p*j 
+B,m.feature_branches.mel.0.branches.0.4.bias.hj
+locationtab.binj
+offset2916032j
+length64p*r 
+B4m.feature_branches.mel.0.branches.0.4.running_mean.hj
+locationtab.binj
+offset2916096j
+length64p*q 
+B3m.feature_branches.mel.0.branches.0.4.running_var.hj
+locationtab.binj
+offset2916160j
+length64p*t 
+B.m.feature_branches.mel.0.branches.1.0.weight.hj
+locationtab.binj
+offset2916224j
+length1600p*j 
+B,m.feature_branches.mel.0.branches.1.0.bias.hj
+locationtab.binj
+offset2917824j
+length64p*l 
+B.m.feature_branches.mel.0.branches.1.1.weight.hj
+locationtab.binj
+offset2917888j
+length64p*j 
+B,m.feature_branches.mel.0.branches.1.1.bias.hj
+locationtab.binj
+offset2917952j
+length64p*r 
+B4m.feature_branches.mel.0.branches.1.1.running_mean.hj
+locationtab.binj
+offset2918016j
+length64p*q 
+B3m.feature_branches.mel.0.branches.1.1.running_var.hj
+locationtab.binj
+offset2918080j
+length64p*u  
+B.m.feature_branches.mel.0.branches.1.3.weight.hj
+locationtab.binj
+offset2918144j
+length51200p*j 
+B,m.feature_branches.mel.0.branches.1.3.bias.hj
+locationtab.binj
+offset2969344j
+length64p*l 
+B.m.feature_branches.mel.0.branches.1.4.weight.hj
+locationtab.binj
+offset2969408j
+length64p*j 
+B,m.feature_branches.mel.0.branches.1.4.bias.hj
+locationtab.binj
+offset2969472j
+length64p*r 
+B4m.feature_branches.mel.0.branches.1.4.running_mean.hj
+locationtab.binj
+offset2969536j
+length64p*q 
+B3m.feature_branches.mel.0.branches.1.4.running_var.hj
+locationtab.binj
+offset2969600j
+length64p*s 	
+B.m.feature_branches.mel.0.branches.2.0.weight.hj
+locationtab.binj
+offset2969664j
+length576p*j 
+B,m.feature_branches.mel.0.branches.2.0.bias.hj
+locationtab.binj
+offset2970240j
+length64p*l 
+B.m.feature_branches.mel.0.branches.2.1.weight.hj
+locationtab.binj
+offset2970304j
+length64p*j 
+B,m.feature_branches.mel.0.branches.2.1.bias.hj
+locationtab.binj
+offset2970368j
+length64p*r 
+B4m.feature_branches.mel.0.branches.2.1.running_mean.hj
+locationtab.binj
+offset2970432j
+length64p*q 
+B3m.feature_branches.mel.0.branches.2.1.running_var.hj
+locationtab.binj
+offset2970496j
+length64p*u  	
+B.m.feature_branches.mel.0.branches.2.3.weight.hj
+locationtab.binj
+offset2970560j
+length18432p*j 
+B,m.feature_branches.mel.0.branches.2.3.bias.hj
+locationtab.binj
+offset2988992j
+length64p*l 
+B.m.feature_branches.mel.0.branches.2.4.weight.hj
+locationtab.binj
+offset2989056j
+length64p*j 
+B,m.feature_branches.mel.0.branches.2.4.bias.hj
+locationtab.binj
+offset2989120j
+length64p*r 
+B4m.feature_branches.mel.0.branches.2.4.running_mean.hj
+locationtab.binj
+offset2989184j
+length64p*q 
+B3m.feature_branches.mel.0.branches.2.4.running_var.hj
+locationtab.binj
+offset2989248j
+length64p*p `
+B*m.feature_branches.mel.0.fusion.0.weight.hj
+locationtab.binj
+offset2989312j
+length6144p*f 
+B(m.feature_branches.mel.0.fusion.0.bias.hj
+locationtab.binj
+offset2995456j
+length64p*h 
+B*m.feature_branches.mel.0.fusion.1.weight.hj
+locationtab.binj
+offset2995520j
+length64p*f 
+B(m.feature_branches.mel.0.fusion.1.bias.hj
+locationtab.binj
+offset2995584j
+length64p*n 
+B0m.feature_branches.mel.0.fusion.1.running_mean.hj
+locationtab.binj
+offset2995648j
+length64p*m 
+B/m.feature_branches.mel.0.fusion.1.running_var.hj
+locationtab.binj
+offset2995712j
+length64p*j 
+B)m.feature_branches.mel.0.se.fc.0.weight.hj
+locationtab.binj
+offset2995776j
+length128p*j 
+B)m.feature_branches.mel.0.se.fc.2.weight.hj
+locationtab.binj
+offset2995904j
+length128p*u@ 
+B.m.feature_branches.mel.1.branches.0.0.weight.hj
+locationtab.binj
+offset2996032j
+length36864p*k@
+B,m.feature_branches.mel.1.branches.0.0.bias.hj
+locationtab.binj
+offset3032896j
+length128p*m@
+B.m.feature_branches.mel.1.branches.0.1.weight.hj
+locationtab.binj
+offset3033024j
+length128p*k@
+B,m.feature_branches.mel.1.branches.0.1.bias.hj
+locationtab.binj
+offset3033152j
+length128p*s@
+B4m.feature_branches.mel.1.branches.0.1.running_mean.hj
+locationtab.binj
+offset3033280j
+length128p*r@
+B3m.feature_branches.mel.1.branches.0.1.running_var.hj
+locationtab.binj
+offset3033408j
+length128p*u@@
+B.m.feature_branches.mel.1.branches.0.3.weight.hj
+locationtab.binj
+offset3033536j
+length73728p*k@
+B,m.feature_branches.mel.1.branches.0.3.bias.hj
+locationtab.binj
+offset3107264j
+length128p*m@
+B.m.feature_branches.mel.1.branches.0.4.weight.hj
+locationtab.binj
+offset3107392j
+length128p*k@
+B,m.feature_branches.mel.1.branches.0.4.bias.hj
+locationtab.binj
+offset3107520j
+length128p*s@
+B4m.feature_branches.mel.1.branches.0.4.running_mean.hj
+locationtab.binj
+offset3107648j
+length128p*r@
+B3m.feature_branches.mel.1.branches.0.4.running_var.hj
+locationtab.binj
+offset3107776j
+length128p*v@ 
+B.m.feature_branches.mel.1.branches.1.0.weight.hj
+locationtab.binj
+offset3107904j
+length102400p*k@
+B,m.feature_branches.mel.1.branches.1.0.bias.hj
+locationtab.binj
+offset3210304j
+length128p*m@
+B.m.feature_branches.mel.1.branches.1.1.weight.hj
+locationtab.binj
+offset3210432j
+length128p*k@
+B,m.feature_branches.mel.1.branches.1.1.bias.hj
+locationtab.binj
+offset3210560j
+length128p*s@
+B4m.feature_branches.mel.1.branches.1.1.running_mean.hj
+locationtab.binj
+offset3210688j
+length128p*r@
+B3m.feature_branches.mel.1.branches.1.1.running_var.hj
+locationtab.binj
+offset3210816j
+length128p*v@@
+B.m.feature_branches.mel.1.branches.1.3.weight.hj
+locationtab.binj
+offset3210944j
+length204800p*k@
+B,m.feature_branches.mel.1.branches.1.3.bias.hj
+locationtab.binj
+offset3415744j
+length128p*m@
+B.m.feature_branches.mel.1.branches.1.4.weight.hj
+locationtab.binj
+offset3415872j
+length128p*k@
+B,m.feature_branches.mel.1.branches.1.4.bias.hj
+locationtab.binj
+offset3416000j
+length128p*s@
+B4m.feature_branches.mel.1.branches.1.4.running_mean.hj
+locationtab.binj
+offset3416128j
+length128p*r@
+B3m.feature_branches.mel.1.branches.1.4.running_var.hj
+locationtab.binj
+offset3416256j
+length128p*u@ 	
+B.m.feature_branches.mel.1.branches.2.0.weight.hj
+locationtab.binj
+offset3416384j
+length36864p*k@
+B,m.feature_branches.mel.1.branches.2.0.bias.hj
+locationtab.binj
+offset3453248j
+length128p*m@
+B.m.feature_branches.mel.1.branches.2.1.weight.hj
+locationtab.binj
+offset3453376j
+length128p*k@
+B,m.feature_branches.mel.1.branches.2.1.bias.hj
+locationtab.binj
+offset3453504j
+length128p*s@
+B4m.feature_branches.mel.1.branches.2.1.running_mean.hj
+locationtab.binj
+offset3453632j
+length128p*r@
+B3m.feature_branches.mel.1.branches.2.1.running_var.hj
+locationtab.binj
+offset3453760j
+length128p*u@@	
+B.m.feature_branches.mel.1.branches.2.3.weight.hj
+locationtab.binj
+offset3453888j
+length73728p*k@
+B,m.feature_branches.mel.1.branches.2.3.bias.hj
+locationtab.binj
+offset3527616j
+length128p*m@
+B.m.feature_branches.mel.1.branches.2.4.weight.hj
+locationtab.binj
+offset3527744j
+length128p*k@
+B,m.feature_branches.mel.1.branches.2.4.bias.hj
+locationtab.binj
+offset3527872j
+length128p*s@
+B4m.feature_branches.mel.1.branches.2.4.running_mean.hj
+locationtab.binj
+offset3528000j
+length128p*r@
+B3m.feature_branches.mel.1.branches.2.4.running_var.hj
+locationtab.binj
+offset3528128j
+length128p*r@└
+B*m.feature_branches.mel.1.fusion.0.weight.hj
+locationtab.binj
+offset3528256j
+length24576p*g@
+B(m.feature_branches.mel.1.fusion.0.bias.hj
+locationtab.binj
+offset3552832j
+length128p*i@
+B*m.feature_branches.mel.1.fusion.1.weight.hj
+locationtab.binj
+offset3552960j
+length128p*g@
+B(m.feature_branches.mel.1.fusion.1.bias.hj
+locationtab.binj
+offset3553088j
+length128p*o@
+B0m.feature_branches.mel.1.fusion.1.running_mean.hj
+locationtab.binj
+offset3553216j
+length128p*n@
+B/m.feature_branches.mel.1.fusion.1.running_var.hj
+locationtab.binj
+offset3553344j
+length128p*j@
+B)m.feature_branches.mel.1.se.fc.0.weight.hj
+locationtab.binj
+offset3553472j
+length512p*j@
+B)m.feature_branches.mel.1.se.fc.2.weight.hj
+locationtab.binj
+offset3553984j
+length512p*wА@
+B.m.feature_branches.mel.2.branches.0.0.weight.hj
+locationtab.binj
+offset3554496j
+length147456p*lА
+B,m.feature_branches.mel.2.branches.0.0.bias.hj
+locationtab.binj
+offset3701952j
+length256p*nА
+B.m.feature_branches.mel.2.branches.0.1.weight.hj
+locationtab.binj
+offset3702208j
+length256p*lА
+B,m.feature_branches.mel.2.branches.0.1.bias.hj
+locationtab.binj
+offset3702464j
+length256p*tА
+B4m.feature_branches.mel.2.branches.0.1.running_mean.hj
+locationtab.binj
+offset3702720j
+length256p*sА
+B3m.feature_branches.mel.2.branches.0.1.running_var.hj
+locationtab.binj
+offset3702976j
+length256p*xАА
+B.m.feature_branches.mel.2.branches.0.3.weight.hj
+locationtab.binj
+offset3703232j
+length294912p*lА
+B,m.feature_branches.mel.2.branches.0.3.bias.hj
+locationtab.binj
+offset3998144j
+length256p*nА
+B.m.feature_branches.mel.2.branches.0.4.weight.hj
+locationtab.binj
+offset3998400j
+length256p*lА
+B,m.feature_branches.mel.2.branches.0.4.bias.hj
+locationtab.binj
+offset3998656j
+length256p*tА
+B4m.feature_branches.mel.2.branches.0.4.running_mean.hj
+locationtab.binj
+offset3998912j
+length256p*sА
+B3m.feature_branches.mel.2.branches.0.4.running_var.hj
+locationtab.binj
+offset3999168j
+length256p*wА@
+B.m.feature_branches.mel.2.branches.1.0.weight.hj
+locationtab.binj
+offset3999424j
+length409600p*lА
+B,m.feature_branches.mel.2.branches.1.0.bias.hj
+locationtab.binj
+offset4409024j
+length256p*nА
+B.m.feature_branches.mel.2.branches.1.1.weight.hj
+locationtab.binj
+offset4409280j
+length256p*lА
+B,m.feature_branches.mel.2.branches.1.1.bias.hj
+locationtab.binj
+offset4409536j
+length256p*tА
+B4m.feature_branches.mel.2.branches.1.1.running_mean.hj
+locationtab.binj
+offset4409792j
+length256p*sА
+B3m.feature_branches.mel.2.branches.1.1.running_var.hj
+locationtab.binj
+offset4410048j
+length256p*xАА
+B.m.feature_branches.mel.2.branches.1.3.weight.hj
+locationtab.binj
+offset4410304j
+length819200p*lА
+B,m.feature_branches.mel.2.branches.1.3.bias.hj
+locationtab.binj
+offset5229504j
+length256p*nА
+B.m.feature_branches.mel.2.branches.1.4.weight.hj
+locationtab.binj
+offset5229760j
+length256p*lА
+B,m.feature_branches.mel.2.branches.1.4.bias.hj
+locationtab.binj
+offset5230016j
+length256p*tА
+B4m.feature_branches.mel.2.branches.1.4.running_mean.hj
+locationtab.binj
+offset5230272j
+length256p*sА
+B3m.feature_branches.mel.2.branches.1.4.running_var.hj
+locationtab.binj
+offset5230528j
+length256p*wА@	
+B.m.feature_branches.mel.2.branches.2.0.weight.hj
+locationtab.binj
+offset5230784j
+length147456p*lА
+B,m.feature_branches.mel.2.branches.2.0.bias.hj
+locationtab.binj
+offset5378240j
+length256p*nА
+B.m.feature_branches.mel.2.branches.2.1.weight.hj
+locationtab.binj
+offset5378496j
+length256p*lА
+B,m.feature_branches.mel.2.branches.2.1.bias.hj
+locationtab.binj
+offset5378752j
+length256p*tА
+B4m.feature_branches.mel.2.branches.2.1.running_mean.hj
+locationtab.binj
+offset5379008j
+length256p*sА
+B3m.feature_branches.mel.2.branches.2.1.running_var.hj
+locationtab.binj
+offset5379264j
+length256p*xАА	
+B.m.feature_branches.mel.2.branches.2.3.weight.hj
+locationtab.binj
+offset5379520j
+length294912p*lА
+B,m.feature_branches.mel.2.branches.2.3.bias.hj
+locationtab.binj
+offset5674432j
+length256p*nА
+B.m.feature_branches.mel.2.branches.2.4.weight.hj
+locationtab.binj
+offset5674688j
+length256p*lА
+B,m.feature_branches.mel.2.branches.2.4.bias.hj
+locationtab.binj
+offset5674944j
+length256p*tА
+B4m.feature_branches.mel.2.branches.2.4.running_mean.hj
+locationtab.binj
+offset5675200j
+length256p*sА
+B3m.feature_branches.mel.2.branches.2.4.running_var.hj
+locationtab.binj
+offset5675456j
+length256p*sАА
+B*m.feature_branches.mel.2.fusion.0.weight.hj
+locationtab.binj
+offset5675712j
+length98304p*hА
+B(m.feature_branches.mel.2.fusion.0.bias.hj
+locationtab.binj
+offset5774016j
+length256p*jА
+B*m.feature_branches.mel.2.fusion.1.weight.hj
+locationtab.binj
+offset5774272j
+length256p*hА
+B(m.feature_branches.mel.2.fusion.1.bias.hj
+locationtab.binj
+offset5774528j
+length256p*pА
+B0m.feature_branches.mel.2.fusion.1.running_mean.hj
+locationtab.binj
+offset5774784j
+length256p*oА
+B/m.feature_branches.mel.2.fusion.1.running_var.hj
+locationtab.binj
+offset5775040j
+length256p*lА
+B)m.feature_branches.mel.2.se.fc.0.weight.hj
+locationtab.binj
+offset5775296j
+length2048p*lА
+B)m.feature_branches.mel.2.se.fc.2.weight.hj
+locationtab.binj
+offset5777344j
+length2048p*bАА$
+Bm.projections.hcqt.weight.hj
+locationtab.binj
+offset5779392j
+length2359296p*YА
+Bm.projections.hcqt.bias.hj
+locationtab.binj
+offset8138688j
+length512p*aАА@
+Bm.projections.mel.weight.hj
+locationtab.binj
+offset8139200j
+length4194304p*YА
+Bm.projections.mel.bias.hj
+locationtab.binj
+offset12333504j
+length512p*dАА
+Bm.heads.multipitch.0.weight.hj
+locationtab.binj
+offset12334016j
+length262144p*\А
+Bm.heads.multipitch.0.bias.hj
+locationtab.binj
+offset12596160j
+length512p*b1А
+Bm.heads.multipitch.3.weight.hj
+locationtab.binj
+offset12596672j
+length25088p*Z1
+Bm.heads.multipitch.3.bias.hj
+locationtab.binj
+offset12621760j
+length98p*gАА
+B m.heads.hand_position.0.weight.hj
+locationtab.binj
+offset12621858j
+length131072p*_А
+Bm.heads.hand_position.0.bias.hj
+locationtab.binj
+offset12752930j
+length256p*dА
+B m.heads.hand_position.3.weight.hj
+locationtab.binj
+offset12753186j
+length1280p*8Bm.heads.hand_position.3.biasJ╠Z─╜
+}4=с]П╜їc╚╜jzJ=*g@А
+B"m.heads.string_activity.0.weight.hj
+locationtab.binj
+offset12754466j
+length65536p*`@
+B m.heads.string_activity.0.bias.hj
+locationtab.binj
+offset12820002j
+length128p*d@
+B"m.heads.string_activity.3.weight.hj
+locationtab.binj
+offset12820130j
+length768p*>Bm.heads.string_activity.3.biasJ)W=З╝▐Л!<tО°╜F▄л=¤╛*eАА
+Bm.heads.pitch_class.0.weight.hj
+locationtab.binj
+offset12820898j
+length131072p*]А
+Bm.heads.pitch_class.0.bias.hj
+locationtab.binj
+offset12951970j
+length256p*bА
+Bm.heads.pitch_class.3.weight.hj
+locationtab.binj
+offset12952226j
+length3072p*[
+Bm.heads.pitch_class.3.bias.hj
+locationtab.binj
+offset12955298j
+length24p*cА╚
+Bm.heads.tablature.0.weight.hj
+locationtab.binj
+offset12955322j
+length299008p*[А
+Bm.heads.tablature.0.bias.hj
+locationtab.binj
+offset13254330j
+length512p*a~А
+Bm.heads.tablature.3.weight.hj
+locationtab.binj
+offset13254842j
+length64512p*Z~
+Bm.heads.tablature.3.bias.hj
+locationtab.binj
+offset13319354j
+length252pZ 
+hcqt
+
+n
+
+Р
+Z
+mel
+
+n
+
+А
+b=
+prob5
+3/
+n
+Softmaxprob_dim_1
+Softmaxprob_dim_2B

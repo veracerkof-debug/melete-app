@@ -781,8 +781,8 @@ export function locate(fb, x, y) {
   const vs = [0, 1, 2, 3, 4, 5].map((i) => stringV(parts, i, s)), gap = Math.abs(vs[5] - vs[0]) / 5 || 0.17;
   let si = 0;
   vs.forEach((sv, i) => { if (Math.abs(sv - v) < Math.abs(vs[si] - v)) si = i; });
-  const sd = Math.abs(vs[si] - v) / gap;
-  return { pos, fret: Math.ceil(pos - 1e-9), v, near: si, string: sd <= 0.5 ? si : null, sd };
+  const sd = Math.abs(vs[si] - v) / gap, row = (v - vs[0]) / ((vs[5] - vs[0]) / 5 || 0.17); // row — дробный номер струны от края A
+  return { pos, fret: Math.ceil(pos - 1e-9), v, near: si, string: sd <= 0.5 ? si : null, sd, row };
 }
 
 // Гриф по четырём точкам — концам порожка и бриджа (край A, край B): когда гриф размечен вручную касаниями или в тестах.

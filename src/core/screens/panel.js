@@ -1170,6 +1170,7 @@ function legalBody(kind, L, { onClose } = {}) {
       lic('Basic Pitch', t('lic.bp.sub'), '<p>© Spotify AB</p><p>' + t('lic.bp.text') + '</p>') +
       lic('S-KEY', t('lic.skey.sub'), '<p>© Deezer SA</p><p>' + t('lic.mit') + '</p>') +
       lic('Beat This!', t('lic.bt.sub'), '<p>© Francesco Foscarin, Jan Schlüter, Gerhard Widmer (CPJKU)</p><p>' + t('lic.mit') + '</p>') +
+      lic('Guitar-Transcription', t('lic.tab.sub'), '<p>© Eren Reyhanlıoğlu</p><p>' + t('lic.mit') + '</p>') +
       lic('ChordMini', t('lic.cm.sub'), '<p>© ChordMini authors</p><p>' + t('lic.mit') + '</p>') +
       lic('UVR MDX-Net', t('lic.mdx.sub'), '<p>© Anjok07, Kimberley Jensen (Ultimate Vocal Remover); © KUIELab</p><p>' + t('lic.mit') + '</p>') +
       lic('YourMT3+', t('lic.ymt.sub'), '<p>© Sungkyun Chang, Emmanouil Benetos, Holger Kirchhoff, Simon Dixon</p><p>' + t('lic.ymt.text') + '</p>') +

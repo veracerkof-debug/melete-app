@@ -68,6 +68,24 @@ for (const m of models) {
     try { await extract(m, await download(m)); } catch (e) { console.error('не удалось: ' + m.file + ' — ' + e.message); process.exit(1); }
     continue;
   }
+  // convert: 'tab' — веса автора перекладываются в вид для приложения (build/tabmodel); проверяется и итог (out)
+  if (m.convert) {
+    const { convert, graph } = await import('./tabmodel/convert.mjs'), dir = dirname(m.file);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'tab.onnx'), graph());
+    if (existsSync(m.file) && sha(m.file) === m.out.sha256) { console.log('есть: ' + m.file); continue; }
+    try {
+      const bin = convert((await download(m)).buf), h = createHash('sha256').update(bin).digest('hex');
+      if (h !== m.out.sha256) throw new Error('sha256 после перекладки не сходится: ' + h);
+      writeFileSync(m.file, bin);
+      console.log('готово: ' + m.file);
+    } catch (e) {
+      // без модели табы снимаются по удобству руки: сборка не падает, но в журнале сборки это видно
+      if (m.optional) { console.warn('пропущено (необязательная): ' + m.file + ' — ' + e.message); continue; }
+      console.error('не удалось: ' + m.file + ' — ' + e.message); process.exit(1);
+    }
+    continue;
+  }
   if (existsSync(m.file) && statSync(m.file).size === m.bytes && sha(m.file) === m.sha256) { console.log('есть: ' + m.file); continue; }
   try {
     const { buf } = await download(m);

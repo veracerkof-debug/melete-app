@@ -454,5 +454,19 @@
   "fromNote": "from a note",
   "s.key": "By key",
   "s.bpm": "By tempo",
-  "bpmN": "{n} bpm"
+  "bpmN": "{n} bpm",
+  "job.strings": "Finding the strings",
+  "job.look": "Fingers on the fretboard",
+  "tb.title": "Guitar tabs",
+  "tb.go": "Transcribe tabs",
+  "tb.redo": "Transcribe again",
+  "tb.open": "Open tabs",
+  "tb.lane": "Tab lane over the video",
+  "tb.look": "Watch the fretboard",
+  "tb.hint": "Best with a single acoustic guitar. Mistakes can be corrected in Notes.",
+  "tb.hintVid": "Best with a single guitar and the whole neck in frame. Mistakes can be corrected in Notes.",
+  "tb.saved": "Tabs ready, notes: {n}",
+  "tb.savedPlain": "Tabs ready, notes: {n}. The strings could not be recognised and were chosen for playability",
+  "tb.savedBlind": "Tabs ready, notes: {n}. The fretboard could not be seen, strings are by sound only",
+  "tb.long": "The recording is over 10 minutes: tabs are transcribed from shorter ones"
 }

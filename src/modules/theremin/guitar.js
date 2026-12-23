@@ -1,5 +1,5 @@
 // Режим «Гитара»: камера видит гриф и пальцы и называет аккорд по схеме; звук только проверяет.
-// Гриф ищется в отдельном потоке (fretboard.worker.js): полный поиск — до секунды, слежение за найденным — десятые
+// Гриф ищется в отдельном потоке (core/fretboard.worker.js): полный поиск — до секунды, слежение за найденным — десятые
 // доли. Руки (MediaPipe) приходят каждый кадр и сразу ложатся на последний найденный гриф. Кадры и звук
 // обрабатываются только на устройстве. Здесь — поток, микрофон, аккорд во времени и рисунок поверх камеры;
 // подыгрывание (звук терменвокса) — в index.js.
@@ -181,7 +181,7 @@ export function createGuitar(onChange) {
     // video — элемент камеры; request — открыть микрофон (ctx.mic.request); sound — проверять звуком
     start(v, { request, sound }) {
       video = v;
-      if (!worker) { worker = new Worker(new URL('./fretboard.worker.js', import.meta.url), { type: 'module' }); worker.onmessage = onBoard; }
+      if (!worker) { worker = new Worker(new URL('../../core/fretboard.worker.js', import.meta.url), { type: 'module' }); worker.onmessage = onBoard; }
       worker.postMessage({ reset: true });
       fb = null; rec = null; stable = null; busy = false; lastGrab = 0; tracker.reset();
       state = 'find'; onChange();

@@ -22,7 +22,7 @@ import { createStretchPlayer, stretchAvailable } from '../../audio/stretchplayer
 import { createBufferPlayer } from '../../audio/bufferplayer.js';
 import { modesHere, estimateSec, hqVocalsModel } from '../../audio/stems.js';
 import { estimateLyricsSec, lineAt, lyricsText, toLrc } from '../../audio/lyrics.js';
-import { stemsOf, notesOf, denoisedOf } from '../../core/jobs.js';
+import { stemsOf, notesOf, denoisedOf, tabsOf } from '../../core/jobs.js';
 import { readZip, importSet, looksLikeSet, AUDIO_EXT as MT_EXT, mimeOf as mtMime } from '../../core/multitrack.js';
 import { estimateDenoiseSec } from '../../audio/denoise.js';
 import { estimateYmtSec } from '../../audio/ymt.js';
@@ -485,7 +485,7 @@ function chordTextSheet() {
 // Ход задачи в шторке (дорожки, ноты, текст, шум): этап, проценты, сколько осталось и «Отменить» (sel — атрибут кнопки)
 function jobProgress(j, sel) {
   const { t, ui } = ctx;
-  const pct = Math.round((j.frac || 0) * 100), run = j.stage === 'separate' || j.stage === 'run' || j.stage === 'lyr' || (j.kind === 'denoise' && j.stage === 'run'), gone = (Date.now() - (j.stageAt || j.t0)) / 1000;
+  const pct = Math.round((j.frac || 0) * 100), run = j.stage === 'separate' || j.stage === 'run' || j.stage === 'strings' || j.stage === 'look' || j.stage === 'lyr' || (j.kind === 'denoise' && j.stage === 'run'), gone = (Date.now() - (j.stageAt || j.t0)) / 1000;
   const left = run && j.frac > 0.02 ? Math.max(0, gone / j.frac - gone) : 0;
   return '<div class="cellcol sjob"><span class="grow">' + ui.esc(t('job.' + j.stage)) + (j.hq ? ' · ' + ui.esc(t('stems.verHq').toLowerCase()) : '') + (run ? ' · <b class="num">' + pct + ' %</b>' + (left ? ' · ' + ui.esc(t('job.left', { t: fmtT(left) })) : '') : '') + '</span><div class="sbar"><b style="width:' + pct + '%"></b></div></div>' +
     '<button class="cell act center" ' + sel + '>' + ui.esc(t('job.cancel')) + '</button>';
@@ -1382,7 +1382,7 @@ function videoHTML(c, name, all, sid) {
 function render() {
   if (!host || !ctx) return;
   // Во весь экран — элемент не трогаем, перерисуем по выходу
-  if (AU.fso && AU.fso.isOpen()) return;
+  if (AU.fso && AU.fso.isOpen()) { if (laneOf !== (AU.cur && AU.cur.id)) lanePlace(document.querySelector('.vfso .vfsv')); return; } // запись сменилась — лента тоже
   // Прокрутка списка не сбрасывается перерисовкой (отчёт 03.12.2026: в медиатеке на сотнях файлов всё время кидало наверх — перерисовка
   // шла от каждого события базы: синхронизация, дорожки, очистка). Запоминаем положение у хоста и у ближайших прокручиваемых предков
   const keep = [];
@@ -1400,6 +1400,21 @@ function render() {
 function place() {
   const box = host && AU.cur && isVideo(AU.cur) && host.querySelector('.vidbox');
   if (box) box.prepend(AU.el); else park();
+  lanePlace(box && !box.matches('.mini, .s, .q') ? box : null);
+}
+// Лента табов поверх видео: есть снятые табы и лента не выключена (шторка «Табы гитары»)
+let LANE = null, laneTok = 0, laneOf = null;
+function lanePlace(box) {
+  const tok = ++laneTok;
+  laneOf = AU.cur && AU.cur.id;
+  if (LANE) { LANE.stop(); LANE = null; }
+  if (!box || !AU.cur || st().tabLane === false) return;
+  const r = tabsOf(ctx.files, AU.cur.id);
+  if (!r) return;
+  import('./tablane.js').then((M) => {
+    if (tok !== laneTok || !box.isConnected) return; // пока грузилось, плеер перерисован
+    LANE = M.createLane(box, { part: r.live, time: () => pl().currentTime || 0, playing: () => !pl().paused, tint: getComputedStyle(box).getPropertyValue('--tint').trim() || '#0a84ff' });
+  }).catch((e) => ctx.log && ctx.log('лента табов не открылась: ' + (e && e.message), 'w'));
 }
 
 /* ---------- обновление по ходу воспроизведения ---------- */
@@ -1637,6 +1652,8 @@ function menuSheet(id) {
       '<button class="cell act" data-m="spec">' + t('sp.btn') + '</button>' +
       // «Текст и шум» (разбор экранов 14.12.2026): снять текст, убрать шум — раньше в шторке «Дорожки и ноты» плеера
       (ctx.jobs ? '<button class="cell act" data-m="tn">' + t('tn.title') + '</button>' : '') +
+      // «Табы гитары» (docs/tabcam.md): струны и лады с записи, на видео — ещё и по пальцам
+      (ctx.jobs && ctx.jobs.tabsSupported() && !x.mt ? '<button class="cell act" data-m="tabs">' + t('tb.title') + '</button>' : '') +
       (isVideo(x) ? '<button class="cell act" data-m="vaudio">' + t('videoAudio') + '</button>' : '') +
       (ctx.canSendTo && ctx.canSendTo() ? '<button class="cell act" data-m="todev">' + t('toDevice') + '</button>' : '') + // на сопряжённое устройство (Melete DEV)
       '<button class="cell act" data-m="ren">' + t('rename') + '</button><button class="cell" data-m="folder"><span class="grow">' + t('folder') + '</span><span class="val">' + esc(catLabel({ id: ctx.folders.catOf(x), auto: !ctx.folders.list().some((f) => f.id === ctx.folders.catOf(x)), name: (ctx.folders.list().find((f) => f.id === ctx.folders.catOf(x)) || {}).name })) + '</span></button></div>' + formatsHTML(x) +
@@ -1661,6 +1678,7 @@ function menuSheet(id) {
     }
     else if (m === 'todev') { sh.close(); ctx.sendTo(x); }
     else if (m === 'vaudio') { sh.close(); convSheet([x.id], { fmt: 'm4a' }); }
+    else if (m === 'tabs') { sh.close(); import('./tabsheet.js').then((M) => M.tabsSheet(ctx, x, { progress: jobProgress, onError: jobErr, onChange: render })).catch(jobErr); }
     else if (m === 'tn') { sh.close(); textNoiseSheet(x); }
     else if (m === 'spec') { sh.close(); import('./specsheet.js').then((M) => M.spectrumSheet(ctx, x)).catch((e) => { ctx.log && ctx.log('анализ звука не открылся: ' + (e && e.message), 'w'); }); }
     else if (m === 'del') { sh.close(); removeTrack(x); }
@@ -2220,6 +2238,7 @@ function act(a, el) {
         seek: (s) => { pl().currentTime = Math.max(0, Math.min(pl().duration || 0, s)); },
         onClose: () => { AU.fso = null; render(); },
       });
+      lanePlace(document.querySelector('.vfso .vfsv'));
       break;
     }
   }

@@ -3,7 +3,7 @@
 // шумоподавление (src/audio/denoise.js, только Windows: новый WAV рядом с записью, пометка dn: { src }).
 // Результаты ложатся в медиатеку рядом с записью: дорожки — WAV с пометкой
 // stem: { src, part, mode, hq, db } — обычная и улучшенная (hq) версии живут рядом, ноты — .mid с пометкой trans: { src }. Запускают плеер медиатеки (по кнопке) и
-// фоновая очередь (autostems.js). Подписчики получают состояние: { kind: 'stems' | 'notes' | 'lyrics' | 'denoise', id, stage, frac, stageAt, mode, auto }.
+// фоновая очередь (autostems.js). Подписчики получают состояние: { kind: 'stems' | 'notes' | 'tabs' | 'lyrics' | 'denoise', id, stage, frac, stageAt, mode, auto }.
 // Без DOM: имена дорожек — через t() ядра.
 import { time as dTime, gauge as dGauge } from './diag.js';
 import { t } from '../i18n/index.js';
@@ -15,14 +15,18 @@ import { denoise, denoiseSupported } from '../audio/denoise.js';
 import { encodeWav, peaks } from '../audio/voicefx.js';
 import { takeDur, writeMidiTracks } from '../music/midi.js';
 import { beatMap, fitOffset, quantizeNotes, instForNotes, notesToEventsSec } from '../music/quantize.js';
+import { tabModelSupported } from '../audio/tabmodel.js';
 import { log, logErr } from './log.js';
 import { isDesktop } from './desktop.js';
 
 const stemPeaks = (ch) => { const pk = peaks(ch, 600), mx = Math.max(1e-6, ...pk); return Array.from(pk, (v) => Math.round((v / mx) * 100) / 100); };
+const TABS_MAX = 600; // с: длиннее — признаки не помещаются в память телефона
 const base = (r) => String(r.name || '').replace(/\.[a-z0-9]+$/i, '');
 
 export const stemsOf = (files, id) => files.list('audio').filter((r) => r.stem && r.stem.src === id);
 export const notesOf = (files, id) => files.list('midi').find((r) => r.trans && r.trans.src === id) || null;
+// Табы, снятые с записи (последние): партия «С игры» с пометкой fromRec; прежние остаются — в них могут быть правки
+export const tabsOf = (files, id) => files.list('tab').filter((r) => r.fromRec === id && r.live).sort((a, b) => (b.created || 0) - (a.created || 0))[0] || null;
 // hq — нужен набор «ночного» качества (обычный не считается)
 // Дорожка вокала записи — для текста песни: улучшенная версия, если есть
 export const vocalsOf = (files, id) => { const v = stemsOf(files, id).filter((r) => r.stem.part === 'vocals'); return v.find((r) => r.stem.hq) || v[0] || null; };
@@ -168,6 +172,21 @@ export function createJobs(files) {
       cur.job = notesJob(rec.blob, { sens, bends, name: base(rec), onStage });
       emit();
       return runNotes(rec, bends).catch((e) => { if (!(e && e.message === 'cancel')) logErr('jobs', e); throw e; }).finally(() => { jobDone(); cur = null; emit(); });
+    },
+    // Табы гитары — и на телефоне: модели лёгкие (0,9 и 13 МБ). look — смотреть и на гриф (запись — видео)
+    tabsSupported: () => tabModelSupported(),
+    tabs(rec, { look = false } = {}) {
+      if (cur) return Promise.reject(new Error('busy'));
+      if (!tabModelSupported()) return Promise.reject(new Error('web'));
+      if ((rec.dur || 0) > TABS_MAX) return Promise.reject(new Error('long'));
+      cur = { kind: 'tabs', id: rec.id, rec, stage: 'load', frac: 0, look, t0: Date.now() };
+      const onStage = (stage, f) => set({ stage, frac: f, ...(cur && stage !== cur.stage ? { stageAt: Date.now() } : {}) });
+      // сам счёт — отдельным куском сборки (tabsjob.js): при запуске приложения не нужен
+      const job = { off: false, now: null, cancel() { this.off = true; if (this.now) this.now.cancel(); } };
+      cur.job = job;
+      const p = import('./tabsjob.js').then((M) => M.runTabs(files, rec, { look, maxSec: TABS_MAX, onStage, job, stems: stemsOf(files, rec.id), name: base(rec) + ' — ' + t('tabs.suffix') }));
+      emit();
+      return p.catch((e) => { if (!(e && e.message === 'cancel')) logErr('jobs', e); throw e; }).finally(() => { jobDone(); cur = null; emit(); });
     },
     lyricsSupported: () => lyricsSupported(),
     // Текст песни (Windows): по отделённому вокалу, если он есть, иначе по записи целиком

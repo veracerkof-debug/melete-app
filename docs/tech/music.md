@@ -17,6 +17,7 @@
 | `guitarchords.js`, `fingering.js`, `fretboard.js`, `tabfinger.js` | схемы аккордов, аккорд по пальцам, гриф по кадру камеры, аппликатура табов |
 | `midi.js` | события игры, MPE для скольжения, запись и чтение `.mid` |
 | `musicxml.js`, `asciitab.js`, `livescore.js` | ноты проекта в MusicXML, текстовые табы → alphaTex, партия «с игры» |
+| `tabsound.js`, `tabfuse.js`, `tabrec.js` | табы из записи: признаки модели струн, пальцы на грифе → цены мест, партия «С игры» и лента (`docs/tabcam.md`) |
 | `quantize.js` | ноты со слуха → ритм по сетке долей записи, паузы, инструмент по характеру нот |
 | `project.js` | проект студии: дорожки, клипы на таймлайне, ноты, аккорды, шаги ударных, записи; старые форматы переезжают сами |
 | `daw.js` | файлы студий (Ableton `.als`, Reaper `.rpp`, FL Studio `.flp`) и `.mid` → песня для студии |
@@ -36,6 +37,7 @@
 | Улучшенный вокал | Mel-Band RoFormer + HTDemucs по инструменталу | Windows (`roformer.rs`), Melete DEV на Android (пакет) |
 | Вокал/инструментал на телефоне | MDX-Net — `audio/mdx.js`, `Mdx.java` | Android |
 | Ноты из записи | Basic Pitch (TensorFlow.js) — `audio/transcribe.js`; YourMT3+ — `audio/ymt.js` + `notes.rs` | везде / Windows |
+| Табы гитары из записи и видео | Basic Pitch + `cnn_mtl` (Reyhanlıoğlu) — `audio/tabmodel.js` (поток `tabmodel.worker.js`), на видео — MediaPipe и гриф (`core/videolook.js`); сборка — `core/tabsjob.js` | Android и Windows |
 | Тональность, доли, сильные доли, темп, аккорды | S-KEY, Beat This!, ChordMini — `audio/mir.js` (поток `mir.worker.js`, `mirpost.js`) | Android и Windows; в вебе — своя хрома (`core/songanalyze.js`) |
 | Текст песни | whisper.cpp — `audio/lyrics.js` + `lyrics.rs` | только Windows |
 | Шумоподавление | DeepFilterNet3 — `audio/denoise.js` + `denoise.rs` | только Windows |

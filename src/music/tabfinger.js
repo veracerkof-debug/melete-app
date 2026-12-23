@@ -14,7 +14,8 @@ export const TUNINGS = {
 const MAX_FRET = 19, MAX_SPAN = 4, CAND = 48;
 
 // Варианты созвучия (высоты по убыванию): [{ pos: [{ s, f }], cost }], s — номер струны с толстой (0)
-function voicings(ms, tuning, maxFret) {
+// ev[i][s] — цена места ноты i на струне s по звуку (0 — модель уверена), нет — выбирает только удобство руки
+function voicings(ms, tuning, maxFret, ev = null) {
   const out = [], used = new Array(tuning.length).fill(false), cur = [];
   const go = (i) => {
     if (out.length > 400) return;
@@ -22,7 +23,8 @@ function voicings(ms, tuning, maxFret) {
       const fr = cur.filter((x) => x.f > 0).map((x) => x.f);
       const lo = fr.length ? Math.min(...fr) : 0, hi = fr.length ? Math.max(...fr) : 0, span = hi - lo;
       if (span > MAX_SPAN + 1) return;
-      const cost = span * 0.6 + (span > MAX_SPAN ? 4 : 0) + (fr.length ? (lo + hi) / 2 : 0) * 0.08 - (cur.length - fr.length) * 0.15;
+      const cost = span * 0.6 + (span > MAX_SPAN ? 4 : 0) + (fr.length ? (lo + hi) / 2 : 0) * 0.08 - (cur.length - fr.length) * 0.15
+        + (ev ? cur.reduce((a, x, k) => a + (ev[k] ? ev[k][x.s] : 0), 0) : 0);
       out.push({ pos: cur.map((x) => ({ ...x })), cost, at: fr.length ? (lo + hi) / 2 : null });
       return;
     }
@@ -40,18 +42,21 @@ function voicings(ms, tuning, maxFret) {
 
 // notes — [{ t, d, m }] (время в любых единицах, созвучие — одинаковое t) → массив той же длины: { s, f } или null
 // (нота вне грифа или лишняя в созвучии — без табулатуры). s здесь — номер струны с ТОНКОЙ (1), как в MusicXML.
-export function fretNotes(notes, tuning = TUNINGS.guitar, { maxFret = MAX_FRET } = {}) {
+// evidence — [цены по струнам с толстой | null] на каждую ноту (music/tabsound.js): что слышно о струне.
+export function fretNotes(notes, tuning = TUNINGS.guitar, { maxFret = MAX_FRET, evidence = null } = {}) {
   const idx = notes.map((n, i) => i).sort((a, b) => notes[a].t - notes[b].t || notes[b].m - notes[a].m);
   const groups = [];
   for (const i of idx) { const g = groups[groups.length - 1]; if (g && Math.abs(notes[g[0]].t - notes[i].t) < 1e-6) g.push(i); else groups.push([i]); }
   const res = new Array(notes.length).fill(null);
+  if (!groups.length) return res;
   // в созвучии не больше нот, чем струн; ноты вне грифа — без табулатуры
   const lo = tuning[0], hi = tuning[tuning.length - 1] + maxFret;
   const G = groups.map((g) => { const ok = g.filter((i) => notes[i].m >= lo && notes[i].m <= hi); return ok.slice(0, tuning.length); });
   const C = G.map((g) => {
     if (!g.length) return [{ pos: [], cost: 0, at: null }];
-    let v = voicings(g.map((i) => notes[i].m), tuning, maxFret);
-    for (let k = g.length - 1; !v.length && k > 0; k--) v = voicings(g.slice(0, k).map((i) => notes[i].m), tuning, maxFret); // не берётся целиком — верхние ноты
+    const vo = (h) => voicings(h.map((i) => notes[i].m), tuning, maxFret, evidence && h.map((i) => evidence[i]));
+    let v = vo(g);
+    for (let k = g.length - 1; !v.length && k > 0; k--) v = vo(g.slice(0, k)); // не берётся целиком — верхние ноты
     return v.length ? v : [{ pos: [], cost: 0, at: null }];
   });
   // Витерби: цена перехода — сдвиг руки (середина позиции) между соседними созвучиями с прижатыми нотами

@@ -133,7 +133,7 @@ export function delBars(p, b0, b1) {
 // Копировать такты [b0, b1] (включительно) → { bars, raw } со временем от начала первого такта
 export function copyBars(p, b0, b1) {
   const spb = spbOf(p), s0 = b0 * p.num * spb, s1 = (b1 + 1) * p.num * spb;
-  return { bars: b1 - b0 + 1, raw: p.raw.filter((r) => r.t >= s0 - 1e-6 && r.t < s1 - 1e-6).map((r) => ({ ...r, t: r.t - s0 })) };
+  return { bars: b1 - b0 + 1, raw: p.raw.filter((r) => r.t >= s0 - 1e-6 && r.t < s1 - 1e-6).map(({ at, ...r }) => ({ ...r, t: r.t - s0 })) }; // at — место в исходной записи (music/tabrec.js), у копии его нет
 }
 // Вставить скопированное перед тактом bar: всё с него сдвигается вправо на длину куска
 export function pasteBars(p, bar, clip) {

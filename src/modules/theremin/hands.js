@@ -2,21 +2,7 @@
 // (WebAssembly) и модель лежат в приложении (build/mediapipe.js), кадры никуда не отправляются и не сохраняются.
 // Загружается только когда камеру включили.
 
-const asset = (p) => new URL('mediapipe/' + p, document.baseURI).href;
-let landP = null;
-
-async function landmarker() {
-  if (landP) return landP;
-  landP = (async () => {
-    const { HandLandmarker } = await import('@mediapipe/tasks-vision');
-    const files = { wasmLoaderPath: asset('vision_wasm_internal.js'), wasmBinaryPath: asset('vision_wasm_internal.wasm') };
-    const opts = (delegate) => ({ baseOptions: { modelAssetPath: asset('hand_landmarker.task'), delegate }, runningMode: 'VIDEO', numHands: 2,
-      minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
-    // видеокарта быстрее; если её нет (или WebGL недоступен) — процессор
-    try { return await HandLandmarker.createFromOptions(files, opts('GPU')); } catch { return HandLandmarker.createFromOptions(files, opts('CPU')); }
-  })().catch((e) => { landP = null; throw e; });
-  return landP;
-}
+import { landmarker } from '../../core/handmodel.js';
 
 // Ошибка камеры понятным словом: denied | nocam | fail
 const reasonOf = (e) => (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'denied'

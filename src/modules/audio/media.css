@@ -256,3 +256,6 @@ html[data-glass] .mlrow.mt{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--mtc)
 .spt i{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-1);background:var(--tint)}
 .spt u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);text-decoration:none}
 .spv{width:44px;flex:none;text-align:right;font-size:12px}
+/* лента табов поверх видео (tablane.js) */
+.tablane{position:absolute;left:0;right:0;bottom:0;width:100%;height:clamp(84px,28%,150px);background:rgba(0,0,0,.68);pointer-events:none}
+.vfsv .tablane{bottom:64px}

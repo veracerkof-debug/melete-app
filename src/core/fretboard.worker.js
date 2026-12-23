@@ -2,7 +2,7 @@
 // кадры камеры и руки в это время не ждут. Получает кадр (ImageData) и руки (точки в пикселях кадра: лады под
 // ними — закрыты, а не отсутствуют), отвечает результатом detectFretboard.
 // Кадр-другой без грифа (рука закрыла бридж) слежение не обрывает: прошлый гриф помнится три неудачи подряд.
-import { detectFretboard } from '../../music/fretboard.js';
+import { detectFretboard } from '../music/fretboard.js';
 
 let prev = null, misses = 0;
 

@@ -38,8 +38,9 @@ export function notesToEvents(notes, { bends = false } = {}) {
 }
 
 // Снять ноты: → { promise → { ev, mid (Uint8Array), notes, dur }, cancel() }
-// opts: onStage(stage, frac) — 'load' | 'decode' | 'run'; sens — 'normal' | 'high' (чувствительность); bends; name — имя файла
-export function transcribe(blob, { onStage = () => {}, sens = 'normal', bends = false, name = '' } = {}) {
+// opts: onStage(stage, frac) — 'load' | 'decode' | 'run'; sens — 'normal' | 'high' (чувствительность); bends; name — имя файла;
+// pcm — вернуть и звук (моно 22,05 кГц) для модели струн (audio/tabmodel.js)
+export function transcribe(blob, { onStage = () => {}, sens = 'normal', bends = false, name = '', pcm = false, maxSec = 0 } = {}) {
   let cancelled = false;
   const promise = (async () => {
     onStage('load', 0);
@@ -49,6 +50,7 @@ export function transcribe(blob, { onStage = () => {}, sens = 'normal', bends = 
     onStage('decode', 0);
     const buf = await decodeMono(blob);
     if (cancelled) throw new Error('cancel');
+    if (maxSec && buf.duration > maxSec) throw new Error('long'); // длина файла бывает неизвестна до чтения
     onStage('run', 0);
     const frames = [], onsets = [], contours = [];
     await model.evaluateModel(buf, (f, o, c) => { frames.push(...f); onsets.push(...o); contours.push(...c); }, (p) => { if (cancelled) throw new Error('cancel'); onStage('run', p); });
@@ -61,7 +63,7 @@ export function transcribe(blob, { onStage = () => {}, sens = 'normal', bends = 
     const raw = notes.map((n) => ({ t: n.startTimeSeconds, d: n.durationSeconds, m: n.pitchMidi, v: Math.max(0.05, Math.min(1, n.amplitude || 0.7)) }));
     let tempo = null;
     try { tempo = detectTempo(buf.getChannelData(0), SR); } catch { /* без темпа — 120 */ }
-    return { ev, mid: writeMidi(ev, { name }), notes: notes.length, dur, raw, tempo };
+    return { ev, mid: writeMidi(ev, { name }), notes: notes.length, dur, raw, tempo, ...(pcm ? { x: buf.getChannelData(0).slice() } : {}) };
   })();
   return { promise, cancel() { cancelled = true; } };
 }

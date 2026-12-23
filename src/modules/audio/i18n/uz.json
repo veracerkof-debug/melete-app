@@ -453,5 +453,19 @@
   "fromNote": "eslatmadan",
   "s.key": "Ton boʻyicha",
   "s.bpm": "Temp boʻyicha",
-  "bpmN": "{n} urish/daq"
+  "bpmN": "{n} urish/daq",
+  "job.strings": "Qaysi torlar jaranglamoqda",
+  "job.look": "Grifdagi barmoqlar",
+  "tb.title": "Gitara tablari",
+  "tb.go": "Tablarni olish",
+  "tb.redo": "Qayta olish",
+  "tb.open": "Tablarni ochish",
+  "tb.lane": "Video ustidagi tab lentasi",
+  "tb.look": "Grifni kuzatish",
+  "tb.hint": "Eng aniq — bitta akustik gitara. Xatolar «Notalar»da tuzatiladi.",
+  "tb.hintVid": "Eng aniq — bitta gitara, grif toʻliq kadrda. Xatolar «Notalar»da tuzatiladi.",
+  "tb.saved": "Tablar tayyor, notalar: {n}",
+  "tb.savedPlain": "Tablar tayyor, notalar: {n}. Torlar aniqlanmadi — qoʻlga qulayligi boʻyicha tanlandi",
+  "tb.savedBlind": "Tablar tayyor, notalar: {n}. Videoda grif koʻrinmadi — torlar faqat tovush boʻyicha",
+  "tb.long": "Yozuv 10 daqiqadan uzun: tablar qisqaroq yozuvlardan olinadi"
 }

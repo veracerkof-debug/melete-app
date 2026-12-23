@@ -79,6 +79,19 @@
       "what": "Beat This! малая модель (CPJKU, MIT; ONNX ashudesai/songbird-models) — доли, сильные доли и темп"
     },
     {
+      "file": "public/models/tab/tab.bin",
+      "convert": "tab",
+      "optional": true,
+      "url": "https://github.com/ErenReyhanlioglu/Guitar-Transcription-Weights/raw/a03b4470a69bffa7799b1926da8eea21b5d3c204/cnn_mtl_20260929_191206/fold_5/model_best.pt",
+      "sha256": "f5d6d0bd9cfcbc2d37182431c4d85515ae7e50fa2b4c7178f99eba411feead1c",
+      "bytes": 26763099,
+      "out": {
+        "sha256": "568021ebc48b87d3cf2ec2c23e246c83da575d5d921c48a813e8bdd88b1bfce4",
+        "bytes": 13319606
+      },
+      "what": "Струна и лад по звуку гитары (Eren Reyhanlıoğlu, cnn_mtl, MIT; обучена на GuitarSet): веса автора перекладываются в половинную точность, граф — build/tabmodel (src/audio/tabmodel.js)"
+    },
+    {
       "file": "public/models/mir/chordnet.onnx",
       "url": "https://huggingface.co/musetric/chordmini-onnx/resolve/main/chordnet.onnx",
       "sha256": "1faee8e1cf168300afe0f47517e76836ac200c3841b0fb430fad7dfea5ad6394",
