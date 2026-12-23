@@ -1,0 +1,57 @@
+{
+  "tag_name": "dev",
+  "name": "Melete DEV",
+  "published_at": "2026-10-24T16:11:25Z",
+  "html_url": "https://github.com/veracerkof-debug/melete-app/releases/tag/dev",
+  "assets": [
+    {
+      "name": "Melete-Dev.apk",
+      "state": "uploaded",
+      "size": 160929762,
+      "browser_download_url": "https://github.com/veracerkof-debug/melete-app/releases/download/dev/Melete-Dev.apk",
+      "updated_at": "2026-12-23T08:34:36Z"
+    },
+    {
+      "name": "android-514.ver",
+      "state": "uploaded",
+      "size": 4,
+      "browser_download_url": "https://github.com/veracerkof-debug/melete-app/releases/download/dev/android-514.ver",
+      "updated_at": "2026-12-23T08:34:37Z"
+    },
+    {
+      "name": "Melete-Dev.AppImage",
+      "state": "uploaded",
+      "size": 1685838328,
+      "browser_download_url": "https://github.com/veracerkof-debug/melete-app/releases/download/dev/Melete-Dev.AppImage",
+      "updated_at": "2026-12-23T08:50:32Z"
+    },
+    {
+      "name": "melete-dev.deb",
+      "state": "uploaded",
+      "size": 1535464806,
+      "browser_download_url": "https://github.com/veracerkof-debug/melete-app/releases/download/dev/melete-dev.deb",
+      "updated_at": "2026-12-23T08:50:33Z"
+    },
+    {
+      "name": "linux-293.ver",
+      "state": "uploaded",
+      "size": 4,
+      "browser_download_url": "https://github.com/veracerkof-debug/melete-app/releases/download/dev/linux-293.ver",
+      "updated_at": "2026-12-23T08:50:34Z"
+    },
+    {
+      "name": "Melete-Dev-Setup.exe",
+      "state": "uploaded",
+      "size": 1494319770,
+      "browser_download_url": "https://github.com/veracerkof-debug/melete-app/releases/download/dev/Melete-Dev-Setup.exe",
+      "updated_at": "2026-12-23T09:04:11Z"
+    },
+    {
+      "name": "windows-426.ver",
+      "state": "uploaded",
+      "size": 4,
+      "browser_download_url": "https://github.com/veracerkof-debug/melete-app/releases/download/dev/windows-426.ver",
+      "updated_at": "2026-12-23T09:04:12Z"
+    }
+  ]
+}

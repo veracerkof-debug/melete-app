@@ -1,0 +1,1 @@
+var e=(()=>{try{return typeof CSS>`u`||!CSS.supports||CSS.supports(`color`,`color-mix(in srgb, red, blue)`)}catch{return!0}})(),t=(t,n,r)=>e?`color-mix(in srgb,`+t+` `+n+`%,`+r+`)`:n>=50?t:r;export{t};
