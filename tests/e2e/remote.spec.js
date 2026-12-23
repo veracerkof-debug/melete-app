@@ -115,6 +115,7 @@ test('медиатека: «На устройство…» — список со
   await melete.click('[data-open-tool="audio"]'); await page.waitForTimeout(900);
   await page.locator('[data-x="mlmenu"][data-id="sd1"]').first().click();
   await page.locator('.sheet [data-m="todev"]').click();
-  await expect(page.locator('.sheet [data-to="https://192.168.1.7:53329"]')).toContainText('Pixel 8');
+  // шторка «Куда» (xsend, 14.12.2026): строка устройства — data-xfto с его адресом (было data-to) (20.12.2026)
+  await expect(page.locator('.sheet [data-xfto="https://192.168.1.7:53329"]')).toContainText('Pixel 8');
   expect(errors).toEqual([]);
 });

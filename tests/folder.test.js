@@ -341,4 +341,16 @@ describe('сбой записи медиафайла', () => {
     await syncFolder(drv, mem, app.api);
     expect(app.files.length).toBe(2);
   });
+  it('база не приняла файл из папки — он не помечается прочитанным и читается снова (20.12.2026)', async () => {
+    const drv = memDrive({ 'Media/New.mp3': { data: new Uint8Array(900), mtime: 5 } });
+    const app = memApp(), mem = {}, add = app.api.addFile;
+    app.api.addFile = async () => null; // нет места
+    const r1 = await syncFolder(drv, mem, app.api);
+    expect(r1.read).toBe(0); expect(r1.failed).toBe(1);
+    expect(drv.fs['Media/New.mp3']).toBeDefined(); // файл в папке на месте
+    app.api.addFile = add; // место появилось
+    const r2 = await syncFolder(drv, mem, app.api);
+    expect(r2.read).toBe(1);
+    expect(app.files.map((f) => f.name)).toEqual(['New.mp3']);
+  });
 });

@@ -36,6 +36,7 @@ export const DEVICE_ONLY = Object.freeze([
   'uiScale', 'deskBg', 'screenOn', 'appIcon', 'appIconOwn', 'guardShots', 'hiRefresh', 'micPresence', 'calmColors', 'tabsBibleMid', 'trainSplit', 'tabModsBack',
   'pcWork', 'pcStems', 'syncAuto', 'autoStems', 'autoPower', 'autoHq', 'autoAna', 'autoLyr', 'localSend', 'updMode', 'updMobile', 'upOk',
   'midiIn', 'midiOnly', 'rec', 'stageMix', 'stagePads', 'stagePedal', 'stageTap', 'stageDrums', 'stageWork', 'levelAsk',
+  'stageView', // вид сцены: сценарий, режим аккордов, громкости и драм-пэды на экране (core/stageview.js, 20.12.2026)
   'guest', 'guestAudio', 'guestOn',
   'radial', 'fanSens', // веер инструментов и его чувствительность: жест под руку этого устройства (не ходили и раньше; учтены 14.12.2026)
 ]);

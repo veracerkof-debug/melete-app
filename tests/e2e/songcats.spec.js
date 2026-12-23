@@ -31,6 +31,8 @@ test('песни: категории переехали в теги — чипы
   // правка: теги на виду, вне «Ещё»
   const b = await page.locator('button.stile3', { hasText: 'Дельта' }).boundingBox();
   await page.mouse.move(b.x + 40, b.y + 20); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up(); await page.waitForTimeout(500);
+  // удержание песни — меню (14.12.2026), правка — пунктом «Изменить» (20.12.2026)
+  await page.locator('.hmenu button', { hasText: 'Изменить' }).click(); await page.waitForTimeout(500);
   const tg = page.locator('#sheetLayer .pickline [data-pk="tags"] .lchip.pick', { hasText: 'Работа' });
   await expect(tg).toBeVisible();
   await tg.click();

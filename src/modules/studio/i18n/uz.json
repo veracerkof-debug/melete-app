@@ -78,6 +78,7 @@
   "share": "Faylni yuborish",
   "err.empty": "Loyihada nota yoʻq",
   "err.fail": "Boʻlmadi",
+  "err.space": "Saqlanmadi: qurilma faylni qabul qilmadi (joy yoʻq boʻlishi mumkin)",
   "err.sound": "Tovush yoqilmadi — yana bosing",
   "help.what": "Studiya: FL Studio Mobile shaklidagi pleylist — yoʻlaklar va kliplar vaqt chizigʻida.",
   "pname": "Nomi",

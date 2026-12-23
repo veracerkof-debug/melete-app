@@ -103,7 +103,14 @@
 .sgic.tapb{width:auto;min-width:52px;padding:0 10px;font-size:13px;letter-spacing:.04em}
 .sgkeys{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:var(--sp-2);padding:var(--sp-1) 12px 0}
 .sgkey{min-height:42px;border-radius:var(--r-3);background:color-mix(in srgb,var(--ink) 7%,transparent);border:1.5px solid color-mix(in srgb,var(--ink) 14%,transparent);font-size:15px;font-weight:600;touch-action:none;user-select:none;-webkit-user-select:none}
-.sgkey.on{background:color-mix(in srgb,var(--tint) 30%,transparent);border-color:var(--tint);color:var(--tint-text)}
+.sgkey.on{background:color-mix(in srgb,var(--ok) 38%,transparent);border-color:var(--ok);color:var(--ink);box-shadow:inset 0 -3px 0 var(--ok)} /* звучащая нота — зелёная заливка, рамка и черта снизу (макет 13.12.2026, s6) */
+/* Что звучит: строка над клавишами пэда — нота, созвучие, слои (макет 13.12.2026, s6) */
+.sgnow{flex:none;display:flex;align-items:center;gap:8px;min-height:24px;padding:var(--sp-1) 12px 0;font-size:13px;font-weight:600;color:var(--l2)}
+.sgnow span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sgnow i{flex:none;width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--ink) 25%,transparent)}
+.sgnow.on{color:var(--ink)}
+.sgnow.on i{background:var(--ok)}
+.sgpads .sgnow{padding:0 0 var(--sp-1)}
 .sgbanks{display:flex;gap:6px;padding:0 0 6px;overflow-x:auto}
 .sgpad.off{pointer-events:none;opacity:.25;border-style:dashed}
 .pc-pink{--pc:rgb(229 138 166)}.pc-amber{--pc:var(--tint)}.pc-teal{--pc:rgb(108 197 185)}.pc-green{--pc:rgb(143 209 143)}.pc-red{--pc:var(--coral)}.pc-violet{--pc:rgb(183 154 240)}.pc-blue{--pc:rgb(134 180 240)}.pc-gray{--pc:color-mix(in srgb,var(--ink) 85%,transparent)}
@@ -144,7 +151,7 @@
 .sgknobs{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;padding:0 var(--sp-1)}
 .sgkn{display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);min-width:0}
 .sgkn span{font-size:var(--fs-1);color:color-mix(in srgb,var(--ink) 70%,transparent);white-space:nowrap}
-.sgknob{position:relative;width:var(--hit);height:var(--hit);display:grid;place-items:center;touch-action:none;cursor:ns-resize}
+.sgknob{position:relative;width:var(--hit);height:var(--hit);display:grid;place-items:center;touch-action:pan-y;cursor:ew-resize}
 .sgknob svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:4;stroke-linecap:round}
 .sgknob .kt{stroke:color-mix(in srgb,var(--ink) 14%,transparent)}
 .sgknob .kv{stroke:var(--tint)}
@@ -283,3 +290,34 @@
 .sgatt{display:flex;align-items:center;gap:8px;max-width:100%;min-height:40px;margin:2px 0 8px;padding:6px 12px;border-radius:var(--r-pill,999px);background:var(--fill);color:var(--ink);font:600 15px/1.25 var(--font);text-align:left}
 .sgatt svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--tint-text,var(--tint));stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sgatt span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* аккорды: одна кнопка, три режима (слово автора 20.12.2026); «Аккорды» — только строки аккордов, крупно, для быстрого взгляда */
+.sgtop .sgmid .sgic.sgchm{flex:none;width:auto;max-width:none;min-width:44px;padding:0 10px;font-size:var(--fs-1);font-weight:600;white-space:nowrap}
+.sgtop .sgmid .sgic.sgchm[data-chm="both"]{color:color-mix(in srgb,var(--ink) 70%,transparent)}
+.lyr.chonly{font-size:1.45em;line-height:1.6}
+/* громкости убраны: ▶ / ■ одна во всю полосу */
+.sgbar.noknobs{justify-content:flex-end}
+/* громкости — крутилки в нижней полосе (решение автора 19.12.2026, на «Сцене» — 20.12.2026); шторки «Уровни» нет — все уровни здесь (слово автора 20.12.2026).
+   «Общая» — слева, всегда на месте и самая большая; остальные — одной строкой справа от неё, не помещаются — листаются вбок (по подписям и промежуткам:
+   по самой крутилке ведут её значение); размер — от ширины полосы (stagefit.css: --kw, --kq) */
+.sgbar .sgmaster.sgknobs{justify-content:flex-start;gap:6px;padding:0;align-items:center}
+.sgbar .sgmaster .sgkn{flex:none}
+.sgbar .sgmaster .sgknob{--kw:50px;--kq:.72}
+.sgbar .sgmaster .sgkn.main .sgknob{--kw:88px;--kq:1.3}
+.sgbar .sgmaster .sgkn.main .sgknob b{font-size:var(--fs-6,26px)}
+.sgbar .sgmaster .sgkn.main .sgknob svg{stroke-width:5}
+.sgbar .sgmaster .sgkn.main span{font-weight:700;color:var(--ink)}
+.sgkscroll{flex:1;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none;padding:0 2px;
+  -webkit-mask-image:linear-gradient(90deg,black calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,black calc(100% - 18px),transparent)}
+.sgkscroll::-webkit-scrollbar{display:none}
+.sgkscroll .sgkn{scroll-snap-align:start}
+.sgbar:not(.noknobs) .sgbtn.main{flex-basis:56px}
+.sgbar .sgbtn.main:disabled{opacity:.35}
+/* «Выключить всё» — в верхнем ряду (слово автора 20.12.2026), как в «Пульте»: красная, пока что-то звучит; тихо — блёклая, на том же месте */
+.sgtop .sgic.sgstop{flex:none;width:44px;min-width:40px;border-radius:var(--r-2);background:color-mix(in srgb,var(--red) 22%,transparent);color:var(--red);opacity:.45;transition:opacity .2s,background .2s}
+.sgtop .sgic.sgstop svg{width:20px;height:20px}
+.sgtop .sgic.sgstop.on{background:var(--red);color:rgb(17 17 17);opacity:1}
+.sgtop .sgic.sgstop:active{transform:scale(.94)}
+.bgmix.sgknobs{justify-content:flex-start}
+.sgpfx-more .knobs.sgpfk{margin:0;padding:6px}
+/* секундомер: на паузе и на нуле — приглушён, идёт — обычным цветом */
+.sgtmr:not(.run) .num{color:color-mix(in srgb,var(--ink) 55%,transparent)}

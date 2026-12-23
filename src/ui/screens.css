@@ -283,6 +283,8 @@ html.tabfree .tabbar{display:none}
 html.tabfree .btab{height:calc(calc(100 * var(--dvh)) - 6px - env(safe-area-inset-top,0px))} /* 6 px — верхнее поле оболочки; нижнего нет */
 @media (min-width:900px){html.tabfree .btab{height:calc(calc(100 * var(--dvh)) - 12px - env(safe-area-inset-top,0px))}}
 html.tabfree .btab .bbar{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+/* экран 360–380: кнопка выбора книги уже на своей наименьшей ширине, и полоса выходила за край на 0,7 px (adapt.spec, 20.12.2026) — промежутки уже */
+@media (max-width:380px){html.tabfree .btab .bbar{gap:4px}}
 /* узкий экран (320): кнопка выхода занимает место — «Весь экран» уходит (остаётся быстрый щипок двумя пальцами), промежутки уже */
 @media (max-width:359px){html.tabfree .btab .bbar{gap:4px;padding-left:6px;padding-right:6px}html.tabfree .btab .bbar [data-x="bpure"]{display:none}html.tabfree .btab .bbar .bpick{padding:0 10px}}
 /* Оформление → размер интерфейса: −/+, «Авто», предпросмотр двух экранов в рамках */
@@ -782,9 +784,6 @@ html.arrange .tabbar .tab[data-tab="home"],html.arrange .tabbar .tab[data-tab="t
 .tvgrpt{display:inline-flex;align-items:center;gap:2px;justify-self:start;max-width:100%}
 .tvcaret{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
 /* разделы модуля («Вокал ▾»: распевки, импровизация, голос) — над отделами группы, отделены полосой */
-.tvsecs[hidden]{display:none}
-.tvsecs .cell+.cell{border-top:.5px solid var(--sep)}
-.tvsecs:not([hidden])+.cell{border-top:6px solid var(--fill)}
 .tview.imm .tvgrpb{position:absolute;z-index:5;top:calc(216px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--cell) 80%,transparent)!important}
 .tview.imm:not(:has(.tvpure)) .tvgrpb{top:calc(164px + env(safe-area-inset-top,0px))}
 .tview.imm .tvgrpb svg{width:20px;height:20px}

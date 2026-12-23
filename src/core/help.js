@@ -84,9 +84,14 @@ export const coreHelp = (app, id, root = null) => firstHelp(app, coreTopic(id), 
 
 // Открыть по просьбе (значок «?», список инструкций): закрывается сразу и касанием мимо
 // root — где сейчас тема на экране (окно инструмента): тогда — с подсветкой; иначе (список в профиле) — карточка
+// Есть ли что показать (карточка или шаги с подсветкой): у метронома, тюнера, таймера, спектра инструкций нет (слово автора 21.11.2026)
+export function hasHelp(x, root = null) {
+  const tp = x.core ? x : x.sizes ? modTopic(x) : x;
+  return !!(helpOf(tp) || (root && tourOf(tp)));
+}
 export function showHelp(app, x, root = null) {
   const tp = x.core ? x : x.sizes ? modTopic(x) : x;
-  if (!helpOf(tp) && !(root && tourOf(tp))) return;
+  if (!hasHelp(tp, root)) return;
   queue.unshift({ app, tp, auto: false, root });
   next();
 }

@@ -9,12 +9,12 @@ import { faderGain, eqGains } from '../music/show.js';
 import { dbGain } from './loudness.js';
 import { createStretchPlayer, stretchAvailable } from './stretchplayer.js';
 import { createBufferPlayer } from './bufferplayer.js';
-import { createElPlayer, isLong } from './elplayer.js';
+import { createStreamShiftPlayer, isLong } from './elplayer.js';
 
 const CLICK = 0.012;
 const realPlayer = (c, dest) => (stretchAvailable() ? createStretchPlayer(c, dest) : createBufferPlayer(c, dest));
 
-export function createShowDeck({ dest, getBlob, getParts = () => null, getDur = () => 0, makePlayer = realPlayer, makeLong = createElPlayer, now = () => dest.context.currentTime }) {
+export function createShowDeck({ dest, getBlob, getParts = () => null, getDur = () => 0, makePlayer = realPlayer, makeLong = createStreamShiftPlayer, now = () => dest.context.currentTime }) {
   const c = dest.context;
   // фейдер трека → эквалайзер номера (три полосы, создаются один раз; пресет меняет только усиление, плавно) → выход
   const trim = c.createGain(); trim.gain.value = 1;
@@ -37,9 +37,10 @@ export function createShowDeck({ dest, getBlob, getParts = () => null, getDur = 
     slot.ready = (async () => {
       const blob = getBlob(fileId);
       if (!blob) throw new Error('нет файла');
-      // длинная запись (час игры) — потоком из <audio>, а не в память целиком: без сдвига тональности, но без вылета (audio/elplayer.js)
+      // длинная запись (час игры) — потоком из <audio>, а не в память целиком: без вылета; сдвиг тональности — узлом растяжки
+      // на живом входе (elplayer.createStreamShiftPlayer, 20.12.2026); без узла — без сдвига (pitchless), без дорожек
       const long = isLong(getDur(fileId), blob.size, typeof navigator !== 'undefined' ? navigator.deviceMemory : 0);
-      if (slot.player && !!slot.player.pitchless !== long) { try { slot.player.destroy && slot.player.destroy(); } catch { /* */ } slot.player = null; }
+      if (slot.player && !!slot.player.stream !== long) { try { slot.player.destroy && slot.player.destroy(); } catch { /* */ } slot.player = null; }
       if (!slot.player) slot.player = long ? await makeLong(c, slot.env) : await makePlayer(c, slot.env);
       const pb = parts && slot.player.loadParts ? getParts(fileId) : null;
       if (!long && pb && Object.keys(pb).length) { await slot.player.loadParts(pb, mix); slot.withParts = true; } else await slot.player.load(blob);

@@ -63,6 +63,8 @@
   "replaceOn": "Almashtirish: eski yozuv chalganingizda oʻchadi",
   "multiplied": "Halqa ikki barobar uzun: {n}",
   "redone": "Qatlam qaytarildi",
+  "kept": "Yozuv halqada saqlandi",
+  "err.maxBars": "{n} — eng uzun halqa",
   "noRedo": "Qaytaradigan narsa yoʻq",
   "viewParts": "Koʻrinish: partiyalar",
   "rowTap": "{name}: bosish — keyingi taktdan yoqish/oʻchirish, ushlab turish — menyu",

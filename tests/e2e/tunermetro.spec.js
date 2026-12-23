@@ -11,7 +11,8 @@ test('тюнер: подсказка про колки один раз, в на�
   test.skip(!(await page.locator('.tclean [data-x="tmode"]').count()), 'нет переключателя режима (уровень новичка или профи)');
   if (await page.locator('.tclean [data-x="tmode"][data-v="beg"][aria-pressed="false"]').count()) { await page.click('.tclean [data-x="tmode"][data-v="beg"]'); await page.waitForTimeout(300); }
   await expect(page.locator('.tclean .twarn')).toHaveCount(1);
-  await page.click('.tclean [data-x="tset"]'); await page.waitForTimeout(400);
+  // своя ⚙ тюнера в отдельном окне спрятана (gearHide), настройки — ⚙ в шапке окна (14.12.2026) — 20.12.2026
+  await page.click('.tview .tvhd [data-tv="cog"]'); await page.waitForTimeout(400);
   await expect(page.locator('#sheetLayer [data-sw="tbeg"]')).toHaveCount(0);
   await expect(page.locator('#sheetLayer .segcap')).toHaveCount(0);
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);

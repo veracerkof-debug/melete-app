@@ -315,7 +315,7 @@ function chordsViewHTML(t) {
 }
 function lyricsViewHTML(t) {
   const { ui } = ctx, tr = ctx.t, L = t.lyr && Array.isArray(t.lyr.lines) ? t.lyr.lines : [];
-  if (!L.length) return '<div class="pview pempty"><span>' + ui.esc(tr(ctx.jobs && ctx.jobs.lyricsSupported() ? 'pv.noText' : 'lyr.pc')) + '</span>' + (ctx.jobs && ctx.jobs.lyricsSupported() ? '<button class="btn sm" data-x="astems">' + ui.esc(tr('lyr.go', { t: fmtT(estimateLyricsSec(t.dur || 60)) })) + '</button>' : '') + '</div>';
+  if (!L.length) return '<div class="pview pempty"><span>' + ui.esc(tr(ctx.jobs && ctx.jobs.lyricsSupported() ? 'pv.noText' : 'lyr.pc')) + '</span>' + (ctx.jobs && ctx.jobs.lyricsSupported() ? '<button class="btn sm" data-x="atext">' + ui.esc(tr('lyr.go', { t: fmtT(estimateLyricsSec(t.dur || 60)) })) + '</button>' : '') + '</div>';
   return '<div class="pview plyr" id="plyr">' + L.map((l, i) => '<p data-li="' + i + '" data-bt="' + l.t + '">' + ui.esc(l.text) + '</p>').join('') + '</div>';
 }
 function stemsViewHTML(t) {
@@ -482,6 +482,15 @@ function chordTextSheet() {
   }));
 }
 
+// Ход задачи в шторке (дорожки, ноты, текст, шум): этап, проценты, сколько осталось и «Отменить» (sel — атрибут кнопки)
+function jobProgress(j, sel) {
+  const { t, ui } = ctx;
+  const pct = Math.round((j.frac || 0) * 100), run = j.stage === 'separate' || j.stage === 'run' || j.stage === 'lyr' || (j.kind === 'denoise' && j.stage === 'run'), gone = (Date.now() - (j.stageAt || j.t0)) / 1000;
+  const left = run && j.frac > 0.02 ? Math.max(0, gone / j.frac - gone) : 0;
+  return '<div class="cellcol sjob"><span class="grow">' + ui.esc(t('job.' + j.stage)) + (j.hq ? ' · ' + ui.esc(t('stems.verHq').toLowerCase()) : '') + (run ? ' · <b class="num">' + pct + ' %</b>' + (left ? ' · ' + ui.esc(t('job.left', { t: fmtT(left) })) : '') : '') + '</span><div class="sbar"><b style="width:' + pct + '%"></b></div></div>' +
+    '<button class="cell act center" ' + sel + '>' + ui.esc(t('job.cancel')) + '</button>';
+}
+
 function stemsSheet() {
   const { t, ui } = ctx, tr = AU.cur, jobs = ctx.jobs;
   if (!tr || !jobs) return;
@@ -493,17 +502,11 @@ function stemsSheet() {
   // телефон — только вокал и инструментал, компьютер — 2 / 4 / 6; уже посчитанные на телефоне 4 и 6 дорожек — видны
   const MODES = [...new Set([...modesHere(), ...(first ? [first.stem.mode || '4'] : [])])].sort();
   if (!MODES.includes(m)) m = MODES.includes('4') ? '4' : '2';
-  const progress = (j, sel) => {
-    const pct = Math.round((j.frac || 0) * 100), run = j.stage === 'separate' || j.stage === 'run' || j.stage === 'lyr' || (j.kind === 'denoise' && j.stage === 'run'), gone = (Date.now() - (j.stageAt || j.t0)) / 1000;
-    const left = run && j.frac > 0.02 ? Math.max(0, gone / j.frac - gone) : 0;
-    return '<div class="cellcol sjob"><span class="grow">' + ui.esc(t('job.' + j.stage)) + (j.hq ? ' · ' + ui.esc(t('stems.verHq').toLowerCase()) : '') + (run ? ' · <b class="num">' + pct + ' %</b>' + (left ? ' · ' + ui.esc(t('job.left', { t: fmtT(left) })) : '') : '') + '</span><div class="sbar"><b style="width:' + pct + '%"></b></div></div>' +
-      '<button class="cell act center" ' + sel + '>' + ui.esc(t('job.cancel')) + '</button>';
-  };
   const body = () => {
     const j = job(), set = stemsFor(tr, m), notes = notesOf(ctx.files, tr.id), absent = ((tr.stemsAbsent && tr.stemsAbsent[m]) || []);
     can = jobs.supported(m); // телефон DEV: 4 и 6 дорожек — из пакета «Полное разделение»
     let h = ui.snav(t('stems.title')) + '<div class="group"><div class="cellcol">' + (MODES.length > 1 ? ui.seg('smode', MODES.map((k) => [k, k]), m, t('stems.modeTitle')) : '') + '<div class="segcap">' + ui.esc(t('stems.mode.' + m)) + '</div></div>';
-    if (j && j.kind === 'stems') h += progress(j, 'data-sjcancel');
+    if (j && j.kind === 'stems') h += jobProgress(j, 'data-sjcancel');
     else if (set.length) {
       h += stemRowsHTML(tr, set) +
         '<button class="cell act" data-sreset>' + ui.esc(t('stems.reset')) + '</button>' + (ctx.hasTool('looper') ? '<button class="cell act" data-sstudio>' + ui.esc(t('stems.toStudio')) + '</button>' : '');
@@ -523,7 +526,7 @@ function stemsSheet() {
     else h += '<p class="ftr">' + ui.esc(t(set.length ? 'stems.hint' : can ? 'stems.goHint' : jobs.pack && jobs.pack(m) ? (m === '2' ? 'stems.packHint' : 'stems.packHintFull') : 'stems.webHint')) + '</p>';
     // ноты
     h += '<div class="hdr">' + ui.esc(t('notes.hdr')) + '</div><div class="group">';
-    if (j && j.kind === 'notes') h += progress(j, 'data-njcancel');
+    if (j && j.kind === 'notes') h += jobProgress(j, 'data-njcancel');
     else if (notes) h += '<button class="cell act" data-nlisten aria-pressed="' + !!LN + '"><span class="grow">' + ui.esc(t('notes.n', { n: notes.notes || 0 })) + (notes.score && notes.score.parts ? '<span class="bksub">' + ui.esc(notes.score.parts.map((p) => t('ymt.part.' + p.key)).join(' · ')) + '</span>' : '') + '</span><span class="val">' + ui.esc(t(LN ? 'notes.stop' : 'notes.listen')) + '</span></button>' +
       '<button class="cell act" data-ntabs>' + ui.esc(t('notes.toTabs')) + '</button>' + (ctx.hasTool('looper') ? '<button class="cell act" data-nstudio>' + ui.esc(t('notes.toStudio')) + '</button>' : '') + (jobs.notesSupported() ? '<button class="cell act" data-ngo>' + ui.esc(t('notes.redo')) + '</button>' : '');
     else if (!jobs.notesSupported()) h += '<div class="cellcol"><span class="l2">' + ui.esc(t('notes.pcOnly')) + '</span></div>'; // телефон: ноты снимает компьютер
@@ -533,25 +536,6 @@ function stemsSheet() {
       '<button class="cell act" data-nbends aria-pressed="' + !!st().nbends + '"><span class="grow">' + ui.esc(t('notes.bends')) + '<span class="bksub">' + ui.esc(t('notes.bendsHint')) + '</span></span><span class="val">' + (st().nbends ? '✓' : '') + '</span></button>' +
       '<button class="cell act center b" data-ngo>' + ui.esc(t('notes.go')) + '</button>' + (jobs.busy() ? '<div class="cellcol"><span class="l2">' + ui.esc(t('job.busy')) + '</span></div>' : '');
     h += '</div><p class="ftr">' + ui.esc(t(notes ? 'notes.doneHint' : 'notes.hint')) + '</p>';
-    // текст песни — whisper на компьютере (Windows); на телефоне — строка о том, где он есть
-    const lyr = tr.lyr && Array.isArray(tr.lyr.lines) ? tr.lyr : null, canLyr = jobs.lyricsSupported();
-    h += '<div class="hdr">' + ui.esc(t('lyr.hdr')) + '</div><div class="group">';
-    if (j && j.kind === 'lyrics') h += progress(j, 'data-ljcancel');
-    else if (lyr) h += '<div class="cellcol"><span>' + ui.esc(t('lyr.n', { n: lyr.lines.length })) + (lyr.lang ? ' · ' + ui.esc(lyr.lang.toUpperCase()) : '') + '</span><div class="lyrprev">' + lyr.lines.slice(0, 3).map((l) => ui.esc(l.text)).join('<br>') + (lyr.lines.length > 3 ? '<br>…' : '') + '</div></div>' +
-      '<button class="cell act" data-lsong>' + ui.esc(t('lyr.toSong')) + '</button><button class="cell act" data-llrc>' + ui.esc(t('lyr.lrc')) + '</button>' + (canLyr ? '<button class="cell act" data-lgo>' + ui.esc(t('lyr.redo')) + '</button>' : '');
-    else if (canLyr) h += '<button class="cell act center b" data-lgo>' + ui.esc(t('lyr.go', { t: fmtT(estimateLyricsSec(tr.dur || 60)) })) + '</button>' + (jobs.busy() ? '<div class="cellcol"><span class="l2">' + ui.esc(t('job.busy')) + '</span></div>' : '');
-    else h += '<div class="cellcol"><span class="l2">' + ui.esc(t('lyr.pc')) + '</span></div>';
-    h += '</div><p class="ftr">' + ui.esc(t(lyr ? 'lyr.doneHint' : canLyr ? 'lyr.hint' : 'lyr.pcHint')) + '</p>';
-    // шум — DeepFilterNet на компьютере (Windows); результат — новый файл рядом
-    if (jobs.denoiseSupported() && !tr.dn) {
-      const dn = denoisedOf(ctx.files, tr.id);
-      h += '<div class="hdr">' + ui.esc(t('dn.hdr')) + '</div><div class="group">';
-      if (j && j.kind === 'denoise') h += progress(j, 'data-djcancel');
-      else h += (dn ? '<button class="cell act" data-dplay="' + ui.esc(dn.id) + '"><span class="grow">' + ui.esc(dn.name) + '</span><span class="val">' + ui.esc(t('dn.play')) + '</span></button>' : '') +
-        '<div class="cellcol"><span>' + ui.esc(t('dn.level')) + '</span>' + ui.seg('dnlvl', [['full', t('dn.full')], ['soft', t('dn.soft')]], st().dnlvl || 'full', t('dn.level')) + '</div>' +
-        '<button class="cell act center b" data-dgo>' + ui.esc(t(dn ? 'dn.redo' : 'dn.go', { t: fmtT(estimateDenoiseSec(tr.dur || 60)) })) + '</button>' + (jobs.busy() ? '<div class="cellcol"><span class="l2">' + ui.esc(t('job.busy')) + '</span></div>' : '');
-      h += '</div><p class="ftr">' + ui.esc(t('dn.hint')) + '</p>';
-    }
     return h;
   };
   const apply = () => mixApply(tr);
@@ -566,7 +550,7 @@ function stemsSheet() {
     el.addEventListener('click', async (e) => {
       const pk = e.target.closest('[data-pkget], [data-pkcancel]');
       if (pk && ctx.packs) { if (pk.dataset.pkget) ctx.packs.ask(pk.dataset.pkget); else ctx.packs.cancel(pk.dataset.pkcancel); return; }
-      const b = e.target.closest('[data-smute], [data-sreset], [data-sstudio], [data-sgo], [data-shq], [data-sjcancel], [data-njcancel], [data-ngo], [data-nlisten], [data-ntabs], [data-nstudio], [data-nbends], [data-lgo], [data-lsong], [data-llrc], [data-ljcancel], [data-dgo], [data-dplay], [data-djcancel], [data-seg="dnlvl"] [data-v], [data-seg="smode"] [data-v], [data-seg="sver"] [data-v], [data-seg="nsens"] [data-v]');
+      const b = e.target.closest('[data-smute], [data-sreset], [data-sstudio], [data-sgo], [data-shq], [data-sjcancel], [data-njcancel], [data-ngo], [data-nlisten], [data-ntabs], [data-nstudio], [data-nbends], [data-seg="smode"] [data-v], [data-seg="sver"] [data-v], [data-seg="nsens"] [data-v]');
       if (!b) return;
       const d = b.dataset;
       if (d.smute != null) { mixToggle(tr, d.smute); mixApply(tr); refreshStemRows(el, tr); return; }
@@ -575,13 +559,7 @@ function stemsSheet() {
       if (b.closest('[data-seg="sver"]')) { (st().pver ??= {})[tr.id] = d.v; ctx.store.save(); if (mixActive(tr)) apply(null); sh.update(); return; }
       if (b.closest('[data-seg="nsens"]')) { st().nsens = d.v; ctx.store.save(); sh.update(); return; }
       if (b.hasAttribute('data-nbends')) { st().nbends = !st().nbends; ctx.store.save(); sh.update(); return; }
-      if (b.hasAttribute('data-sjcancel') || b.hasAttribute('data-njcancel') || b.hasAttribute('data-ljcancel') || b.hasAttribute('data-djcancel')) { jobs.cancel(); return; }
-      if (b.closest('[data-seg="dnlvl"]')) { st().dnlvl = d.v; ctx.store.save(); sh.update(); return; }
-      if (b.hasAttribute('data-dgo')) { jobs.denoise(tr, { atten: st().dnlvl === 'soft' ? 18 : null }).then((r) => { ctx.ui.toast(t('dn.saved', { name: r.name })); render(); }).catch(jobErr); sh.update(); return; }
-      if (d.dplay) { const x = ctx.files.get(d.dplay); if (x) { sh.close(); load(x); playEl(); render(); } return; }
-      if (b.hasAttribute('data-lgo')) { jobs.lyrics(tr).then((r) => { ctx.ui.toast(r.lines.length ? t('lyr.saved', { n: r.lines.length }) : t('lyr.none')); render(); }).catch(jobErr); sh.update(); return; }
-      if (b.hasAttribute('data-lsong')) { lyricsToSong(tr, sh); return; }
-      if (b.hasAttribute('data-llrc')) { const name = tr.name.replace(/\.[a-z0-9]+$/i, '') + '.lrc'; ctx.sendFile(new TextEncoder().encode(toLrc(tr.lyr.lines, { title: tr.name.replace(/\.[a-z0-9]+$/i, '') })), name, name, 'text/plain').catch(jobErr); return; }
+      if (b.hasAttribute('data-sjcancel') || b.hasAttribute('data-njcancel')) { jobs.cancel(); return; }
       if (b.hasAttribute('data-shq')) { if (ctx.auto) ctx.auto.setHq(!hq()); sh.update(); return; }
       if (b.hasAttribute('data-sgo')) { setMode(m); jobs.separate(tr, m, { hq: hq() }).then((r) => { ctx.ui.toast(t(r.stems.length ? 'stems.saved' : 'stems.none')); }).catch(jobErr); sh.update(); return; }
       if (b.hasAttribute('data-ngo')) { jobs.notes(tr, { sens: st().nsens || 'normal', bends: !!st().nbends }).then((r) => { ctx.ui.toast(r.notes ? t('notes.saved', { n: r.notes }) : t('notes.none')); }).catch(jobErr); sh.update(); return; }
@@ -606,6 +584,59 @@ function stemsSheet() {
       }
     });
   }, { onClose: () => { if (un) un(); clearInterval(tick); if (LN) listenNotes(); render(); } });
+}
+
+// «Текст и шум» (разбор экранов 14.12.2026, сделано 20.12.2026): снять текст из записи и убрать шум — пунктом «⋯» файла
+// (и «⋯» плеера); раньше — два нижних раздела шторки «Дорожки и ноты». Задачи те же (ctx.jobs.lyrics / denoise), данные те же
+function textNoiseSheet(tr) {
+  const { t, ui } = ctx, jobs = ctx.jobs;
+  if (!tr || !jobs) { if (ctx.log) ctx.log('текст и шум: шторка не открыта — ' + (tr ? 'нет движка задач (веб)' : 'нет записи'), 'w'); return; }
+  const job = () => (jobs.current && jobs.current.id === tr.id ? jobs.current : null);
+  const body = () => {
+    const j = job();
+    let h = ui.snav(t('tn.title'));
+    // текст песни — whisper на компьютере (Windows); на телефоне — строка о том, где он есть
+    const lyr = tr.lyr && Array.isArray(tr.lyr.lines) ? tr.lyr : null, canLyr = jobs.lyricsSupported();
+    h += '<div class="hdr">' + ui.esc(t('lyr.hdr')) + '</div><div class="group">';
+    if (j && j.kind === 'lyrics') h += jobProgress(j, 'data-ljcancel');
+    else if (lyr) h += '<div class="cellcol"><span>' + ui.esc(t('lyr.n', { n: lyr.lines.length })) + (lyr.lang ? ' · ' + ui.esc(lyr.lang.toUpperCase()) : '') + '</span><div class="lyrprev">' + lyr.lines.slice(0, 3).map((l) => ui.esc(l.text)).join('<br>') + (lyr.lines.length > 3 ? '<br>…' : '') + '</div></div>' +
+      '<button class="cell act" data-lsong>' + ui.esc(t('lyr.toSong')) + '</button><button class="cell act" data-llrc>' + ui.esc(t('lyr.lrc')) + '</button>' + (canLyr ? '<button class="cell act" data-lgo>' + ui.esc(t('lyr.redo')) + '</button>' : '');
+    else if (canLyr) h += '<button class="cell act center b" data-lgo>' + ui.esc(t('lyr.go', { t: fmtT(estimateLyricsSec(tr.dur || 60)) })) + '</button>' + (jobs.busy() ? '<div class="cellcol"><span class="l2">' + ui.esc(t('job.busy')) + '</span></div>' : '');
+    else h += '<div class="cellcol"><span class="l2">' + ui.esc(t('lyr.pc')) + '</span></div>';
+    h += '</div><p class="ftr">' + ui.esc(t(lyr ? 'lyr.doneHint' : canLyr ? 'lyr.hint' : 'lyr.pcHint')) + '</p>';
+    // шум — DeepFilterNet на компьютере (Windows); результат — новый файл рядом
+    if (jobs.denoiseSupported() && !tr.dn) {
+      const dn = denoisedOf(ctx.files, tr.id);
+      h += '<div class="hdr">' + ui.esc(t('dn.hdr')) + '</div><div class="group">';
+      if (j && j.kind === 'denoise') h += jobProgress(j, 'data-djcancel');
+      else h += (dn ? '<button class="cell act" data-dplay="' + ui.esc(dn.id) + '"><span class="grow">' + ui.esc(dn.name) + '</span><span class="val">' + ui.esc(t('dn.play')) + '</span></button>' : '') +
+        '<div class="cellcol"><span>' + ui.esc(t('dn.level')) + '</span>' + ui.seg('dnlvl', [['full', t('dn.full')], ['soft', t('dn.soft')]], st().dnlvl || 'full', t('dn.level')) + '</div>' +
+        '<button class="cell act center b" data-dgo>' + ui.esc(t(dn ? 'dn.redo' : 'dn.go', { t: fmtT(estimateDenoiseSec(tr.dur || 60)) })) + '</button>' + (jobs.busy() ? '<div class="cellcol"><span class="l2">' + ui.esc(t('job.busy')) + '</span></div>' : '');
+      h += '</div><p class="ftr">' + ui.esc(t('dn.hint')) + '</p>';
+    }
+    return h;
+  };
+  let un = null, tick = 0;
+  ui.sheet(body, (el, sh) => {
+    un = jobs.subscribe(() => { if (el.isConnected) sh.update(); });
+    tick = setInterval(() => { if (job() && el.isConnected) sh.update(); }, 1000);
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-lgo], [data-lsong], [data-llrc], [data-ljcancel], [data-dgo], [data-dplay], [data-djcancel], [data-seg="dnlvl"] [data-v]');
+      if (!b) return;
+      const d = b.dataset;
+      if (b.hasAttribute('data-ljcancel') || b.hasAttribute('data-djcancel')) { jobs.cancel(); return; }
+      if (b.closest('[data-seg="dnlvl"]')) { st().dnlvl = d.v; ctx.store.save(); sh.update(); return; }
+      if (b.hasAttribute('data-dgo')) { jobs.denoise(tr, { atten: st().dnlvl === 'soft' ? 18 : null }).then((r) => { ctx.ui.toast(t('dn.saved', { name: r.name })); render(); }).catch(jobErr); sh.update(); return; }
+      if (d.dplay) {
+        const x = ctx.files.get(d.dplay);
+        if (!x) { if (ctx.log) ctx.log('текст и шум: очищенной записи ' + d.dplay + ' нет в медиатеке', 'w'); ui.toast(t('job.fail')); return; }
+        sh.close(); load(x); playEl(); render(); return;
+      }
+      if (b.hasAttribute('data-lgo')) { jobs.lyrics(tr).then((r) => { ctx.ui.toast(r.lines.length ? t('lyr.saved', { n: r.lines.length }) : t('lyr.none')); render(); }).catch(jobErr); sh.update(); return; }
+      if (b.hasAttribute('data-lsong')) { lyricsToSong(tr, sh); return; }
+      if (b.hasAttribute('data-llrc')) { const name = tr.name.replace(/\.[a-z0-9]+$/i, '') + '.lrc'; ctx.sendFile(new TextEncoder().encode(toLrc(tr.lyr.lines, { title: tr.name.replace(/\.[a-z0-9]+$/i, '') })), name, name, 'text/plain').catch(jobErr); }
+    });
+  }, { onClose: () => { if (un) un(); clearInterval(tick); render(); } });
 }
 
 // Подпись записи в списке: тональность и темп (rec.ana — src/core/autostems.js) и сколько дорожек
@@ -1604,6 +1635,8 @@ function menuSheet(id) {
       '</div></div></div><div class="group"><button class="cell act" data-m="play">' + t('play') + '</button><button class="cell act" data-m="send">' + t('shareDots') + '</button>' +
       // «Поделиться…» (разбор экранов 14.12.2026) — один пункт вместо трёх: внутри как есть, в другом формате и конвертер с настройкой (shareSheet)
       '<button class="cell act" data-m="spec">' + t('sp.btn') + '</button>' +
+      // «Текст и шум» (разбор экранов 14.12.2026): снять текст, убрать шум — раньше в шторке «Дорожки и ноты» плеера
+      (ctx.jobs ? '<button class="cell act" data-m="tn">' + t('tn.title') + '</button>' : '') +
       (isVideo(x) ? '<button class="cell act" data-m="vaudio">' + t('videoAudio') + '</button>' : '') +
       (ctx.canSendTo && ctx.canSendTo() ? '<button class="cell act" data-m="todev">' + t('toDevice') + '</button>' : '') + // на сопряжённое устройство (Melete DEV)
       '<button class="cell act" data-m="ren">' + t('rename') + '</button><button class="cell" data-m="folder"><span class="grow">' + t('folder') + '</span><span class="val">' + esc(catLabel({ id: ctx.folders.catOf(x), auto: !ctx.folders.list().some((f) => f.id === ctx.folders.catOf(x)), name: (ctx.folders.list().find((f) => f.id === ctx.folders.catOf(x)) || {}).name })) + '</span></button></div>' + formatsHTML(x) +
@@ -1628,6 +1661,7 @@ function menuSheet(id) {
     }
     else if (m === 'todev') { sh.close(); ctx.sendTo(x); }
     else if (m === 'vaudio') { sh.close(); convSheet([x.id], { fmt: 'm4a' }); }
+    else if (m === 'tn') { sh.close(); textNoiseSheet(x); }
     else if (m === 'spec') { sh.close(); import('./specsheet.js').then((M) => M.spectrumSheet(ctx, x)).catch((e) => { ctx.log && ctx.log('анализ звука не открылся: ' + (e && e.message), 'w'); }); }
     else if (m === 'del') { sh.close(); removeTrack(x); }
   }));
@@ -1962,6 +1996,7 @@ function playerMoreItems() {
   const { t } = ctx, v = pview(), mt = AU.cur && MT.isMt(AU.cur); // у мультитрека вид всегда «Дорожки»
   const set = (k) => { st().pview = v === k ? 'wave' : k; ctx.store.save(); render(); };
   return [...(mt ? [] : PV_MORE.map((k) => ({ icon: I[k], label: t('pv.' + k) + (v === k ? ' ✓' : ''), run: () => set(k) }))),
+    ...(ctx.jobs && AU.cur && !mt ? [{ icon: I.text, label: t('tn.title'), run: () => textNoiseSheet(AU.cur) }] : []), // «Текст и шум» — пункт «⋯», не раздел шторки дорожек
     ...(ctx.mono ? [] : [{ icon: I.disc, label: t('styleBtn'), run: styleSheet }])];
 }
 function styleSheet() {
@@ -2171,6 +2206,7 @@ function act(a, el) {
     case 'amlist': marksSheet(); break;
     case 'akeysheet': keySheet(); break;
     case 'astems': stemsSheet(); break;
+    case 'atext': textNoiseSheet(AU.cur); break;
     case 'apv': st().pview = el.dataset.v; ctx.store.save(); render(); break;
     case 'aclick': st().pclick = !st().pclick; ctx.store.save(); if (st().pclick) clickStart(); render(); break;
     case 'asreset': { const all = st().pmix || {}; delete all[AU.cur.id]; mixApply(AU.cur); render(); break; }

@@ -497,14 +497,20 @@ async function addFile(name, wav, dur, marks = [], extra = {}) {
   return ctx.files.add({ ...extra, id: 'vc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, size: wav.size != null ? wav.size : wav.length, type: extra.type || 'audio/wav', kind: 'audio', songs: song ? [song] : [], created: Date.now(), blob: wav instanceof Blob ? wav : new Blob([wav], { type: extra.type || 'audio/wav' }), dur, ...(marks.length ? { marks } : {}) });
 }
 // Исходник в медиатеку как есть (звук байт в байт; метки — блоком после звука, только у целого файла)
+// files.add() при нехватке места не бросает, а отдаёт false — здесь это ошибка: иначе исходник считался бы сохранённым
+// и через RAW_KEEP_DAYS стирался из памяти диктофона, а копии в медиатеке нет
 async function saveRaw() {
   const u8 = await engine().read(S.take.path), marks = S.take.marks || [];
-  await addFile(t('fileName', stamp()) + ' · ' + t('rawSfx') + '.wav', withCue(u8, marks, S.take.sr), S.take.sec, marks);
+  if ((await addFile(t('fileName', stamp()) + ' · ' + t('rawSfx') + '.wav', withCue(u8, marks, S.take.sr), S.take.sec, marks)) === false) {
+    ctx.log('исходник (' + (S.take.sec || 0).toFixed(1) + ' с) в медиатеку не лёг — код space/db, исходник остаётся в памяти диктофона без срока', 'e');
+    throw Object.assign(new Error('add'), { reason: 'space' });
+  }
 }
-function markSaved() {
+// raw false — сохранена только обработанная запись, исходник в медиатеку не лёг: в savedRaw не попадает, сам не удаляется
+function markSaved(raw = true) {
   const s = st();
   S.take.saved = true;
-  if (!s.savedRaw.some((x) => x.path === S.take.path)) { s.savedRaw.push({ path: S.take.path, at: Date.now() }); ctx.store.save(); }
+  if (raw && !s.savedRaw.some((x) => x.path === S.take.path)) { s.savedRaw.push({ path: S.take.path, at: Date.now() }); ctx.store.save(); }
 }
 async function save() {
   let p;
@@ -525,9 +531,10 @@ async function save() {
     const ok = await addFile(ed ? ed.name.replace(/\.(wav|mp3)$/i, '') + ' · ' + t('editSfx') + ext : t('fileName', stamp()) + ext, out, p.sec, marks, { ...(ed ? DICT : {}), type: mime });
     if (ok === false) throw new Error('add');
     if (ed) { ctx.ui.toast(t('saved.dict')); await dropTake(); S.take = null; render(); if (ed.back) recsSheet(); return; }
-    if (st().keepRaw) await saveRaw();
-    markSaved();
-    ctx.ui.toast(t('saved'));
+    let raw = true;
+    if (st().keepRaw) { try { await saveRaw(); } catch (e2) { raw = false; ctx.logErr(e2); } }
+    markSaved(raw);
+    ctx.ui.toast(t(raw ? 'saved' : 'savedNoRaw'));
     ctx.log('сохранено в медиатеку: ' + p.sec.toFixed(1) + ' с, ' + st().bits + ' бит, пресет ' + (isUser(st().cur) ? 'свой' : st().cur) + (isDirty(st()) ? ' (изменён)' : '') + ', меток ' + marks.length);
   } catch (e) { ctx.logErr(e); ctx.ui.toast(t('saveFail')); }
   render();

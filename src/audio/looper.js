@@ -73,6 +73,10 @@ export function createLooper({ mixer, onChange = () => {}, log = () => {} }) {
   let shift = 0; // сдвиг записи, с: звук слышен позже, чем задуман, и доходит до микрофона позже
   let monOn = false;
   let inId = null; // выбранный вход (id из списка устройств; null — по умолчанию системы)
+  // Медленные шаги (микрофон на Android открывается долго) не должны срабатывать после того, как человек передумал:
+  // epoch растёт при остановке, смене петли и закрытии — запись, начатая до этого, не стартует поверх нового;
+  // micEpoch — при закрытии микрофона: поток, открывшийся после закрытия, тут же закрывается
+  let epoch = 0, micEpoch = 0, micP = null;
 
   const S = () => slots[cur];
   const emit = () => onChange(api.state);
@@ -97,12 +101,33 @@ export function createLooper({ mixer, onChange = () => {}, log = () => {} }) {
     claim = g;
   }
   async function begin() { await hold(); try { await openMic(); } catch (e) { release(); throw e; } }
+  // Пока шла подготовка (begin), человек остановил лупер или сменил петлю — запись не начинать; микрофон отдать,
+  // если его не держит уже идущая запись. true — начинать нельзя
+  function stale(ep, slot, what) {
+    if (ep === epoch && slot === cur) return false;
+    if (state !== 'rec' && state !== 'dub') release();
+    log('лупер: ' + what + ' отменена — пока открывался микрофон, лупер остановили или сменили петлю', 'w');
+    return true;
+  }
   const latency = () => (c ? (c.outputLatency || 0) + (c.baseLatency || 0) : 0) + shift;
 
   // Микрофон: поток → процессор (захват) и монитор (только по выбору — на телефоне без наушников свистит)
-  async function openMic() {
-    if (mic) return true;
-    const cx = ctxOf();
+  // Два касания подряд не открывают второй поток: второй вызов ждёт тот же
+  function openMic() {
+    if (mic) return Promise.resolve(true);
+    if (!micP) micP = openMicNow().finally(() => { micP = null; });
+    return micP;
+  }
+  // Микрофон закрыли, пока он открывался (окно закрыто, сменили вход) — открывшийся поток сразу закрыть
+  function micGone(me, stream, inp) {
+    if (me === micEpoch) return false;
+    try { stream.getTracks().forEach((t) => t.stop()); } catch (e) { log('лупер: поток после закрытия не остановился (' + (e && (e.name || e.message) || e) + ')', 'w'); }
+    if (inp) { try { inp.close(); } catch (e) { log('лупер: вход после закрытия не закрылся (' + (e && (e.name || e.message) || e) + ')', 'w'); } }
+    log('лупер: микрофон открылся уже после закрытия лупера — поток закрыт', 'w');
+    return true;
+  }
+  async function openMicNow() {
+    const cx = ctxOf(), me = micEpoch, t0 = Date.now();
     let stream, inp = null;
     if (inId) { // выбранный вход (на Android — маршрут через движок диктофона); не открылся — не молчать, а писать с микрофона по умолчанию
       try { inp = await openInput({ in: inId, who: 'looper' }); stream = inp.stream; log('лупер: вход выбран — ' + inId); }
@@ -112,6 +137,7 @@ export function createLooper({ mixer, onChange = () => {}, log = () => {} }) {
       try { stream = await micOpen({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }, 'looper'); }
       catch (e) { throw Object.assign(new Error('mic'), { reason: e && e.reason === 'busy' ? 'busy' : e && e.name === 'NotAllowedError' ? 'denied' : 'unavailable' }); }
     }
+    if (micGone(me, stream, inp)) throw Object.assign(new Error('mic'), { reason: 'cancelled' });
     const src = cx.createMediaStreamSource(stream);
     const sink = cx.createGain();
     sink.gain.value = 0;
@@ -127,11 +153,12 @@ export function createLooper({ mixer, onChange = () => {}, log = () => {} }) {
         how = 'AudioWorklet';
       } catch (e) { proc = null; log('лупер: захват в AudioWorklet не вышел (' + (e && (e.name || e.message) || e) + ') — ScriptProcessor', 'w'); }
     }
+    if (micGone(me, stream, inp)) { if (proc) { try { proc.port.onmessage = null; proc.port.postMessage('stop'); } catch { /* узел ещё никуда не подключён */ } proc = null; } throw Object.assign(new Error('mic'), { reason: 'cancelled' }); }
     if (!proc) {
       proc = cx.createScriptProcessor(CHUNK, 1, 1);
       proc.onaudioprocess = (e) => { if (rec) capture(e.inputBuffer.getChannelData(0), e.playbackTime); };
     }
-    log('лупер: захват микрофона — ' + how + ', кусок ' + CHUNK + ', ' + cx.sampleRate + ' Гц');
+    log('лупер: захват микрофона — ' + how + ', кусок ' + CHUNK + ', ' + cx.sampleRate + ' Гц, открыт за ' + (Date.now() - t0) + ' мс');
     src.connect(proc).connect(sink).connect(cx.destination); // процессор молчит без выхода
     mon = cx.createGain();
     mon.gain.value = monOn ? 1 : 0;
@@ -140,6 +167,7 @@ export function createLooper({ mixer, onChange = () => {}, log = () => {} }) {
     return true;
   }
   function closeMic() {
+    micEpoch++;
     if (!mic) return;
     try { mic.stream.getTracks().forEach((t) => t.stop()); } catch { /* */ }
     if (mic.inp) { try { mic.inp.close(); } catch { /* */ } }
@@ -222,25 +250,33 @@ export function createLooper({ mixer, onChange = () => {}, log = () => {} }) {
 
     // Первая запись: at — когда начать (время контекста; null — сейчас)
     async startRec(at = null) {
+      const ep = epoch, slot = cur;
       await begin();
       if (state === 'rec' || state === 'dub') return;
+      if (stale(ep, slot, 'запись петли')) return;
       const s = S();
       stopAll(s);
       s.layers.forEach(freeChain);
-      s.layers = []; s.len = 0;
+      s.layers = []; s.len = 0; s.undone = null; // снятый раньше слой к новой петле не возвращается
       rec = { start: at ?? c.currentTime, chunks: [], total: 0 };
       setState('rec');
       emit();
     },
     // Остановить первую запись → петля играет. barSec — длина такта (по метроному): длина петли — целые такты;
     // если такт ещё не кончился, запись продолжается до его конца
-    stopRec(barSec = 0) {
+    // now — не ждать конца такта (стоп, смена петли, закрытие окна): недостающее до целого такта — тишина;
+    // записано меньше четверти секунды — нечего сохранять
+    stopRec(barSec = 0, now_ = false) {
       if (state !== 'rec' || !rec) return;
       const sr = c.sampleRate, now = c.currentTime, played = now - rec.start;
+      if (now_) {
+        if (rec.wait) { cancel(rec.wait); rec.wait = null; }
+        if (rec.total < 0.25 * sr) { log('лупер: запись остановлена через ' + Math.round(Math.max(0, played) * 1000) + ' мс — короче четверти секунды, не сохранена'); api.stop(); return; }
+      }
       let lenSec = played;
       if (barSec > 0) lenSec = quantBars(played, barSec) * barSec;
       lenSec = Math.min(MAX_SEC, lenSec);
-      if (lenSec > played + 0.02) { // дождаться конца такта
+      if (lenSec > played + 0.02 && !now_) { // дождаться конца такта
         if (!rec.wait) { rec.wait = after((lenSec - played) * 1000 + 5, () => { rec && (rec.wait = null); api.stopRec(barSec); }); }
         return;
       }
@@ -252,7 +288,7 @@ export function createLooper({ mixer, onChange = () => {}, log = () => {} }) {
       const s = S(), L = { buf: full.slice(0, len), full, margin, shift: 0, trim: { a: 0, b: 1 }, fx: FX_DEF(), gain: 1, mute: false };
       s.len = len; s.t0 = r.start + lenSec;
       if (s.t0 > now) s.t0 -= lenSec; // первая петля ещё идёт — продолжаем её, не повторяя сначала
-      s.layers = [L];
+      s.layers = [L]; s.undone = null;
       setState('play');
       rec = { tail: L, start: r.start, until: r.start + lenSec + MARGIN_SEC }; // хвост дописывается уже под петлю
       startLayer(L);
@@ -263,7 +299,10 @@ export function createLooper({ mixer, onChange = () => {}, log = () => {} }) {
     async startDub({ takes = false } = {}) {
       const s = S();
       if (!s.len || state !== 'play') return;
+      const ep = epoch, slot = cur;
       await begin();
+      if (stale(ep, slot, 'запись наложения')) return;
+      if (state !== 'play') { if (state !== 'rec' && state !== 'dub') release(); return; }
       if (s.layers.length >= MAX_LAYERS) { release(); throw Object.assign(new Error('layers'), { reason: 'layers' }); }
       rec = { buf: new Float32Array(s.len), got: 0, takes: takes ? [] : null }; // хвост первой записи, если ещё шёл, обрывается
       setState('dub');
@@ -309,6 +348,7 @@ export function createLooper({ mixer, onChange = () => {}, log = () => {} }) {
       emit();
     },
     stop() {
+      epoch++;
       if (rec && rec.wait) cancel(rec.wait);
       rec = null;
       stopAll();
@@ -330,8 +370,10 @@ export function createLooper({ mixer, onChange = () => {}, log = () => {} }) {
       return true;
     },
     // Вернуть снятый слой
+    // Во время записи или наложения — нет: иначе петля «заиграла» бы, а запись осталась брошенной с занятым микрофоном
     redo() {
       const s = S(), u = s.undone;
+      if (state === 'rec' || state === 'dub') return false;
       if (!u || s.layers.length >= MAX_LAYERS) return false;
       s.undone = null;
       if (!s.layers.length && !s.fixed) { s.len = u.len; s.t0 = c.currentTime; setState('play'); }
@@ -341,7 +383,7 @@ export function createLooper({ mixer, onChange = () => {}, log = () => {} }) {
       emit();
       return true;
     },
-    get canRedo() { const s = S(); return !!(s.undone && (!s.layers.length || s.undone.L.buf.length === s.len)); },
+    get canRedo() { const s = S(); return state !== 'rec' && state !== 'dub' && !!(s.undone && (!s.layers.length || s.undone.L.buf.length === s.len)); },
     // Multiply: удлинить петлю в k раз (новые слои — на всю длину, старые звучат по кругу внутри: буфер повторяется).
     // Можно на ходу: позиция в петле сохраняется — старая петля просто продолжает крутиться, записывать можно в любую часть.
     multiply(k = 2) {
@@ -366,7 +408,10 @@ export function createLooper({ mixer, onChange = () => {}, log = () => {} }) {
     async startReplace() {
       const s = S();
       if (!s.len || state !== 'play' || !s.layers.length) return;
+      const ep = epoch, slot = cur;
       await begin();
+      if (stale(ep, slot, 'запись замены')) return;
+      if (state !== 'play' || !s.layers.length) { if (state !== 'rec' && state !== 'dub') release(); return; }
       const L = s.layers[s.layers.length - 1];
       rec = { buf: new Float32Array(s.len), got: 0, replace: L, from: null, mask: new Uint8Array(s.len) };
       setState('dub');
@@ -483,7 +528,7 @@ export function createLooper({ mixer, onChange = () => {}, log = () => {} }) {
     get hasAny() { return slots.some((s) => s.len > 0); },
     close() { api.stop(); closeMic(); },
     // Снять всё при выходе (память): петли забываются
-    destroy() { slots.forEach((s) => { stopAll(s); s.layers.forEach(freeChain); s.layers = []; s.len = 0; }); closeMic(); setState('idle'); },
+    destroy() { epoch++; slots.forEach((s) => { stopAll(s); s.layers.forEach(freeChain); s.layers = []; s.len = 0; }); closeMic(); setState('idle'); },
   };
   setStopper('looper', () => { if (state === 'rec') api.stopRec(0); else if (state === 'dub') api.stopDub(); }); // чужая запись поверх сначала сохранит эту
   return api;

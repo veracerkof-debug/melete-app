@@ -2,6 +2,7 @@
 // режим звука, мини-клавиатура. Касание пресета — звук выбранного слоя, удержание — второй слой (повторное удержание
 // того же — убрать слой). Ручки — свои у каждого звука (synth.js: knobsOf), ниже — громкость и эквалайзер слоя.
 // Перенесено из legacy/practice.html (synBody, synBind, knobSVG, knobBind, scopeStart, mkbHTML, mkbBind).
+import { knobDrag } from '../../ui/knob.js';
 import { PRESETS, PATCH_RANGE, KNOB_DEF, MIX_KNOBS, knobsOf, knobVal, presetOf, pianoPatch, pianoLayer, applyPreset } from '../../audio/synth.js';
 import { harmAmp } from '../../audio/waves.js';
 import { presetRow, promptName, presetManager } from '../../ui/presets.js';
@@ -60,43 +61,30 @@ function knobUpdate(ctx, el, v) {
   el.setAttribute('aria-valuetext', fmt(ctx, k, v));
 }
 
-// Ручки: тянуть вверх/вправо, колесо мыши, стрелки; двойное нажатие — значение пресета
+// Ручки: вести пальцем по кругу вправо-влево (слово автора 20.12.2026, «Движения»: вертикальный свайп — прокрутка), колесо мыши,
+// стрелки; двойное нажатие — значение пресета
 function knobBind(ctx, root, get, set, offs) {
-  let d = null, lastTap = { k: null, t: 0 };
-  const move = (e) => {
-    if (!d || e.pointerId !== d.id) return;
-    e.preventDefault();
-    const delta = d.y - e.clientY + (e.clientX - d.x) * 0.6, range = d.max - d.min;
-    const nv = Math.max(d.min, Math.min(d.max, d.v + (delta / (d.fine ? 520 : 200)) * range));
-    if (Math.abs(delta) > 3) d.moved = true;
-    set(d.key, nv);
-    knobUpdate(ctx, d.el, nv);
-  };
-  const up = (e) => {
-    if (!d || e.pointerId !== d.id) return;
-    window.removeEventListener('pointermove', move);
-    window.removeEventListener('pointerup', up);
-    window.removeEventListener('pointercancel', up);
-    d.el.classList.remove('drag');
-    if (!d.moved) {
-      const now = Date.now();
-      if (lastTap.k === d.key && now - lastTap.t < 350) { set(d.key, null, true); lastTap = { k: null, t: 0 }; }
-      else lastTap = { k: d.key, t: now };
-    }
-    ctx.store.save();
-    d = null;
-  };
+  let lastTap = { k: null, t: 0 };
   const on = (ev, fn, o) => { root.addEventListener(ev, fn, o); offs.push(() => root.removeEventListener(ev, fn, o)); };
   on('pointerdown', (e) => {
     const el = e.target.closest('[data-kn]');
-    if (!el) return;
-    e.preventDefault();
-    try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-    d = { el, key: el.dataset.kn, id: e.pointerId, y: e.clientY, x: e.clientX, v: get(el.dataset.kn), min: +el.dataset.min, max: +el.dataset.max, moved: false, fine: e.shiftKey };
-    el.classList.add('drag');
-    window.addEventListener('pointermove', move, { passive: false });
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
+    if (!el || !e.target.closest('svg')) return; // подпись и значение под кругом — не ручка
+    const key = el.dataset.kn, v0 = get(key), min = +el.dataset.min, max = +el.dataset.max, fine = e.shiftKey;
+    knobDrag(e, el, {
+      move: (dx) => {
+        const nv = Math.max(min, Math.min(max, v0 + (dx / (fine ? 520 : 200)) * (max - min)));
+        set(key, nv);
+        knobUpdate(ctx, el, nv);
+      },
+      end: (act, ev, dir) => {
+        if (!dir) { // касание без движения: два подряд — значение пресета
+          const now = Date.now();
+          if (lastTap.k === key && now - lastTap.t < 350) { set(key, null, true); lastTap = { k: null, t: 0 }; }
+          else lastTap = { k: key, t: now };
+        }
+        if (act || !dir) ctx.store.save();
+      },
+    });
   });
   let wt = 0;
   on('wheel', (e) => {

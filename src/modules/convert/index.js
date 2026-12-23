@@ -145,7 +145,7 @@ async function run({ share = false } = {}) {
         for (let k = 2, b = r.name.replace(/(\.[^.]+)$/, ''), ext = r.name.slice(b.length); taken.has(r.name); k++) r.name = b + ' (' + k + ')' + ext;
         taken.add(r.name);
         const id = 'cv' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-        await ctx.files.add({ id, name: r.name, size: r.size, type: r.blob.type, kind: 'audio', created: Date.now(), blob: r.blob, dur: r.dur, conv: { src: g.map((j) => j.id).filter(Boolean), fmt: r.fmt } });
+        if ((await ctx.files.add({ id, name: r.name, size: r.size, type: r.blob.type, kind: 'audio', created: Date.now(), blob: r.blob, dur: r.dur, conv: { src: g.map((j) => j.id).filter(Boolean), fmt: r.fmt } })) === false) ctx.log('конвертер: результат не лёг в базу (живёт до закрытия) · ' + r.name.slice(0, 40), 'w'); // сообщение о месте показывает сама база (20.12.2026)
         const rec = { id, name: r.name, blob: r.blob, size: r.size, fmt: r.fmt };
         results.push(rec);
         g.forEach((j, k) => { if (k === 0) (j.out = j.out || []).push(rec); });

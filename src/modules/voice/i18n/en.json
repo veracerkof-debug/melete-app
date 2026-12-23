@@ -73,6 +73,7 @@
   "drop": "Delete recording",
   "saved": "Saved to the media library",
   "saveFail": "Could not save",
+  "savedNoRaw": "Saved; the original did not fit in the media library (possibly out of space) — it stays in the recorder's memory",
   "recFail": "Recording failed",
   "playFail": "Could not play",
   "discardTitle": "Delete the unsaved recording?",

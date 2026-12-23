@@ -25,7 +25,8 @@ test('лента: закреплённые инструменты и «Ещё»;
   expect(await page.evaluate(() => [...document.querySelectorAll('#tpills .tb')].map((b) => b.dataset.pill || b.dataset.dk))).toEqual(['metro', 'mats', 'audio', 'voice', 'more']);
   await melete.click('#tpills [data-dk="more"]'); await page.waitForTimeout(500);
   const tiles = await page.evaluate(() => [...document.querySelectorAll('.mtile')].map((b) => b.dataset.mg));
-  expect(tiles).toContain('piano'); expect(tiles).toContain('tuner'); expect(tiles).toContain('studio');
+  expect(tiles).toContain('piano'); expect(tiles).toContain('tuner');
+  expect(tiles).not.toContain('studio'); // студия не для занятия — в «Ещё» её нет (слово автора 30.11.2026, SESSION_HIDE; redesign.spec) (20.12.2026)
   expect(tiles).not.toContain('ear'); // тренажёр в свободной сессии не нужен
   // плитка открывает инструмент в окне в фокусе
   await page.evaluate(() => document.querySelector('.mtile[data-mg="piano"]').click()); await page.waitForTimeout(900);

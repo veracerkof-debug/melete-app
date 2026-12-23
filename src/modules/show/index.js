@@ -9,6 +9,7 @@ import { createShowDeck } from '../../audio/showdeck.js';
 import { createShowBed } from '../../audio/showbed.js';
 import { measureBlob, normGainDb } from '../../audio/loudness.js';
 import { swipe } from '../../ui/gestures.js';
+import { knobDrag } from '../../ui/knob.js';
 import { pickField } from '../../ui/datepick.js';
 import { sortable, dragSort, buzz, onHold } from '../../ui/hold.js';
 import { arrange, bindLayout, scaleOf, tierOf } from '../../ui/layout.js';
@@ -736,7 +737,8 @@ function onInput(e) {
 
 /* ---------- основной трек ---------- */
 
-// Длинная запись идёт потоком — тональность не сдвигается: сказать один раз на запись, а не молчать (отчёт автора: «час песни»)
+// Длинная запись идёт потоком; сдвиг тональности у неё — узлом растяжки (20.12.2026). Узла нет (старое устройство) — тональность
+// не сдвигается: сказать один раз на запись, а не молчать (отчёт автора: «час песни»)
 let pitchlessTold = '';
 function pitchlessNote(n) {
   if (!deck || !deck.state.pitchless || pitchlessTold === (n && n.file)) return deck && deck.state.pitchless;
@@ -807,31 +809,34 @@ function fdSet(k, v) {
   document.querySelectorAll('[data-vfill="' + k + '"]').forEach((f) => { f.style.width = v + '%'; });
   host.querySelectorAll('[data-fo="' + k + '"]').forEach((o) => { o.textContent = M.dbText(v) + ' ' + t('db'); });
 }
-// Крутилка: тянуть вверх-вниз (медленно — 340 px на весь ход, быстро — 140); двойное касание — на 0 и обратно; стрелки на клавиатуре — по единице
+// Крутилка: вести пальцем по кругу вправо-влево (слово автора 20.12.2026, «Движения»: вертикальный свайп — прокрутка, касание — ничего;
+// медленно — 340 px на весь ход, быстро — 140); двойное касание — на 0 и обратно; стрелки на клавиатуре — по единице
 function onKnobDown(e) {
   const kn = e.target.closest && e.target.closest('[data-knob]'); if (!kn) return;
   const k = kn.dataset.knob, now = performance.now();
   if (fdTap.k === 'knob' + k && now - fdTap.t < 320) { const c0 = volOf(k); if (c0 > 0) { fdPrev[k] = c0; fdSet(k, 0); } else fdSet(k, fdPrev[k] || 85); fdTap = { k: '', t: 0 }; save(); return; }
   fdTap = { k: 'knob' + k, t: now };
-  try { kn.setPointerCapture(e.pointerId); } catch { /* */ }
-  let y0 = e.clientY, v0 = volOf(k), moved = false, glob = false, ht = 0, cv = v0, py = e.clientY, pt = performance.now(), act = false;
+  let moved = false, glob = false, ht = 0, cv = volOf(k), px = 0, pt = performance.now(), lastDx = 0;
   const target = () => (k === 'deck' && songKnob() && !glob ? 'nlevel' : k);
   // «Трек» песни: удержать без движения — крутилка переходит к общей громкости трека (песня остаётся как есть); отпустить — снова песня
-  if (k === 'deck' && songKnob()) ht = setTimeout(() => { if (moved) return; glob = true; kn.dataset.glob = '1'; kn.classList.add('glob'); y0 = lastY; v0 = S.deckLevel; cv = v0; py = lastY; act = false; fdSet('deck', v0); if (S.ui.buzz) buzz(); }, 450);
-  let lastY = e.clientY;
-  // Плавно (слово автора 19.12.2026: нужны «малепусенькие движения»): громкость идёт от текущей, а не от места касания; у касания
-  // мёртвая зона 4 px (дрожь пальца и касание ничего не меняют); медленное движение — тонко (3,4 px на 1 %), быстрое — шире (1,4 px на 1 %)
-  const mv = (m) => {
-    const y = m.clientY, tn = performance.now(); lastY = y;
-    if (!act && Math.abs(y - y0) <= 4) { py = y; pt = tn; return; }
-    act = true; if (!glob) moved = true;
-    const dy = py - y, sp = Math.abs(dy) / Math.max(1, tn - pt), kpx = sp > 1.1 ? 1.4 : sp > 0.45 ? 2.2 : 3.4;
-    py = y; pt = tn;
-    cv = Math.max(0, Math.min(100, cv + dy / kpx));
-    fdSet(target(), cv);
-  };
-  const up = () => { clearTimeout(ht); kn.removeEventListener('pointermove', mv); kn.removeEventListener('pointerup', up); kn.removeEventListener('pointercancel', up); if (glob) { delete kn.dataset.glob; kn.classList.remove('glob'); const n = songKnob(); if (n) fdSet('nlevel', n.level); } save(); };
-  kn.addEventListener('pointermove', mv); kn.addEventListener('pointerup', up); kn.addEventListener('pointercancel', up);
+  if (k === 'deck' && songKnob()) ht = setTimeout(() => { if (moved) return; glob = true; kn.dataset.glob = '1'; kn.classList.add('glob'); cv = S.deckLevel; px = lastDx; pt = performance.now(); fdSet('deck', cv); if (S.ui.buzz) buzz(); }, 450);
+  // Плавно (слово автора 19.12.2026: нужны «малепусенькие движения»): громкость идёт от текущей, а не от места касания; мёртвую зону
+  // и выбор направления делает knobDrag; медленное движение — тонко (3,4 px на 1 %), быстрое — шире (1,4 px на 1 %)
+  knobDrag(e, kn, {
+    move: (dx) => {
+      const tn = performance.now(); lastDx = dx;
+      if (!glob) moved = true;
+      const d = dx - px, sp = Math.abs(d) / Math.max(1, tn - pt), kpx = sp > 1.1 ? 1.4 : sp > 0.45 ? 2.2 : 3.4;
+      px = dx; pt = tn;
+      cv = Math.max(0, Math.min(100, cv + d / kpx));
+      fdSet(target(), cv);
+    },
+    end: (act) => {
+      clearTimeout(ht);
+      if (glob) { delete kn.dataset.glob; kn.classList.remove('glob'); const n = songKnob(); if (n) fdSet('nlevel', n.level); }
+      if (act || glob) save();
+    },
+  });
 }
 function onKey(e) {
   const kn = e.target.closest && e.target.closest('[data-knob]'); if (!kn || !['ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft'].includes(e.key)) return;

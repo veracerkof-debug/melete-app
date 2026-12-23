@@ -3,6 +3,7 @@
 import { allKeys, pickKey, addKey, dropKey, cleanKeys } from './songkeys.js';
 import { KEYS } from './songinfo.js';
 import { saveSong, emptySong } from './library.js';
+import { songStatsMap } from './stats.js';
 import { secStyleOf, setSecStyle, resetSecStyle } from './secstyle.js';
 import { askTakeover } from './micbusy.js';
 import { isDesk } from '../ui/desk.js';
@@ -123,6 +124,8 @@ const recApi = (app) => ({
   get state() { return app.rec.state; },
   start: (o = {}) => (app.rec.active ? Promise.resolve('taken') : app.rec.start({ ...o, ask: askTakeover })),
   stop: () => app.rec.stop(),
+  // почему stop() отдал null: 'short' | 'save' (recorder.js)
+  get lastFail() { return app.rec.lastFail; },
   subscribe: (fn) => app.rec.subscribe(fn),
   meter: () => app.rec.meter.db,
 });
@@ -215,6 +218,12 @@ export function makeCtx(app, mod) {
     uploadOk: () => app.store.state.settings.upOk >= 2,
     // Песни библиотеки — только чтение: [{ id, title, artist, key, text }] (text — есть ли текст с аккордами)
     songs: () => app.store.songs().map((s) => ({ id: s.id, title: s.title, artist: s.artist || '', key: s.key || null, text: !!String(s.notes || '').trim(), bpm: Math.round(+s.targetBpm || +s.currentBpm || (s.metro && +s.metro.bpm) || 0) || 0, mastery: Math.round(+s.masteryPct || 0) })),
+    // Занятия по песням — только чтение (блокнот: подсказки «Часто» и «Недавние»): { [id]: { sec — всего занятий, с; last — последнее занятие; added — песня добавлена } }
+    songStats: () => {
+      const m = songStatsMap(app.store.sessions()), out = {};
+      app.store.songs().forEach((s) => { const x = m.of(s.id); out[s.id] = { sec: Math.round(+x.total || 0), last: +x.last || 0, added: +s.createdAt || 0 }; });
+      return out;
+    },
     // Сет-листы (те же, что у сцены; core/metrosets.js): list, get, create, add, quick, remove, move, setBpm, setMeter, songs
     get setlists() { return createSetlists(app.store); },
     // открыть сцену сет-листа (весь экран, текст, клик, пэд, минусовка)
@@ -334,8 +343,8 @@ export function makeCtx(app, mod) {
     shared: app.shared,
     get session() { return app.active ? { type: app.active.type, songId: app.active.songId } : null; },
     // Песня (копия): { id, title, notes, tr, key } или null. Без id — песня текущей сессии; с id — любая из библиотеки
-    // Новая песня в библиотеке (тренажёр аккордов: учитель вводит круг аккордов): { title, notes, bpm?, key? } → id
-    addSong: (p) => saveSong(app.store, null, { ...emptySong(app.store.state.settings), title: String(p.title || '').trim() || 'Melete', notes: String(p.notes || ''), targetBpm: p.bpm || '', key: p.key || null }),
+    // Новая песня в библиотеке (тренажёр аккордов: учитель вводит круг аккордов; блокнот: «Песня → Вручную»): { title, artist?, notes, bpm?, key? } → id
+    addSong: (p) => saveSong(app.store, null, { ...emptySong(app.store.state.settings), title: String(p.title || '').trim() || 'Melete', artist: String(p.artist || '').trim(), notes: String(p.notes || ''), targetBpm: p.bpm || '', key: p.key || null }),
     // (библиотека текстов и аккордов в «Табах и текстах»)
     song(id) {
       const s = id ? app.store.songById(id) : app.active && app.active.songId && app.store.songById(app.active.songId);
