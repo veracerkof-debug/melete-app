@@ -826,13 +826,15 @@ function onKnobDown(e) {
     move: (dx) => {
       const tn = performance.now(); lastDx = dx;
       if (!glob) moved = true;
+      fdTap = { k: '', t: 0 }; // крутили — это не первое касание двойного: быстрая вторая попытка не «глушит» громкость
       const d = dx - px, sp = Math.abs(d) / Math.max(1, tn - pt), kpx = sp > 1.1 ? 1.4 : sp > 0.45 ? 2.2 : 3.4;
       px = dx; pt = tn;
       cv = Math.max(0, Math.min(100, cv + d / kpx));
       fdSet(target(), cv);
     },
-    end: (act) => {
+    end: (act, ev, dir) => {
       clearTimeout(ht);
+      if (dir) fdTap = { k: '', t: 0 }; // жест был (даже вертикальный, который не крутит) — не первое касание двойного: быстрая вторая попытка не «глушит» громкость
       if (glob) { delete kn.dataset.glob; kn.classList.remove('glob'); const n = songKnob(); if (n) fdSet('nlevel', n.level); }
       if (act || glob) save();
     },
