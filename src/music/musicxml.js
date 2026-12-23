@@ -51,7 +51,7 @@ const TSTEP = ['C', 'C', 'D', 'D', 'E', 'F', 'F', 'G', 'G', 'A', 'A', 'B'], TALT
 const staffTuning = (tuning) => '<staff-details><staff-lines>' + tuning.length + '</staff-lines>' + tuning.map((m, i) => '<staff-tuning line="' + (i + 1) + '"><tuning-step>' + TSTEP[m % 12] + '</tuning-step>' + (TALT[m % 12] ? '<tuning-alter>1</tuning-alter>' : '') + '<tuning-octave>' + (Math.floor(m / 12) - 1) + '</tuning-octave></staff-tuning>').join('') + '</staff-details>';
 
 export function partXML(tr, p, { flats = false, notes = songNotes(p).filter((n) => n.tr === tr), bars = Math.ceil(songBeats(p) / p.num), pid = 'P1' } = {}) {
-  const drums = tr.kind === 'drums', fk = fretKind(tr), tuning = fk ? tuningFor(fk, notes) : null;
+  const drums = tr.kind === 'drums', fk = fretKind(tr), tuning = fk ? tuningFor(fk, notes, tr.tuning) : null;
   const tab = tuning ? fretNotes(notes, tuning) : null; // струна и лад каждой ноты (src/music/tabfinger.js)
   const beatDiv = DIV * (4 / p.den), barDiv = beatDiv * p.num, end = barDiv * bars, segs = [];
   notes.forEach((n, i) => {

@@ -3,6 +3,9 @@
 // удобнее. Перебор вариантов каждого созвучия + путь наименьшей цены (Витерби) по всей партии. Чистые функции
 // (tests/tabfinger.test.js). Строй — MIDI-номера от толстой струны к тонкой.
 
+import { TUNINGS as CATALOG } from './tuning.js';
+import { parseN } from './notes.js';
+
 export const TUNINGS = {
   guitar: [40, 45, 50, 55, 59, 64], // E A D G B E
   bass: [28, 33, 38, 43], // E A D G
@@ -76,8 +79,34 @@ export function fretNotes(notes, tuning = TUNINGS.guitar, { maxFret = MAX_FRET }
   return res;
 }
 
-// Строй для партии: гитара; бас — 4 струны, если всё помещается, иначе 5
-export function tuningFor(kind, notes) {
-  if (kind !== 'bass') return TUNINGS.guitar;
-  return notes.some((n) => n.m < TUNINGS.bass[0]) ? TUNINGS.bass5 : TUNINGS.bass;
+// Строи для автоопределения (19.12.2026, слово автора: у «Drop C» ноты ниже ми и раньше выпадали из табов): из каталога тюнера
+// (music/tuning.js), шесть струн для гитары и четыре–пять для баса. prior — цена «необычности»: при равных условиях берётся стандартный
+const prior = { g_std: 0, g_dropd: 1, g_half: 1, g_dstd: 1.5, g_dropc: 2.2, g_dadgad: 3, g_openg: 3.2, g_opend: 3.2, g_opene: 3.4, b4: 0, b4dd: 1, b4half: 1, b5: 0.5 };
+const fromCatalog = (group, ids) => { const g = CATALOG.find((x) => x[0] === group); return ids.map((id) => { const e = g && g[1].find((r) => r[0] === id); return e ? { id, tuning: e[1].split(' ').map(parseN), prior: prior[id] ?? 3 } : null; }).filter(Boolean); };
+export const GUITAR_TUNINGS = fromCatalog('guitar', ['g_std', 'g_dropd', 'g_half', 'g_dstd', 'g_dropc', 'g_dadgad', 'g_openg', 'g_opend', 'g_opene']);
+export const BASS_TUNINGS = fromCatalog('bass', ['b4', 'b4dd', 'b4half', 'b5']);
+
+// Подбор строя по нотам партии: сколько нот не берётся на грифе (сильно), необычность строя (слегка), нота на нижней открытой струне
+// выгодна (риффы «на открытой» — признак Drop-строя). Стандартный строй остаётся, пока почти всё в него помещается.
+export function detectTuning(notes, list = GUITAR_TUNINGS, { maxFret = MAX_FRET } = {}) {
+  const ms = notes.map((n) => n.m).filter((m) => Number.isFinite(m));
+  if (!ms.length) return list[0];
+  const N = ms.length;
+  let best = list[0], bestCost = Infinity;
+  for (const c of list) {
+    const lo = Math.min(...c.tuning), hi = Math.max(...c.tuning) + maxFret;
+    const bad = ms.filter((m) => m < lo || m > hi).length / N;
+    const hits = ms.filter((m) => m === lo).length, openLow = hits >= 3 ? hits / N : 0; // одна-две ноты — не признак строя
+    const cost = bad * 100 + c.prior - Math.min(openLow, 0.3) * 6;
+    if (cost < bestCost - 1e-9) { bestCost = cost; best = c; }
+  }
+  return best;
+}
+
+// Строй для партии: гитара — подбирается по нотам (не нашёлся — стандартный); бас — 4 или 5 струн, Drop D и полтона вниз по нотам.
+// own — строй, заданный человеком (MIDI от толстой струны к тонкой): берётся как есть
+export function tuningFor(kind, notes, own = null) {
+  if (Array.isArray(own) && own.length >= 4 && own.every(Number.isFinite)) return own;
+  if (kind !== 'bass') return detectTuning(notes, GUITAR_TUNINGS).tuning;
+  return detectTuning(notes, BASS_TUNINGS).tuning;
 }

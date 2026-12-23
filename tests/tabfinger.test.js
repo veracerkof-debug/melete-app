@@ -46,3 +46,39 @@ describe('аппликатура для табулатуры', () => {
     expect(parts[2]).not.toContain('staff-tuning');
   });
 });
+
+describe('строй по нотам партии (19.12.2026)', async () => {
+  const { detectTuning, tuningFor: tf2, GUITAR_TUNINGS, BASS_TUNINGS } = await import('../src/music/tabfinger.js');
+  const mk = (arr) => arr.map((m, i) => ({ t: i, d: 1, m }));
+  it('ноты в пределах стандартного строя — стандартный, даже если есть открытая низкая ми', () => {
+    expect(detectTuning(mk([40, 40, 45, 52, 55, 59, 64])).id).toBe('g_std');
+    expect(detectTuning(mk([60, 62, 64, 67, 69, 72])).id).toBe('g_std');
+  });
+  it('ре ниже ми, риффы на открытой — Drop D', () => {
+    expect(detectTuning(mk([38, 38, 45, 38, 38, 50, 52, 38, 38, 57])).id).toBe('g_dropd');
+  });
+  it('до во второй октаве и ниже ре — Drop C (как на видео с «C G C F A D»)', () => {
+    const d = detectTuning(mk([36, 36, 43, 36, 36, 48, 55, 36, 53, 57, 50]));
+    expect(d.id).toBe('g_dropc'); expect(d.tuning).toEqual([36, 43, 48, 53, 57, 62]);
+  });
+  it('с Drop C табы получаются: нота до2 — пустая нижняя струна, а не «нет на грифе»', () => {
+    const notes = mk([36, 36, 43, 36, 48, 36, 53]);
+    const tuning = tf2('guitar', notes);
+    const t = fretNotes(notes, tuning);
+    expect(t.every((x) => x !== null)).toBe(true);
+    expect(t[0]).toEqual({ s: 6, f: 0 });
+  });
+  it('собственный строй человека берётся как есть; битый — игнорируется', () => {
+    expect(tf2('guitar', mk([36]), [38, 43, 48, 53, 57, 62])).toEqual([38, 43, 48, 53, 57, 62]);
+    expect(tf2('guitar', mk([60]), ['E2', 'A2'])).toEqual(G);
+  });
+  it('бас: стандартный, пятиструнный и Drop D по нотам', () => {
+    expect(tf2('bass', mk([28, 33, 38, 43]))).toEqual([28, 33, 38, 43]);
+    expect(tf2('bass', mk([23, 28, 33, 38]))).toEqual([23, 28, 33, 38, 43]);
+    expect(detectTuning(mk([26, 26, 33, 26, 38, 26]), BASS_TUNINGS).id).toBe('b4dd');
+  });
+  it('каталог строя собран без пропусков', () => {
+    expect(GUITAR_TUNINGS.length).toBe(9);
+    GUITAR_TUNINGS.forEach((x) => expect(x.tuning).toHaveLength(6));
+  });
+});
