@@ -750,6 +750,7 @@
   "check.mic": "Microphone",
   "check.rec": "Recording",
   "check.files": "File storage",
+  "check.keys": "Key auto-detection",
   "check.storage": "Device space",
   "check.models": "Models",
   "check.screen": "Screen",

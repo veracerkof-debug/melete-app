@@ -758,6 +758,7 @@
   "check.mic": "Микрофон",
   "check.rec": "Запись",
   "check.files": "Хранилище файлов",
+  "check.keys": "Автоопределение тональности",
   "check.storage": "Место на устройстве",
   "check.models": "Модели",
   "check.screen": "Экран",

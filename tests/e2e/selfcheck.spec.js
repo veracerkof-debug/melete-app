@@ -9,7 +9,7 @@ test('все проверки в порядке', async ({ page, melete, errors 
   await melete.click('[data-dg-act="check"]');
   await page.waitForSelector('[data-ck-act="run"]:not([disabled])', { timeout: 90_000 });
   const rows = await page.evaluate(() => [...document.querySelectorAll('.ckrow')].map((r) => ({ id: r.dataset.ck, st: r.dataset.st, info: r.querySelector('.psub')?.textContent || '' })));
-  expect(rows.length).toBe(12);
+  expect(rows.length).toBe(13);
   for (const r of rows) test.info().annotations.push({ type: r.id, description: r.st + ' — ' + r.info });
   // запас звука зависит от машины проверки: «с замечанием» допустимо, «не прошло» — нет
   const bad = rows.filter((r) => r.st !== 'ok' && r.st !== 'skip' && !(r.id === 'bench' && r.st === 'warn'));

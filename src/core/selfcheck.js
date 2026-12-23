@@ -16,7 +16,7 @@ import { log } from './log.js';
 import { setLast } from './diag.js';
 
 // Порядок — как на экране. st: 'ok' | 'warn' | 'fail' | 'skip'
-export const CHECKS = ['sound', 'clock', 'load', 'bench', 'player', 'mic', 'rec', 'files', 'storage', 'models', 'screen', 'env'];
+export const CHECKS = ['sound', 'clock', 'load', 'bench', 'player', 'mic', 'rec', 'files', 'keys', 'storage', 'models', 'screen', 'env'];
 
 export const STEP_MS = 9000; // одна проверка — не дольше
 const ms = (s) => Math.round((s || 0) * 1000) + ' мс';
@@ -150,6 +150,22 @@ const checks = {
       const n = app.files ? app.files.list('audio').length + app.files.list('tab').length : 0;
       return { st: 'ok', info: Math.round(performance.now() - t0) + ' мс, файлов в медиатеке ' + n };
     } catch (e) { return { st: 'fail', info: String((e && e.message) || e) }; }
+  },
+  // Точность автоопределения тональности: записи с разбором и привязанной песней с тональностью — сравнение (music/keyaccuracy.js);
+  // подробности (какие записи и что определилось) — в журнал. Записи, где человек правил разбор вручную (ana.cedit), не считаются
+  async keys(app) {
+    const { keyAccuracy } = await import('../music/keyaccuracy.js'), { parseKey, keyName } = await import('./songinfo.js');
+    const pairs = [];
+    for (const r of (app.files ? app.files.list('audio') : [])) {
+      const a = r.ana;
+      if (r.stem || !a || a.pc == null || a.cedit || !Array.isArray(r.songs)) continue;
+      const song = r.songs.map((id) => app.store.songById(id)).find((x) => x && x.key && parseKey(x.key));
+      if (song) pairs.push({ name: String(r.name || r.id).slice(0, 40), auto: { pc: a.pc, minor: a.minor }, truth: parseKey(song.key) });
+    }
+    if (pairs.length < 3) return { st: 'skip', info: 'мало записей с разбором и песней с тональностью: ' + pairs.length };
+    const k = keyAccuracy(pairs), pct = Math.round(k.share * 100);
+    k.bad.slice(0, 15).forEach((b) => log('check', 'тональность: у песни ' + keyName(b.truth.pc, b.truth.minor) + ', определилось ' + keyName(b.auto.pc, b.auto.minor) + ' (' + b.how + ') · ' + b.name, 'w'));
+    return { st: pct >= 60 ? 'ok' : 'warn', info: 'совпало ' + k.exact + ' из ' + k.n + ' (' + pct + ' %); родственные: относительная ' + k.relative + ', параллельная ' + k.parallel + ', квинта ' + k.fifth + '; чужие ' + k.other };
   },
   // localStorage и место: занято / квота, постоянное ли хранилище
   async storage() {
