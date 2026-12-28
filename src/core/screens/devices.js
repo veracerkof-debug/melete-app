@@ -187,7 +187,8 @@ const iconOf = (d) => (d.devKind === 'pc' ? IC.pc : d.devKind === 'tablet' ? IC.
 // Одна строка состояния: слова к цветной точке
 export function liveText(d, now = Date.now()) {
   const L = d.live;
-  if (L.id === 'online') return L.ip ? t('dv.s.onNet', { net: ipOf(d.addr) && /^(10\.|192\.168\.|172\.)/.test(L.ip) ? t('dv.s.wifi') : t('dv.s.net'), ip: L.ip }) : t('dv.s.on');
+  // Сам IP не показываем: он ничего не говорит человеку и не нужен на экране (см. DECISIONS «Адреса не на экране»)
+  if (L.id === 'online') return L.ip ? t('dv.s.onNet', { net: ipOf(d.addr) && /^(10\.|192\.168\.|172\.)/.test(L.ip) ? t('dv.s.wifi') : t('dv.s.net') }) : t('dv.s.on');
   if (L.id === 'waiting') return t('dv.s.wait');
   if (L.id === 'error') return L.why === 'stale' ? t('dv.s.stale') : t('dv.s.err');
   if (L.why === 'check') return t('dv.s.check');
@@ -267,7 +268,7 @@ function selfHTML(app) {
   const dflt = t(isDesktop() ? 'sy.pcName' : 'sy.phoneName'), name = ownName(S && S.state ? S.state.name : '') || dflt;
   const ip = (S && S.state && S.state.ips && S.state.ips[0]) || (net && net.ip) || '';
   let h = '<div class="hdr">' + esc(t('dv.self')) + '</div><div class="group dvself"><button class="cell act" data-dv="selfname"><span class="grow">' + esc(t('dv.selfName')) + '</span><span class="val l2" data-selfname>' + esc(name) + '</span>' + CHEV + '</button>' +
-    '<div class="cell"><span class="grow">' + esc(t('sy.addr')) + '</span><span class="val l2 num">' + esc(ip || t('dv.noIp')) + '</span></div>';
+    '<div class="cell"><span class="grow">' + esc(t('dv.netRow')) + '</span><span class="val l2">' + esc(ip ? (/^(10\.|192\.168\.|172\.)/.test(ip) ? t('dv.s.wifi') : t('dv.s.net')) : t('dv.noIp')) + '</span></div>';
   if (S) {
     const st = S.state, key = S.mesh ? 'meshOn' : 'syncSrv';
     h += '<div class="cell"><span class="grow">' + esc(t('dv.accept')) + '</span>' + (st.on ? '<button class="link b" data-dv="code">' + esc(t('dv.showCode')) + '</button>' : '') + psw(key, st.on, t('dv.accept')) + '</div>';
@@ -385,7 +386,7 @@ export function deviceSheet(app, ctx, id) {
         (res && !res.ok ? '<p class="dvhint solo" role="status">' + esc(errText(res.reason)) + '</p>' : '') +
         (d.canRcHere ? '<button class="cell act" data-dvs="detail">' + esc(t('dv.detail')) + '</button>' : '') +
         (d.kind === 'pc' ? '<button class="cell act" data-dvs="refind"' + (busy.has(d.id) ? ' disabled' : '') + '>' + esc(t('dv.refind')) + '</button>' : '<button class="cell act" data-dvs="reconnect">' + esc(t('dv.reconnect')) + '</button>') +
-        '<div class="cell"><span class="grow">' + esc(t('sy.addr')) + '</span><span class="val l2 num">' + esc(String(d.addr).replace(/^https:\/\//, '')) + (d.fp ? ' · ' + esc(fpCheck(d.fp)) : '') + '</span></div></div>';
+        (d.fp ? '<div class="cell"><span class="grow">' + esc(t('sy.check')) + '</span><span class="val l2 num">' + esc(fpCheck(d.fp)) + '</span></div>' : '') + '</div>';
     }
     if (d.canFiles) s += '<div class="group"><button class="cell act" data-dvs="files">' + esc(t('xf.files')) + '</button></div>';
     s += '<div class="group"><button class="cell act danger" data-dvs="forget">' + esc(t('dv.forget')) + '</button></div>';
@@ -505,7 +506,7 @@ export function wizard(app, ctx, { show = false, pick = null, addr = '', team = 
   }
   const warnText = () => {
     const r = sameNet(net && net.ip, s.addr);
-    return r === false ? t('dv.w.diffnet', { mine: net.ip, theirs: (/(\d+\.\d+\.\d+\.\d+)/.exec(s.addr) || [])[1] || '' }) : '';
+    return r === false ? t('dv.w.diffnet') : '';
   };
   // «Код этого устройства»: адрес, код, QR — приём включён, пока экран открыт
   function codeHTML() {
@@ -516,7 +517,8 @@ export function wizard(app, ctx, { show = false, pick = null, addr = '', team = 
     if (!ip) return '<p class="dvnote danger" role="status">' + esc(t('dv.w.noIp')) + '</p>';
     const payload = pairPayload(ip + port, st.code, st.fp || '');
     return '<div class="hdr">' + esc(t('dv.c.mycode')) + '</div><div class="cellcol sypair dvcode"><b class="num sybig" data-mycode>' + esc(st.code.slice(0, 3) + ' ' + st.code.slice(3)) + '</b>' +
-      '<span class="l2">' + esc(t('sy.addr')) + ' <b class="num">' + esc(ip) + '</b>' + (st.ips.length > 1 && !S.mesh ? ' · ' + esc(st.ips.slice(1).join(', ')) : '') + '</span>' +
+      // Адрес — только по кнопке, для ручного ввода: обычно хватает «Рядом» и QR (в QR адрес есть)
+      (s.showAddr ? '<span class="l2">' + esc(t('sy.addr')) + ' <b class="num">' + esc(ip) + '</b>' + (st.ips.length > 1 && !S.mesh ? ' · ' + esc(st.ips.slice(1).join(', ')) : '') + '</span>' : '<button class="link b" data-dvw="addr">' + esc(t('dv.c.showAddr')) + '</button>') +
       (st.fp ? '<span class="l2">' + esc(t('sy.check')) + ' <b class="num">' + esc(fpCheck(st.fp)) + '</b></span>' : '') +
       '<div class="syqr" data-qr="' + esc(payload) + '">' + qrHTML(payload) + '</div></div>' +
       '<p class="dvnote">' + esc(t('dv.c.mycodeHint')) + '</p><p class="dvwait" role="status"><i class="dvdot" aria-hidden="true"></i>' + esc(t('dv.c.onNote')) + '</p>';
@@ -603,6 +605,7 @@ export function wizard(app, ctx, { show = false, pick = null, addr = '', team = 
       const a = b.dataset.dvw;
       if (a === 'back') { if (s.pick) { s.pick = null; s.addr = ''; s.fp = ''; s.code = ''; s.msg = ''; api.update(); } else api.close(); }
       else if (a === 'other') { s.open = !s.open; api.update(); }
+      else if (a === 'addr') { s.showAddr = true; api.update(); }
       else if (a === 'scan' && !s.busy) scan();
       else if (a === 'join' && !s.busy) doJoin({ addr: s.addr, code: s.code, fp: s.pick ? s.fp : '' });
       else if (a === 'nfind') nearSearch(app, upd);

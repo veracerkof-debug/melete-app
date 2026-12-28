@@ -59,7 +59,7 @@ export function nearHTML(attr = 'data-dv') {
   const list = lastFound(), busy = searching();
   const rows = list.map((f, i) => f.paired
     ? '<div class="cell dvnrow paired"><span class="dvic">' + (f.type === 'phone' ? IC.phone : IC.pc) + '</span><span class="dvtx grow"><b class="dvname">' + esc(f.name) + '</b><span class="dvsub">' + esc(t('dv.near.paired')) + '</span></span></div>'
-    : '<button class="cell act dvnrow" ' + attr + '="npick" data-i="' + i + '" aria-label="' + esc(t('dv.near.pick', { name: f.name })) + '"><span class="dvic">' + (f.type === 'phone' ? IC.phone : IC.pc) + '</span><span class="dvtx grow"><b class="dvname">' + esc(f.name) + '</b><span class="dvsub">' + esc(f.addr) + '</span></span>' + CHEV + '</button>').join('');
+    : '<button class="cell act dvnrow" ' + attr + '="npick" data-i="' + i + '" aria-label="' + esc(t('dv.near.pick', { name: f.name })) + '"><span class="dvic">' + (f.type === 'phone' ? IC.phone : IC.pc) + '</span><span class="dvtx grow"><b class="dvname">' + esc(f.name) + '</b><span class="dvsub">' + esc(t(f.type === 'phone' ? 'sy.phoneName' : 'sy.pcName')) + '</span></span>' + CHEV + '</button>').join('');
   const status = busy ? '<p class="dvnote dvnearst" role="status"><i class="dvdot" aria-hidden="true"></i>' + esc(t('dv.near.busy')) + '</p>'
     : !list.length && tried ? '<p class="dvnote danger dvnearst" role="status">' + esc(t('dv.near.none')) + '</p>' : '';
   return '<div class="dvnear"><div class="hdr">' + esc(t('dv.near')) + '</div>' + (rows ? '<div class="group">' + rows + '</div>' : '') + status +
@@ -74,7 +74,7 @@ export const nearAt0 = () => lastFoundAt();
 
 // Шаг «только код» в мастере: устройство выбрано из списка
 export function pickHTML(f, { code = '', busy = false, msg = '', attr = 'data-dvw', inAttr = 'data-dvin' } = {}) {
-  return '<div class="dvpick"><div class="dvdone"><span class="dvic big">' + (f.type === 'phone' ? IC.phone : IC.pc) + '</span><b>' + esc(f.name) + '</b><span class="dvsub">' + esc(f.addr) + '</span></div>' +
+  return '<div class="dvpick"><div class="dvdone"><span class="dvic big">' + (f.type === 'phone' ? IC.phone : IC.pc) + '</span><b>' + esc(f.name) + '</b><span class="dvsub">' + esc(t(f.type === 'phone' ? 'sy.phoneName' : 'sy.pcName')) + '</span></div>' +
     '<p class="dvnote">' + esc(t('dv.near.codeHint')) + '</p>' +
     '<div class="group"><label class="cell"><span>' + esc(t('sy.code')) + '</span><input class="inp" ' + inAttr + '="code" inputmode="numeric" maxlength="7" placeholder="000 000" value="' + esc(code) + '" aria-label="' + esc(t('sy.code')) + '" autocomplete="off"></label>' +
     '<button class="cell act" ' + attr + '="join"' + (busy ? ' disabled' : '') + '>' + esc(t('dv.w.connect')) + '</button>' +

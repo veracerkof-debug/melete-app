@@ -25,8 +25,8 @@ test('ансамбль: компьютер ведёт дубль, телефон
   // телефон: на связи, своя партия — по профилю
   await expect(sheets.nth(1)).toContainText('Компьютер: Студия');
   await expect(sheets.nth(1).locator('[data-seg="enspart"] [aria-pressed="true"]')).toHaveText('Вокал');
-  // компьютер: телефон в списке, адрес и код
-  await expect(sheets.nth(0)).toContainText('192.168.1.5');
+  // компьютер: телефон в списке и код, адреса нет (23.12.2026)
+  await expect(sheets.nth(0)).not.toContainText('192.168.1.5');
   await expect(sheets.nth(0)).toContainText('Анна');
   await page.evaluate(() => window.__ens.host.record());
   await sleep(page, 1200);

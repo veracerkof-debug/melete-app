@@ -29,7 +29,8 @@ test('дата и время: своя шторка, быстрые даты, м
   await expect(page.locator('.dpsheet')).toBeVisible();
   await expect(page.locator('.dpsheet input')).toHaveCount(0);
   // быстрая дата: третья — ближайшее воскресенье
-  await page.click('[data-dpq="2"]'); await page.waitForTimeout(250);
+  await page.locator('[data-dpq]', { hasText: /^вс/i }).first().click(); // по подписи: место в ряду зависит от дня недели
+  await page.waitForTimeout(250);
   let e = await stored(page);
   expect(new Date(e.start).getDay()).toBe(0);
   expect(len(e)).toBe(7200000); // длительность события сохраняется

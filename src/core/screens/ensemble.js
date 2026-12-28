@@ -43,7 +43,7 @@ function hostSheet(app) {
     const members = E.members(), waiting = ph === 'collect' && T && !T.project && !E.work && members.some((m) => m.got[E.take]) && members.some((m) => m.takes.includes(E.take) && !m.got[E.take]);
     return snav(t('ens.title')) +
       (!on ? '<p class="l2 ensp">' + t('ens.hostOff') + '</p><button class="btn fill wide" data-ens="srv">' + t('ens.srvOn') + '</button>'
-        : '<p class="l2 ensp">' + t('ens.hostHint', { addr: esc(st.ips[0] || '—'), code: esc(st.code.slice(0, 3) + ' ' + st.code.slice(3)) }) + '</p>' +
+        : '<p class="l2 ensp">' + t('ens.hostHint', { code: esc(st.code.slice(0, 3) + ' ' + st.code.slice(3)) }) + '</p>' +
           '<div class="ensbig num" data-ensbig aria-live="polite">' + esc(big()) + '</div><p class="ensstat" data-ensstat>' + esc(status()) + '</p>' +
           (recOn ? '<button class="btn ensstop wide ensbtn" data-ens="stop">' + t('ens.stop') + '</button>'
             : '<button class="btn fill wide ensbtn" data-ens="rec"' + (E.work || !members.some((m) => m.st !== 'lost') ? ' disabled' : '') + '>' + t('ens.rec') + '</button>') +

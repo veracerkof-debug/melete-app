@@ -59,7 +59,7 @@ test('автопоиск: «Рядом» — найденные, сопряжё�
   await pick.click(); await page.waitForTimeout(500);
   const sh = page.locator('#sheetLayer .sheet');
   await expect(sh).toContainText('Гитара');
-  await expect(sh).toContainText('192.168.1.77');
+  await expect(sh).not.toContainText('192.168.1.77'); // адрес не на экране (23.12.2026)
   await expect(sh.locator('[data-dvin="addr"]')).toHaveCount(0);
   await expect(sh.locator('[data-dvw="scan"]')).toHaveCount(0);
   await expect(sh.locator('[data-dvin="code"]')).toBeVisible();
