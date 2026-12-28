@@ -71,7 +71,7 @@
 @container (max-width: 139px){ .sgpgrid{grid-template-columns:minmax(0, 1fr)} }
 
 /* громкости: на обычном телефоне все крутилки помещаются — без прокрутки и без растворения у края */
-@container (min-width: 320px){ .sgbar .sgkscroll{overflow:visible;gap:2px;-webkit-mask-image:none;mask-image:none} }
+@container (min-width: 320px){ .sgbar .sgkscroll{overflow:visible;gap:2px;-webkit-mask-image:none;mask-image:none} .sgbar .sgkscroll .sgkn{flex:1 1 0;min-width:0} }
 @container (max-width: 319px){ .sgkn span{display:none} .sgknob{min-width:34px} }
 /* узкая полоса (половина ряда и уже): «Общая» — в первой строке, строка остальных крутилок — под ними во всю ширину, листается вбок;
    раньше «Клик» и «Трек» здесь прятались, а строка сжималась до 4–10 px — крутилок не было видно (тест размеров, 20.12.2026) */

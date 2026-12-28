@@ -309,6 +309,8 @@
 .sgbar .sgmaster .sgkn:not(.main) .sgknob{--kq:.68}
 .sgkscroll{justify-content:space-between}
 .sgbar .sgkscroll .sgknob b{font-size:13px}
+/* подпись не шире своей крутилки: крупный блок и широкий шрифт устройства не раздвигают сцену шире экрана (28.12.2026) */
+.sgbar .sgkscroll .sgkn span{font-size:var(--fs-1);max-width:100%;overflow:hidden;text-overflow:ellipsis}
 /* альбомная: громкости — столбцом справа, «Общая» сверху, остальные под ней по две */
 @media (orientation:landscape) and (max-height:520px){
   .sgbar .sgmaster.sgknobs{flex-direction:column;justify-content:flex-start;gap:4px;width:100%}
@@ -322,7 +324,7 @@
 @media (max-width:599px){.stage .sgtop .outbtn .outl{display:none}.stage .sgtop .outbtn{flex:none;width:44px;padding:0;justify-content:center}.sgbeat{width:10px;height:10px;margin:0 2px}}
 /* телефон: названия песни наверху нет (от него оставалась одна буква) — оно в списке песен рядом с текстом; место — кнопкам */
 @media (max-width:479px){.sgmidt{display:none}.sgmid{padding:0;gap:4px}}
-@media (max-width:389px){.sgtop .sgic.sgdone{min-width:0;padding:0 8px;font-size:14px}.sgtop .sgmid .sgic.sgchm{padding:0 6px}.stage .sgtop .outbtn,.sgtop .sgic.sgstop,.sgtop .sgic.sgmore{width:40px;min-width:40px}.sgbeat{width:8px;height:8px;margin:0}}
+@media (max-width:419px){.sgtop .sgic.sgdone{min-width:0;padding:0 7px;font-size:14px}.sgtop .sgmid .sgic.sgkeyb{padding:0 6px}.sgtop .sgmid .sgic.sgchm{padding:0 4px;font-size:11px;letter-spacing:-.01em}.sgtop{gap:2px}.stage .sgtop .outbtn,.sgtop .sgic.sgstop,.sgtop .sgic.sgmore{width:40px;min-width:40px}.sgbeat{width:8px;height:8px;margin:0}}
 .sgplayer .sgic.sgtrk{width:auto;min-width:var(--hit-min);padding:0 8px;white-space:nowrap} /* «D (+1)» — в одну строку */
 .stepper .sgv{align-self:center}
 
