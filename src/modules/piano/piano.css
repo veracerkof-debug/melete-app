@@ -188,6 +188,7 @@
 .synsheet .prow .pill{flex:none}
 .pgx{display:flex;flex-direction:column;gap:8px;margin:2px 0 8px;--gh:clamp(56px,calc(10.2 * var(--vh,1vh)),94px)}
 .pgx .gcard{background:var(--cell);border-radius:var(--r-4);padding:6px 8px 8px;margin:0;min-width:0}
+.pgx:has(.pgx-ex){--gh:clamp(56px,calc(8.3 * var(--vh,1vh)),94px)} /* есть строка своих ручек звука — графики чуть ниже, чтобы шторка не прокручивалась (28.12.2026) */
 .pgx-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:8px}
 .pgx-top:has(.pgx-main:only-child){grid-template-columns:1fr}
 .pgx-xy .gxy-s{height:clamp(72px,calc(10.4 * var(--vh,1vh)),128px)}

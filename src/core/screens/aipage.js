@@ -6,7 +6,7 @@ import { t } from '../../i18n/index.js';
 import { esc, toast, confirm } from '../../ui/index.js';
 import { checkUrl, FORMATS, LEVELS, ACCESS_PRESETS } from '../ai/config.js';
 import { brandOf } from '../ai/brand.js';
-import { badge, agentTitle } from './aichat.js';
+import { badge, agentTitle } from './aibadge.js';
 import { PRESETS, presetOf, tierOfModel } from '../ai/presets.js';
 import { log } from '../log.js';
 

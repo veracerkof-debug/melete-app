@@ -4,6 +4,7 @@ import { canRead, canWrite } from './config.js';
 import { keysText } from '../songkeys.js';
 import { showContext, SHOW_PROMPT } from './showops.js';
 import { scenesContext, SCENE_PROMPT } from './sceneops.js';
+import { notesContext, NOTE_PROMPT } from './noteops.js';
 import { TRASH_PROMPT } from './trashops.js';
 import { settingsContext, SETTINGS_PROMPT } from './settingsops.js';
 import { labelText } from '../../music/chordedit.js';
@@ -16,7 +17,7 @@ import { recDigest, ANA_PROMPT } from '../../music/anaai.js';
 export const LIMITS = { songs: 400, topSongs: 15, logLines: 80, logChars: 6000, notesPreview: 0, recs: 60, chords: 800, downs: 300 };
 
 export function buildSystem(cfg, { mascot = 'Мелета', lang = 'ru', now = Date.now() } = {}) {
-  const w = canWrite(cfg, 'songs'), wm = canWrite(cfg, 'media'), ws = canWrite(cfg, 'studio'), wsets = canWrite(cfg, 'sets'), wshow = canWrite(cfg, 'show'), wscn = canWrite(cfg, 'scenes'), wset = canWrite(cfg, 'settings');
+  const w = canWrite(cfg, 'songs'), wm = canWrite(cfg, 'media'), ws = canWrite(cfg, 'studio'), wsets = canWrite(cfg, 'sets'), wshow = canWrite(cfg, 'show'), wscn = canWrite(cfg, 'scenes'), wset = canWrite(cfg, 'settings'), wn = canWrite(cfg, 'notes');
   return [
     'Ты — ' + mascot + ', помощник музыканта в приложении Melete (учёт занятий, песни с аккордами, инструменты: метроном, тюнер, пианино, табы и др.).',
     'Отвечай коротко, по-доброму и по делу, на языке человека (интерфейс: ' + lang + '). Ты не видишь ничего, кроме того, что дано ниже; не выдумывай данные, о которых тебе не сказали.',
@@ -28,7 +29,7 @@ export function buildSystem(cfg, { mascot = 'Мелета', lang = 'ru', now = D
       '1) Новые или обновлённые песни: блок ```melete-json с файлом {"format":"melete","v":1,"songs":[{"title","artist","genre","key" (C, Am, F♯m…),"targetBpm" (20–400),"notes" (текст с аккордами над словами),"ref" (необязательно)}]}. Подробности формата — в файле docs/ai-format.',
       '2) Правки существующих песен: блок ```melete-ops с массивом [{"op":"set","ref":"<id песни из списка ниже>","fields":{"genre":"…","key":"…","targetBpm":90,"artist":"…","title":"…","notes":"…"}}]. Допустимые поля: title, artist, genre, key, targetBpm, notes, capo. Другие операции с песнями (удаление, слияние) не поддерживаются — предложи их словами; записи медиатеки убираются блоком из пункта 11 (если он есть ниже).',
       'Одно предложение — один блок; перед блоком коротко объясни, что он меняет. Не обещай, что изменение уже сделано.',
-    ].join('\n') : (wm || ws || wsets || wshow || wscn || wset || canWrite(cfg, 'plan')) ? '' : 'Изменять данные ты не можешь (доступ только на чтение): предлагай словами, что поправить.',
+    ].join('\n') : (wm || ws || wsets || wshow || wscn || wset || wn || canWrite(cfg, 'plan')) ? '' : 'Изменять данные ты не можешь (доступ только на чтение): предлагай словами, что поправить.',
     wm ? [
       '3) Правки записи медиатеки (аккорды, части песни, тайм-коды): блок ```melete-rec с массивом [{"op":"chords","ref":"<id записи>","items":[{"t":секунды,"d":секунды (можно не указывать),"c":"Am7"}]},{"op":"marks","ref":"<id записи>","items":[{"t":секунды,"name":"Куплет 1"}]}]. "c":"N" — нет аккорда; без "d" аккорд держится до следующего элемента.',
       'Ты НЕ слышишь звук: опирайся только на аккорды, доли, тональность, название и исполнителя из данных. В аккордах правь лишь то, в чём уверен по гармонии (пропуски, явные промахи: аккорд вне тональности без причины); сомнительное объясни словами и попроси проверить на слух. Части ставь на сильные доли из данных; названия: Вступление, Куплет, Припев, Бридж, Проигрыш, Кода — с номером при повторах. Время — только внутри длины записи; текст песни не нужен и не выдавай.',
@@ -40,13 +41,15 @@ export function buildSystem(cfg, { mascot = 'Мелета', lang = 'ru', now = D
     wsets ? EVENT_PROMPT : canRead(cfg, 'sets') ? 'События и сет-листы (данные ниже) открыты только для чтения: предлагай состав словами, блоков не предлагай.' : '',
     wscn ? SCENE_PROMPT : canRead(cfg, 'scenes') ? 'Сцены и сценарии звука (данные ниже) открыты только для чтения: советуй словами, блоков не предлагай.' : '',
     wset ? SETTINGS_PROMPT : canRead(cfg, 'settings') ? 'Настройки приложения (данные ниже) открыты только для чтения: советуй словами, блоков не предлагай.' : '',
+    wn ? NOTE_PROMPT : canRead(cfg, 'notes') ? 'Блокнот (данные ниже) открыт только для чтения: отвечай словами, блоков не предлагай.' : '',
     ws ? STUDIO_PROMPT : canRead(cfg, 'studio') ? 'Студия (проект ниже) открыта только для чтения: советуй партии словами и числами, не предлагай блоков.' : '',
-    (canRead(cfg, 'songs') || canRead(cfg, 'media') || canRead(cfg, 'studio') || canRead(cfg, 'log') || canRead(cfg, 'sets') || canRead(cfg, 'show') || canRead(cfg, 'scenes') || canRead(cfg, 'settings')) ? [
+    (canRead(cfg, 'songs') || canRead(cfg, 'media') || canRead(cfg, 'studio') || canRead(cfg, 'log') || canRead(cfg, 'sets') || canRead(cfg, 'show') || canRead(cfg, 'scenes') || canRead(cfg, 'settings') || canRead(cfg, 'notes')) ? [
       '6) Запросы данных (только чтение): блок ```melete-query с массивом [{"q":"project"},{"q":"projects"},{"q":"recordings"},{"q":"recording","id":"<id записи>"},{"q":"songs"},{"q":"song","id":"<id песни>"},{"q":"instruments"},{"q":"diag"}]. Приложение ответит данными (темп, тональность, аккорды записи по времени, содержимое проекта, список звуков) — используй, когда в данных ниже не хватает подробностей. Не больше ' + 6 + ' запросов за раз; закрытая категория вернёт отказ — скажи об этом человеку. ' + (canRead(cfg, 'text') ? 'В списке песен уже есть число аккордов в тексте и языки разделов (теги ru/en/uz): на вопросы «где нет аккордов», «на каких языках» отвечай по списку, тексты не читая. Тексты и аккорды: {"q":"songtext","ids":["<id>",…до 40]} или все песни с текстом порциями: {"q":"songtext","all":true} (в конце порции приложение даёт готовый запрос продолжения). Язык раздела — отдельный тег (RU/EN/UZ в названии раздела), в шапке песни он тоже указан. Список песен постранично: {"q":"songs","from":401} и отбор {"q":"songs","like":"часть названия или исполнителя"}. Читая много песен, не пиши человеку промежуточных сообщений: он их не видит, видит только последний ответ без запроса. После каждой порции коротко запиши для себя выводы («Порция 1: без аккордов — id1, id2…»): прочитанные порции из истории удаляются, остаются только твои заметки. Прочитав всё, дай ОДИН цельный ответ. Правок notes — не более 100 в одном блоке melete-ops.' : 'Тексты песен не выдаются.'),
       canRead(cfg, 'log') ? 'Самодиагностика: если человек спрашивает, почему приложение тормозит, виснет, не подключается или чат отвечает медленно, СНАЧАЛА запроси {"q":"diag"} — приложение вернёт находки по устройству за 7 дней (звук, подвисания, ошибки, память), замеры запросов к тебе (время, размер, причины отказов), итог проверки связи и журнал. Назови главную причину простыми словами и одно-два действия; не гадай без этих данных; ничего не меняй сама.' : '',
     canRead(cfg, 'sets') ? 'Сет-листы за период (история до 180 дней, с заметками, каподастром и длительностью пунктов): {"q":"setlists","from":"ГГГГ-ММ-ДД","to":"ГГГГ-ММ-ДД"}.' : '',
     canRead(cfg, 'show') ? 'Пульт: {"q":"show"} — выступления, номера, тайм-коды; {"q":"shownumber","id":"<id номера>"} — подробно один номер (подсказки и программа по времени).' : '',
     canRead(cfg, 'scenes') ? 'Сцены, сценарии, профили вывода: {"q":"scenes"}.' : '',
+    canRead(cfg, 'notes') ? 'Текст страницы блокнота по блокам: {"q":"note","id":"<id страницы>"}.' : '',
     canRead(cfg, 'settings') ? 'Безопасные настройки приложения: {"q":"settings"}.' : '',
     'Если у записи нет разбора (темп, тональность, аккорды), скажи об этом: разбор запускает человек в медиатеке. Не выдумывай темп и тональность записи.',
     ].join('\n') : '',
@@ -128,6 +131,7 @@ export function buildContext(cfg, d) {
   if (canRead(cfg, 'sets')) parts.push({ cat: 'sets', text: eventsContext({ songs: d.songs || [], events: d.events || [] }, d.now) });
   if (canRead(cfg, 'scenes')) parts.push({ cat: 'scenes', text: scenesContext({ scenes: d.scenes, profiles: d.profiles }) });
   if (canRead(cfg, 'settings')) parts.push({ cat: 'settings', text: settingsContext(d.state || {}) });
+  if (canRead(cfg, 'notes') && !d.focusRec) parts.push({ cat: 'notes', text: notesContext((d.state || {}).notebook, d.focusNote) });
   if (canRead(cfg, 'stats')) parts.push({ cat: 'stats', text: statsContext(d.sessions || [], d.songs || [], d.goalMin || 0, d.now) });
   if (canRead(cfg, 'log')) parts.push({ cat: 'log', text: logContext(d.logText) });
   return { text: parts.map((p) => p.text).join('\n\n'), parts: parts.map((p) => ({ cat: p.cat, chars: p.text.length })), chars: parts.reduce((n, p) => n + p.text.length, 0) };

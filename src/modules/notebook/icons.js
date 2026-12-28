@@ -17,6 +17,7 @@ export const I = {
   menu: s('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   search: s('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
   home: s('<path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M10 8.5h5.5M10 12h5.5"/>'),
+  ai: s('<path d="M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8zM18.5 16.5v4M16.5 18.5h4"/>'),
   chev: s('<path d="M9 6l6 6-6 6"/>'),
   indent: s('<path d="M4 6h16M12 12h8M12 18h8M4 10l4 2-4 2z"/>'),
   outdent: s('<path d="M4 6h16M12 12h8M12 18h8M8 10l-4 2 4 2z"/>'),

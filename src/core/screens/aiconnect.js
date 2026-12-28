@@ -9,7 +9,7 @@ import { FORMATS, checkUrl } from '../ai/config.js';
 import { brandOf } from '../ai/brand.js';
 import { mascotName } from '../ai/index.js';
 import { log } from '../log.js';
-import { badge } from './aichat.js';
+import { badge } from './aibadge.js';
 
 const svg = (d, w = 22, sw = 1.9) => '<svg viewBox="0 0 24 24" width="' + w + '" height="' + w + '" fill="none" stroke="currentColor" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 const BACK = svg('<path d="M15 5l-7 7 7 7"/>', 24, 2);

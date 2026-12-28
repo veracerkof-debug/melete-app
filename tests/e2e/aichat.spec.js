@@ -321,7 +321,7 @@ test('нейросеть: роли доступа и «Подробно»; пл�
   expect(await acc()).toMatchObject({ songs: 'read', media: 'read', settings: 'none' });
   // «Подробно»: все области, у «только чтение» нет колонки «Правит»
   await page.click('[data-ai-act="detail"]'); await page.waitForTimeout(300);
-  await expect(page.locator('.aitr:not(.hd)')).toHaveCount(11);
+  await expect(page.locator('.aitr:not(.hd)')).toHaveCount(12); // с блокнотом (28.12.2026)
   await expect(page.locator('button[data-ai-acc="stats"][data-v="write"]')).toHaveCount(0);
   await page.click('button[data-ai-acc="scenes"][data-v="write"]'); await page.waitForTimeout(300);
   expect((await acc()).scenes).toBe('write');

@@ -8,23 +8,11 @@ import { describe as describeP } from '../ai/proposals.js';
 import { mascotName } from '../ai/index.js';
 import { LIMITS } from '../ai/attach.js';
 import { brandOf } from '../ai/brand.js';
+import { badge, agentLabel, agentTitle } from './aibadge.js';
 import { LEVELS } from '../ai/config.js';
-import { presetOf, tierOfModel } from '../ai/presets.js';
 import { log } from '../log.js';
 import { TASKS } from '../../music/anaai.js';
 
-// Значок нейросети: свой кружок с буквой, цвет по фирме (официальных логотипов нет — товарные знаки)
-export const badge = (b, size = 28) => '<i class="aibadge" style="--bh:' + b.hue + ';--bs:' + size + 'px" aria-hidden="true">' + esc(b.mark) + '</i>';
-
-// Подпись агента: своё название, иначе «фирма · модель»; пустой (ещё не заполнен) — «Агент N»
-export const agentLabel = (a, i = 0) => a.name || (a.model || a.url ? brandOf(a).name + (a.model ? ' · ' + a.model : '') : t('ai.agent.untitled', { n: i + 1 }));
-// Подпись агента в плашке: своё название, иначе «фирма · Быстрая/Умная/Мощная» (если модель из готового списка), иначе «фирма · модель»
-export const agentTitle = (a, i = 0) => {
-  if (a.name) return a.name;
-  if (!(a.model || a.url)) return t('ai.agent.untitled', { n: i + 1 });
-  const p = presetOf(a), k = p ? tierOfModel(p, a.model) : '';
-  return brandOf(a).name + (a.model ? ' · ' + (k ? t('ai.tier.' + k) : a.model) : '');
-};
 const svg = (d, w = 22) => '<svg viewBox="0 0 24 24" width="' + w + '" height="' + w + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 const LIST = svg('<path d="M3 12a9 9 0 1 0 9-9 9 9 0 0 0-6.4 2.6L3 8M3 3v5h5M12 7v5l3 2"/>');
 const CHEV = svg('<path d="M6 9l6 6 6-6"/>', 16);
@@ -43,7 +31,8 @@ const nl = (s) => esc(s)
   .replace(/^[ \t]*[-*•][ \t]+/gm, '• ').replace(/^#{1,4}[ \t]+(.+)$/gm, '<b>$1</b>')
   .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\n]+)\*(?![*\w])/g, '$1<i>$2</i>').replace(/`([^`\n]+)`/g, '<code>$1</code>')
   .replace(/\n/g, '<br>');
-const CATS = { songs: 'ai.cat.songs', media: 'ai.cat.media', studio: 'ai.cat.studio', plan: 'ai.cat.plan', sets: 'ai.cat.sets', show: 'ai.cat.show', scenes: 'ai.cat.scenes', settings: 'ai.cat.settings', stats: 'ai.cat.stats', log: 'ai.cat.log' };
+const CATS = { songs: 'ai.cat.songs', media: 'ai.cat.media', studio: 'ai.cat.studio', plan: 'ai.cat.plan', sets: 'ai.cat.sets', show: 'ai.cat.show', scenes: 'ai.cat.scenes', settings: 'ai.cat.settings', notes: 'ai.cat.notes', stats: 'ai.cat.stats', log: 'ai.cat.log' };
+const NOTE_CHIPS = ['ai.note.chip1', 'ai.note.chip2', 'ai.note.chip3', 'ai.note.chip4'];
 const STUDIO_CHIPS = ['ai.studio.chip1', 'ai.studio.chip2', 'ai.studio.chip3', 'ai.studio.chip4'];
 // копирование: Clipboard API, а где его нет (WebView без жеста) — через выделение
 const copyText = async (txt) => { try { await navigator.clipboard.writeText(txt); return true; } catch { try { const a = document.createElement('textarea'); a.value = txt; a.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return !!ok; } catch { return false; } } };
@@ -60,7 +49,7 @@ function propHTML(m, p, songs, recs = [], show = null, state = null, dev = null)
   return '<div class="aip' + (st === 'pending' ? ' pend' : '') + '"><div class="aiph"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PENCIL + '</svg>' + esc(q ? head : t('ai.prop.head')) + '</div>' + (q ? '' : '<b>' + esc(head) + '</b>') + (st === 'blocked' || (st === 'invalid' && !(p.errors && p.errors.length)) ? '' : body) + btns + '</div>';
 }
 
-export async function openChat(app, { onSettings = () => {}, studio = false, rec = null } = {}) {
+export async function openChat(app, { onSettings = () => {}, studio = false, rec = null, note = null } = {}) {
   // из студии: ИИ видит проект студии и предлагает партии (слово автора 26.11.2026); сначала — разрешение, один раз
   if (studio && (app.ai.cfg().access.studio || 'none') === 'none') {
     const ok = await confirm(t('ai.studio.askTitle'), t('ai.studio.askText'), t('ai.studio.askYes'));
@@ -76,7 +65,15 @@ export async function openChat(app, { onSettings = () => {}, studio = false, rec
     app.ai.save({ access: { media: 'write' } });
   }
   if (rec) app.aiFocus = { rec };
-  const manual = studio || !!rec, chat = app.ai.chat(), name = mascotName();
+  // блокнот: ИИ видит открытую страницу и предлагает правки по блокам (одобрено 16.12.2026)
+  if (note && (app.ai.cfg().access.notes || 'none') !== 'write') {
+    const ok = await confirm(t('ai.note.askTitle'), t('ai.note.askText'), t('ai.rec.askYes'));
+    if (!ok) return;
+    app.ai.save({ access: { notes: 'write' } });
+  }
+  if (note) app.aiFocus = { note };
+  await app.ai.loadChat();
+  const manual = studio || !!rec || !!note, chat = app.ai.chat(), name = mascotName();
   let off = null, offVV = null, draft = '', atts = [], reading = 0, linkOpen = false;
   const hashStr = (x) => { let h = 5381; for (let i = 0; i < x.length; i++) h = ((h << 5) + h + x.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   let pinned = true; // лента у конца: тогда клавиатура и новые сообщения держат её внизу
@@ -116,7 +113,7 @@ export async function openChat(app, { onSettings = () => {}, studio = false, rec
       drawBrand();
       const songs = app.store.state.songs || [], recs = app.files ? app.files.list('audio') : [], msgs = chat.messages;
       const keepTop = list.scrollTop, atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 80 || !list.dataset.drawn, seen = +list.dataset.n || 0;
-      const nextHtml = (msgs.length ? '' : '<p class="aihint">' + t(rec ? 'ai.rec.hello' : studio ? 'ai.studio.hello' : 'ai.hello', { name, file: recRec ? recRec.name : '' }) + '</p>' + (rec ? '<div class="aichips2">' + TASKS.map((k) => '<button class="sgchip aich" data-ai="chip" data-t="' + esc(t('ai.task.' + k.id + '.tz')) + '">' + esc(t('ai.task.' + k.id)) + '</button>').join('') + '</div>' : studio ? '<div class="aichips2">' + STUDIO_CHIPS.map((k) => '<button class="sgchip aich" data-ai="chip" data-t="' + esc(t(k)) + '">' + esc(t(k)) + '</button>').join('') + '</div>' : '')) + msgs.map((m) => (m.role === 'tool' || m.step ? '' : m.text ? '<div class="aim ' + (m.role === 'user' ? 'u' : 'a') + '">' + (m.role !== 'user' && m.pasted ? '<span class="aiwho">' + esc(t('ai.studio.pastedWho')) + '</span>' : '') + nl(m.text) + (m.cut ? '<div class="aiatl">' + esc(t('ai.cut')) + '</div>' : '') + (m.att && m.att.length ? '<div class="aiatl">' + m.att.map((a) => '📎 ' + esc(a.name)).join('<br>') + '</div>' : '') + '</div>' : '') + (m.proposals || []).map((p) => propHTML(m, p, songs, recs, app.device && app.device.show, app.store.state.settings, app.device)).join('')).join('') +
+      const nextHtml = (msgs.length ? '' : '<p class="aihint">' + t(rec ? 'ai.rec.hello' : note ? 'ai.note.hello' : studio ? 'ai.studio.hello' : 'ai.hello', { name, file: recRec ? recRec.name : '' }) + '</p>' + (rec ? '<div class="aichips2">' + TASKS.map((k) => '<button class="sgchip aich" data-ai="chip" data-t="' + esc(t('ai.task.' + k.id + '.tz')) + '">' + esc(t('ai.task.' + k.id)) + '</button>').join('') + '</div>' : studio || note ? '<div class="aichips2">' + (note ? NOTE_CHIPS : STUDIO_CHIPS).map((k) => '<button class="sgchip aich" data-ai="chip" data-t="' + esc(t(k)) + '">' + esc(t(k)) + '</button>').join('') + '</div>' : '')) + msgs.map((m) => (m.role === 'tool' || m.step ? '' : m.text ? '<div class="aim ' + (m.role === 'user' ? 'u' : 'a') + '">' + (m.role !== 'user' && m.pasted ? '<span class="aiwho">' + esc(t('ai.studio.pastedWho')) + '</span>' : '') + nl(m.text) + (m.cut ? '<div class="aiatl">' + esc(t('ai.cut')) + '</div>' : '') + (m.att && m.att.length ? '<div class="aiatl">' + m.att.map((a) => '📎 ' + esc(a.name)).join('<br>') + '</div>' : '') + '</div>' : '') + (m.proposals || []).map((p) => propHTML(m, p, songs, recs, app.device && app.device.show, app.store.state.settings, app.device)).join('')).join('') +
         (chat.busy && chat.reads ? '<div class="aim t">⟳ ' + esc(t('ai.reading', { n: chat.reads })) + '</div>' : '') + (chat.busy ? '<div class="aim a think" aria-label="' + esc(t('ai.thinking')) + '"><i></i><i></i><i></i></div>' : '') +
         (chat.error ? '<div class="aierr"><span>' + esc(t('ai.err.' + chat.error.kind) + (chat.error.message ? ' — ' + chat.error.message : '')) + '</span><span class="l2">' + esc(t('ai.why.' + chat.error.kind)) + '</span><button class="link b" data-ai="why">' + t('ai.why.btn') + '</button><button class="link b" data-ai="retry">' + t('ai.retry') + '</button><button class="link" data-ai="dismiss">' + t('ai.close') + '</button></div>' : '');
       // не перерисовывать то, что не изменилось: замена содержимого сбрасывает прокрутку и рвёт инерцию листания (лента «прыгала»)
@@ -129,7 +126,7 @@ export async function openChat(app, { onSettings = () => {}, studio = false, rec
       }
       list.dataset.drawn = '1'; list.dataset.n = String(msgs.length);
       const pv = chat.preview(atts), acc = app.ai.cfg().access;
-      ctx.innerHTML = '<span class="aiseenl">' + esc(t('ai.seen')) + '</span>' + SEEN.map(([cat, k]) => { const v = acc[cat] || 'none'; return '<button class="aiseen ' + v + '" data-ai="seen" data-cat="' + cat + '" aria-label="' + esc(t('ai.seen.aria', { cat: t(k), lvl: t('ai.seen.' + v) })) + '">' + svg(SEEN_IC[v], 15) + esc(t(k)) + '</button>'; }).join('') +
+      ctx.innerHTML = '<span class="aiseenl">' + esc(t('ai.seen')) + '</span>' + (note ? [['notes', 'ai.cat.notes'], SEEN[0]] : SEEN).map(([cat, k]) => { const v = acc[cat] || 'none'; return '<button class="aiseen ' + v + '" data-ai="seen" data-cat="' + cat + '" aria-label="' + esc(t('ai.seen.aria', { cat: t(k), lvl: t('ai.seen.' + v) })) + '">' + svg(SEEN_IC[v], 15) + esc(t(k)) + '</button>'; }).join('') +
         '<span class="aitok" aria-label="' + esc(t('ai.tok.aria', { n: pv.tokens })) + '">' + esc(t('ai.tok', { n: pv.tokens })) + '</span><button class="aiseen more" data-ai="settings" aria-label="' + esc(t('ai.access')) + '">' + esc(t('ai.seen.more')) + '</button>';
       drawAtt();
       const sendB = el.querySelector('[data-ai="send"]'); sendB.disabled = chat.busy || (manual && !app.ai.ready());
@@ -202,7 +199,7 @@ export async function openChat(app, { onSettings = () => {}, studio = false, rec
       else if (a === 'rm') { atts = atts.filter((x) => x.id !== b.dataset.id); drawAtt(); draw(); }
       else if (a === 'apply') chat.apply(b.dataset.m, b.dataset.p).then((ok) => { if (!ok) { log('ai', 'правка из чата не применена (предложение ' + b.dataset.p + ')', 'w'); toast(t('ai.st.failed')); } });
       else if (a === 'reject') chat.reject(b.dataset.m, b.dataset.p);
-      else if (a === 'undo') { if (chat.undo(b.dataset.m, b.dataset.p)) toast(t('ai.undone')); }
+      else if (a === 'undo') { if (chat.undo(b.dataset.m, b.dataset.p)) toast(t('ai.undone')); else { log('ai', 'отмена правки из чата не прошла: данные с тех пор изменились', 'w'); toast(t('ai.undoNo')); } }
       else if (a === 'retry') { chat.dismissError(); ta.value = draft; grow(); send(); }
       else if (a === 'dismiss') chat.dismissError();
       else if (a === 'why') import('./aidiag.js').then((m) => m.openDiag(app));
@@ -211,14 +208,14 @@ export async function openChat(app, { onSettings = () => {}, studio = false, rec
       else if (a === 'chats') chatsSheet();
       else if (a === 'chip') { ta.value = b.dataset.t || ''; grow(); ta.focus(); }
       else if (a === 'copyprompt') {
-        const v = ta.value.trim() || (rec ? t('ai.task.chords.tz') : t('ai.studio.chip1'));
+        const v = ta.value.trim() || (rec ? t('ai.task.chords.tz') : t(note ? 'ai.note.chip1' : 'ai.studio.chip1'));
         copyText(chat.buildPrompt(v)).then((ok) => toast(t(ok ? 'ai.studio.copied' : 'ai.studio.copyFail')));
       }
       else if (a === 'paste') pasteSheet();
       else if (a === 'qcopy') { const txt = chat.answerQuery(b.dataset.m, b.dataset.p); if (txt) copyText(txt).then((ok) => toast(t(ok ? 'ai.studio.qcopied' : 'ai.studio.copyFail'))); }
     });
     // Чаты: каждый — своя история и свой агент; новый чат — чистая лента (слово автора 27.11.2026)
-    const reopen = () => { main.close(); setTimeout(() => openChat(app, { onSettings, studio, rec }), 260); };
+    const reopen = () => { main.close(); setTimeout(() => openChat(app, { onSettings, studio, rec, note }), 260); };
     const chatsSheet = () => {
       const agentOf = (m) => { const l = app.ai.agents(), i = l.findIndex((a) => a.id === m.agent); return i < 0 ? '' : agentLabel(l[i], i); };
       const rows = () => app.ai.chats().map((m) => '<div class="cell aicrow' + (m.id === app.ai.chatId ? ' cur' : '') + '"><button class="grow aicpick" data-cid="' + m.id + '"><b>' + esc(m.title || t('ai.chat.untitled')) + '</b>' + (m.id === app.ai.chatId ? ' ✓' : '') + '<span class="psub">' + esc([agentOf(m), new Date(m.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })].filter(Boolean).join(' · ')) + '</span></button>' +
@@ -245,5 +242,5 @@ export async function openChat(app, { onSettings = () => {}, studio = false, rec
     };
     fin.addEventListener('change', () => { const fs = [...fin.files]; fin.value = ''; addFiles(fs); });
     fph.addEventListener('change', () => { const fs = [...fph.files]; fph.value = ''; addFiles(fs); });
-  }, { onClose: () => { if (off) off(); if (offVV) offVV(); if (rec && app.aiFocus && app.aiFocus.rec === rec) app.aiFocus = null; } });
+  }, { onClose: () => { if (off) off(); if (offVV) offVV(); if (rec && app.aiFocus && app.aiFocus.rec === rec) app.aiFocus = null; if (note && app.aiFocus && app.aiFocus.note === note) app.aiFocus = null; } });
 }

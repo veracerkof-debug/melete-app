@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { clean, load, save, KEY } from '../src/core/ai/config.js';
 import { createAi } from '../src/core/ai/index.js';
-import { agentLabel } from '../src/core/screens/aichat.js';
+import { agentLabel } from '../src/core/screens/aibadge.js';
 
 const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), _m: m }; };
 

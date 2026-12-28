@@ -261,9 +261,11 @@ export function makeCtx(app, mod) {
     // Нейросеть для инструмента (студия): готова ли, открыть чат с данными инструмента, подключить правки инструмента (hook: { project(), apply(ops), undo(pid, u) })
     ai: {
       ready: () => !!(app.ai && app.ai.ready()),
-      open: (o = {}) => import('./screens/aichat.js').then((m) => m.openChat(app, { studio: !o.rec, ...o, onSettings: () => app.openPanel && app.openPanel('ai') })),
+      open: (o = {}) => import('./screens/aichat.js').then((m) => m.openChat(app, { studio: !o.rec && !o.note, ...o, onSettings: () => app.openPanel && app.openPanel('ai') })),
       hook: (h) => { app.studioAI = h; },
       unhook: (h) => { if (app.studioAI === h) app.studioAI = null; },
+      // блокнот: перерисовать страницу после правки из чата; null — экран закрыт
+      notesHook: (fn) => { app.notesAI = fn; },
     },
     // Проекты студии (state.projects, в резервной копии вместе с песнями): list(), get(id), save(p), remove(id)
     projects: {

@@ -1301,6 +1301,7 @@ function moreSheet() {
   const p = cur();
   if (!p) return;
   const rows = [
+    ...(ctx.ai ? [{ id: 'ai', label: T('ai'), icon: I.ai }] : []),
     { id: 'read', label: T('read.on'), icon: I.read },
     { id: 'find', label: T('find.title'), icon: I.search },
     { id: 'tpl', label: T('tpl.title'), icon: I.note },
@@ -1321,7 +1322,8 @@ function moreSheet() {
       if (!m) return;
       sh.close();
       const k = m.dataset.m;
-      if (k === 'read') setRead(true);
+      if (k === 'ai') openAi(p);
+      else if (k === 'read') setRead(true);
       else if (k === 'find') openFind();
       else if (k === 'tpl') templateSheet('insert');
       else if (k === 'imp') importSheet();
@@ -1332,6 +1334,19 @@ function moreSheet() {
       else rows.find((r) => r.id === k).run();
     });
   });
+}
+// Помощник: чат видит открытую страницу; правки — предложением, применяет человек (core/ai/noteops.js)
+function openAi(p) {
+  ed = null; flush(); renderPage();
+  log('помощник открыт, блоков ' + p.blocks.length);
+  Promise.resolve(ctx.ai.open({ note: p.id })).catch((e) => { log('помощник не открылся (' + (e && e.message || e) + ')', 'e'); ctx.ui.toast(T('ai.fail')); });
+}
+// Чат изменил страницы (или отменил): показать как есть; открытой страницы больше нет — к списку
+function onAiChange() {
+  if (!root) return;
+  if (pid && !pageById(pid)) { hist = [null]; hi = 0; nav(null, false); } else { ed = null; render(); }
+  side.innerHTML = sideHTML();
+  log('страницы изменены из чата');
 }
 function setRead(on) {
   read = on; ed = null; find = null;
@@ -1643,6 +1658,7 @@ function mount_(h, c, sz) {
   log('открыт, страниц ' + pages().length + ', размер ' + size + (wide ? ', колонка' : ''));
   document.addEventListener('visibilitychange', onHide);
   window.addEventListener('pagehide', flush);
+  if (ctx.ai && ctx.ai.notesHook) ctx.ai.notesHook(onAiChange);
 }
 
 export default {
@@ -1652,6 +1668,7 @@ export default {
   resize(sz) { size = sz; if (root) { root.dataset.sz = sz; onResize(); } },
   unmount() {
     tabsOff(false);
+    if (ctx.ai && ctx.ai.notesHook) ctx.ai.notesHook(null);
     if (voice) finishVoice('блокнот закрыт'); // запись не теряется: сохраняется в медиатеку и встаёт в заметку
     flush();
     urls.forEach((u) => { try { URL.revokeObjectURL(u); } catch { /* */ } }); urls = new Map();

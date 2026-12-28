@@ -10,12 +10,13 @@ import { INSTRUMENTS, DRUMS } from '../../music/project.js';
 import { setlistsAnswer } from './eventops.js';
 import { showContext } from './showops.js';
 import { scenesContext } from './sceneops.js';
+import { noteText } from './noteops.js';
 import { settingsContext } from './settingsops.js';
 import { mmss } from '../../music/show.js';
 
 export const QUERY_MAX = 6, RESULT_MAX = 14000, TEXT_MAX = 90000, TEXT_IDS = 40, ROUNDS_MAX = 12;
 // запрос → категория доступа (null — всегда можно)
-export const QUERY_CAT = { projects: 'studio', project: 'studio', songs: 'songs', song: 'songs', songtext: 'text', recordings: 'media', recording: 'media', instruments: null, diag: 'log', setlists: 'sets', show: 'show', shownumber: 'show', scenes: 'scenes', settings: 'settings' };
+export const QUERY_CAT = { projects: 'studio', project: 'studio', songs: 'songs', song: 'songs', songtext: 'text', recordings: 'media', recording: 'media', instruments: null, diag: 'log', setlists: 'sets', show: 'show', shownumber: 'show', scenes: 'scenes', settings: 'settings', note: 'notes' };
 const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const one = (v) => String(v == null ? '' : v).replace(/[\r\n|]+/g, ' ').trim();
 
@@ -56,6 +57,7 @@ function one1(x, d, cfg0) {
       '\nТайм-коды подсказок: ' + ((n.cues || []).map((c) => mmss(c.t) + ' ' + one(c.text)).join('; ') || 'нет') + '\nПрограмма по времени записи: ' + ((n.prog || []).map((p) => mmss(p.t) + ' ' + ['key' in p ? 'тон ' + p.key : '', 'tempo' in p ? 'темп ×' + p.tempo : '', 'level' in p ? 'гр. ' + p.level : '', p.ramp ? 'плавно ' + p.ramp + ' с' : ''].filter(Boolean).join(' ')).join('; ') || 'нет');
   }
   if (x.q === 'scenes') return scenesContext({ scenes: d.scenes, profiles: d.profiles });
+  if (x.q === 'note') return noteText((d.state || {}).notebook, x.id);
   if (x.q === 'settings') return settingsContext(d.state || {});
   if (x.q === 'instruments') return 'Звуки для дорожек и партий (inst): ' + INSTRUMENTS.join(', ') + '.\nДорожки ударных: ' + DRUMS.join(', ') + '.';
   if (x.q === 'songs') {

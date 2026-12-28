@@ -13,14 +13,16 @@ import { cleanPlanOp, describePlan, applyPlanOps, undoPlanOps, PLAN_MAX } from '
 import { cleanQueries, describeQueries } from './queries.js';
 import { cleanTrashOp, applyTrashOps, undoTrashOps, describeTrash, TRASH_MAX } from './trashops.js';
 import { cleanSceneOp, applySceneOps, undoSceneOps, describeScenes, SCENE_MAX } from './sceneops.js';
+import { cleanNoteOp, applyNoteOps, undoNoteOps, describeNotes, NOTE_MAX } from './noteops.js';
 import { cleanSettingsOp, applySettingsOps, undoSettingsOps, describeSettings, SETTINGS_MAX } from './settingsops.js';
 import { cleanStudioOps, applyStudioOps, undoStudioOps, describeStudioOps } from '../../music/studioai.js';
 
 export const REC_MAX = { ops: 20, chords: 2000, marks: 100 }, MARK_NAME = 40;
 export const OPS_MAX = 100, FIELDS = ['title', 'artist', 'genre', 'key', 'targetBpm', 'notes', 'capo'];
 // Вид предложения → область доступа (config.js LEVELS): без «записи» в ней карточка блокируется
-export const KIND_CAT = { songs: 'songs', ops: 'songs', rec: 'media', show: 'show', studio: 'studio', plan: 'plan', event: 'sets', scene: 'scenes', settings: 'settings', trash: 'media' };
-const BLOCK = /```(melete-json|melete-ops|melete-rec|melete-show|melete-studio|melete-plan|melete-event|melete-scene|melete-trash|melete-settings|melete-query)[ \t]*\r?\n([\s\S]*?)```/g;
+export const KIND_CAT = { songs: 'songs', ops: 'songs', rec: 'media', show: 'show', studio: 'studio', plan: 'plan', event: 'sets', scene: 'scenes', settings: 'settings', note: 'notes', trash: 'media' };
+// конец блока — ``` в начале или в конце строки: внутри JSON-строки тоже бывают ``` (аккорды в Markdown блокнота)
+const BLOCK = /```(melete-json|melete-ops|melete-rec|melete-show|melete-studio|melete-plan|melete-event|melete-scene|melete-trash|melete-settings|melete-note|melete-query)[ \t]*\r?\n([\s\S]*?)(?:\n[ \t]*```|```[ \t]*(?=\r?\n|$))/g;
 
 // Значение поля → допустимое или undefined (не применять)
 export function cleanField(k, v) {
@@ -93,7 +95,7 @@ const pid = () => 'p' + Date.now().toString(36) + (seq++).toString(36);
 export function extract(reply, cfg) {
   const proposals = [];
   const text = String(reply || '').replace(BLOCK, (all, kind, body) => {
-    const k0 = kind === 'melete-json' ? 'songs' : kind === 'melete-rec' ? 'rec' : kind === 'melete-show' ? 'show' : kind === 'melete-studio' ? 'studio' : kind === 'melete-plan' ? 'plan' : kind === 'melete-event' ? 'event' : kind === 'melete-scene' ? 'scene' : kind === 'melete-trash' ? 'trash' : kind === 'melete-settings' ? 'settings' : kind === 'melete-query' ? 'query' : 'ops';
+    const k0 = kind === 'melete-json' ? 'songs' : kind === 'melete-rec' ? 'rec' : kind === 'melete-show' ? 'show' : kind === 'melete-studio' ? 'studio' : kind === 'melete-plan' ? 'plan' : kind === 'melete-event' ? 'event' : kind === 'melete-scene' ? 'scene' : kind === 'melete-trash' ? 'trash' : kind === 'melete-settings' ? 'settings' : kind === 'melete-note' ? 'note' : kind === 'melete-query' ? 'query' : 'ops';
     const mk = (extra) => proposals.push({ id: pid(), kind: k0, status: k0 === 'query' ? 'pending' : canWrite(cfg, KIND_CAT[k0] || 'songs') ? 'pending' : 'blocked', ...extra });
     try {
       const j = JSON.parse(body);
@@ -124,6 +126,10 @@ export function extract(reply, cfg) {
       if (kind === 'melete-settings') {
         const ops = (Array.isArray(j) ? j : []).slice(0, SETTINGS_MAX.ops).map(cleanSettingsOp).filter(Boolean);
         if (ops.length) mk({ ops }); else proposals.push({ id: pid(), kind: 'settings', status: 'invalid' });
+      } else
+      if (kind === 'melete-note') {
+        const ops = (Array.isArray(j) ? j : []).slice(0, NOTE_MAX.ops).map(cleanNoteOp).filter(Boolean);
+        if (ops.length) mk({ ops }); else proposals.push({ id: pid(), kind: 'note', status: 'invalid' });
       } else
       if (kind === 'melete-show') {
         const ops = (Array.isArray(j) ? j : []).slice(0, SHOW_MAX.ops).map(cleanShowOp).filter(Boolean);
@@ -158,6 +164,7 @@ export function describe(p, songs, recs = [], show = null, st = null, dev = null
   if (p.kind === 'show') return describeShow(p.ops || [], show);
   if (p.kind === 'scene') return describeScenes(p.ops || [], dev || {});
   if (p.kind === 'trash') return describeTrash(p.ops || [], { list: () => recs });
+  if (p.kind === 'note') return describeNotes(p.ops || [], st || {});
   if (p.kind === 'settings') return describeSettings(p.ops || []);
   if (p.kind === 'songs' && p.manifest) { const plan = planImport(songs, p.manifest); return plan.map((x) => (x.match ? '↻ ' : '+ ') + x.x.title + (x.x.artist ? ' — ' + x.x.artist : '') + (x.x.key ? ' (' + x.x.key + ')' : '')); }
   if (p.kind === 'ops') return (p.ops || []).map((o) => { const s = songs.find((q) => q.id === o.ref && !q.deleted); return (s ? s.title : '? ' + o.ref) + ': ' + Object.entries(o.fields).map(([k, v]) => (FIELD_NAME[k] || k) + ' → ' + (k === 'notes' ? '…' : v)).join(', '); });
@@ -210,6 +217,11 @@ export async function apply(app, p) {
     const r = applyPlanOps(st.settings, p.ops || [], st.songs || []); if (!r.n) return { ok: false, why: 'none' };
     store.settingsChanged(); // расписание — в настройках: метка времени нужна синхронизации
     return { ok: true, undo: { kind: 'plan', prev: r.prev }, n: r.n };
+  }
+  if (p.kind === 'note') { // страницы блокнота; открытый экран перерисовывает себя сам (app.notesAI)
+    const r = applyNoteOps(st.settings, p.ops || [], st.songs || [], now); if (!r.n) return { ok: false, why: 'none' };
+    store.settingsChanged(); if (app.notesAI) app.notesAI();
+    return { ok: true, undo: { kind: 'note', prev: r.prev }, n: r.n };
   }
   if (p.kind === 'show') {
     const show = app.device && app.device.show; if (!show) return { ok: false, why: 'none' };
@@ -282,6 +294,7 @@ export function undo(app, u) {
   if (!u) return false;
   if (u.kind === 'event') return undoEventOps(store, u.prev);
   if (u.kind === 'plan') { const ok = undoPlanOps(st.settings, u.prev); if (ok) store.settingsChanged(); return ok; }
+  if (u.kind === 'note') { const n = undoNoteOps(st.settings, u.prev, now); if (n) { store.settingsChanged(); if (app.notesAI) app.notesAI(); } return n > 0; }
   if (u.kind === 'trash') return undoTrashOps(app, u.ids);
   if (u.kind === 'scene') { const ok = undoSceneOps(app, u.prev); if (ok) { if (app.saveDevice) app.saveDevice(); if (u.prev && u.prev.snap && app.render) { try { app.render(); } catch { /* */ } } } return ok; }
   if (u.kind === 'settings') { const ok = undoSettingsOps(store, u.prev); if (ok) store.settingsChanged(); return ok; }
