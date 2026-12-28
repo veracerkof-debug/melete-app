@@ -58,15 +58,12 @@ test('рабочая сцена: без события, список песен,
   await page.keyboard.press('Space'); await page.waitForTimeout(800); // старт песни — пробел
   await expect(page.locator('[data-sg="panic"]')).toHaveCount(1);
   await expect(page.locator('.sgtop .sgstop.on')).toHaveCount(1); // звучит — горит
-  await expect(page.locator('.sgbar [data-sg="panic"], .sgbtn.main.on')).toHaveCount(0); // внизу стоп не дублируется
-  await expect(page.locator('.sgbtn.main[data-sg="play"]')).toBeDisabled(); // ▶ гаснет на месте
+  await expect(page.locator('.sgbar button')).toHaveCount(0); // внизу только крутилки: ни стопа, ни ▶ (слово автора 28.12.2026)
   await page.click('[data-sg="panic"]'); await page.waitForTimeout(1600); // касание — всё затухает
   await expect(page.locator('.sgbpm.on')).toHaveCount(0);
-  // тихо — на месте ■ кнопка ▶ (14.12.2026: раньше запуска кнопкой не было); касание снова запускает песню
-  await expect(page.locator('.sgbtn.main[data-sg="play"]')).toHaveCount(1);
-  await expect(page.locator('.sgbtn.main[data-sg="play"]')).toBeEnabled();
+  // тихо — запуск песни есть в «⋯»
   await expect(page.locator('.sgtop .sgstop.on')).toHaveCount(0);
-  await page.click('[data-sg="play"]'); await page.waitForTimeout(800);
+  await page.click('.stage [data-sg="more"]'); await page.waitForTimeout(300); await page.locator('.hmenu button', { hasText: 'Начать песню' }).click(); await page.waitForTimeout(800);
   await expect(page.locator('.sgtop .sgstop.on')).toHaveCount(1);
   await melete.hold('[data-sg="panic"]', 800); await page.waitForTimeout(300); // удержание — тишина сразу, без затухания
   await expect(page.locator('.sgtop .sgstop.on')).toHaveCount(0);
@@ -152,12 +149,14 @@ test('сцена: крутилки громкости по источникам 
     const o = await page.locator('.sgbar [data-sgkn="' + k + '"]').boundingBox();
     expect(kb.width, k).toBeGreaterThan(o.width * 1.3); expect(kb.height, k).toBeGreaterThan(o.height * 1.3);
   }
-  // в 390 px полоса не шире экрана: лишние крутилки уходят в прокрутку, а не вылезают
+  // в 390 px помещаются все крутилки, без прокрутки (28.12.2026)
   const bar = await page.locator('.sgbar').boundingBox(); expect(bar.x + bar.width).toBeLessThanOrEqual(391);
-  const sc = page.locator('.sgbar .sgkscroll');
-  expect(await sc.evaluate((e) => e.scrollWidth > e.clientWidth && getComputedStyle(e).overflowX === 'auto')).toBe(true);
-  await sc.evaluate((e) => { e.scrollLeft = e.scrollWidth; }); await page.waitForTimeout(200);
-  await expect(page.locator('.sgbar [data-sgkn="glide"]')).toBeInViewport();
+  for (const w of [360, 390, 412]) {
+    await page.setViewportSize({ width: w, height: 844 }); await page.waitForTimeout(150);
+    const r = await page.locator('.sgbar [data-sgkn]').evaluateAll((a) => a.map((e) => { const b = e.getBoundingClientRect(); return [b.left, b.right, b.width]; }));
+    r.forEach((b, i) => { expect(b[2]).toBeGreaterThanOrEqual(34); expect(b[1]).toBeLessThanOrEqual(w); if (i) expect(b[0], w + ' px, крутилка ' + i).toBeGreaterThanOrEqual(r[i - 1][1]); });
+  }
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(150);
   const before = await kv();
   await kAll.click(); await page.waitForTimeout(100); expect(await kv()).toBe(before); // касание ничего не меняет
   const cx = kb.x + kb.width / 2, cy = kb.y + kb.height / 2; // влево по кругу — тише
@@ -165,6 +164,14 @@ test('сцена: крутилки громкости по источникам 
   for (let i = 1; i <= 10; i++) { await page.mouse.move(cx - i * 10, cy + 1); await page.waitForTimeout(20); }
   await page.mouse.up(); await page.waitForTimeout(150);
   expect(await kv()).toBeLessThan(before);
+  // в любую сторону (слово автора 28.12.2026): вверх — громче, вниз — тише, по диагонали вверх-влево — тоже громче
+  for (const [dx, dy, sign] of [[0, -60, 1], [0, 60, -1], [-35, -60, 1], [50, 0, 1], [0, 50, -1]]) {
+    const v = await kv();
+    await page.mouse.move(cx, cy); await page.mouse.down();
+    for (let i = 1; i <= 10; i++) { await page.mouse.move(cx + dx * i / 10, cy + dy * i / 10); await page.waitForTimeout(10); }
+    await page.mouse.up(); await page.waitForTimeout(80);
+    expect(Math.sign(await kv() - v), dx + ',' + dy).toBe(sign);
+  }
   await kAll.focus(); await page.keyboard.press('Shift+ArrowUp'); await page.waitForTimeout(100); // стрелки — шаг
   const afterKey = await kv();
   await kAll.focus(); for (let i = 0; i < 20; i++) await page.keyboard.press('Shift+ArrowDown');
@@ -348,7 +355,7 @@ test('сцена: удержание строки песни открывает 
   await page.locator('.hstage').click(); await page.waitForTimeout(600);
   await page.click('[data-sgw="s1"]'); await page.click('[data-sgw="s2"]'); await page.waitForTimeout(200);
   await page.click('[data-sgwgo]'); await page.waitForTimeout(3500);
-  await expect(page.locator('.sgbtn.main[data-sg="play"]')).toHaveCount(1); // тихо — ▶, не ■
+  await expect(page.locator('.sgtop .sgstop.on')).toHaveCount(0); // тихо
   await page.evaluate(() => { const b = document.createElement('button'); b.dataset.sgt = 'view'; document.querySelector('.stage').appendChild(b); b.click(); b.remove(); }); // вид «список»
   await page.waitForTimeout(400);
   await melete.hold('.sgrow[data-sgrow="0"]', 800); await page.waitForTimeout(300);

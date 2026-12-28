@@ -150,6 +150,18 @@ export function itemSheet(app, evId, songId, back) {
 
 let cur = null; // открытая сцена
 
+// Тональность записи: выбранная человеком → разбор компьютера → автоопределение на устройстве
+const recKeyOf = (r) => (!r ? '' : r.ukey && !r.ukeyAuto ? r.ukey : r.ana && r.ana.pc != null ? recKey(r.ana.pc, !!r.ana.minor) : r.ukey || '');
+// Шторки тональности песни и записи — один вид (28.12.2026): крупно «что звучит» с − / + по полутону, ниже 12 тональностей сеткой 6×2, как пэды сцены.
+// Точкой отмечена исходная тональность
+const KROOTS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const keyGrid = (attr, { on = -1, orig = -1, minor = false, label = '', val = (pc, name) => name, off = false } = {}) => '<div class="kgrid" role="group" aria-label="' + esc(label) + '">' +
+  KROOTS.map((n, pc) => { const name = n + (minor ? 'm' : ''); return '<button type="button" class="kgkey' + (on === pc ? ' on' : '') + (orig === pc ? ' orig' : '') + '" ' + attr + '="' + esc(val(pc, name)) + '" aria-pressed="' + (on === pc) + '"' + (off ? ' disabled' : '') + '>' + esc(name) + '</button>'; }).join('') + '</div>';
+const keyHero = (name, sub, down, up, off = false) => '<div class="kghero"><button type="button" class="kgstep" ' + down + ' aria-label="' + esc(t('stage.semiDown')) + '"' + (off ? ' disabled' : '') + '>−</button>' +
+  '<div class="kgnow" aria-live="polite"><b>' + esc(name) + '</b><span>' + esc(sub) + '</span></div><button type="button" class="kgstep" ' + up + ' aria-label="' + esc(t('stage.semiUp')) + '"' + (off ? ' disabled' : '') + '>+</button></div>';
+const keyMode = (attr, minor) => '<div class="seg" role="group">' + [[0, 'stage.keyMaj'], [1, 'stage.keyMin']].map(([v, k]) => '<button type="button" ' + attr + '="' + v + '" aria-pressed="' + (minor === !!v) + '">' + esc(t(k)) + '</button>').join('') + '</div>';
+const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+
 export function openStage(app, evId, i = 0) {
   if (cur) cur.close(true);
   const ev0 = evOf(app, evId);
@@ -287,7 +299,7 @@ export function openStage(app, evId, i = 0) {
   };
   const plSeekTo = (frac) => { const el = S.pl && S.pl.el; if (el && el.duration > 0) { el.currentTime = Math.max(0, Math.min(1, frac)) * el.duration; if (S.pl) S.pl.ended = false; } };
   // тональность записи (по разбору) — рядом с названием: на сцене это иногда важнее всего
-  const fileKey0 = (id) => { const r = id && app.files ? app.files.get(id) : null; if (r && S.detecting === r.id) return '…'; return r && r.ana && r.ana.pc != null ? recKey(r.ana.pc, !!r.ana.minor) : r && r.ukey ? r.ukey : ''; };
+  const fileKey0 = (id) => { const r = id && app.files ? app.files.get(id) : null; if (r && S.detecting === r.id) return '…'; return recKeyOf(r); };
   // с учётом сдвига записи: «A♭m +2» — звучит в B♭m
   const fileKey = (id) => {
     const k = fileKey0(id), r = id && app.files ? app.files.get(id) : null, n = r && r.stageShift ? shiftClamp(r.stageShift) : 0;
@@ -360,7 +372,7 @@ export function openStage(app, evId, i = 0) {
     } catch (e) { log('stage', 'S-KEY не сработал: ' + ((e && (e.reason || e.message)) || e) + ' · ' + how, 'w'); via = 'хрома (запасной путь)'; }
     try {
       if (!(a && a.key && a.key.pc != null)) { const m = await import('../../core/songanalyze.js'); a = await m.analyzeAudio(blob, { mid: { dur }, range: rg }); if (via === 'S-KEY') via = 'хрома (S-KEY без ответа)'; }
-      if (a && a.key && a.key.pc != null) { r.ukey = recKey(a.key.pc, !!a.key.minor); r.ukeyAuto = true; await app.files.save(r); log('stage', 'тональность записи: ' + r.ukey + ' · ' + via + ' · ' + how + ' · ' + Math.round(blob.size / 1048576) + ' МБ, ' + Math.round(dur) + ' с · ' + Math.round(performance.now() - t0) + ' мс'); if (manual) toast(t('stage.keyFound', { k: r.ukey })); }
+      if (a && a.key && a.key.pc != null) { r.ukey = recKey(a.key.pc, !!a.key.minor); if (manual) delete r.ukeyAuto; else r.ukeyAuto = true; await app.files.save(r); log('stage', 'тональность записи: ' + r.ukey + ' · ' + via + ' · ' + how + ' · ' + Math.round(blob.size / 1048576) + ' МБ, ' + Math.round(dur) + ' с · ' + Math.round(performance.now() - t0) + ' мс'); if (manual) toast(t('stage.keyFound', { k: r.ukey })); }
       else { log('stage', 'тональность записи не найдена · ' + how + ' · ' + Math.round(blob.size / 1048576) + ' МБ · ' + Math.round(performance.now() - t0) + ' мс', 'w'); if (manual) toast(t('stage.keyNone')); }
     } catch (e) {
       log('stage', 'тональность записи не определена: ' + ((e && (e.reason || e.message)) || e) + ' · ' + how + ' · ' + Math.round(blob.size / 1048576) + ' МБ · ' + Math.round(performance.now() - t0) + ' мс', 'w');
@@ -374,24 +386,29 @@ export function openStage(app, evId, i = 0) {
   };
   const keySheet = (id) => {
     const r = id && app.files ? app.files.get(id) : null; if (!r) return;
-    const roots = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-    const cur = () => r.ukey || '', minor = () => /m$/.test(cur());
-    const pcOf = (k) => roots.indexOf(String(k).replace(/m$/, '')); // C♯/E♭… в roots; запись r.ukey делает recKey — те же имена
-    // сдвиг записи в тональность target: ближайший, −6…+5 (человек выбирает тональность, а не считает полутона)
-    const shiftFor = (target) => { const a = pcOf(cur()), b = pcOf(target); if (a < 0 || b < 0) return 0; return ((b - a + 18) % 12) - 6; };
-    const shiftKeyName = (n) => roots[(pcOf(cur()) + n + 120) % 12] + (minor() ? 'm' : '');
-    const body = () => snav(t('stage.trackKey'), { right: '<button class="link b r" data-close>' + esc(t('ui.done')) + '</button>' }) +
-      '<div class="group"><div class="cellcol"><div class="shchips" role="group">' + roots.map((n) => { const v = n + (minor() ? 'm' : ''); return '<button class="sgchip' + (cur() === v ? ' on' : '') + '" data-uk="' + esc(v) + '" aria-pressed="' + (cur() === v) + '">' + esc(v) + '</button>'; }).join('') + '</div></div>' +
-      '<div class="cellcol"><div class="shchips"><button class="sgchip' + (!minor() ? ' on' : '') + '" data-ukm="0">' + esc(t('stage.keyMaj')) + '</button><button class="sgchip' + (minor() ? ' on' : '') + '" data-ukm="1">' + esc(t('stage.keyMin')) + '</button></div></div></div>' +
-      (cur() ? '<div class="hdr">' + esc(t('stage.playIn')) + '</div><div class="group"><div class="cellcol"><div class="shchips" role="group" aria-label="' + esc(t('stage.playIn')) + '">' + roots.map((n) => { const v = n + (minor() ? 'm' : ''), on = shiftFor(v) === (r.stageShift || 0); return '<button class="sgchip' + (on ? ' on' : '') + '" data-ukto="' + esc(v) + '" aria-pressed="' + on + '">' + esc(v) + '</button>'; }).join('') + '</div></div>' +
-        '<div class="cell"><span class="grow bksub">' + esc(!shiftOk(r) ? t('stage.shiftBig') : (r.stageShift || 0) ? t('stage.shiftNow', { k: shiftKeyName(r.stageShift), n: (r.stageShift > 0 ? '+' : '') + r.stageShift }) : t('stage.shiftNone')) + '</span>' + ((r.stageShift || 0) ? '<button type="button" class="link" data-ukto0>' + esc(t('stage.shiftReset')) + '</button>' : '') + '</div></div>' : '') +
-      '<div class="group" style="margin-top:12px"><button class="cell act" data-ukdet><span class="grow">' + esc(t('stage.keyDetect')) + '</span></button><button class="cell act" data-ukdetx><span class="grow">' + esc(t('stage.keyDetectPart')) + '<span class="bksub">' + esc(t('stage.keyDetectPartHint')) + '</span></span></button><button class="cell act" data-ukclear><span class="grow">' + esc(t('stage.keyClear')) + '</span></button></div>';
+    let srcOpen = !recKeyOf(r), mn = /m$/.test(recKeyOf(r));
+    const cur = () => parseKey(recKeyOf(r)); // { pc, minor } или null
+    const minor = () => { const c = cur(); return c ? c.minor : mn; };
+    // сдвиг записи в тональность pc: ближайший, −6…+5 (человек выбирает тональность, а не считает полутона)
+    const shiftFor = (pc) => { const c = cur(); return c ? ((pc - c.pc + 18) % 12) - 6 : 0; };
+    const nameOf = (pc) => KROOTS[(pc + 120) % 12] + (minor() ? 'm' : '');
+    const body = () => {
+      const c = cur(), n = shiftClamp(r.stageShift), ok = shiftOk(r);
+      return snav(t('stage.trackKey'), { right: '<button class="link b r" data-close>' + esc(t('ui.done')) + '</button>' }) +
+        '<div class="group kgbox">' + keyHero(c ? nameOf(c.pc + n) : n ? signed(n) : '—', !ok ? t('stage.shiftBig') : !c ? t('stage.keyAsk') : n ? t('stage.shiftFrom', { n: signed(n), k: nameOf(c.pc) }) : t('stage.shiftNone'), 'data-uksh="-1"', 'data-uksh="1"', !ok) +
+        (c ? keyGrid('data-ukto', { on: (c.pc + n + 120) % 12, orig: c.pc, minor: minor(), label: t('stage.playIn'), off: !ok }) : '') +
+        '<button type="button" class="kgreset" data-ukto0' + (n ? '' : ' disabled') + '>' + esc(t('stage.shiftReset')) + '</button></div>' +
+        '<div class="group kgsrc"><button type="button" class="cell" data-uksrc aria-expanded="' + srcOpen + '"><span class="grow">' + esc(t('stage.recIn')) + '</span><b class="kgval">' + esc(c ? nameOf(c.pc) : '—') + '</b><i class="kgch' + (srcOpen ? ' up' : '') + '">' + I.down + '</i></button>' +
+        (srcOpen ? '<div class="kgbox">' + keyGrid('data-uk', { on: c ? c.pc : -1, minor: minor(), label: t('stage.recIn') }) + keyMode('data-ukm', minor()) + '</div>' +
+          '<button class="cell act" data-ukdet><span class="grow">' + esc(t('stage.keyDetect')) + '</span></button><button class="cell act" data-ukdetx><span class="grow">' + esc(t('stage.keyDetectPart')) + '<span class="bksub">' + esc(t('stage.keyDetectPartHint')) + '</span></span></button>' +
+          (r.ukey ? '<button class="cell act" data-ukclear><span class="grow">' + esc(t('stage.keyClear')) + '</span></button>' : '') : '') + '</div>';
+    };
     const save = () => { Promise.resolve(app.files.save(r)).catch((e) => logErr('stage', e)); };
     sheet(body, (el, sh) => el.addEventListener('click', (e) => {
       const k = e.target.closest('[data-uk]'), m = e.target.closest('[data-ukm]'), bs = e.target.closest('[data-uksh],[data-ukto],[data-ukto0]');
       if (bs) {
         // сдвиг записи на полутоны (темп не меняется): уже идёт на движке — параметром, на лету; нет — запись перезагружается с того же места
-        const n = shiftClamp(bs.dataset.ukto != null ? shiftFor(bs.dataset.ukto) : bs.dataset.ukto0 != null ? 0 : (r.stageShift || 0) + +bs.dataset.uksh);
+        const n = shiftClamp(bs.dataset.ukto != null ? shiftFor(KROOTS.indexOf(bs.dataset.ukto.replace(/m$/, ''))) : bs.dataset.ukto0 != null ? 0 : (r.stageShift || 0) + +bs.dataset.uksh);
         if (n && !shiftOk(r)) { toast(t('stage.shiftBig')); return; }
         if (n) r.stageShift = n; else delete r.stageShift;
         if (S.plNoShift === r.id) S.plNoShift = '';
@@ -400,8 +417,9 @@ export function openStage(app, evId, i = 0) {
         if (live) { if (live.el.setSemi) live.el.setSemi(n); else if (n) plLoad(r, !live.el.paused && !live.ended, live.el.currentTime); }
         log('stage', 'сдвиг записи ' + n + ' пт · ' + (live && live.el.setSemi ? 'на лету' : 'с перезагрузкой'));
         sh.update(); render();
-      } else if (k) { r.ukey = k.dataset.uk; delete r.ukeyAuto; save(); sh.update(); }
-      else if (m) { const base = cur().replace(/m$/, ''); if (base) { r.ukey = base + (m.dataset.ukm === '1' ? 'm' : ''); save(); } else r.ukey = ''; sh.update(); }
+      } else if (e.target.closest('[data-uksrc]')) { srcOpen = !srcOpen; sh.update(); }
+      else if (k) { r.ukey = k.dataset.uk; delete r.ukeyAuto; save(); sh.update(); }
+      else if (m) { const c = cur(); mn = m.dataset.ukm === '1'; if (c) { r.ukey = recKey(c.pc, mn); delete r.ukeyAuto; save(); } sh.update(); }
       else if (e.target.closest('[data-ukclear]')) { delete r.ukey; delete r.ukeyAuto; r.keyTried = false; save(); sh.update(); }
       else if (e.target.closest('[data-ukdet]')) { sh.close(); keyDetect(r, true); }
       else if (e.target.closest('[data-ukdetx]')) { const at = S.pl && S.pl.id === r.id && S.pl.el ? S.pl.el.currentTime : 0; sh.close(); keyDetect(r, true, { from: Math.max(0, at - 15), sec: 90 }); }
@@ -952,13 +970,10 @@ export function openStage(app, evId, i = 0) {
       { id: 'keys', html: pk.keys ? '<div class="sgkw">' + pk.keys + '</div>' : '' },
       { id: 'drums', html: pk.drums },
       { id: 'pads', html: pk.pads },
-      // ▶ — справа (слово автора 26.11.2026: правша); громкости — слева крутилками (решение автора 19.12.2026, на «Сцене» — 20.12.2026)
-      // «Громкости» выключены в «Что показывать» (слово автора 20.12.2026: «крутилки звука нужна возможность убрать») — остаётся одна ▶
-      // Крутилки заменили шторку «Уровни» (слово автора 20.12.2026): «Общая» — слева, самая большая и всегда на месте; остальные — одной строкой, листаются вбок.
-      // ▶ — программа песни (пэд, клик, минусовка), пока тихо; когда звучит, ▶ гаснет на месте: «Выключить всё» — наверху, второй не нужно
-      { id: 'bar', html: (hz.knobs ? BG.barBig(bc) : '') + '<div class="sgbar' + (hz.knobs ? '' : ' noknobs') + '">' + (hz.knobs ? '<div class="sgknobs sgmaster" role="group" aria-label="' + esc(t('stage.vol')) + '">' + knobHTML('all', true) +
-        '<div class="sgkscroll" role="group" aria-label="' + esc(t('stage.mix')) + '">' + BAR_KNOBS.map((k) => knobHTML(k)).join('') + '</div></div>' : '') +
-        '<button class="sgbtn main" data-sg="play" aria-label="' + esc(t('stage.play')) + '"' + (free || snd ? ' disabled' : '') + '>' + I.play + '</button></div>' },
+      // Внизу — только крутилки (слово автора 28.12.2026: «Мне там нужны только крутилки звука»). Программа песни запускается смахиванием вверх-вниз,
+      // пробелом или педалью, касанием песни (по настройке) и из «⋯ → Начать песню»; громкости выключены в «Что показывать» — полосы нет
+      { id: 'bar', html: hz.knobs ? BG.barBig(bc) + '<div class="sgbar"><div class="sgknobs sgmaster" role="group" aria-label="' + esc(t('stage.vol')) + '">' + knobHTML('all', true) +
+        '<div class="sgkscroll" role="group" aria-label="' + esc(t('stage.mix')) + '">' + BAR_KNOBS.map((k) => knobHTML(k)).join('') + '</div></div></div>' : '' },
     ];
     // Верхний ряд (слово автора 14.12.2026: «слишком много кнопок… страшно что-то случайно тыкнуть»): слева «Готово» — выход только удержанием,
     // в середине песня и тональность, справа выход звука и «⋯» (размер текста, замок, сет-листы, правка экрана, выход)
@@ -1025,18 +1040,17 @@ export function openStage(app, evId, i = 0) {
     const sid = x.s.id;
     const step = (k, v, lab) => '<span class="stepper"><button type="button" data-sgst="' + k + '" data-d="-1" aria-label="' + esc(lab + ' −') + '">−</button><b class="num sgv">' + v + '</b><button type="button" data-sgst="' + k + '" data-d="1" aria-label="' + esc(lab + ' +') + '">+</button></span>';
     const row = (lab, right, sub = '') => '<div class="cell"><span class="grow">' + esc(lab) + (sub ? '<span class="bksub">' + esc(sub) + '</span>' : '') + '</span>' + right + '</div>';
-    const ROOTS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
     const known = (it) => !!(it.baseKey && !it.baseKey.assumed); // тональность песни известна (указана или найдена по аккордам)
     const body = () => {
       const y = item(); if (!y) return snav('');
       const it = y.it, cur = it.key ? it.key.pc : -1, minor = it.key ? !!it.key.minor : /m$/.test(y.s.key || '');
-      // выбор тональности сразу, как у записи: касание — песня играется в этой тональности (текст и пэд сдвигаются), без счёта шагов
+      // выбор тональности сразу, как у записи: касание — песня играется в этой тональности (текст и пэд сдвигаются), − / + — по полутону
+      const kn = known(it), tr = it.trUser, orig = kn ? it.baseKey.pc : -1;
       return snav(y.s.title, { right: '<button class="link b r" data-close>' + esc(t('ui.done')) + '</button>' }) +
-        '<div class="group"><div class="cellcol"><div class="shchips" role="group" aria-label="' + esc(t('stage.keyHdr')) + '">' + ROOTS.map((n, pc) => '<button class="sgchip' + (cur === pc ? ' on' : '') + '" data-sgkr="' + pc + '" aria-pressed="' + (cur === pc) + '">' + esc(n + (minor ? 'm' : '')) + '</button>').join('') + '</div></div>' +
-        (known(it) ? '' : '<div class="cellcol"><div class="shchips"><button class="sgchip' + (!minor ? ' on' : '') + '" data-sgkm="0">' + esc(t('stage.keyMaj')) + '</button><button class="sgchip' + (minor ? ' on' : '') + '" data-sgkm="1">' + esc(t('stage.keyMin')) + '</button></div></div><p class="ftr" style="margin:4px 0">' + esc(t('stage.keyUnknown')) + '</p>') + '</div>' +
+        '<div class="group kgbox">' + keyHero(it.key ? KROOTS[cur] + (minor ? 'm' : '') : tr ? signed(tr) : '—', !kn ? t('stage.keyUnknown') : tr ? t('stage.trFrom', { n: signed(tr), k: KROOTS[orig] + (minor ? 'm' : '') }) : t('stage.trNone'), 'data-sgst="tr" data-d="-1"', 'data-sgst="tr" data-d="1"') +
+        keyGrid('data-sgkr', { on: cur, orig, minor, label: t('stage.keyHdr'), val: (pc) => pc }) + (kn ? '' : keyMode('data-sgkm', minor)) + '</div>' +
         '<div class="group" style="margin-top:12px">' +
         (it.keys.length > 1 ? '<div class="cellcol"><div class="pickrow" role="group" aria-label="' + esc(t('stage.keyOf')) + '">' + keyChips(it, 'data-sgkp') + '</div></div>' : '') +
-        row(t('stage.tr'), step('tr', (it.trUser > 0 ? '+' : '') + it.trUser, t('stage.tr')), it.key ? keyLabel(it.key) : t('stage.noKey')) +
         row(t('stage.capo'), step('capo', it.capo || '0', t('stage.capo')), it.capo && it.key ? t('stage.capoSub', { k: keyLabel(shiftKey(it.key, -it.capo)) }) : t('stage.capoHint')) + '</div>';
     };
     const save = (patch) => { const ev = evOf(app, evId); if (!ev) return; setItem(ev, sid, patch); persist(app, ev); };
@@ -1046,7 +1060,7 @@ export function openStage(app, evId, i = 0) {
       if ((b = e.target.closest('[data-sgkr], [data-sgkm]'))) {
         const sg = y.s, it = y.it, pc = b.dataset.sgkr != null ? +b.dataset.sgkr : (it.key ? it.key.pc : 0), minor = b.dataset.sgkm != null ? b.dataset.sgkm === '1' : it.key ? !!it.key.minor : /m$/.test(sg.key || '');
         if (known(it)) { save({ tr: ((pc - it.baseKey.pc + 18) % 12) - 6 }); }
-        else { sg.key = ROOTS[pc] + (minor ? 'm' : ''); sg.updatedAt = app.store.now ? app.store.now() : Date.now(); app.store.save(); save({ tr: 0 }); } // тональности нет — записывается в песню
+        else { sg.key = KROOTS[pc] + (minor ? 'm' : ''); sg.updatedAt = app.store.now ? app.store.now() : Date.now(); app.store.save(); save({ tr: 0 }); } // тональности нет — записывается в песню
         sh.update(); render(); return;
       }
       if ((b = e.target.closest('[data-sgst]'))) { const d = +b.dataset.d; if (b.dataset.sgst === 'capo') save({ capo: capoClamp(y.it.capo + d) }); else save({ tr: Math.max(-TR_MAX, Math.min(TR_MAX, y.it.trUser + d)) }); sh.update(); render(); }
@@ -1078,8 +1092,7 @@ export function openStage(app, evId, i = 0) {
     }
     if ((b = e.target.closest('[data-sg]'))) {
       const a = b.dataset.sg;
-      if (a === 'play') { if (S.playing) { stop({ keepPad: false }); render(); } else play(); }
-      else if (a === 'prev') go(-1);
+      if (a === 'prev') go(-1);
       else if (a === 'next') go(1);
       else if (a === 'list') listSheet();
       else if (a === 'edit') { if (S.layCtl) S.layCtl.toggle(); }
@@ -1159,6 +1172,7 @@ export function openStage(app, evId, i = 0) {
     onChanged: () => { S.i = Math.max(0, Math.min(list().length - 1, S.i)); render(); } })).catch((e) => { logErr('stage', e); toast(t('stage.err', { what: t('sl.title') })); });
   // «⋯» верхнего ряда (слово автора 14.12.2026): всё, что редко нужно посреди песни, — в одном меню; выход здесь тоже есть (для чтения с экрана и клавиатуры)
   const moreMenu = (anchor) => holdMenu(anchor, [
+    ...(item() && !stopAll() ? [{ icon: I.play, label: t('stage.play'), run: () => play() }] : []),
     { icon: '<b class="hmA">A+</b>', label: t('stage.bigger'), run: () => fsStep(2) },
     { icon: '<b class="hmA">A−</b>', label: t('stage.smaller'), run: () => fsStep(-2) },
     { icon: I.lock, label: t('stage.lock'), run: lockNow },
@@ -1282,7 +1296,7 @@ export function openStage(app, evId, i = 0) {
     const v = +r.value / 100;
     if (r.dataset.fx === 'space') { S.space = v; sset('space', v); if (S.eng) S.eng.setSpace(v); } else { S.echo = v; sset('echo', v); if (S.eng) S.eng.setEcho(v); }
   });
-  bindKnobs(S.el); // крутилки ui/knob.js на самой сцене (уровни в блоке «Пэд: управление»)
+  bindKnobs(S.el, { free: true }); // крутилки ui/knob.js на самой сцене (уровни в блоке «Пэд: управление»)
   S.unOut = bindOutput(app, S.el); // вывод на другое устройство (dev): та же шторка, что в сессии
   document.body.appendChild(S.el);
   document.documentElement.classList.add('onstage');
@@ -1339,11 +1353,14 @@ export function openStage(app, evId, i = 0) {
   // крутилки громкости: «Арп» и «Глайд» живут в настройках пэда устройства, остальные — в настройках сцены
   const knobSave = (k) => { if (KNOB_DEV.includes(k)) { if (app.saveDevice) app.saveDevice(); } else app.store.save(); };
   S.el.addEventListener('pointerdown', (e) => {
-    const kn = e.target.closest && e.target.closest('[data-sgkn]');
-    if (!kn || S.locked) return;
-    // только горизонтальное движение по кругу (слово автора 20.12.2026, «Движения»); вертикальный жест — прокрутка, касание — ничего
-    const k = kn.dataset.sgkn, v0 = knobVal(k);
-    knobDrag(e, kn, { move: (dx) => paintKnob(kn, knobSet(k, v0 + (dx / 160) * 100)), end: (act) => { if (act) knobSave(k); } });
+    const cell = e.target.closest && e.target.closest('.sgkn'); // вместе с подписью: цель крупнее самого круга
+    if (!cell || S.locked) return;
+    const row = cell.closest('.sgkscroll'), kn = cell.querySelector('[data-sgkn]');
+    if (row && row.scrollWidth > row.clientWidth + 1 && !e.target.closest('[data-sgkn]')) return; // узкая полоса листается — по подписям
+    // в любую сторону: вправо и вверх — громче, влево и вниз — тише (слово автора 28.12.2026); касание — ничего.
+    // Сцена может перерисоваться, пока палец на крутилке (доля, конец записи), — рисуем ту, что на экране сейчас
+    const k = kn.dataset.sgkn, v0 = knobVal(k), live = () => (kn.isConnected ? kn : S.el && S.el.querySelector('[data-sgkn="' + k + '"]'));
+    knobDrag(e, cell, { free: true, move: (d) => { const v = knobSet(k, v0 + (d / 160) * 100), el = live(); if (el) paintKnob(el, v); }, end: (act) => { if (act) knobSave(k); } });
   });
   // с клавиатуры: стрелки — по единице, Shift — по 10 (как в «Пульте»)
   S.el.addEventListener('keydown', (e) => {

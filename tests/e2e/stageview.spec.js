@@ -98,7 +98,7 @@ test('сцена: громкости и драм-пэды убираются п�
   await expect(page.locator('.stage .sgmaster')).toHaveCount(0);
   await expect(page.locator('.stage [data-sg="mix"], .stage [data-sgkn]')).toHaveCount(0); // убрана вся полоса крутилок
   await expect(page.locator('.stage .bgmix')).toHaveCount(0);
-  await expect(page.locator('.stage .sgbar .sgbtn.main')).toHaveCount(1); // ▶ остаётся
+  await expect(page.locator('.stage .sgbar')).toHaveCount(0); // внизу только крутилки (28.12.2026): без них полосы нет
   await expect(page.locator('.stage .sgtop [data-sg="panic"]')).toHaveCount(1); // «Выключить всё» — наверху, не зависит от громкостей
   await expect(page.locator('.stage .sgpad.p-kick, .stage .sgpad.p-snare, .stage .sgdrums')).toHaveCount(0);
   // скрытый блок «Драм-пэды и звуки» больше не выводит ударные отдельной строкой

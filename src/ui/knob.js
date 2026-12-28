@@ -20,7 +20,8 @@ export function knobHTML(o) {
 
 const bound = new WeakSet();
 // Подключить к корню окна один раз; перерисовка окна внутри корня крутилкам не мешает (делегирование)
-export function bindKnobs(root) {
+// free — крутить в любую сторону (там, где страница не прокручивается: Сцена)
+export function bindKnobs(root, { free = false } = {}) {
   if (bound.has(root)) return;
   bound.add(root);
   const set = (el, v, ev) => {
@@ -40,6 +41,7 @@ export function bindKnobs(root) {
     // весь ход — около 2,8 диаметра круга (не меньше 160 px), чтобы ширина колонки не меняла чувствительность
     const v0 = +el.dataset.kv, max = +el.dataset.kmax, min = +el.dataset.kmin, h = Math.max(160, svg.getBoundingClientRect().width * 2.8);
     knobDrag(e, el, {
+      free,
       move: (dx) => set(el, v0 + (dx / h) * (max - min)),
       end: (act) => { if (act) el.dispatchEvent(new Event('change', { bubbles: true })); },
     });
@@ -62,12 +64,31 @@ export function knobDir(dx, dy, th = KNOB_DEAD) {
   return ax > ay ? 'h' : 'v';
 }
 
+// Вращение в любую сторону (слово автора 28.12.2026): вправо и вверх — больше, влево и вниз — меньше. Считается то направление, по которому
+// палец сейчас ведёт; повернул палец — ось меняется на ходу. Простая сумма осей не годится: по диагонали вверх-влево она стоит на месте.
+export const KNOB_FREE = 3;
+export function knobFree(x0, y0, axis = 'h') {
+  let x = x0, y = y0, val = 0, wx = 0, wy = 0;
+  return (nx, ny) => {
+    const dx = nx - x, dy = y - ny;
+    x = nx; y = ny; wx += dx; wy += dy;
+    val += axis === 'h' ? dx : dy;
+    const a = Math.abs(wx), b = Math.abs(wy);
+    if (Math.max(a, b) >= 10) {
+      if (axis === 'h' && b > a * 1.5) { axis = 'v'; val += wy - wx; }
+      else if (axis === 'v' && a > b * 1.5) { axis = 'h'; val += wx - wy; }
+      wx = 0; wy = 0;
+    }
+    return val;
+  };
+}
+
 // Общий жест крутилки (ui/knob.js, «Сцена», пульт выступления). До решения направления ничего не меняется; вертикальный жест
 // отпускается — у крутилок touch-action: pan-y, страницу прокручивает браузер. move(dx, ev) получает сдвиг по горизонтали от точки
-// решения (без скачка на мёртвую зону); end(act, ev, dir) — act: крутилку крутили; dir null — было касание без движения. Слушает окно, чтобы не потерять палец, ушедший с круга.
-export function knobDrag(e, el, { move, end, win = globalThis, th = KNOB_DEAD } = {}) {
+// решения (без скачка на мёртвую зону), при free — путь в любую сторону (knobFree); end(act, ev, dir) — act: крутилку крутили; dir null — было касание без движения. Слушает окно, чтобы не потерять палец, ушедший с круга.
+export function knobDrag(e, el, { move, end, win = globalThis, free = false, th = free ? KNOB_FREE : KNOB_DEAD } = {}) {
   const id = e.pointerId;
-  let x0 = e.clientX, dir = null;
+  let x0 = e.clientX, dir = null, turn = null;
   const y0 = e.clientY;
   const off = () => {
     win.removeEventListener('pointermove', mv); win.removeEventListener('pointerup', up); win.removeEventListener('pointercancel', up);
@@ -78,15 +99,16 @@ export function knobDrag(e, el, { move, end, win = globalThis, th = KNOB_DEAD } 
     if (!dir) {
       dir = knobDir(m.clientX - x0, m.clientY - y0, th);
       if (!dir) return;
-      if (dir === 'v') { off(); if (end) end(false, m, 'v'); return; }
+      if (dir === 'v' && !free) { off(); if (end) end(false, m, 'v'); return; }
+      if (free) turn = knobFree(m.clientX, m.clientY, dir);
       x0 = m.clientX;
       try { el.setPointerCapture(id); } catch { /* палец уже отпущен — жест кончится по pointerup */ }
       if (el.classList) el.classList.add('drag');
     }
     if (m.cancelable) m.preventDefault();
-    if (move) move(m.clientX - x0, m);
+    if (move) move(turn ? turn(m.clientX, m.clientY) : m.clientX - x0, m);
   };
-  const up = (u) => { if (u.pointerId !== id) return; off(); if (end) end(dir === 'h', u, dir); };
+  const up = (u) => { if (u.pointerId !== id) return; off(); if (end) end(free ? !!dir : dir === 'h', u, dir); };
   win.addEventListener('pointermove', mv); win.addEventListener('pointerup', up); win.addEventListener('pointercancel', up);
   return { off, dir: () => dir };
 }

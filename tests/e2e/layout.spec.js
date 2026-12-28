@@ -198,7 +198,7 @@ test('сцена: размеры блоков — сжатие, увеличен
         if (Math.min(r.width, r.height) < 24) bad.push(lb + ' ' + blk.dataset.lb + ' мелко ' + (e.className || e.tagName) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
       }
     }
-    const need = [['.sgbpm', 'метроном'], ['.sgbtn.main', 'старт'], ['.sgkey', 'клавиши'], ['.sgpad', 'пэды'], ['[data-sgpl="pp"]', 'плеер']];
+    const need = [['.sgbpm', 'метроном'], ['[data-sgkn="all"]', 'общая громкость'], ['.sgkey', 'клавиши'], ['.sgpad', 'пэды'], ['[data-sgpl="pp"]', 'плеер']];
     for (const [s, n] of need) { const e = document.querySelector(s); if (e) { const r = e.getBoundingClientRect(); if (!r.width || !r.height) bad.push(lb + ' пропал ' + n); } }
     return bad;
   }, label);
