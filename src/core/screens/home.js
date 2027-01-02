@@ -62,7 +62,7 @@ import { stoneView, wear, stoneKm, stoneSeed, roundness } from '../../ui/stone.j
 import { nextEventsHTML, todayEvents } from './calendar.js';
 import { goalOf, setGoal, clearGoal, goalDone, suggestGoal } from '../todaygoal.js';
 import { refText, bookOf } from '../bible.js';
-import { nextOf } from '../reading.js';
+import { nextOf, readCount, weekChapters, CHAPTERS } from '../reading.js';
 import { quoteAt, dayIndex, setsOf, SCRIPTURE } from '../quotes.js';
 import { pleaLine } from '../remindtexts.js';
 import { remindOf } from '../reminders.js';
@@ -210,8 +210,26 @@ function readingCard(app, mono = false) {
   const all = r.done === r.keys.length, next = nextOf(app.bible.st(), r);
   // по норме (readnorm.js): без «дня N из M»; минуты — по занятиям в Библии; свободное чтение — без списка глав
   const nm = r.norm, status = nm ? (r.kind === 'min' ? t('read.normMin', { done: r.min, n: r.n }) : r.status.todayDone ? t('read.done') : t('read.progress', { done: r.status.today, n: r.n })) : all ? t('read.done') : t('read.progress', { done: r.done, n: r.keys.length });
+  if (!mono) {
+    const pos = app.bible.pos(), b = pos && bookOf(pos.code), last = b ? b.name + ' ' + (pos.ch || 1) : '', min = r.kind === 'min';
+    const v = nm ? (min ? r.min : r.status.today) : r.done, n = nm ? r.n : r.keys.length;
+    return bibleCard(app, { key: next || (b ? pos.code + '.' + (pos.ch || 1) : ''), head: t('read.today') + (nm ? '' : ' · ' + t('read.day', { d: r.day, n: r.days })), main: r.keys.length ? refText(r.keys) : last || t('read.free'),
+      sub: r.keys.length || !last ? status : t('read.free') + ' · ' + status, v, n, min });
+  }
   return '<button class="' + (mono ? 'mread' : 'hread') + '" data-act="bible" data-key="' + (next || '') + '"><span class="hrt">' + t('read.today') + (nm ? '' : ' · ' + t('read.day', { d: r.day, n: r.days })) + '</span>' +
     '<span class="hrr">' + esc(r.keys.length ? refText(r.keys) : t('read.free')) + '</span><span class="hrs">' + status + '</span></button>'; // без полосы прогресса (слово автора 13.12.2026): ход — словами «N из M»
+}
+
+// Карточка Библии (слово автора 02.01.2027: «информативнее, побольше, инфографика»): слева кольцо — сколько сделано сегодня, в середине место
+// и состояние, справа главы по дням недели, внизу — вся Библия полосой. v из n — ход дня; n нет — в кольце доля всей Библии
+function bibleCard(app, { key = '', head, main, sub, v = 0, n = 0, min = false, verse = false }) {
+  const b = app.bible.st(), all = readCount(b), pct = all / CHAPTERS * 100, week = weekChapters(b), top = Math.max(1, ...week), today = weekday(Date.now()), WD = weekdays();
+  const p = n ? Math.min(1, v / n) : pct / 100, done = n > 0 && v >= n, pctT = (pct > 0 && pct < 10 ? pct.toFixed(1).replace('.', getLang() === 'en' ? '.' : ',') : Math.round(pct)) + ' %';
+  const ring = '<span class="hbr' + (done ? ' ok' : '') + '" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="rt" cx="24" cy="24" r="20"/>' + (p > 0 ? '<circle class="rv" cx="24" cy="24" r="20" pathLength="100" stroke-dasharray="' + Math.max(2, p * 100).toFixed(1) + ' 100"/>' : '') + '</svg><b class="num">' + (done ? '✓' : n ? v + '/' + n : pctT) + '</b>' + (min && !done ? '<i>' + esc(t('read.minShort')) + '</i>' : '') + '</span>';
+  const bars = '<span class="hbw" role="img" aria-label="' + esc(t('read.weekAria', { n: week.reduce((a, x) => a + x, 0) })) + '">' + week.map((x, i) => '<span class="' + (i === today ? 'now' : '') + (x ? ' on' : '') + '"><i style="height:' + (x ? Math.max(18, Math.round(x / top * 100)) : 0) + '%"></i><em>' + esc(WD[i].charAt(0)) + '</em></span>').join('') + '</span>';
+  return '<button class="hread hbib" data-act="bible"' + (key ? ' data-key="' + esc(key) + '"' : '') + '>' + ring +
+    '<span class="hbt"><span class="hrt">' + esc(head) + '</span><span class="hrr' + (verse ? ' bwv' : '') + '">' + esc(main) + '</span><span class="hrs">' + esc(sub) + '</span></span>' + bars +
+    '<span class="hbf"><span class="hbp" aria-hidden="true"><i style="width:' + Math.max(all ? 1 : 0, pct).toFixed(2) + '%"></i></span><span>' + esc(t('read.total', { n: all, all: CHAPTERS })) + (n ? ' · ' + pctT : '') + '</span></span></button>';
 }
 
 // Виджет Библии на главной (церковный режим; слово автора 13.12.2026): одна карточка по ситуации.
@@ -224,10 +242,10 @@ function bibleWidget(app) {
   const planDone = r ? (nm ? (r.kind === 'min' ? r.min >= r.n : !!(r.status && r.status.todayDone)) : r.done === r.keys.length) : false;
   if (r && !planDone) return readingCard(app, false);
   const pos = app.bible.pos(), b = pos && bookOf(pos.code);
-  if (!r && b) return '<button class="hread bwid" data-act="bible" data-key="' + esc(pos.code + '.' + (pos.ch || 1)) + '"><span class="hrt">' + esc(t('bw.last')) + '</span><span class="hrr">' + esc(b.name + ' ' + (pos.ch || 1)) + '</span><span class="hrs">' + esc(t('bw.resume')) + '</span></button>';
+  if (!r && b) return bibleCard(app, { key: pos.code + '.' + (pos.ch || 1), head: t('bw.last'), main: b.name + ' ' + (pos.ch || 1), sub: t('bw.resume') });
   const q = quoteAt(dayIndex(), getLang(), ['bible'], []), at = (SCRIPTURE.find((x) => x.ru === q.text || x.en === q.text || x.uz === q.text) || {}).at || '', m = at.split(' ');
   if (!q.text) return '<button class="brow" data-act="bible">' + (TAB_ICONS.bible || '') + '<span>' + esc(t('nav.bible')) + '</span></button>';
-  return '<button class="hread bwid" data-act="bible"' + (m[0] ? ' data-key="' + esc(m[0] + '.' + (+m[1] || 1)) + '"' : '') + '><span class="hrt">' + esc(r ? t('bw.done') : t('bw.verse')) + '</span><span class="hrr bwv">' + esc(q.text) + '</span><span class="hrs">' + esc(q.ref || '') + '</span></button>';
+  return bibleCard(app, { key: m[0] ? m[0] + '.' + (+m[1] || 1) : '', head: r ? t('bw.done') : t('bw.verse'), main: q.text, sub: q.ref || '', verse: true, ...(r ? { v: 1, n: 1 } : {}) });
 }
 // Мелета (маскот) и слово дня из выбранных наборов (история музыканта, слова мастеров, стих, цитатник) — одно на день.
 // Лицо — по состоянию занятий (src/core/mascot.js); касание — реакция (src/ui/mascot.js), слово не меняется

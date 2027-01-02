@@ -42,17 +42,17 @@ test('блокнот: ссылки [[…]], новая страница из с�
   const fresh = (await nbPages(page)).find((p) => p.title === 'Новая мысль');
   expect(fresh).toBeTruthy();
   expect(a.blocks[0].text).toBe('план [[p:' + fresh.id + '|Новая мысль]] и [[p:b|Идеи]], [[l:' + setId + '|Пасха]], [[Никто]]');
-  await expect(page.locator('.nbchip[data-page="b"]')).toContainText('Идеи');
-  await expect(page.locator('.nbchip[data-set="' + setId + '"]')).toContainText('Пасха');
+  await expect(page.locator('.nbx [data-page="b"]')).toContainText('Идеи');
+  await expect(page.locator('.nbx [data-set="' + setId + '"]')).toContainText('Пасха');
   await expect(page.locator('.nbchip.wiki[data-wiki="Никто"]')).toBeVisible();
   // переименование: ссылка по id показывает новое название, подпись в тексте обновляется
-  await page.click('.nbchip[data-page="b"]'); await page.waitForTimeout(400);
+  await page.click('.nbx [data-page="b"]'); await page.waitForTimeout(400);
   await expect(page.locator('.nbtitle')).toHaveValue('Идеи');
   await expect(page.locator('.nbtail [data-backs] .nbc[data-open="a"]')).toContainText('Репетиция');
   await page.fill('.nbtitle', 'Идеи и наброски'); await page.waitForTimeout(100);
   await page.click('[data-x="back"]'); await page.waitForTimeout(400);
   await expect(page.locator('.nbtitle')).toHaveValue('Репетиция');
-  await expect(page.locator('.nbchip[data-page="b"]')).toContainText('Идеи и наброски');
+  await expect(page.locator('.nbx [data-page="b"]')).toContainText('Идеи и наброски');
   a = (await nbPages(page)).find((p) => p.id === 'a');
   expect(a.blocks[0].text).toContain('[[p:b|Идеи и наброски]]');
   // касание чипа «создать» — новая страница с этим названием, ссылка привязывается к ней

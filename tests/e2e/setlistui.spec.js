@@ -44,8 +44,7 @@ test('телефон: библиотека → выбрать все → «В с
   await page.click('[data-slnew]'); await page.waitForTimeout(700);
   // редактор с четырьмя песнями; итог под названием, а не поверх списка
   await expect(page.locator('.sleditor .slrow.song')).toHaveCount(4);
-  await expect(page.locator('[data-slsum]')).toContainText('4 песни');
-  await expect(page.locator('[data-slsum]')).toContainText('мин');
+  await expect(page.locator('[data-slgoal]')).toContainText('14 мин');
   expect((await stored(page)).length).toBe(1); // сохранён сразу: песни выбраны
   await shot(page, 'p3-editor');
   // название
@@ -84,7 +83,7 @@ test('телефон: библиотека → выбрать все → «В с
   expect((await stored(page))[0].songs.length).toBe(6);
   await expect(page.locator('.sllibsheet')).toHaveCount(0);
   await expect(page.locator('.sleditor .slrow.song')).toHaveCount(6);
-  await expect(page.locator('[data-slsum]')).toContainText('6 песен');
+  await expect(page.locator('.sleditor .slrow.song')).toHaveCount(6);
   // перетаскивание: удержать пятую строку и вести наверх
   await page.evaluate(() => { document.querySelector('[data-slscroll]').scrollTop = 0; });
   const rows = page.locator('.sleditor .slrow .slmn');

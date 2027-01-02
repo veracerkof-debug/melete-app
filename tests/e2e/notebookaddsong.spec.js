@@ -51,7 +51,7 @@ test('блокнот: песня из библиотеки — подсказк�
   await expect(page.locator('.nbt')).toHaveValue('[[Круг]] · A ');
   await page.click('[data-bar="kb"]'); await page.waitForTimeout(800); // «скрыть клавиатуру» — блок показывается разобранным
   expect(await saved(page)).toContain('[[s:s1|Круг]] · A');
-  await expect(page.locator('.nbchip[data-song="s1"]')).toContainText('Круг');
+  await expect(page.locator('.nbx [data-song="s1"]')).toContainText('Круг');
   expect(errors).toEqual([]);
 });
 

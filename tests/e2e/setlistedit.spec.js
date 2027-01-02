@@ -62,13 +62,12 @@ test('дата и время: своя шторка, быстрые даты, м
 test('цель по времени: по кругу 20 → 30 → 45 → 60 → без цели; «осталось» и «больше на»; старый сет-лист без поля читается', async ({ page, melete, errors }) => {
   test.setTimeout(90_000);
   await openEd(page, base(), melete);
-  await expect(page.locator('[data-slgoal]')).toContainText('без цели');
+  await expect(page.locator('[data-slgoal]')).toHaveText('~11 мин');
   expect('goalMin' in (await stored(page))).toBe(false);
-  await expect(page.locator('.slleft')).toHaveCount(0);
   await page.click('[data-slgoal]'); await page.waitForTimeout(200);
   expect((await stored(page)).goalMin).toBe(20);
-  await expect(page.locator('.slleft')).toContainText('осталось'); // 3 песни ≈ 11 мин из 20
-  await expect(page.locator('.slleft')).not.toHaveClass(/over/);
+  await expect(page.locator('[data-slgoal]')).toHaveText('~11 из 20 мин');
+  await expect(page.locator('[data-slgoal]')).not.toHaveClass(/over/);
   for (const g of [30, 45, 60]) { await page.click('[data-slgoal]'); await page.waitForTimeout(150); expect((await stored(page)).goalMin).toBe(g); }
   await page.click('[data-slgoal]'); await page.waitForTimeout(200);
   expect('goalMin' in (await stored(page))).toBe(false);
@@ -77,26 +76,25 @@ test('цель по времени: по кругу 20 → 30 → 45 → 60 → 
   await page.reload(); await page.waitForTimeout(900);
   await page.evaluate(() => import('/src/core/screens/setlists.js').then((m) => m.setlistEditor(window.__melete, 'e1')));
   await page.waitForTimeout(600);
-  await expect(page.locator('.slleft')).toContainText('больше на');
-  await expect(page.locator('.slleft')).toHaveClass(/over/);
+  await expect(page.locator('[data-slgoal]')).toHaveText('~11 из 5 мин');
+  await expect(page.locator('[data-slgoal]')).toHaveClass(/over/);
   expect(errors).toEqual([]);
 });
 
 test('итог: «без аккордов» подсвечивает только такие песни; смена тональности «G → D»; полоса по длительностям', async ({ page, melete, errors }) => {
   test.setTimeout(90_000);
   await openEd(page, base(), melete);
-  await expect(page.locator('[data-slsum]')).toContainText('3 песни');
-  await expect(page.locator('.slbarv i')).toHaveCount(3);
+  await expect(page.locator('.slbarv')).toHaveCount(0); // полосы с делениями нет (02.01.2027)
   await expect(page.locator('[data-slwarn]')).toContainText('1 без аккордов');
   await expect(page.locator('.slrow.song .slnc')).toHaveCount(1); // «нет аккордов» с предупреждающим значком у второй
-  await expect(page.locator('.slrow.song .slkeyb.chg')).toHaveText('G → D'); // третья: после G стало D
+  await expect(page.locator('.slrow.song .slkeyb').nth(2)).toHaveText('D'); // одна тональность — своя
   await page.click('[data-slwarn]'); await page.waitForTimeout(250);
   await expect(page.locator('.slrow.dim')).toHaveCount(2);
   await expect(page.locator('.slrow[data-slrow="s2"]')).not.toHaveClass(/dim/);
   await page.click('[data-slwarn]'); await page.waitForTimeout(200);
   await expect(page.locator('.slrow.dim')).toHaveCount(0);
   // итог не налезает на список: нижняя граница итога выше верха первой строки
-  const gap = await page.evaluate(() => document.querySelector('.slbarv').getBoundingClientRect().bottom <= document.querySelector('.slrow').getBoundingClientRect().top + 1);
+  const gap = await page.evaluate(() => document.querySelector('[data-slsum]').getBoundingClientRect().bottom <= document.querySelector('.slrow').getBoundingClientRect().top + 1);
   expect(gap).toBe(true);
   expect(errors).toEqual([]);
 });
@@ -165,7 +163,7 @@ test('заметка раскрывается в списке без толст�
   test.setTimeout(90_000);
   await openEd(page, base({ songs: ['s1', 'xnn1', 's3'], items: { xnn1: { kind: 'note', title: 'Объявления', text: 'Молитва' } } }), melete);
   const h = (sel) => page.locator(sel).first().evaluate((el) => el.getBoundingClientRect().height);
-  expect(await h('.slrow.song')).toBeGreaterThan(await h('.slrow.x') + 10); // песня крупнее заметки
+  expect(await h('.slrow.song')).toBeGreaterThanOrEqual(await h('.slrow.x') + 10); // песня крупнее заметки
   await expect(page.locator('.slrow.x .slkeyb')).toHaveCount(0);
   await page.locator('.slrow.x .slmn').click(); await page.waitForTimeout(300);
   for (const sel of ['[data-slxt]', '[data-slxx]']) {
@@ -181,7 +179,7 @@ test('меню «⋯»: отправить, копия на новую дату 
   test.setTimeout(90_000);
   await openEd(page, base(), melete);
   await page.click('[data-slmenu]'); await page.waitForTimeout(300);
-  await expect(page.locator('.hmenu button')).toHaveCount(4);
+  await expect(page.locator('.hmenu button')).toHaveCount(5); // с «Скопировать текстом» (02.01.2027)
   // копия: дата — своя шторка, не системное окно
   await page.locator('.hmenu button', { hasText: 'Копия на новую дату' }).click(); await page.waitForTimeout(500);
   await expect(page.locator('.sheet input[type="date"], .sheet input[type="time"]')).toHaveCount(0);

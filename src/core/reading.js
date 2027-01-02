@@ -85,6 +85,15 @@ export function weekReading(b, now = Date.now()) {
   return { planned, done };
 }
 
+// Главы по дням этой недели (понедельник…воскресенье) — для графика на главной
+export function weekChapters(b, now = Date.now()) {
+  const mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+  const out = [0, 0, 0, 0, 0, 0, 0], edge = Array.from({ length: 8 }, (_, k) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + k).getTime());
+  Object.values((b && b.read) || {}).forEach((ts) => { for (let k = 0; k < 7; k++) if (ts >= edge[k] && ts < edge[k + 1]) out[k]++; });
+  return out;
+}
+export const CHAPTERS = ALL.length;
+
 // Прочитано по книге и всего
 export const readCount = (b, code) => Object.keys((b && b.read) || {}).filter((k) => !code || k.split('.')[0] === code).length;
 

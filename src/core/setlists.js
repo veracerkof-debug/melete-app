@@ -173,11 +173,52 @@ export function planOf(ev, songById, files = []) {
     const it = itemOf(ev, s, files), key = it.key ? keyLabel(it.key) : '', d = it.dur > 0 ? it.dur : DEF_SEC;
     if (!(it.dur > 0)) est = true;
     n++; sec += d;
-    items.push({ id, extra: '', sec: d, key, pc: it.key ? it.key.pc : -1, from: key && prevKey && prevKey !== key ? prevKey : '', guess: !!key && !s.key && !it.kpick, multi: it.keys.length > 1 ? keysLine(it) : '', noChords: !hasChords(s) });
+    items.push({ id, extra: '', sec: d, est: !(it.dur > 0), key, pc: it.key ? it.key.pc : -1, from: key && prevKey && prevKey !== key ? prevKey : '', guess: !!key && !s.key && !it.kpick, multi: it.keys.length > 1 ? keysLine(it) : '', noChords: !hasChords(s) });
     if (key) prevKey = key;
   });
   const goal = goalOf(ev), minutes = Math.max(items.length ? 1 : 0, Math.round(sec / 60));
   return { items, n, extras, bibles, sec, minutes, est, goal, left: leftOf(minutes, goal), noChords: items.filter((x) => x.noChords).map((x) => x.id) };
+}
+
+/* ---------- сет-лист словами (слово автора 02.01.2027: «это я в телегу буду кидать») ---------- */
+
+const padEnd = (s, n) => s + ' '.repeat(Math.max(0, n - [...s].length));
+// Строка по словам в колонку шириной w; слово длиннее колонки режется
+function wrapTo(s, w) {
+  const out = [''];
+  String(s || '').split(/\s+/).filter(Boolean).forEach((word) => {
+    let x = [...word];
+    while (x.length > w) { if (out.at(-1)) out.push(''); out[out.length - 1] = x.slice(0, w).join(''); x = x.slice(w); out.push(''); }
+    const last = out.at(-1), add = x.join('');
+    if (!add) return;
+    if ([...last].length + (last ? 1 : 0) + x.length <= w) out[out.length - 1] = last ? last + ' ' + add : add; else out.push(add);
+  });
+  return out.filter((l, i) => l || !i);
+}
+// cols — «столбиком»: моноширинный блок ``` (Telegram показывает его ровной таблицей), тональности — своей колонкой; длинные названия
+// переносятся под себя. Иначе — обычный текст «1. Название — Am». when — дата строкой, noName — подпись сет-листа без названия.
+export function setlistText(ev, songById, { files = [], when = '', noName = '', cols = false, width = 24 } = {}) {
+  const rows = []; let n = 0;
+  (ev.songs || []).forEach((id) => {
+    const s = songById(id), x = s ? null : extraSong(ev, id);
+    if (x) { rows.push({ extra: x.extra, title: x.title || '', text: x.extra === 'note' && x.notes !== x.title ? x.notes : '' }); return; }
+    if (!s) return;
+    const it = itemOf(ev, s, files);
+    rows.push({ no: ++n, title: String(s.title || '').replace(/\s+/g, ' ').trim(), key: it.key ? keyLabel(it.key) : '' });
+  });
+  const head = [ev.title || noName, when].filter(Boolean), nw = String(n).length;
+  if (!rows.length) return '';
+  if (!cols) {
+    // цифры в пропорциональном шрифте одной ширины, как и «цифровой» пробел: названия стоят ровно и при двузначных номерах
+    const lines = rows.map((r) => (r.extra ? (r.extra === 'bible' ? '📖 ' : '✎ ') + [r.title, r.text].filter(Boolean).join(': ') : String(r.no).padStart(nw, '\u2007') + '. ' + r.title + (r.key ? ' — ' + r.key : '')));
+    return [...head, ...(head.length ? [''] : []), ...lines].join('\n');
+  }
+  const w = Math.min(width, Math.max(...rows.filter((r) => !r.extra).map((r) => [...r.title].length), 1)), pad = ' '.repeat(nw + 2), out = [];
+  rows.forEach((r) => {
+    if (r.extra) { wrapTo([r.title, r.text].filter(Boolean).join(': '), w + 4).forEach((l, i) => out.push(pad + (i ? '  ' : '* ') + l)); return; }
+    wrapTo(r.title, w).forEach((l, i) => out.push(((i ? pad : String(r.no).padStart(nw) + '. ') + (i || !r.key ? l : padEnd(l, w) + '  ' + r.key)).trimEnd()));
+  });
+  return [...head, '```', ...out.map((l) => l.replace(/`/g, "'")), '```'].join('\n');
 }
 
 /* ---------- история ---------- */

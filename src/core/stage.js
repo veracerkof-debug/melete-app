@@ -41,6 +41,12 @@ export function pickShift(song, pick) {
 // Записи песни, подходящие для минусовки (аудио)
 export const tracksOf = (files, songId) => (files || []).filter((r) => (!r.kind || r.kind === 'audio') && fileSongs(r).includes(songId));
 
+// Примерная длительность песни, секунды (song.len, слово автора 02.01.2027): одна на все сет-листы; нет поля — не задана
+export const LEN_STEP = 15, LEN_MAX = 3600;
+export const lenClamp = (v) => Math.max(0, Math.min(LEN_MAX, Math.round(+v || 0)));
+// Шаг −/+ : от заданной или от cur (3:30 по умолчанию), ровными четвертями минуты, не меньше 15 секунд
+export const lenStep = (cur, d) => lenClamp(Math.max(LEN_STEP, (Math.round(cur / LEN_STEP) + d) * LEN_STEP));
+
 // Пункт сет-листа с настройками по умолчанию. files — аудиозаписи (app.files.list('audio'))
 export function itemOf(ev, song, files = []) {
   const o = ((ev && ev.stage) || {})[song.id] || {}, key = songKey(song);
@@ -65,7 +71,7 @@ export function itemOf(ev, song, files = []) {
     capo: o.capo != null ? capoClamp(o.capo) : capoClamp(song.capo),
     // автопрокрутка текста: по минусовке (точно за ней) или по длительности песни (сек; по умолчанию — длительность записи)
     scroll: o.scroll != null ? !!o.scroll : true,
-    dur: o.dur != null ? Math.max(0, Math.round(+o.dur || 0)) : Math.round(+((tracks.find((r) => r.id === track) || {}).dur) || 0),
+    dur: o.dur != null ? Math.max(0, Math.round(+o.dur || 0)) : song.len > 0 ? lenClamp(song.len) : Math.round(+((tracks.find((r) => r.id === track) || {}).dur) || 0),
     text: o.text != null ? !!o.text : !!song.notes,
     note: typeof o.note === 'string' ? o.note : '', // заметка музыканта к песне: видна в списке сцены
     key: baseKey ? shiftKey(baseKey, trUser) : null,

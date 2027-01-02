@@ -162,6 +162,9 @@ export const looksLikeMarkdown = (text) => String(text || '').split('\n').filter
 
 // Строка-песня: в начале — ссылка на песню, дальше « · тональность · темп» → «Название — тональность · темп»
 const SONG_LINE = /^\s*\[\[s:([^|\]\[]+)\|([^\]\[]*)\]\](.*)$/;
+// Абзац из одной ссылки («Песня · Am»): показывается карточкой, как остальные вставки (слово автора 02.01.2027) → { text, tail } или null
+const LONE = /^\s*(\[\[[sprl]:[^|\]\[]+\|[^\]\[]*\]\])\s*(?:[·•—–-]\s*([^\[\]]{1,24}?))?\s*$/;
+export function loneRef(text) { const m = LONE.exec(stripMarks(String(text || ''))); return m ? { text: m[1], tail: (m[2] || '').trim() } : null; }
 export function songLine(text, nameOf = null) {
   const m = SONG_LINE.exec(stripMarks(String(text || '')));
   if (!m) return null;

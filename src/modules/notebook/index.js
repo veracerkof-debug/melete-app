@@ -22,7 +22,7 @@ import { graphModel } from '../../music/notebookgraph.js';
 import { mountGraph } from './graph.js';
 import { setlistBlock, refreshSnap, mediaBlock, mediaId, mediaUses, moveSibling, treeOrder } from '../../music/notebookmedia.js';
 import { parseInline, toggleMark, setLink } from '../../music/notebookfmt.js';
-import { toMarkdown, toText, fromMarkdown, looksLikeMarkdown, listText, setlistLines } from '../../music/notebookmd.js';
+import { loneRef, toMarkdown, toText, fromMarkdown, looksLikeMarkdown, listText, setlistLines } from '../../music/notebookmd.js';
 import { songAddSheet } from './addsong.js';
 import mediaRu from './i18n/media.ru.json';
 import mediaUz from './i18n/media.uz.json';
@@ -107,7 +107,8 @@ const sideSoon = () => { if (!sideRaf) sideRaf = requestAnimationFrame(() => { s
 /* ---------- значки, чипы, части текста ---------- */
 
 const pageIcon = (p) => (p && p.icon ? '<span class="nbem">' + esc(p.icon) + '</span>' : '<span class="nbpi">' + I.page + '</span>');
-const iconChip = (kind, id, title, gone, icon) => '<button type="button" class="nbchip ' + kind + (gone ? ' gone' : '') + '" data-' + kind + '="' + esc(id) + '">' + (icon || I[kind === 'song' ? 'song' : kind === 'rec' ? 'rec' : 'page']) + '<span>' + esc(title) + '</span></button>';
+// span, а не button: кнопка не переносится по строкам вместе с текстом и рвала абзац
+const iconChip = (kind, id, title, gone, icon) => '<span role="button" tabindex="0" class="nbchip ' + kind + (gone ? ' gone' : '') + '" data-' + kind + '="' + esc(id) + '">' + (icon || I[kind === 'song' ? 'song' : kind === 'rec' ? 'rec' : 'page']) + '<span>' + esc(title) + '</span></span>';
 function segHTML(s) {
   if (s.k === 'song') { const so = songById(s.id); return iconChip('song', s.id, so ? so.title : s.v, !so); }
   if (s.k === 'rec') { const r = recById(s.id); return iconChip('rec', s.id, r && r.name ? r.name : s.v, !r); }
@@ -256,17 +257,20 @@ function subsHTML(p, forBlock = true) {
   return '<div class="nbsubs">' + kids.map((k) => '<div class="nbc" role="button" tabindex="0" data-open="' + esc(k.id) + '">' + pageIcon(k) + '<div class="nbct"><b>' + esc(label(k)) + '</b>' + (preview(k, 70) ? '<span>' + esc(preview(k, 70)) + '</span>' : '') + '</div></div>').join('') +
     (read || !forBlock ? '' : '<button type="button" class="nbadd" data-x="newsub">' + I.plus + '<span>' + esc(T('sub.new')) + '</span></button>') + '</div>';
 }
-function cardLinkHTML(b) {
+// Все вставки заметки — один вид карточки: значок в плашке, название до двух строк, подпись, справа главное (тональность). tail — приписка
+// после ссылки («· Am»): у песни это тональность, в которой её играют здесь
+function cardLinkHTML(b, tail = '') {
   const s = segments(b.text)[0];
   if (!s) return '';
   const kind = s.k === 'song' ? 'song' : s.k === 'rec' ? 'rec' : s.k === 'set' ? 'set' : 'page';
-  let title = s.v, gone = false, sub = T('kind.' + kind);
-  if (kind === 'song') { const so = songById(s.id); gone = !so; if (so) { title = so.title; sub = [so.artist, so.key].filter(Boolean).join(' · ') || sub; } }
-  else if (kind === 'rec') { const r = recById(s.id); gone = !r; if (r && r.name) title = r.name; }
+  let title = s.v, gone = false, sub = T('kind.' + kind), right = tail, ic = '';
+  if (kind === 'song') { const so = songById(s.id); gone = !so; if (so) { title = so.title; sub = so.artist || ''; right = tail || so.key || ''; } }
+  else if (kind === 'rec') { const r = recById(s.id); gone = !r; if (r && r.name) { title = r.name.replace(/\.[a-z0-9]{2,4}$/i, ''); if (r.dur) right = tail || fmtSec(r.dur); } }
   else if (kind === 'set') { const l = setById(s.id); gone = !l; if (l) { title = l.title || T('untitled'); sub = ctx.tn('songsN', l.n || 0); } }
-  else { const pg = pageById(s.id); gone = !pg; if (pg) title = label(pg); }
-  return '<button type="button" class="nbc nbcard' + (gone ? ' gone' : '') + '" data-' + kind + '="' + esc(s.id) + '">' + I[kind] + '<div class="nbct"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div></button>';
+  else { const pg = pageById(s.id); gone = !pg; if (pg) { title = label(pg); if (pg.icon) ic = '<span class="nbem">' + esc(pg.icon) + '</span>'; } }
+  return '<button type="button" class="nbc nbcard ' + kind + (gone ? ' gone' : '') + '" data-' + kind + '="' + esc(s.id) + '">' + (ic || I[kind]) + '<div class="nbct"><b>' + esc(title) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>' + (right ? '<span class="nbcx">' + esc(right) + '</span>' : '') + '</button>';
 }
+const LONE_IN = ['p', 'li', 'ol', 'todo'];
 // Живой сет-лист: состав берётся из сет-листа при каждом показе (песни, тональности пункта); снимок обновляется тихо — на случай удаления
 // сет-листа и для прежних версий приложения. Удалён — показывается последний снимок с пометкой «удалён».
 const slGet = (id) => { try { return ctx.setlists ? ctx.setlists.get(id) : null; } catch (e) { log('сет-лист не прочитан (' + (e && e.message || e) + ')', 'w'); return null; } };
@@ -311,7 +315,7 @@ function viewHTML(b, p) {
     case 'media': return '<div class="nbv" data-v="' + esc(b.id) + '">' + mediaHTML(b) + '</div>';
     case 'code': return '<pre class="nbv nbcode" data-v="' + esc(b.id) + '">' + esc(b.text) + '</pre><button type="button" class="nbcp" data-copy="' + esc(b.id) + '" aria-label="' + esc(T('copy')) + '">' + I.copy + '</button>';
     case 'chords': return '<pre class="nbv nbchl" data-v="' + esc(b.id) + '">' + chordsHTML(b.text) + '</pre>';
-    default: return '<div class="nbv" data-v="' + esc(b.id) + '">' + inlineHTML(b.text) + '</div>';
+    default: { const one = LONE_IN.includes(b.t) ? loneRef(b.text) : null; return '<div class="nbv' + (one ? ' lone' : '') + '" data-v="' + esc(b.id) + '">' + (one ? cardLinkHTML(one, one.tail) : inlineHTML(b.text)) + '</div>'; }
   }
 }
 const areaHTML = (b) => '<textarea class="nbt' + (PLAIN_TYPES.includes(b.t) ? ' mono' : '') + '" rows="1" data-t="' + esc(b.id) + '" aria-label="' + esc(T('blockPh')) + '" enterkeyhint="enter"' + (PLAIN_TYPES.includes(b.t) ? ' spellcheck="false" autocapitalize="off"' : ' autocapitalize="sentences"') + '>' + esc(toEditL(b.text)) + '</textarea>';
@@ -1616,6 +1620,13 @@ function mount_(h, c, sz) {
     const items = pageItems(p);
     items.splice(items.length - 1, 0, { label: T('graph.show'), icon: I.graph, run: () => openGraph(p.id) }); // «Показать на графе» — перед «Удалить»
     holdMenu(el, items, label(p));
+  });
+  // удержание карточки — править строку, место, убрать (касание карточки открывает песню, запись, страницу)
+  onHold(root, '.nbx .nbcard', (el) => {
+    const bb = el.closest('[data-b]'), b = bb && blockOf(bb.dataset.b), p = cur(); if (!b || !p || read) return;
+    const mv = (d) => { const j = moveBlock(p.blocks, p.blocks.indexOf(b), d); if (j >= 0) { ed = null; changed(); renderBlocks(); log('карточка переставлена'); } };
+    holdMenu(el, [...(isText(b) ? [{ label: T('card.edit'), icon: I.pen, run: () => activate(b.id) }] : []), { label: T('block.up'), icon: I.up, run: () => mv(-1) }, { label: T('block.down'), icon: I.down, run: () => mv(1) },
+      { label: T('del.block'), icon: I.trash, danger: true, run: () => delBlock(b) }], el.querySelector('b').textContent);
   });
   // удержание живого сет-листа — «Скопировать текстом»
   onHold(root, '[data-sl]', (el) => {

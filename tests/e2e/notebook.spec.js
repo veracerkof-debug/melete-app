@@ -33,7 +33,7 @@ test('блокнот: страница, блоки, песня по «[[», ак
   await page.click('.nbtitle'); await page.waitForTimeout(100);
   await page.click('.nbb.h .nbx'); await page.waitForTimeout(200);
   await page.click('.nbtitle'); await page.waitForTimeout(200);
-  await expect(page.locator('.nbchip[data-song="s1"]')).toContainText('Круг');
+  await expect(page.locator('.nbx [data-song="s1"]')).toContainText('Круг');
   await expect(page.locator('.nbdate')).toHaveText('завтра в 18:00');
   await expect(page.locator('.nbch')).toHaveCount(4);
   await expect(page.locator('.nbkey')).toBeVisible();
@@ -46,7 +46,7 @@ test('блокнот: страница, блоки, песня по «[[», ак
   expect(ev[0].allDay).toBe(false);
   expect(new Date(ev[0].start).getHours()).toBe(18);
   // ссылка на песню открывает занятие по песне
-  await page.click('.nbchip[data-song="s1"]'); await page.waitForTimeout(900);
+  await page.click('.nbx [data-song="s1"]'); await page.waitForTimeout(900);
   expect(await page.evaluate(() => !!(window.__melete.active && window.__melete.active.songId === 's1'))).toBe(true);
   // данные сохранены в общих данных (резервная копия), без потерь
   const saved = await page.evaluate(() => { const p = window.__melete.store.state.settings.notebook.pages; return { n: p.length, text: p[0].blocks.map((b) => b.text).join('|') }; });
@@ -187,9 +187,9 @@ test('блокнот: ссылка на страницу по «[[» и обра
   await page.click('.sheet .nbc[data-pick="b"]'); await page.waitForTimeout(400);
   await expect(page.locator('.nbt')).toHaveValue('Смотри [[Заметки к песне]] ');
   await page.click('[data-bar="kb"]'); await page.waitForTimeout(200); // «скрыть клавиатуру» закрывает ввод блока
-  await expect(page.locator('.nbchip.page')).toContainText('Заметки к песне');
+  await expect(page.locator('.nbx [data-page]')).toContainText('Заметки к песне');
   expect(await page.evaluate(() => window.__melete.store.state.settings.notebook.pages.find((p) => p.id === 'a').blocks[0].text)).toContain('[[p:b|Заметки к песне]]');
-  await page.click('.nbchip.page'); await page.waitForTimeout(400);
+  await page.click('.nbx [data-page]'); await page.waitForTimeout(400);
   await expect(page.locator('.nbtitle')).toHaveValue('Заметки к песне');
   await expect(page.locator('.nbtail .nbc[data-open="a"]')).toContainText('Сет на воскресенье'); // «Упоминается в»
   await page.click('.nbtail .nbc[data-open="a"]'); await page.waitForTimeout(300);
@@ -359,7 +359,7 @@ test('блокнот: сет-лист из события календаря; ш
   await page.click('.sheet [data-m]'); await page.waitForTimeout(500);
   await expect(page.locator('.nbtitle')).toHaveValue('Воскресное служение');
   await expect(page.locator('.nbb.ol')).toHaveCount(2);
-  await expect(page.locator('.nbb.ol .nbchip.song').first()).toContainText('Река'); // порядок как в событии
+  await expect(page.locator('.nbb.ol .nbx [data-song]').first()).toContainText('Река'); // порядок как в событии
   const t = await page.evaluate(() => window.__melete.store.state.settings.notebook.pages[0].blocks.filter((b) => b.t === 'ol').map((b) => b.text));
   expect(t).toEqual(['[[s:s2|Река]] · 76', '[[s:s1|Круг]] · Am · 90']);
   // шаблон «План урока» из меню новой страницы

@@ -31,7 +31,7 @@ test('сет-лист и сцена: выбор тональности песн�
   await page.click('.slh.cur .slhmain'); await page.waitForTimeout(250);
   await page.click('.slh.cur [data-slhedit]'); await page.waitForTimeout(600);
   const sub = (id) => page.locator('.slrow[data-slrow="' + id + '"] .slkeyb').innerText(); // тональность — значок справа (13.12.2026)
-  expect(await sub('k1')).toContain('G·A');
+  expect(await sub('k1')).toBe('G');
   // у песни с одной тональностью чипов нет (шторка настроек песни)
   await page.locator('.slrow[data-slrow="k2"] .slkeyb').click(); await page.waitForTimeout(400);
   await expect(page.locator('.slsheet [data-slkp]')).toHaveCount(0);
@@ -39,11 +39,11 @@ test('сет-лист и сцена: выбор тональности песн�
   await page.locator('.slrow[data-slrow="k1"] .slkeyb').click(); await page.waitForTimeout(400);
   await expect(page.locator('.slsheet [data-slkp]')).toHaveCount(2);
   await expect(page.locator('.slsheet [data-slkp="G"]')).toHaveAttribute('aria-pressed', 'true');
-  // выбрать A: строка «A·G», в данных — key: A
+  // выбрать A: строка «A», в данных — key: A
   await page.click('.slsheet [data-slkp="A"]'); await page.waitForTimeout(300);
   await expect(page.locator('.slsheet [data-slkp="A"]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('.slsheet [data-close]').click(); await page.waitForTimeout(400);
-  expect(await sub('k1')).toContain('A·G');
+  expect(await sub('k1')).toBe('A');
   expect(await picked(page)).toBe('A');
   // закрыть редактор и окно сетов — сцена показывает текст на +2 (G→A, D→E)
   await page.keyboard.press('Escape'); await page.waitForTimeout(500);

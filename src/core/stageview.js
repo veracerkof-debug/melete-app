@@ -29,7 +29,7 @@ export const sceneOf = (v) => (SCENE_IDS.includes(v) ? v : 'all');
 // Настройки вида из settings (без записи): всегда полный набор полей с умолчаниями
 export function viewOf(settings) {
   const v = (settings && settings.stageView) || {};
-  return { scene: sceneOf(v.scene), chords: chordMode(v.chords), knobs: v.knobs !== false, drums: v.drums !== false };
+  return { scene: sceneOf(v.scene), chords: chordMode(v.chords), knobs: v.knobs !== false, drums: v.drums !== false, timer: v.timer !== false, auto: v.auto !== false };
 }
 // Записать часть настроек вида (только известные поля, значения приводятся к допустимым)
 export function setView(settings, patch) {
@@ -38,9 +38,16 @@ export function setView(settings, patch) {
   if ('chords' in p) cur.chords = chordMode(p.chords);
   if ('knobs' in p) cur.knobs = !!p.knobs;
   if ('drums' in p) cur.drums = !!p.drums;
+  if ('timer' in p) cur.timer = !!p.timer; // секундомер в верхнем ряду
+  if ('auto' in p) cur.auto = !!p.auto; // секундомер идёт сам с открытия сцены
   settings.stageView = cur;
   return cur;
 }
+
+// Крутилки громкости — только у того, что есть на экране (слово автора 02.01.2027). shown — видимые блоки; on — что звучит или задано
+// песней, хотя его блока нет (клик из песни, минусовка, фон): громкость того, что слышно, не пропадает. «Общая» — всегда, не здесь.
+const KNOB_BLOCKS = { media: ['player', 'seek'], pad: ['keys', 'padfx'], sounds: ['pads', 'drums'], metro: ['tempo'], arp: ['padfx'], glide: ['padfx'] };
+export const knobsFor = (shown, on = {}) => Object.keys(KNOB_BLOCKS).filter((k) => on[k] || KNOB_BLOCKS[k].some((id) => shown.includes(id)));
 
 // Что прячет сценарий: блоки (поверх скрытых человеком в раскладке) и части блока main.
 // editing — идёт правка раскладки: сценарий не действует, чтобы не путать скрытое человеком со скрытым сценарием.
@@ -48,5 +55,5 @@ export function sceneHides(view, editing = false) {
   const v = view || {}, sc = SCENES[editing ? 'all' : sceneOf(v.scene)];
   let hide = sc.show ? BLOCKS.filter((id) => !sc.show.includes(id)) : (sc.hide || []).slice();
   if (v.drums === false && !hide.includes('drums')) hide = hide.concat('drums'); // драм-пэды убраны отдельным переключателем
-  return { blocks: hide, text: sc.text !== false, list: sc.list !== false, timer: sc.timer !== false, knobs: v.knobs !== false, drums: v.drums !== false };
+  return { blocks: hide, text: sc.text !== false, list: sc.list !== false, timer: sc.timer !== false && v.timer !== false, knobs: v.knobs !== false, drums: v.drums !== false };
 }

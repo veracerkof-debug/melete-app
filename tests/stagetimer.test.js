@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { swRead, swMs, swToggle, swAuto, swReset, swText, SW0 } from '../src/core/stagetimer.js';
+import { swRead, swMs, swToggle, swAuto, swReset, swText, SW0, swOpen, SW_BACK } from '../src/core/stagetimer.js';
 
 describe('секундомер сцены', () => {
   it('касание — пуск и пауза, время от отметки, а не от тиков', () => {
@@ -42,5 +42,16 @@ describe('секундомер сцены', () => {
     expect(swText(3600_000)).toBe('1:00:00');
     expect(swText(3725_000)).toBe('1:02:05');
     expect(swText(-10)).toBe('0:00');
+  });
+});
+
+describe('swOpen — сцена открылась', () => {
+  const now = 1e9;
+  it('идёт сам с нуля', () => { expect(swOpen({ run: false, at: 0, acc: 0 }, 0, now)).toEqual({ run: true, at: now, acc: 0 }); });
+  it('автозапуск выключен — стоит', () => { expect(swOpen({ run: false, at: 0, acc: 0 }, 0, now, false).run).toBe(false); });
+  it('вернулись скоро — счёт и пауза прежние; давно — с нуля', () => {
+    const r = { run: true, at: now - 5000, acc: 0 }, p = { run: false, at: 0, acc: 9000 };
+    expect(swOpen(r, now - 1000, now)).toEqual(r); expect(swOpen(p, now - 1000, now)).toEqual(p);
+    expect(swOpen(r, now - SW_BACK - 1, now)).toEqual({ run: true, at: now, acc: 0 });
   });
 });

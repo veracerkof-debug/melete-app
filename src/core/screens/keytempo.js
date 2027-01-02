@@ -5,7 +5,7 @@ import { t } from '../../i18n/index.js';
 import { esc, seg, sheet, snav } from '../../ui/index.js';
 import { holdRepeat } from '../../ui/hold.js';
 import { keyName } from '../songinfo.js';
-import { songKey, tapTempo } from '../stage.js';
+import { songKey, tapTempo, lenStep } from '../stage.js';
 import { keyLabel } from '../../music/transpose.js';
 import { log } from '../log.js';
 
@@ -31,6 +31,7 @@ export function keyTempoSheet(app, id, save, onDone = () => {}) {
       seg('ktmode', [['maj', esc(t('kt.major'))], ['min', esc(t('kt.minor'))]], minor ? 'min' : 'maj', t('kt.mode')) +
       (k ? '<button type="button" class="link ktclear" data-ktclear>' + esc(t('kt.clear')) + '</button>' : '') +
       '<div class="slpair">' + step('targetBpm', s.targetBpm, t('kt.tempo')) + step('currentBpm', s.currentBpm, t('kt.mine')) + '</div>' +
+      '<div class="slpair">' + step('len', s.len > 0 ? Math.floor(s.len / 60) + ':' + String(s.len % 60).padStart(2, '0') : '', t('song.len')) + '</div>' +
       '<button type="button" class="slb" data-kttap>TAP · ' + esc(t('kt.tap')) + '</button></div>';
   };
   sheet(body, (el, sh) => {
@@ -38,6 +39,7 @@ export function keyTempoSheet(app, id, save, onDone = () => {}) {
     const put = (patch, what) => { if (save(patch)) log('songs', 'тональность и темп «' + id + '»: ' + what); sh.update(); };
     holdRepeat(el, '[data-kts]', (b) => {
       const s = app.store.songById(id); if (!s) return;
+      if (b.dataset.kts === 'len') { const len = lenStep(s.len || 210, +b.dataset.d); put({ len }, 'длительность ' + len + ' с'); return; }
       const f = b.dataset.kts, v = clamp((+s[f] || +s.targetBpm || 90) + +b.dataset.d);
       put({ [f]: v }, f + ' ' + v);
     });

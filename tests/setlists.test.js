@@ -286,3 +286,24 @@ describe('порядок и возврат убранного', () => {
     expect(e.songs).toEqual(['a', 'xnn1', 'c']);
   });
 });
+
+describe('сет-лист словами и длительность песни (02.01.2027)', () => {
+  const S = [{ id: 'a', title: 'Река', key: 'Am', len: 245 }, { id: 'b', title: 'Очень длинное название песни о реке', key: 'G' }, { id: 'c', title: 'Без тональности' }];
+  const by = (id) => S.find((s) => s.id === id) || null;
+  const ev = { title: 'Служение', songs: ['a', 'xbp1', 'b', 'c'], stage: { b: { tr: 2 } }, items: { xbp1: { kind: 'bible', ref: 'Ин 3:16', text: '16 Ибо' } } };
+  it('обычный: номер, название, играемая тональность; отрывок — ссылкой', () => {
+    expect(SL.setlistText(ev, by, { when: '3 января' })).toBe('Служение\n3 января\n\n1. Река — Am\n📖 Ин 3:16\n2. Очень длинное название песни о реке — A\n3. Без тональности');
+  });
+  it('столбиком: тональности в одной колонке, длинное название переносится под себя, ничего не теряется', () => {
+    const t = SL.setlistText(ev, by, { cols: true }), L = t.split('\n').slice(2, -1);
+    expect(t.split('```')).toHaveLength(3);
+    expect(L[0].indexOf('Am')).toBe(L[2].lastIndexOf('A'));
+    expect(L[3].startsWith('   ')).toBe(true);
+    expect(L.join(' ').replace(/\s+/g, ' ')).toContain('песни о реке'); L.forEach((l) => expect([...l].length).toBeLessThanOrEqual(32));
+  });
+  it('пустой — пусто', () => { expect(SL.setlistText({ songs: [] }, by)).toBe(''); });
+  it('длительность песни считается в сет-листе; своя у пункта — главнее', () => {
+    expect(SL.planOf({ songs: ['a', 'b'] }, by).items.map((x) => [x.sec, x.est])).toEqual([[245, false], [SL.DEF_SEC, true]]);
+    expect(SL.planOf({ songs: ['a'], stage: { a: { dur: 60 } } }, by).sec).toBe(60);
+  });
+});

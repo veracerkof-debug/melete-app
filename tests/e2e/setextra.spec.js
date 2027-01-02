@@ -35,9 +35,8 @@ test('редактор: заметка и отрывок добавляются 
   await page.reload(); await page.waitForTimeout(1200);
   await page.evaluate(() => import('/src/core/screens/setlists.js').then((m) => m.setlistEditor(window.__melete, 'ev1')));
   await page.waitForTimeout(600);
-  await expect(page.locator('[data-slxadd="note"]')).toHaveCount(1);
-  await expect(page.locator('[data-slxadd="bible"]')).toHaveCount(1); // церковный режим включён
-  await page.locator('[data-slxadd="note"]').click(); await page.waitForTimeout(400);
+  const add = async (name) => { await page.click('[data-sladdx]'); await page.waitForTimeout(300); await page.locator('.hmenu button', { hasText: name }).click(); }; // «+» внизу (02.01.2027)
+  await add('Заметка'); await page.waitForTimeout(400);
   await page.locator('[data-slxt]').fill('Объявления');
   await page.locator('[data-slxx]').fill('Молитва за детей'); await page.locator('[data-slxx]').blur(); await page.waitForTimeout(300);
   let ev = await page.evaluate(() => JSON.parse(localStorage.getItem('practice.v1')).events[0]);
@@ -45,7 +44,7 @@ test('редактор: заметка и отрывок добавляются 
   const nid = ev.songs.find((x) => /^xn/.test(x));
   expect(ev.items[nid]).toMatchObject({ kind: 'note', title: 'Объявления', text: 'Молитва за детей' });
   // отрывок: книга, глава, стихи
-  await page.locator('[data-slxadd="bible"]').click(); await page.waitForTimeout(500);
+  await add('Отрывок'); await page.waitForTimeout(500);
   // книга — чип, глава и стихи — «−/+»; в шторке сразу пример «Ин 3:16–18»
   await expect(page.locator('.slprev')).toContainText('Ин 3:16–18');
   await page.locator('[data-pbook="PSA"]').click(); await page.waitForTimeout(800);

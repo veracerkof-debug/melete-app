@@ -28,7 +28,7 @@
 /* горизонтально — кнопки справа столбцом, текст шире */
 @media (orientation:landscape) and (max-height:520px){
   .stage{display:grid;grid-template-columns:minmax(0,1fr) 132px;grid-template-rows:auto auto 1fr auto}
-  .sgtop,.sgtmr{grid-column:1/-1}
+  .sgtop,.sgtmr0{grid-column:1/-1}
   .sgchips{grid-column:1;padding-top:2px}
   .sgbar{grid-column:2;grid-row:3/5;flex-direction:column;padding:0 10px 10px 0}
 }
@@ -255,11 +255,10 @@
 .sgpfx .sgap .sgseg .sgchip:first-child{border-radius:10px 0 0 10px}
 .sgpfx .sgap .sgseg .sgchip:last-child{border-radius:0 10px 10px 0}
 
-/* Таймер сцены: одна строка под верхней панелью, без полосы (13.12.2026) */
-.sgtmr{flex:none;display:flex;align-items:baseline;justify-content:center;gap:8px;margin:0 8px 2px;min-height:44px;padding:0 12px;border-radius:var(--r-3);background:none;-webkit-tap-highlight-color:transparent}
-.sgtmr .num{font-size:var(--fs-5,26px);font-weight:700;font-variant-numeric:tabular-nums;line-height:44px}
-.sgtmr em{font-style:normal;font-size:13px;color:var(--l2);white-space:nowrap}
-.sgtmr.e{min-height:0;margin:0;padding:0}
+/* Секундомер — в верхнем ряду, одни цифры (02.01.2027) */
+.sgtmr{flex:none;min-width:48px;height:44px;padding:0 4px;border-radius:var(--r-3);background:none;text-align:center;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.sgtmr .num{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;line-height:44px}
+.sgtmr0{flex:none}
 /* Верхний ряд сцены (14.12.2026): «Готово» слева — выход удержанием, пока держат — кнопка заливается слева направо; в середине песня и тональность; справа выход звука и «⋯» */
 .sgtop .sgic.sgdone{flex:none;width:auto;min-width:76px;padding:0 14px;position:relative;overflow:hidden;color:var(--tint-text);font-size:15px}
 .sgdone::before{content:'';position:absolute;inset:0;background:color-mix(in srgb,var(--tint) 30%,transparent);transform:scaleX(0);transform-origin:left;transition:transform .15s ease-out}
@@ -301,7 +300,7 @@
 .sgtop .sgic.sgstop:active{transform:scale(.94)}
 .bgmix.sgknobs{justify-content:flex-start}
 .sgpfx-more .knobs.sgpfk{margin:0;padding:6px}
-/* секундомер: на паузе и на нуле — приглушён, идёт — обычным цветом */
+/* секундомер: стоит — приглушён, идёт — обычным цветом */
 .sgtmr:not(.run) .num{color:color-mix(in srgb,var(--ink) 55%,transparent)}
 /* крутилки Сцены крутятся в любую сторону (слово автора 28.12.2026): браузер жест не забирает; тянуть можно и за подпись */
 .stage .knob,.stage .sgkn{touch-action:none;cursor:grab}
@@ -347,3 +346,8 @@
 .kgch{flex:none;display:grid;width:20px;height:20px;margin-left:8px;transition:transform .2s}
 .kgch.up{transform:rotate(180deg)}
 .kgch svg{width:20px;height:20px;fill:none;stroke:var(--l2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* крутилок меньше (убран их блок) — они крупнее, ряд не разъезжается */
+.sgbar[data-n="4"] .sgmaster .sgkn:not(.main) .sgknob,.sgbar[data-n="3"] .sgmaster .sgkn:not(.main) .sgknob,.sgbar[data-n="2"] .sgmaster .sgkn:not(.main) .sgknob,.sgbar[data-n="1"] .sgmaster .sgkn:not(.main) .sgknob{--kw:60px;--kq:.86}
+/* узкий телефон: секундомер и аккорды рядом — подпись режима короткая */
+.sgchm .s{display:none}
+@media (max-width:405px){.sgchm .l{display:none}.sgchm .s{display:inline}.sgtmr{min-width:40px;padding:0 2px}.sgtmr .num{font-size:17px}.sgtmr.h{min-width:0;padding:0}.sgtmr.h .num{font-size:11px;letter-spacing:-.03em}}

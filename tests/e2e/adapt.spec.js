@@ -108,7 +108,7 @@ for (const [w, h] of SIZES) {
     await page.click('[data-slsongs]'); await page.waitForTimeout(500);
     await check(page, 'setlist-lib', '.sllibsheet', w, h);
     await page.locator('.sllibsheet [data-close]').click(); await page.waitForTimeout(400);
-    await page.click('[data-slxadd="bible"]'); await page.waitForTimeout(900);
+    await page.click('[data-sladdx]'); await page.waitForTimeout(300); await page.locator('.hmenu button').first().click(); await page.waitForTimeout(900);
     await check(page, 'setlist-passage', '.slsheet', w, h);
     await page.locator('.slsheet [data-close]').click(); await page.waitForTimeout(400);
     await page.locator('.slrow.x .slmn').first().click(); await page.waitForTimeout(300);

@@ -1,6 +1,6 @@
 // Вид сцены: сценарии, режимы аккордов, громкости и драм-пэды (слово автора 20.12.2026)
 import { describe, it, expect } from 'vitest';
-import { CHORD_MODES, CHORD_SHOW, chordMode, nextChordMode, SCENES, SCENE_IDS, BLOCKS, viewOf, setView, sceneHides } from '../src/core/stageview.js';
+import { CHORD_MODES, CHORD_SHOW, chordMode, nextChordMode, SCENES, SCENE_IDS, BLOCKS, viewOf, setView, sceneHides, knobsFor } from '../src/core/stageview.js';
 import { lyricsHTML } from '../src/music/lyrics.js';
 import { chordsAbove } from '../src/core/stage.js';
 
@@ -29,14 +29,14 @@ describe('аккорды: одна кнопка, три режима', () => {
 
 describe('настройки вида', () => {
   it('пустые и испорченные данные — умолчания', () => {
-    expect(viewOf({})).toEqual({ scene: 'all', chords: 'both', knobs: true, drums: true });
-    expect(viewOf({ stageView: { scene: 'нет', chords: 5, knobs: 0, drums: null } })).toEqual({ scene: 'all', chords: 'both', knobs: true, drums: true });
+    expect(viewOf({})).toEqual({ scene: 'all', chords: 'both', knobs: true, drums: true, timer: true, auto: true });
+    expect(viewOf({ stageView: { scene: 'нет', chords: 5, knobs: 0, drums: null } })).toEqual({ scene: 'all', chords: 'both', knobs: true, drums: true, timer: true, auto: true });
     expect(viewOf(null).scene).toBe('all');
   });
   it('setView пишет только известные поля и приводит значения', () => {
     const st = { stageView: { scene: 'bed' } };
     setView(st, { chords: 'chords', knobs: false, junk: 1 });
-    expect(st.stageView).toEqual({ scene: 'bed', chords: 'chords', knobs: false, drums: true });
+    expect(st.stageView).toEqual({ scene: 'bed', chords: 'chords', knobs: false, drums: true, timer: true, auto: true });
     setView(st, { scene: 'мусор' });
     expect(st.stageView.scene).toBe('all');
   });
@@ -69,4 +69,11 @@ describe('сценарии', () => {
   it('карта сценариев называет только существующие блоки', () => {
     Object.values(SCENES).forEach((sc) => [...(sc.show || []), ...(sc.hide || [])].forEach((id) => expect(BLOCKS).toContain(id)));
   });
+});
+
+describe('крутилки — у того, что на экране (слово автора 02.01.2027)', () => {
+  it('всё видно — все шесть, в прежнем порядке', () => { expect(knobsFor(BLOCKS)).toEqual(['media', 'pad', 'sounds', 'metro', 'arp', 'glide']); });
+  it('нет метронома и звуков — нет «Клика» и «Звуков»; остальные на месте', () => { expect(knobsFor(['main', 'player', 'padfx', 'keys', 'bar'])).toEqual(['media', 'pad', 'arp', 'glide']); });
+  it('блока нет, но звучит — крутилка остаётся', () => { expect(knobsFor(['main'], { metro: true })).toEqual(['metro']); });
+  it('секундомер можно скрыть', () => { expect(sceneHides({ scene: 'all', timer: false }).timer).toBe(false); });
 });
