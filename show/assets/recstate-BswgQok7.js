@@ -1,0 +1,1 @@
+var e={voice:!1};export{e as t};

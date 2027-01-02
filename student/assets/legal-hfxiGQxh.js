@@ -1,0 +1,1 @@
+var e=`2026-12-14.1`,t=[`ru`,`en`,`uz`],n=e=>t.includes(e)?e:`en`,r=(t,n=e)=>!!(t&&t.profile&&t.tosOk&&t.tosOk!==n);export{n,r,e as t};
